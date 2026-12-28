@@ -1,0 +1,67 @@
+[
+  {
+    "id": "hum",
+    "advancement": "runo:root",
+    "story": 3,
+    "how": 4,
+    "items": [
+      "runo:telurite_shard",
+      "runo:grimoire"
+    ]
+  },
+  {
+    "id": "listen",
+    "advancement": "runo:listen",
+    "story": 1,
+    "how": 3,
+    "items": [
+      "runo:plumb",
+      "runo:stake"
+    ]
+  },
+  {
+    "id": "talk",
+    "advancement": "runo:first_rune",
+    "story": 1,
+    "how": 4,
+    "items": [
+      "runo:rune_plain",
+      "runo:rune_wind",
+      "runo:rune_slope",
+      "runo:rune_sprout",
+      "runo:rune_well",
+      "runo:rune_moss",
+      "runo:telurite_nest"
+    ]
+  },
+  {
+    "id": "memory",
+    "advancement": "runo:first_work",
+    "story": 1,
+    "how": 4,
+    "items": [
+      "runo:memory_plate",
+      "runo:link"
+    ]
+  },
+  {
+    "id": "great",
+    "advancement": "runo:linked",
+    "story": 2,
+    "how": 2,
+    "items": [
+      "runo:monolith"
+    ]
+  },
+  {
+    "id": "mountain",
+    "advancement": "runo:delivered",
+    "story": 1,
+    "how": 2,
+    "items": [
+      "runo:rune_river",
+      "runo:rune_mountain",
+      "runo:heart_of_the_mountain"
+    ]
+  }
+]

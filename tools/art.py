@@ -4,7 +4,7 @@ import math, os, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-OUT = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'telurica', 'textures')
+OUT = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'runo', 'textures')
 ART = os.path.join(ROOT, 'art')
 C = {k: tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) + (255,) for k, v in dict(
     k='2b1a14', m='f0a52a', M='ffd05c', W='fff3c4', o='b5661a', O='7a3f12', c='c9683f', C='f09a6b', d='7d3a22', b='7a5232', B='a87a4a', n='4a2f1c',

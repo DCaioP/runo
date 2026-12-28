@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "runo:telurite_shard"
+    },
+    "title": {
+      "translate": "advancement.runo.root"
+    },
+    "description": {
+      "translate": "advancement.runo.root.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "runo:textures/gui/advancements.png"
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runo:telurite_shard"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

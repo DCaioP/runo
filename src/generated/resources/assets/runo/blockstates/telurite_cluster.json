@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "runo:block/telurite_cluster"
+    },
+    "facing=down": {
+      "model": "runo:block/telurite_cluster",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "runo:block/telurite_cluster",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "runo:block/telurite_cluster",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "runo:block/telurite_cluster",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east": {
+      "model": "runo:block/telurite_cluster",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

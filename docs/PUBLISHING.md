@@ -7,7 +7,7 @@ Rules checked in December 2026: [CurseForge moderation policies](https://support
 
 | Field | Value |
 |---|---|
-| Name | Telúrica |
+| Name | Runo |
 | Summary | A grimoire that reshapes the land in survival: draw first, then pay with your own blocks, tools and energy. |
 | Icon | `art/logo.png` (400 x 400) |
 | License | GPL-3.0-or-later |
@@ -36,4 +36,4 @@ or a public one after people have rewritten and redrawn enough of it for the hum
 1. `./gradlew build runGameTestServer`, then `./gradlew runPlaytest`, and look at the images.
 2. Play it once in a big modpack, with and without shaders (`build/libs/*-playtest.jar` beside the mod does it alone).
 3. Raise `mod_version` in `gradle.properties`, write the section in `CHANGELOG.md`, tag `v<version>-<minecraft>`.
-4. Upload `build/libs/telurica-forge-<minecraft>-<version>.jar`. Not the `-playtest` one.
+4. Upload `build/libs/runo-forge-<minecraft>-<version>.jar`. Not the `-playtest` one.

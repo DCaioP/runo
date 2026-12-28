@@ -1,0 +1,849 @@
+package runo.book;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.network.NetworkHooks;
+import org.jetbrains.annotations.Nullable;
+import runo.Config;
+import runo.block.MonolithBlockEntity;
+import runo.compat.Networks;
+import runo.core.*;
+import runo.net.Net;
+import runo.net.ToClient;
+import runo.net.ToClient.Tone;
+import runo.net.ToServer;
+import runo.registry.ModRegistry;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.UUID;
+
+/** Everything a grimoire does, on the server. */
+public final class Grimoire {
+    private Grimoire() {}
+
+    // ---- the book itself
+
+    /** The player's own book, wherever they carry it. A blank one becomes theirs the first time it is needed. */
+    public static ItemStack find(ServerPlayer p) {
+        var d = BookStore.of(p);
+        ItemStack blank = ItemStack.EMPTY;
+        for (var s : runo.compat.Carried.all(p)) {
+            if (!(s.getItem() instanceof BookItem)) continue;
+            var id = BookItem.bookId(s);
+            if (id != null && id.equals(d.book)) return s;
+            if (id == null && blank.isEmpty()) blank = s;
+        }
+        if (blank.isEmpty()) return ItemStack.EMPTY;
+        d.book = UUID.randomUUID();
+        d.awakened = true;
+        BookItem.bind(blank, d.book, p);
+        d.changed();
+        return blank;
+    }
+
+    private static int cover(ItemStack book) {
+        return book.getItem() instanceof BookItem b ? b.cover : 0;
+    }
+
+    public static void say(ServerPlayer p, Tone tone, String key, Object... args) {
+        Net.to(p, new ToClient.Say(Component.translatable("runo.say." + key, args), tone));
+    }
+
+    private static void sound(ServerPlayer p, net.minecraftforge.registries.RegistryObject<net.minecraft.sounds.SoundEvent> s, float volume, float pitch) {
+        p.level().playSound(null, p.getX(), p.getY() + 1, p.getZ(), s.get(), SoundSource.PLAYERS, volume, pitch);
+    }
+
+    public static void openPages(ServerPlayer p, ItemStack held) {
+        var mine = find(p);
+        if (mine.isEmpty() || held.getItem() instanceof BookItem && held != mine) {
+            say(p, Tone.BAD, "not_yours");
+            p.displayClientMessage(Component.translatable("runo.say.not_yours"), true);
+            return;
+        }
+        var d = BookStore.of(p);
+        sendAll(p, d);
+        NetworkHooks.openScreen(p, new net.minecraft.world.SimpleMenuProvider((id, inv, who) -> new BookMenu(id, inv, d), Component.translatable("runo.screen.title")));
+    }
+
+    // ---- each tick
+
+    public static void tick(ServerPlayer p) {
+        var d = BookStore.of(p);
+        var book = d.book == null && p.tickCount % 20 != 0 ? ItemStack.EMPTY : find(p);
+        boolean had = d.open || d.floating || d.inHand;
+        boolean hand = !book.isEmpty() && p.getOffhandItem() == book;
+        if (hand != d.inHand) {
+            d.inHand = hand;
+            if (hand) {
+                d.floating = false;
+                setOpen(p, d, true);
+            } else if (!d.floating) setOpen(p, d, false);
+            d.stamp++;
+        }
+        if (had && (book.isEmpty() || !p.isAlive() || p.isSpectator())) {
+            d.floating = d.inHand = false;
+            setOpen(p, d, false);
+            d.stamp++;
+        }
+        if (d.stamp != d.sent) {
+            d.sent = d.stamp;
+            sendBook(p, d, book);
+        }
+        if ((d.open || p.containerMenu instanceof BookMenu) && (p.tickCount % 20 == 0 || d.billNow) || Works.busy(p) && p.tickCount % 5 == 0) {
+            d.billNow = false;
+            sendBill(p, d, book);
+        }
+    }
+
+    private static void setOpen(ServerPlayer p, BookData d, boolean open) {
+        if (d.open == open) return;
+        d.open = open;
+        d.stamp++;
+        if (open) {
+            sendAll(p, d);
+            d.billNow = true;
+        }
+        sound(p, open ? ModRegistry.SOUND_OPEN : ModRegistry.SOUND_CLOSE, 0.8f, 1);
+    }
+
+    public static void sendAll(ServerPlayer p, BookData d) {
+        for (int i = 0; i < BookData.DRAFTS; i++) sendDraft(p, d, i);
+        sendPlan(p, d);
+    }
+
+    private static void sendBook(ServerPlayer p, BookData d, ItemStack book) {
+        var pages = new ArrayList<ItemStack>();
+        var tools = new ArrayList<ItemStack>();
+        for (int i = 0; i < BookData.PAGES; i++) pages.add(d.pages.getStackInSlot(i).copy());
+        for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
+        boolean settled = settled(p);
+        boolean here = d.selection != null && p.level().dimension().location().toString().equals(d.selectionDim);
+        Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.page, pages, tools, d.lock, d.link == null ? null : d.link.pos(),
+                d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, List.copyOf(d.palette), cover(book), Config.SIDE[cover(book)].get(), chapters(p), settled));
+        Net.watching(p, holder(p, d, book));
+    }
+
+    public static ToClient.Holder holder(ServerPlayer p, BookData d, ItemStack book) {
+        var tools = new ArrayList<ItemStack>();
+        for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
+        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.pages.getStackInSlot(d.page).copy(), tools, Works.busy(p), settled(p));
+    }
+
+    private static boolean settled(ServerPlayer p) {
+        var a = p.server.getAdvancements().getAdvancement(runo.Runo.id("debt_settled"));
+        return a != null && p.getAdvancements().getOrStartProgress(a).isDone();
+    }
+
+    /** What opens each chapter of the diary, in order. The same list is in {@code diary.json}, for the texts. */
+    public static final List<String> CHAPTERS = List.of("root", "listen", "first_rune", "first_work", "linked", "delivered");
+
+    private static int chapters(ServerPlayer p) {
+        int bits = 0;
+        for (int i = 0; i < CHAPTERS.size(); i++) {
+            var a = p.server.getAdvancements().getAdvancement(runo.Runo.id(CHAPTERS.get(i)));
+            if (a != null && p.getAdvancements().getOrStartProgress(a).isDone()) bits |= 1 << i;
+        }
+        return bits;
+    }
+
+    private static void sendDraft(ServerPlayer p, BookData d, int slot) {
+        var draft = d.drafts[slot];
+        if (draft == null) {
+            Net.to(p, new ToClient.DraftPart(slot, p.level().dimension().location(), true, new BlockMap(), new long[0], new long[0]));
+            return;
+        }
+        var parts = draft.map.split(BlockMap.PART);
+        for (int i = 0; i < parts.size(); i++)
+            Net.to(p, new ToClient.DraftPart(slot, draft.dim.location(), i == 0, parts.get(i), new long[0], i == 0 ? draft.sources.toLongArray() : new long[0]));
+    }
+
+    private static void sendPlan(ServerPlayer p, BookData d) {
+        if (d.plan == null) {
+            Net.to(p, new ToClient.PlanPart(true, false, BlockPos.ZERO, BlockPos.ZERO, false, 0, new BlockMap()));
+            return;
+        }
+        var parts = d.plan.blocks.split(BlockMap.PART);
+        for (int i = 0; i < parts.size(); i++)
+            Net.to(p, new ToClient.PlanPart(i == 0, true, new BlockPos(d.plan.size), d.plan.from, d.plan.move, d.plan.skipped, parts.get(i)));
+    }
+
+    // ---- stock and power
+
+    /** Bag first, then whatever the Link page reaches. Cut blocks go the other way round. */
+    public static Stock stock(ServerPlayer p, BookData d) {
+        var parts = new ArrayList<Stock>();
+        parts.add(new Stock.OfPlayer(p));
+        var n = network(p, d);
+        if (n != null) parts.add(n);
+        return new Stock.Of(parts);
+    }
+
+    @Nullable
+    private static Stock network(ServerPlayer p, BookData d) {
+        return d.link == null || !d.has(Page.LINK) ? null : Networks.stock(p, d.link);
+    }
+
+    private record BookPower(ServerPlayer player, BookData data, ItemStack book) implements Power {
+        @Override
+        public long stored() {
+            if (player.getAbilities().instabuild) return Integer.MAX_VALUE;
+            return BookItem.energy(book) + (data.link == null || !data.has(Page.LINK) ? 0 : Networks.energy(player, data.link));
+        }
+
+        @Override
+        public boolean pay(int amount) {
+            if (player.getAbilities().instabuild) return true;
+            int own = Math.min(amount, BookItem.energy(book)), rest = amount - own;
+            if (rest > 0 && (data.link == null || !data.has(Page.LINK) || !Networks.drain(player, data.link, rest))) return false;
+            BookItem.setEnergy(book, BookItem.energy(book) - own);
+            return true;
+        }
+    }
+
+    @Nullable
+    public static Worker worker(ServerPlayer p, boolean undo) {
+        var book = find(p);
+        if (book.isEmpty()) return null;
+        var d = BookStore.of(p);
+        int speed = Config.SPEED[cover(book)].get();
+        return new Worker(p.serverLevel(), p, stock(p, d), new BookPower(p, d, book), d.rack(), p.blockPosition().above(), undo ? speed * 2 : speed);
+    }
+
+    // ---- the bill
+
+    private static void sendBill(ServerPlayer p, BookData d, ItemStack book) {
+        int slot = d.slotNear(p.level().dimension(), p.blockPosition(), Config.DRAFT_DISTANCE.get());
+        var job = Works.of(p.server).byBook(p.getUUID());
+        int done = job == null ? 0 : Math.max(0, job.total - job.remaining()), total = job == null ? 0 : job.total, status = job == null ? 0 : job.status.ordinal();
+        var power = new BookPower(p, d, book).stored();
+        if (slot < 0) {
+            Net.to(p, new ToClient.Bills(-1, 0, 0, 0, 0, 0, power, network(p, d) != null, List.of(), done, total, status));
+            return;
+        }
+        var draft = d.drafts[slot];
+        if (d.bill == null || d.billOf != draft || d.billVersion != draft.version || p.tickCount - d.billAt > 200) {
+            d.bill = Bill.of(p.serverLevel(), draft, d.rack(), p);
+            d.billOf = draft;
+            d.billVersion = draft.version;
+            d.billAt = p.tickCount;
+        }
+        var b = d.bill;
+        var bag = new Stock.OfPlayer(p);
+        var net = network(p, d);
+        var lines = new ArrayList<ToClient.Line>();
+        var yield = new HashMap<net.minecraft.world.item.Item, Integer>();
+        b.yield.forEach(yield::put);
+        for (var e : b.need.object2IntEntrySet()) {
+            var item = e.getKey();
+            int fromCut = Math.min(e.getIntValue(), yield.getOrDefault(item, 0));
+            yield.merge(item, -fromCut, Integer::sum);
+            var twin = Cost.alsoPays(item);
+            long inBag = bag.count(item), inNet = net == null ? 0 : net.count(item);
+            if (twin != Items.AIR) {
+                inBag += bag.count(twin);
+                if (net != null) inNet += net.count(twin);
+            }
+            lines.add(new ToClient.Line(new ItemStack(item), e.getIntValue(), fromCut, inBag, inNet, net != null && Networks.canCraft(p, d.link, item)));
+        }
+        if (b.loose > 0) {
+            int fromCut = 0;
+            for (var e : yield.entrySet()) if (e.getValue() > 0 && Bill.isFiller(e.getKey())) fromCut += e.getValue();
+            long inBag = 0, inNet = 0;
+            for (var f : Bill.fillers()) {
+                var item = f.asItem();
+                long used = b.need.getOrDefault(item, 0);
+                inBag += Math.max(0, bag.count(item) - used);
+                if (net != null) inNet += net.count(item);
+            }
+            lines.add(new ToClient.Line(ItemStack.EMPTY, b.loose, Math.min(b.loose, fromCut), inBag, inNet, false));
+        }
+        lines.sort((x, y) -> x.missing() != y.missing() ? Long.compare(y.missing(), x.missing()) : Integer.compare(y.need(), x.need()));
+        Net.to(p, new ToClient.Bills(slot, b.cuts, b.fills, b.moves, b.blocked, b.energy, power, net != null, lines.size() > 64 ? lines.subList(0, 64) : lines, done, total, status));
+    }
+
+    // ---- actions
+
+    public static void act(ServerPlayer p, ToServer.Action a, int arg) {
+        var d = BookStore.of(p);
+        var book = find(p);
+        if (book.isEmpty()) return;
+        switch (a) {
+            case FLOAT -> {
+                if (d.inHand || d.floating) return;
+                d.floating = true;
+                sound(p, ModRegistry.SOUND_FLOAT, 0.8f, 1);
+                setOpen(p, d, true);
+                d.changed();
+                chapter(p, "book_awake");
+            }
+            case TOGGLE -> {
+                if (!d.open && !d.floating && !d.inHand) d.floating = true;
+                setOpen(p, d, !d.open);
+            }
+            case RECALL -> {
+                d.floating = false;
+                setOpen(p, d, false);
+                d.stamp++;
+            }
+            case SCREEN -> openPages(p, book);
+            case PAGE -> {
+                if (arg < 0 || arg >= BookData.BAR || arg == d.page) return;
+                d.page = arg;
+                d.stamp++;
+                sound(p, ModRegistry.SOUND_PAGE, 0.5f, 0.95f + p.getRandom().nextFloat() * 0.15f);
+            }
+            case EXECUTE -> execute(p, d);
+            case UNDO -> undo(p, d);
+            case CLEAR -> {
+                int slot = d.slotNear(p.level().dimension(), p.blockPosition(), Config.DRAFT_DISTANCE.get());
+                if (slot >= 0) forget(p, d, slot);
+            }
+            case FORGET -> {
+                if (arg >= 0 && arg < BookData.DRAFTS && d.drafts[arg] != null) forget(p, d, arg);
+            }
+            case STOP -> {
+                var job = Works.of(p.server).byBook(p.getUUID());
+                if (job != null) Works.of(p.server).stop(p.server, job, true);
+            }
+            case ORDER -> order(p, d);
+            case LOCK -> {
+                d.lock = arg >= 0 && arg < Rack.SLOTS && arg != d.lock ? arg : -1;
+                d.bill = null;
+                d.changed();
+            }
+            case PALETTE_CLEAR -> {
+                d.palette.clear();
+                d.changed();
+            }
+            case UNLINK -> {
+                d.link = null;
+                d.changed();
+                say(p, Tone.PLAIN, "unlinked");
+            }
+        }
+    }
+
+    private static boolean ready(ServerPlayer p, BookData d, @Nullable Page page) {
+        return d.open && !find(p).isEmpty() && (page == null || d.current() == page);
+    }
+
+    private static boolean near(ServerPlayer p, BlockPos at) {
+        int r = Config.REACH.get() + 8;
+        return at.distSqr(p.blockPosition()) <= (double) r * r;
+    }
+
+    // ---- drawing
+
+    public static void stroke(ServerPlayer p, Op op, int gesture) {
+        var d = BookStore.of(p);
+        var page = d.current();
+        if (!ready(p, d, null) || page == null || page.op != op.type() || op.radius() > page.max || !near(p, op.a()) || !near(p, op.b())) return;
+        var sel = op.selection() == null ? null : selectionHere(p, d);
+        // The selection and the palette are the server's own, never the ones sent.
+        op = new Op(op.type(), op.a(), op.b(), op.face(), op.amount(), op.radius(), op.alt(), sel, d.palette);
+        if (op.type() == Op.Type.MOSS && d.palette.isEmpty()) {
+            say(p, Tone.BAD, "no_palette");
+            return;
+        }
+        var draft = draftHere(p, d, op.a());
+        if (draft == null) return;
+        var got = op.apply(new View(p.level(), draft.map));
+        merge(p, d, draft, got, null, op.type() == Op.Type.MOUNTAIN, gesture);
+    }
+
+    @Nullable
+    private static Draft draftHere(ServerPlayer p, BookData d, BlockPos at) {
+        var draft = d.draftFor(p.level().dimension(), at, Config.DRAFT_DISTANCE.get());
+        if (draft == null) say(p, Tone.BAD, "two_drafts");
+        return draft;
+    }
+
+    /** Adds changes to a draft, if they fit the cover, and remembers how to take them back. */
+    private static boolean merge(ServerPlayer p, BookData d, Draft draft, BlockMap got, @Nullable java.util.Map<Long, Draft.Move> moves, boolean mountain, int gesture) {
+        var level = p.serverLevel();
+        var world = new View(level, null);
+        var set = new BlockMap();
+        var gone = new ArrayList<Long>();
+        var at = new BlockPos.MutableBlockPos();
+        int owned = 0;
+        for (var e : got.cells.long2ObjectEntrySet()) {
+            long k = e.getLongKey();
+            at.set(k);
+            if (level.isOutsideBuildHeight(at.getY()) || draft.isPinned(k) && moves == null) continue;
+            var real = world.real(at.getX(), at.getY(), at.getZ());
+            if (Terrain.isOwned(level, at, real)) {
+                owned++;
+                continue;
+            }
+            boolean pinned = moves != null && (moves.containsKey(k) || e.getValue().isAir());
+            if (real == e.getValue() && !pinned) {
+                if (draft.map.cells.containsKey(k)) gone.add(k);
+            } else if (e.getValue() != draft.map.get(k) || got.loose.contains(k) != draft.map.loose.contains(k)) set.put(k, e.getValue(), got.loose.contains(k));
+        }
+        var last = gesture != 0 && d.undo.peek() instanceof BookData.Stroke s && s.draft() == draft && s.gesture() == gesture ? s : null;
+        if (set.isEmpty() && gone.isEmpty()) {
+            if (last == null) say(p, Tone.PLAIN, owned > 0 ? "owned" : "nothing");
+            return false;
+        }
+        int cover = cover(find(p)), side = Config.SIDE[cover].get(), most = Config.BLOCKS[cover].get();
+        var a = draft.map.bounds();
+        var b = set.bounds();
+        if (b != null) {
+            var u = a == null ? b : new BoundingBox(Math.min(a.minX(), b.minX()), Math.min(a.minY(), b.minY()), Math.min(a.minZ(), b.minZ()), Math.max(a.maxX(), b.maxX()), Math.max(a.maxY(), b.maxY()), Math.max(a.maxZ(), b.maxZ()));
+            if (u.getXSpan() > side || u.getZSpan() > side) {
+                say(p, Tone.BAD, "too_wide", side, side);
+                return false;
+            }
+        }
+        if (draft.map.size() + set.size() > most) {
+            say(p, Tone.BAD, "too_many", String.format("%,d", most));
+            return false;
+        }
+        var had = new BlockMap();
+        var added = new ArrayList<Long>();
+        for (var e : set.cells.long2ObjectEntrySet()) {
+            var old = draft.map.get(e.getLongKey());
+            if (old == null) added.add(e.getLongKey());
+            else had.put(e.getLongKey(), old, draft.map.loose.contains(e.getLongKey()));
+            draft.map.put(e.getLongKey(), e.getValue(), set.loose.contains(e.getLongKey()));
+        }
+        for (long k : gone) {
+            had.put(k, draft.map.get(k), draft.map.loose.contains(k));
+            draft.map.remove(k);
+        }
+        int raised = 0;
+        if (mountain) for (var s : set.cells.values()) if (!s.isAir()) raised++;
+        draft.mountain += raised;
+        if (moves != null) moves.forEach(draft::addMove);
+        draft.version++;
+        if (last != null) { // still the same gesture: what was there before it began is what counts
+            d.undo.pop();
+            var first = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(last.added());
+            for (var e : had.cells.long2ObjectEntrySet())
+                if (!first.contains(e.getLongKey()) && !last.had().cells.containsKey(e.getLongKey())) last.had().put(e.getLongKey(), e.getValue(), had.loose.contains(e.getLongKey()));
+            for (long k : added) if (!last.had().cells.containsKey(k)) first.add(k);
+            d.remember(new BookData.Stroke(draft, last.had(), first.toLongArray(), last.mountain() + raised, gesture), Config.UNDO_STEPS.get());
+        } else d.remember(new BookData.Stroke(draft, had, added.stream().mapToLong(Long::longValue).toArray(), raised, gesture), Config.UNDO_STEPS.get());
+        d.changed();
+        d.billNow = true;
+        sendChange(p, d, draft, set, gone.stream().mapToLong(Long::longValue).toArray());
+        sound(p, ModRegistry.SOUND_DRAW, last == null ? 0.6f : 0.25f, 0.9f + p.getRandom().nextFloat() * 0.2f);
+        if (owned > 0 && last == null) say(p, Tone.PLAIN, "some_owned", owned);
+        chapter(p, "first_draft");
+        return true;
+    }
+
+    private static void sendChange(ServerPlayer p, BookData d, Draft draft, BlockMap set, long[] gone) {
+        int slot = d.slotOf(draft);
+        var parts = set.split(BlockMap.PART);
+        for (int i = 0; i < parts.size(); i++)
+            Net.to(p, new ToClient.DraftPart(slot, draft.dim.location(), false, parts.get(i), i == 0 ? gone : new long[0], i == 0 ? draft.sources.toLongArray() : new long[0]));
+    }
+
+    private static void forget(ServerPlayer p, BookData d, int slot) {
+        var draft = d.drafts[slot];
+        if (draft == null || draft.isEmpty()) return;
+        d.drafts[slot] = null;
+        d.undo.removeIf(u -> u instanceof BookData.Stroke s && s.draft() == draft);
+        d.changed();
+        d.billNow = true;
+        sendDraft(p, d, slot);
+        say(p, Tone.PLAIN, "cleared");
+        sound(p, ModRegistry.SOUND_CLOSE, 0.6f, 1.3f);
+    }
+
+    @Nullable
+    private static BoundingBox selectionHere(ServerPlayer p, BookData d) {
+        return d.selection != null && p.level().dimension().location().toString().equals(d.selectionDim) ? d.selection : null;
+    }
+
+    public static void select(ServerPlayer p, @Nullable BoundingBox box) {
+        var d = BookStore.of(p);
+        if (!ready(p, d, null) || !d.has(Page.STAKE)) return;
+        if (box != null) {
+            int side = Config.SIDE[cover(find(p))].get();
+            if (!near(p, box.getCenter())) return;
+            if (box.getXSpan() > side || box.getZSpan() > side) {
+                say(p, Tone.BAD, "too_wide", side, side);
+                d.stamp++;
+                return;
+            }
+            box = new BoundingBox(box.minX(), Math.max(box.minY(), p.level().getMinBuildHeight()), box.minZ(), box.maxX(), Math.min(box.maxY(), p.level().getMaxBuildHeight() - 1), box.maxZ());
+        }
+        d.selection = box;
+        d.selectionDim = p.level().dimension().location().toString();
+        d.changed();
+        if (box != null) sound(p, ModRegistry.SOUND_STAKE, 0.7f, 1);
+    }
+
+    public static void point(ServerPlayer p, ToServer.Use use, BlockPos pos, Direction face, int arg) {
+        var d = BookStore.of(p);
+        if (!near(p, pos) || !p.level().isLoaded(pos)) return;
+        switch (use) {
+            case COPY, TAKE -> {
+                var sel = selectionHere(p, d);
+                if (!ready(p, d, Page.PLATE)) return;
+                if (sel == null) {
+                    say(p, Tone.BAD, "no_selection");
+                    return;
+                }
+                long volume = (long) sel.getXSpan() * sel.getYSpan() * sel.getZSpan();
+                if (volume > 4L * Config.BLOCKS[cover(find(p))].get()) {
+                    say(p, Tone.BAD, "too_many", String.format("%,d", Config.BLOCKS[cover(find(p))].get()));
+                    return;
+                }
+                var plan = Plan.capture(new View(p.level(), null), sel, use == ToServer.Use.TAKE);
+                if (plan.blocks.isEmpty()) {
+                    say(p, Tone.BAD, "empty_plan");
+                    return;
+                }
+                if (plan.blocks.size() > Config.BLOCKS[cover(find(p))].get()) {
+                    say(p, Tone.BAD, "too_many", String.format("%,d", Config.BLOCKS[cover(find(p))].get()));
+                    return;
+                }
+                d.plan = plan;
+                d.changed();
+                sendPlan(p, d);
+                Net.near(p.serverLevel(), sel.getCenter(), 96, new ToClient.Moment(ToClient.Scene.COPY, p.getId(), new BlockPos(sel.minX(), sel.minY(), sel.minZ()), new BlockPos(sel.maxX(), sel.maxY(), sel.maxZ())));
+                sound(p, ModRegistry.SOUND_COPY, 1, use == ToServer.Use.COPY ? 1 : 0.8f);
+                say(p, Tone.GOOD, use == ToServer.Use.COPY ? "copied" : "taken", plan.blocks.size());
+                if (plan.skipped > 0) say(p, Tone.PLAIN, "skipped", plan.skipped);
+                chapter(p, "remembered");
+            }
+            case PASTE -> paste(p, d, pos, Rotation.values()[arg & 3], (arg & 4) != 0 ? Mirror.FRONT_BACK : Mirror.NONE);
+            case PICK -> {
+                if (!ready(p, d, Page.MOSS)) return;
+                var s = Cost.plain(Terrain.clean(p.level().getBlockState(pos)));
+                if (Cost.of(s).impossible() || Cost.of(s).free() || !Terrain.isGround(s) || s.hasBlockEntity()) {
+                    say(p, Tone.BAD, "bad_palette");
+                    return;
+                }
+                if (!d.palette.remove(s)) {
+                    if (d.palette.size() >= Op.MAX_PALETTE) d.palette.remove(0);
+                    d.palette.add(s);
+                    say(p, Tone.GOOD, "picked", s.getBlock().getName());
+                } else say(p, Tone.PLAIN, "unpicked", s.getBlock().getName());
+                d.changed();
+                sound(p, ModRegistry.SOUND_DRAW, 0.5f, 1.4f);
+            }
+            case LINK -> {
+                if (!ready(p, d, Page.LINK)) return;
+                if (p.level().getBlockEntity(pos) instanceof MonolithBlockEntity) return;
+                boolean net = Networks.isAccessPoint(p.level(), pos);
+                var be = p.level().getBlockEntity(pos);
+                if (!net && (be == null || !be.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent())) {
+                    say(p, Tone.BAD, "bad_link");
+                    return;
+                }
+                if (!p.level().mayInteract(p, pos)) return;
+                d.link = GlobalPos.of(p.level().dimension(), pos.immutable());
+                d.changed();
+                d.billNow = true;
+                sound(p, ModRegistry.SOUND_LINK, 0.8f, 1);
+                say(p, Tone.GOOD, net ? "linked_network" : "linked_chest");
+                chapter(p, "linked");
+            }
+        }
+    }
+
+    private static void paste(ServerPlayer p, BookData d, BlockPos target, Rotation rot, Mirror mirror) {
+        if (!ready(p, d, Page.PLATE)) return;
+        var plan = d.plan;
+        if (plan == null) {
+            say(p, Tone.BAD, "no_plan");
+            return;
+        }
+        var got = new BlockMap();
+        var moves = plan.move ? new HashMap<Long, Draft.Move>() : null;
+        var sources = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (var e : plan.blocks.cells.long2ObjectEntrySet()) {
+            var local = BlockPos.of(e.getLongKey());
+            long dst = plan.place(local, target, rot, mirror).asLong();
+            got.put(dst, Plan.turn(e.getValue(), rot, mirror), false);
+            if (moves != null) {
+                long src = plan.from.offset(local).asLong();
+                sources.add(src);
+                moves.put(dst, new Draft.Move(src, rot, mirror));
+            }
+        }
+        if (moves != null) {
+            boolean overlap = sources.longStream().anyMatch(got.cells::containsKey);
+            if (overlap) {
+                say(p, Tone.BAD, "overlap");
+                return;
+            }
+            for (long s : sources) got.put(s, BlockMap.AIR, false);
+        }
+        var draft = draftHere(p, d, target);
+        if (draft == null) return;
+        if (moves != null && !draft.moves.isEmpty()) {
+            say(p, Tone.BAD, "one_move");
+            return;
+        }
+        if (merge(p, d, draft, got, moves, false, 0)) say(p, Tone.GOOD, plan.move ? "will_move" : "pasted");
+    }
+
+    private static final HashMap<UUID, BlockMap> IMPORTING = new HashMap<>();
+
+    public static void importPlan(ServerPlayer p, ToServer.Import m) {
+        var d = BookStore.of(p);
+        if (find(p).isEmpty() || !d.has(Page.PLATE)) return;
+        int most = Config.BLOCKS[cover(find(p))].get();
+        if (m.first()) IMPORTING.put(p.getUUID(), new BlockMap());
+        var all = IMPORTING.get(p.getUUID());
+        if (all == null) return;
+        for (var e : m.part().cells.long2ObjectEntrySet()) {
+            var s = Cost.plain(e.getValue());
+            if (!s.isAir() && !Cost.of(s).impossible()) all.put(e.getLongKey(), s, false);
+        }
+        if (all.size() > most) {
+            IMPORTING.remove(p.getUUID());
+            say(p, Tone.BAD, "too_many", String.format("%,d", most));
+            return;
+        }
+        if (!m.last()) return;
+        IMPORTING.remove(p.getUUID());
+        d.plan = new Plan(all, new Vec3i(Math.max(1, m.size().getX()), Math.max(1, m.size().getY()), Math.max(1, m.size().getZ())), BlockPos.ZERO, false, 0);
+        d.changed();
+        sendPlan(p, d);
+        say(p, Tone.GOOD, "imported", all.size());
+    }
+
+    // ---- working
+
+    /** Starts the draft around the player, or hands it to a monolith when one is given. */
+    private static void execute(ServerPlayer p, BookData d) {
+        var works = Works.of(p.server);
+        var running = works.byBook(p.getUUID());
+        if (running != null) {
+            works.stop(p.server, running, true);
+            return;
+        }
+        int slot = d.slotNear(p.level().dimension(), p.blockPosition(), Config.DRAFT_DISTANCE.get());
+        if (slot < 0) {
+            say(p, Tone.BAD, "no_draft");
+            return;
+        }
+        var draft = takeDraft(p, d, slot);
+        var job = new Job(p.getUUID(), p.getGameProfile().getName(), null, draft, false, java.util.Map.of());
+        works.start(job);
+        d.stamp++;
+        say(p, Tone.GOOD, "started");
+        sound(p, ModRegistry.SOUND_START, 1, 1);
+    }
+
+    private static Draft takeDraft(ServerPlayer p, BookData d, int slot) {
+        var draft = d.drafts[slot];
+        d.drafts[slot] = null;
+        d.undo.removeIf(u -> u instanceof BookData.Stroke s && s.draft() == draft);
+        d.changed();
+        d.billNow = true;
+        sendDraft(p, d, slot);
+        return draft;
+    }
+
+    /** Hands the closest draft to a monolith. */
+    public static boolean deliver(ServerPlayer p, MonolithBlockEntity m) {
+        var d = BookStore.of(p);
+        if (find(p).isEmpty()) return false;
+        var works = Works.of(p.server);
+        if (works.byMonolith(p.serverLevel(), m.getBlockPos()) != null) {
+            say(p, Tone.BAD, "monolith_busy");
+            return true;
+        }
+        int slot = d.slotNear(p.level().dimension(), m.getBlockPos(), Config.MONOLITH_RANGE.get());
+        if (slot < 0) {
+            say(p, Tone.BAD, "no_draft_monolith");
+            return true;
+        }
+        var b = d.drafts[slot].map.bounds();
+        int side = m.side();
+        if (b.getXSpan() > side || b.getZSpan() > side) {
+            say(p, Tone.BAD, "monolith_too_wide", side, side);
+            return true;
+        }
+        m.adopt(p, d);
+        works.start(new Job(p.getUUID(), p.getGameProfile().getName(), m.getBlockPos(), takeDraft(p, d, slot), false, java.util.Map.of()));
+        say(p, Tone.GOOD, "delivered");
+        sound(p, ModRegistry.SOUND_START, 1, 0.7f);
+        chapter(p, "delivered");
+        return true;
+    }
+
+    static void finished(MinecraftServer server, Job job, Worker w, boolean all) {
+        var d = BookStore.of(server).get(job.owner);
+        if (!job.undo && !job.journal.isEmpty()) d.remember(new BookData.Work(job.journal), Config.UNDO_STEPS.get());
+        d.bill = null;
+        d.changed();
+        d.billNow = true;
+        var p = server.getPlayerList().getPlayer(job.owner);
+        if (all && !job.undo) {
+            var c = job.next() != null ? job.next() : w.home();
+            var b = job.journal.after.bounds();
+            if (b != null) c = b.getCenter();
+            Net.near(w.level(), c, 128, new ToClient.Moment(ToClient.Scene.FINISH, p == null ? -1 : p.getId(), b == null ? c : new BlockPos(b.minX(), b.minY(), b.minZ()), b == null ? c : new BlockPos(b.maxX(), b.maxY(), b.maxZ())));
+            w.level().playSound(null, c, ModRegistry.SOUND_FINISH.get(), SoundSource.BLOCKS, 2, 1);
+        }
+        if (p == null) return;
+        if (job.undo) say(p, Tone.GOOD, "undone");
+        else if (job.moved > 0) say(p, Tone.GOOD, "done_moved", job.cut, job.placed, job.moved);
+        else say(p, Tone.GOOD, "done", job.cut, job.placed);
+        int left = job.skipped.values().stream().mapToInt(Integer::intValue).sum();
+        if (left > 0) p.displayClientMessage(skippedLine(job), false);
+        if (!job.undo && job.placed + job.cut > 0) chapter(p, "first_work");
+        if (!job.undo && job.todo.mountain >= Config.DEBT.get() && job.placed >= Config.DEBT.get() && all) settle(p);
+    }
+
+    private static MutableComponent skippedLine(Job job) {
+        var c = Component.translatable("runo.say.left");
+        boolean first = true;
+        for (var e : job.skipped.entrySet()) {
+            c.append(first ? " " : ", ").append(Component.translatable("runo.skip." + e.getKey().name().toLowerCase(java.util.Locale.ROOT), e.getValue()));
+            first = false;
+        }
+        return c;
+    }
+
+    private static void settle(ServerPlayer p) {
+        if (settled(p)) return;
+        chapter(p, "debt_settled");
+        Net.near(p.serverLevel(), p.blockPosition(), 160, new ToClient.Moment(ToClient.Scene.DEBT_SETTLED, p.getId(), p.blockPosition(), p.blockPosition()));
+        p.level().playSound(null, p.blockPosition(), ModRegistry.SOUND_DEBT.get(), SoundSource.PLAYERS, 2, 1);
+        BookStore.of(p).changed();
+    }
+
+    /** A job that could not go on: what is left becomes a draft again. */
+    static void stopped(MinecraftServer server, Job job, @Nullable Worker w, boolean tell) {
+        var d = BookStore.of(server).get(job.owner);
+        var p = server.getPlayerList().getPlayer(job.owner);
+        var rest = job.todo;
+        if (!job.undo && !job.journal.isEmpty()) d.remember(new BookData.Work(job.journal), Config.UNDO_STEPS.get());
+        if (!job.undo && !rest.isEmpty()) {
+            rest.version++;
+            int slot = -1;
+            for (int i = 0; i < BookData.DRAFTS && slot < 0; i++) if (d.drafts[i] == null || d.drafts[i].isEmpty()) slot = i;
+            if (slot < 0) slot = 0;
+            d.drafts[slot] = rest;
+            if (p != null) sendDraft(p, d, slot);
+        }
+        d.bill = null;
+        d.changed();
+        d.billNow = true;
+        if (p == null || !tell) return;
+        switch (job.status) {
+            case NO_MATERIAL -> say(p, Tone.BAD, "no_material", new ItemStack(job.missing).getHoverName());
+            case NO_ENERGY -> say(p, Tone.BAD, "no_energy");
+            case NO_ROOM -> say(p, Tone.BAD, "no_room");
+            case NO_TOOL -> say(p, Tone.BAD, "no_tool");
+            case AWAY -> say(p, Tone.BAD, "away");
+            default -> say(p, Tone.PLAIN, "stopped");
+        }
+        if (job.status != Job.Status.WORKING) {
+            Net.watching(p, new ToClient.Moment(ToClient.Scene.NO_RESOURCE, p.getId(), p.blockPosition(), p.blockPosition()));
+            sound(p, ModRegistry.SOUND_FAIL, 0.9f, 1);
+        }
+    }
+
+    private static void undo(ServerPlayer p, BookData d) {
+        if (Works.busy(p)) {
+            say(p, Tone.BAD, "busy");
+            return;
+        }
+        var step = d.undo.peek();
+        if (step == null) {
+            say(p, Tone.PLAIN, "nothing_to_undo");
+            return;
+        }
+        if (step instanceof BookData.Stroke s) {
+            d.undo.pop();
+            var gone = new ArrayList<Long>();
+            for (long k : s.added()) {
+                s.draft().map.remove(k);
+                gone.add(k);
+            }
+            for (var e : s.had().cells.long2ObjectEntrySet()) s.draft().map.put(e.getLongKey(), e.getValue(), s.had().loose.contains(e.getLongKey()));
+            s.draft().mountain = Math.max(0, s.draft().mountain - s.mountain());
+            for (long k : s.added()) if (s.draft().isPinned(k)) {
+                s.draft().moves.clear();
+                s.draft().sources.clear();
+                break;
+            }
+            s.draft().version++;
+            d.changed();
+            d.billNow = true;
+            int slot = d.slotOf(s.draft());
+            if (slot >= 0) sendDraft(p, d, slot);
+            sound(p, ModRegistry.SOUND_DRAW, 0.5f, 0.7f);
+            say(p, Tone.PLAIN, "stroke_undone");
+        } else if (step instanceof BookData.Work w) {
+            if (w.journal().dim != p.level().dimension()) {
+                say(p, Tone.BAD, "other_dimension");
+                return;
+            }
+            d.undo.pop();
+            var back = w.journal().reverse(new View(p.level(), null));
+            if (back.isEmpty()) {
+                say(p, Tone.PLAIN, "nothing_to_undo");
+                return;
+            }
+            Works.of(p.server).start(new Job(p.getUUID(), p.getGameProfile().getName(), null, back, true, w.journal().gave));
+            d.stamp++;
+            say(p, Tone.PLAIN, "undoing");
+            sound(p, ModRegistry.SOUND_START, 1, 1.4f);
+        }
+    }
+
+    private static void order(ServerPlayer p, BookData d) {
+        int slot = d.slotNear(p.level().dimension(), p.blockPosition(), Config.DRAFT_DISTANCE.get());
+        var net = network(p, d);
+        if (slot < 0 || d.bill == null || net == null) {
+            say(p, Tone.BAD, net == null ? "no_network" : "no_draft");
+            return;
+        }
+        var bag = new Stock.OfPlayer(p);
+        int asked = 0;
+        for (var e : d.bill.need.object2IntEntrySet()) {
+            long miss = e.getIntValue() - d.bill.yield.getOrDefault(e.getKey(), 0) - bag.count(e.getKey()) - net.count(e.getKey());
+            if (miss > 0 && Networks.craft(p, d.link, e.getKey(), miss)) asked++;
+        }
+        say(p, asked > 0 ? Tone.GOOD : Tone.BAD, asked > 0 ? "ordered" : "cannot_order", asked);
+    }
+
+    /** Gives one of the mod's own advancements, which are also what opens the chapters of the diary. */
+    public static void chapter(ServerPlayer p, String name) {
+        var a = p.server.getAdvancements().getAdvancement(runo.Runo.id(name));
+        if (a == null) return;
+        var progress = p.getAdvancements().getOrStartProgress(a);
+        if (!progress.isDone()) for (var c : progress.getRemainingCriteria()) p.getAdvancements().award(a, c);
+    }
+
+    /** The first shard sings, and a book that was not there before opens in the air. */
+    public static void awaken(ServerPlayer p) {
+        var d = BookStore.of(p);
+        if (d.awakened) return;
+        d.awakened = true;
+        d.changed();
+        var book = new ItemStack(ModRegistry.GRIMOIRE.get());
+        d.book = UUID.randomUUID();
+        BookItem.bind(book, d.book, p);
+        if (!p.getInventory().add(book)) p.drop(book, false);
+        Net.watching(p, new ToClient.Moment(ToClient.Scene.AWAKEN, p.getId(), p.blockPosition(), p.blockPosition()));
+        p.level().playSound(null, p.blockPosition(), ModRegistry.SOUND_AWAKEN.get(), SoundSource.PLAYERS, 1.5f, 1);
+        say(p, Tone.GOOD, "awakened");
+    }
+}

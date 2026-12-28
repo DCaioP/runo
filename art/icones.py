@@ -1,4 +1,4 @@
-"""Desenha os icones 16x16 da Telurica (saida: art/*.png). Cada letra e uma cor da paleta. Uso: icones.py [folha.png]"""
+"""Desenha os icones 16x16 da Runo (saida: art/*.png). Cada letra e uma cor da paleta. Uso: icones.py [folha.png]"""
 import os, sys
 from PIL import Image
 A = os.path.dirname(os.path.abspath(__file__))

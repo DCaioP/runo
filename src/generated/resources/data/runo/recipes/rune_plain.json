@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " T ",
+    "SRS"
+  ],
+  "key": {
+    "S": {
+      "item": "runo:telurite_shard"
+    },
+    "R": {
+      "item": "minecraft:smooth_stone"
+    },
+    "T": {
+      "item": "minecraft:smooth_stone_slab"
+    }
+  },
+  "result": {
+    "item": "runo:rune_plain",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "part=0": {
+      "model": "runo:block/monolith_0"
+    },
+    "part=1": {
+      "model": "runo:block/monolith_1"
+    },
+    "part=2": {
+      "model": "runo:block/monolith_2"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The words of the mod, side by side in English and Brazilian Portuguese. Writes assets/telurica/lang."""
+"""The words of the mod, side by side in English and Brazilian Portuguese. Writes assets/runo/lang."""
 import json, os
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'assets', 'telurica', 'lang')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'assets', 'runo', 'lang')
 W = {}
 
 
@@ -10,34 +10,34 @@ def w(key, en, pt): W[key] = (en, pt)
 
 # ---- things
 for k, en, pt in [
-    ('item.telurica.telurite_shard', 'Telurite Shard', 'Lasca de Telurita'),
-    ('item.telurica.grimoire', 'Grimoire', 'Grimório'), ('item.telurica.grimoire_diamond', 'Diamond Grimoire', 'Grimório de Diamante'), ('item.telurica.grimoire_netherite', 'Netherite Grimoire', 'Grimório de Netherite'),
-    ('item.telurica.plumb', 'Plumb', 'Prumo'), ('item.telurica.stake', 'Stake', 'Estaca'),
-    ('item.telurica.rune_plain', 'Rune of the Plain', 'Runa Planície'), ('item.telurica.rune_wind', 'Rune of the Wind', 'Runa Vento'), ('item.telurica.rune_slope', 'Rune of the Slope', 'Runa Ladeira'),
-    ('item.telurica.rune_sprout', 'Rune of the Sprout', 'Runa Broto'), ('item.telurica.rune_well', 'Rune of the Well', 'Runa Poço'), ('item.telurica.rune_moss', 'Rune of the Moss', 'Runa Musgo'),
-    ('item.telurica.rune_river', 'Rune of the River', 'Runa Rio'), ('item.telurica.rune_mountain', 'Rune of the Mountain', 'Runa Montanha'),
-    ('item.telurica.memory_plate', 'Memory Plate', 'Placa de Memória'), ('item.telurica.link', 'Link', 'Elo'), ('item.telurica.heart_of_the_mountain', 'Heart of the Mountain', 'Coração da Montanha'),
-    ('block.telurica.telurite_block', 'Block of Telurite', 'Bloco de Telurita'), ('block.telurica.telurite_nest', 'Telurite Nest', 'Ninho de Telurita'),
-    ('block.telurica.small_telurite_bud', 'Small Telurite Bud', 'Broto Pequeno de Telurita'), ('block.telurica.medium_telurite_bud', 'Medium Telurite Bud', 'Broto Médio de Telurita'),
-    ('block.telurica.large_telurite_bud', 'Large Telurite Bud', 'Broto Grande de Telurita'), ('block.telurica.telurite_cluster', 'Telurite Cluster', 'Aglomerado de Telurita'),
-    ('block.telurica.monolith', 'Monolith', 'Monólito'),
+    ('item.runo.telurite_shard', 'Telurite Shard', 'Lasca de Telurita'),
+    ('item.runo.grimoire', 'Grimoire', 'Grimório'), ('item.runo.grimoire_diamond', 'Diamond Grimoire', 'Grimório de Diamante'), ('item.runo.grimoire_netherite', 'Netherite Grimoire', 'Grimório de Netherite'),
+    ('item.runo.plumb', 'Plumb', 'Prumo'), ('item.runo.stake', 'Stake', 'Estaca'),
+    ('item.runo.rune_plain', 'Rune of the Plain', 'Runa Planície'), ('item.runo.rune_wind', 'Rune of the Wind', 'Runa Vento'), ('item.runo.rune_slope', 'Rune of the Slope', 'Runa Ladeira'),
+    ('item.runo.rune_sprout', 'Rune of the Sprout', 'Runa Broto'), ('item.runo.rune_well', 'Rune of the Well', 'Runa Poço'), ('item.runo.rune_moss', 'Rune of the Moss', 'Runa Musgo'),
+    ('item.runo.rune_river', 'Rune of the River', 'Runa Rio'), ('item.runo.rune_mountain', 'Rune of the Mountain', 'Runa Montanha'),
+    ('item.runo.memory_plate', 'Memory Plate', 'Placa de Memória'), ('item.runo.link', 'Link', 'Elo'), ('item.runo.heart_of_the_mountain', 'Heart of the Mountain', 'Coração da Montanha'),
+    ('block.runo.telurite_block', 'Block of Telurite', 'Bloco de Telurita'), ('block.runo.telurite_nest', 'Telurite Nest', 'Ninho de Telurita'),
+    ('block.runo.small_telurite_bud', 'Small Telurite Bud', 'Broto Pequeno de Telurita'), ('block.runo.medium_telurite_bud', 'Medium Telurite Bud', 'Broto Médio de Telurita'),
+    ('block.runo.large_telurite_bud', 'Large Telurite Bud', 'Broto Grande de Telurita'), ('block.runo.telurite_cluster', 'Telurite Cluster', 'Aglomerado de Telurita'),
+    ('block.runo.monolith', 'Monolith', 'Monólito'),
 ]: w(k, en, pt)
 
 # ---- tips
-w('telurica.tip.owner', 'Written by %s', 'Escrito por %s')
-w('telurica.tip.blank', 'Blank. It becomes yours the first time you hold it', 'Em branco. Vira seu na primeira vez que você o carregar')
-w('telurica.tip.energy', '%s / %s FE', '%s / %s FE')
-w('telurica.tip.float', 'Hit the air to let it float. Use it to open the pages', 'Bata no ar para ele flutuar. Use para abrir as páginas')
-w('telurica.tip.shard', 'Use it to give %s FE to your grimoire', 'Use para dar %s FE ao seu grimório')
+w('runo.tip.owner', 'Written by %s', 'Escrito por %s')
+w('runo.tip.blank', 'Blank. It becomes yours the first time you hold it', 'Em branco. Vira seu na primeira vez que você o carregar')
+w('runo.tip.energy', '%s / %s FE', '%s / %s FE')
+w('runo.tip.float', 'Hit the air to let it float. Use it to open the pages', 'Bata no ar para ele flutuar. Use para abrir as páginas')
+w('runo.tip.shard', 'Use it to give %s FE to your grimoire', 'Use para dar %s FE ao seu grimório')
 
 # ---- keys
-w('key.categories.telurica', 'Telúrica', 'Telúrica')
-w('key.telurica.book', 'Open or close the grimoire (sneak: put away)', 'Abrir ou fechar o grimório (agachando: guardar)')
-w('key.telurica.pages', 'Grimoire screen', 'Tela do grimório')
-w('key.telurica.execute', 'Do the work, or stop it', 'Executar a obra, ou parar')
-w('key.telurica.undo', 'Undo', 'Desfazer')
-w('key.telurica.mode', 'Rune mode, turn or mirror', 'Modo da runa, girar ou espelhar')
-w('key.telurica.clear', 'Erase the draft', 'Apagar o rascunho')
+w('key.categories.runo', 'Runo', 'Runo')
+w('key.runo.book', 'Open or close the grimoire (sneak: put away)', 'Abrir ou fechar o grimório (agachando: guardar)')
+w('key.runo.pages', 'Grimoire screen', 'Tela do grimório')
+w('key.runo.execute', 'Do the work, or stop it', 'Executar a obra, ou parar')
+w('key.runo.undo', 'Undo', 'Desfazer')
+w('key.runo.mode', 'Rune mode, turn or mirror', 'Modo da runa, girar ou espelhar')
+w('key.runo.clear', 'Erase the draft', 'Apagar o rascunho')
 
 # ---- pages: name on the bar and what the buttons do
 P = {
@@ -55,35 +55,35 @@ P = {
     'mountain': (('Raises a weathered hill', 'Ergue um morro com cara de natureza'), ('Hold use and pull: raise   Scroll and sneak: size', 'Segurar usar e puxar: erguer   Roda e agachar: tamanho')),
 }
 for k, (d, h) in P.items():
-    w(f'telurica.page.{k}', *d)
-    w(f'telurica.hint.{k}', *h)
-w('telurica.mode.river.water', 'with water', 'com água')
-w('telurica.mode.river.dry', 'dry bed', 'leito seco')
-w('telurica.mode.turn', 'turned %s°', 'girado %s°')
-w('telurica.mode.mirror', 'mirrored', 'espelhado')
-w('telurica.size', 'size %s', 'tamanho %s')
-w('telurica.width', 'width %s', 'largura %s')
-w('telurica.hud.empty_page', 'Empty page', 'Página vazia')
-w('telurica.hud.no_pages', 'The book has no pages yet. Hold %s to put runes in it', 'O livro ainda não tem páginas. Segure %s para pôr runas nele')
-w('telurica.hud.execute', '%s work', '%s executar')
-w('telurica.hud.stop', '%s stop', '%s parar')
-w('telurica.hud.undo', '%s undo', '%s desfazer')
-w('telurica.hud.clear', '%s erase', '%s apagar')
-w('telurica.hud.mode', '%s mode', '%s modo')
-w('telurica.hud.pages', '%s pages', '%s páginas')
-w('telurica.hud.close', '%s close', '%s fechar')
-w('telurica.hud.height', 'height %s', 'altura %s')
-w('telurica.hud.area', '%s × %s × %s', '%s × %s × %s')
-w('telurica.hud.depth', 'depth %s', 'fundura %s')
-w('telurica.hud.pull', '%s blocks', '%s blocos')
-w('telurica.hud.working', 'Working: %s%%', 'Trabalhando: %s%%')
-w('telurica.bill.loose', 'Any earth or rock, buried', 'Qualquer terra ou pedra, enterrada')
-w('telurica.bill.cuts', '%s cut', '%s saem')
-w('telurica.bill.fills', '%s placed', '%s entram')
-w('telurica.bill.moves', '%s moved', '%s mudam')
-w('telurica.bill.missing', '%s missing', 'faltam %s')
-w('telurica.bill.ok', 'All here', 'Tem tudo')
-w('telurica.bill.blocked', '%s will stay as they are', '%s vão ficar como estão')
+    w(f'runo.page.{k}', *d)
+    w(f'runo.hint.{k}', *h)
+w('runo.mode.river.water', 'with water', 'com água')
+w('runo.mode.river.dry', 'dry bed', 'leito seco')
+w('runo.mode.turn', 'turned %s°', 'girado %s°')
+w('runo.mode.mirror', 'mirrored', 'espelhado')
+w('runo.size', 'size %s', 'tamanho %s')
+w('runo.width', 'width %s', 'largura %s')
+w('runo.hud.empty_page', 'Empty page', 'Página vazia')
+w('runo.hud.no_pages', 'The book has no pages yet. Hold %s to put runes in it', 'O livro ainda não tem páginas. Segure %s para pôr runas nele')
+w('runo.hud.execute', '%s work', '%s executar')
+w('runo.hud.stop', '%s stop', '%s parar')
+w('runo.hud.undo', '%s undo', '%s desfazer')
+w('runo.hud.clear', '%s erase', '%s apagar')
+w('runo.hud.mode', '%s mode', '%s modo')
+w('runo.hud.pages', '%s pages', '%s páginas')
+w('runo.hud.close', '%s close', '%s fechar')
+w('runo.hud.height', 'height %s', 'altura %s')
+w('runo.hud.area', '%s × %s × %s', '%s × %s × %s')
+w('runo.hud.depth', 'depth %s', 'fundura %s')
+w('runo.hud.pull', '%s blocks', '%s blocos')
+w('runo.hud.working', 'Working: %s%%', 'Trabalhando: %s%%')
+w('runo.bill.loose', 'Any earth or rock, buried', 'Qualquer terra ou pedra, enterrada')
+w('runo.bill.cuts', '%s cut', '%s saem')
+w('runo.bill.fills', '%s placed', '%s entram')
+w('runo.bill.moves', '%s moved', '%s mudam')
+w('runo.bill.missing', '%s missing', 'faltam %s')
+w('runo.bill.ok', 'All here', 'Tem tudo')
+w('runo.bill.blocked', '%s will stay as they are', '%s vão ficar como estão')
 
 # ---- what the book says
 SAY = {
@@ -127,8 +127,8 @@ SAY = {
     'no_network': ('The book is not tied to a network in reach', 'O livro não está ligado a uma rede ao alcance'), 'ordered': ('Asked the network for %s kinds of block', 'Pedi à rede %s tipos de bloco'),
     'cannot_order': ('The network has no pattern for what is missing', 'A rede não tem receita para o que falta'), 'crafting': ('The network is crafting %s', 'A rede está fabricando %s'), 'craft_failed': ('The network could not craft %s', 'A rede não conseguiu fabricar %s'),
 }
-for k, v in SAY.items(): w('telurica.say.' + k, *v)
-for k, en, pt in [('owned', '%s with an owner', '%s com dono'), ('protected', '%s protected', '%s protegidos'), ('no_item', '%s without an item', '%s sem item'), ('no_support', '%s without support', '%s sem apoio')]: w('telurica.skip.' + k, en, pt)
+for k, v in SAY.items(): w('runo.say.' + k, *v)
+for k, en, pt in [('owned', '%s with an owner', '%s com dono'), ('protected', '%s protected', '%s protegidos'), ('no_item', '%s without an item', '%s sem item'), ('no_support', '%s without support', '%s sem apoio')]: w('runo.skip.' + k, en, pt)
 
 # ---- screens
 for k, en, pt in [
@@ -143,8 +143,8 @@ for k, en, pt in [
     ('plans.move', 'Being moved', 'De mudança'), ('plans.name', 'Name', 'Nome'), ('locked', 'Blank for now', 'Em branco por enquanto'), ('locked.hint', 'The book only writes what you already understood', 'O livro só escreve o que você já entendeu'),
     ('monolith.idle', 'Open your grimoire and touch the stone to hand over a draft', 'Abra o grimório e toque na pedra para entregar um rascunho'), ('monolith.working', 'Working: %s%%', 'Trabalhando: %s%%'), ('monolith.side', 'Drafts up to %s × %s', 'Rascunhos até %s × %s'),
     ('monolith.tools', 'Empty: uses the tools of the grimoire', 'Vazio: usa as ferramentas do grimório'), ('monolith.heart', 'Heart of the Mountain', 'Coração da Montanha'),
-]: w('telurica.screen.' + k, en, pt)
-for k, en, pt in [('working', 'Working', 'Trabalhando'), ('no_material', 'Waiting for blocks', 'Esperando blocos'), ('no_energy', 'Waiting for energy', 'Esperando energia'), ('no_room', 'No room for what is cut', 'Sem espaço para o que sai'), ('no_tool', 'No tool for this block', 'Sem ferramenta para esse bloco'), ('away', 'The place is not loaded', 'O lugar não está carregado')]: w('telurica.status.' + k, en, pt)
+]: w('runo.screen.' + k, en, pt)
+for k, en, pt in [('working', 'Working', 'Trabalhando'), ('no_material', 'Waiting for blocks', 'Esperando blocos'), ('no_energy', 'Waiting for energy', 'Esperando energia'), ('no_room', 'No room for what is cut', 'Sem espaço para o que sai'), ('no_tool', 'No tool for this block', 'Sem ferramenta para esse bloco'), ('away', 'The place is not loaded', 'O lugar não está carregado')]: w('runo.status.' + k, en, pt)
 
 # ---- the diary: quote, story, and how things work
 CH = [
@@ -185,7 +185,7 @@ CH = [
      ['Erga uma montanha de %s blocos num só rascunho da Runa Montanha, pagando cada um.', 'O Coração da Montanha deixa o Monólito quatro vezes mais largo e três vezes mais rápido.'], ['rune_river', 'rune_mountain', 'heart_of_the_mountain']),
 ]
 for key, en, pt, adv, qe, qp, se, sp, he, hp, items in CH:
-    b = f'telurica.diary.{key}'
+    b = f'runo.diary.{key}'
     w(b, en, pt)
     w(b + '.quote', qe, qp)
     for n, (x, y) in enumerate(zip(se, sp)): w(f'{b}.story.{n}', x, y)
@@ -206,15 +206,15 @@ for k, en, pt, de, dp in [
     ('heart', 'It Beats', 'Ele bate', 'Make a Heart of the Mountain', 'Faça um Coração da Montanha'),
     ('debt_settled', 'Debt Settled', 'Dívida quitada', "Raise Ilara's mountain, paying for every block", 'Erga a montanha de Ilara pagando cada bloco'),
 ]:
-    w(f'advancement.telurica.{k}', en, pt)
-    w(f'advancement.telurica.{k}.desc', de, dp)
+    w(f'advancement.runo.{k}', en, pt)
+    w(f'advancement.runo.{k}.desc', de, dp)
 
 for k, en, pt in [
     ('grimoire.open', 'Grimoire opens', 'Grimório abre'), ('grimoire.close', 'Grimoire closes', 'Grimório fecha'), ('grimoire.float', 'Grimoire floats', 'Grimório flutua'), ('grimoire.page', 'Page turns', 'Página vira'), ('grimoire.awaken', 'Grimoire awakens', 'Grimório acorda'),
     ('grimoire.draw', 'Rune draws', 'Runa desenha'), ('grimoire.stake', 'Stake sets', 'Estaca finca'), ('grimoire.copy', 'Ground remembers', 'Chão lembra'), ('grimoire.link', 'Link closes', 'Elo fecha'), ('grimoire.charge', 'Grimoire charges', 'Grimório carrega'),
     ('work.start', 'Land listens', 'Terra escuta'), ('work.finish', 'Work ends', 'Obra termina'), ('work.fail', 'Land refuses', 'Terra recusa'), ('work.cut', 'Earth loosens', 'Terra se solta'), ('work.land', 'Earth settles', 'Terra assenta'), ('work.lift', 'Building rises', 'Construção sobe'),
     ('work.let_down', 'Building lands', 'Construção pousa'), ('monolith.hum', 'Monolith hums', 'Monólito zumbe'), ('geode.hum', 'Geode hums', 'Geodo zumbe'), ('story.debt_settled', 'A debt is settled', 'Uma dívida é quitada'),
-]: w('subtitles.telurica.' + k, en, pt)
+]: w('subtitles.runo.' + k, en, pt)
 
 os.makedirs(OUT, exist_ok=True)
 for n, name in enumerate(('en_us', 'pt_br')):
@@ -222,5 +222,5 @@ for n, name in enumerate(('en_us', 'pt_br')):
         json.dump({k: v[n] for k, v in W.items()}, f, ensure_ascii=False, indent=2)
         f.write('\n')
 with open(os.path.join(OUT, '..', 'diary.json'), 'w', encoding='utf-8') as f:
-    json.dump([{'id': c[0], 'advancement': 'telurica:' + c[3], 'story': len(c[6]), 'how': len(c[8]), 'items': ['telurica:' + x for x in c[10]]} for c in CH], f, indent=2)
+    json.dump([{'id': c[0], 'advancement': 'runo:' + c[3], 'story': len(c[6]), 'how': len(c[8]), 'items': ['runo:' + x for x in c[10]]} for c in CH], f, indent=2)
 print(len(W), 'words')

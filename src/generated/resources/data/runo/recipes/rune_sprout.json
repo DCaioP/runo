@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " T ",
+    "SRS"
+  ],
+  "key": {
+    "S": {
+      "item": "runo:telurite_shard"
+    },
+    "R": {
+      "item": "minecraft:smooth_stone"
+    },
+    "T": {
+      "tag": "minecraft:saplings"
+    }
+  },
+  "result": {
+    "item": "runo:rune_sprout",
+    "count": 1
+  }
+}

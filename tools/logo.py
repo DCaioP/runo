@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the project logo: the grimoire over land in layers, with the contour lines the Plumb lights up.
 
-    python3 tools/logo.py    writes art/logo.png (400 x 400, for the mod sites) and src/main/resources/telurica.png
+    python3 tools/logo.py    writes art/logo.png (400 x 400, for the mod sites) and src/main/resources/runo.png
 """
 import math
 from pathlib import Path
@@ -59,7 +59,7 @@ def main():
     d = ImageDraw.Draw(big)
     d.rectangle((0, 0, 399, 399), outline=(34, 16, 22), width=8)
     big.convert('RGB').save(ROOT / 'art/logo.png', optimize=True)
-    big.convert('RGB').resize((200, 200), Image.LANCZOS).save(ROOT / 'src/main/resources/telurica.png', optimize=True)
+    big.convert('RGB').resize((200, 200), Image.LANCZOS).save(ROOT / 'src/main/resources/runo.png', optimize=True)
 
 
 main()

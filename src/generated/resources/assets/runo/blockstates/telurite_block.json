@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "runo:block/telurite_block",
+        "y": 0
+      },
+      {
+        "model": "runo:block/telurite_block",
+        "y": 90
+      },
+      {
+        "model": "runo:block/telurite_block",
+        "y": 180
+      },
+      {
+        "model": "runo:block/telurite_block",
+        "y": 270
+      }
+    ]
+  }
+}

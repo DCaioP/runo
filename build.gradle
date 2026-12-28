@@ -35,7 +35,7 @@ minecraft {
             jvmArgs '-Xmx2G', '-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC' // short lives: opening fast matters more than running fast
             mods {
                 "${mod_id}" { source sourceSets.main }
-                telurica_playtest { source sourceSets.playtest }
+                runo_playtest { source sourceSets.playtest }
             }
         }
         playtest {
@@ -43,15 +43,15 @@ minecraft {
             workingDirectory project.file(findProperty('playDir') ?: 'run-playtest')
             jvmArgs '-Xmx2G', '-XX:TieredStopAtLevel=1'
             args '--width', '1600', '--height', '900'
-            property 'telurica.playtest', findProperty('scenario') ?: 'all'
-            if (project.hasProperty('trace')) property 'telurica.playtest.trace', '1'
-            property 'telurica.playtest.out', findProperty('shots') ?: 'playtest'
+            property 'runo.playtest', findProperty('scenario') ?: 'all'
+            if (project.hasProperty('trace')) property 'runo.playtest.trace', '1'
+            property 'runo.playtest.out', findProperty('shots') ?: 'playtest'
             // -Pjoin=localhost:25599 -Pas=Reader plays on a server instead, under that name.
-            if (project.hasProperty('join')) property 'telurica.playtest.join', findProperty('join')
+            if (project.hasProperty('join')) property 'runo.playtest.join', findProperty('join')
             if (project.hasProperty('as')) args '--username', findProperty('as')
             mods {
                 "${mod_id}" { source sourceSets.main }
-                telurica_playtest { source sourceSets.playtest }
+                runo_playtest { source sourceSets.playtest }
             }
         }
         data {
@@ -96,7 +96,7 @@ tasks.named('jar', Jar).configure {
 }
 
 // The playtest driver as its own jar, to drop next to the mod in a real modpack. With Applied Energistics 2 there it plays its scene too.
-// Start the game with -Dtelurica.playtest=applied,plain and the images land in the playtest folder.
+// Start the game with -Druno.playtest=applied,plain and the images land in the playtest folder.
 tasks.register('playtestJar', Jar) {
     archiveClassifier = 'playtest'
     from sourceSets.playtest.output

@@ -1,8 +1,8 @@
 {
   "replace": false,
   "values": [
-    "telurica:grimoire",
-    "telurica:grimoire_diamond",
-    "telurica:grimoire_netherite"
+    "runo:grimoire",
+    "runo:grimoire_diamond",
+    "runo:grimoire_netherite"
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "runo:item/plumb"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "runo:light": 1
+      },
+      "model": "runo:item/light/plumb"
+    }
+  ]
+}

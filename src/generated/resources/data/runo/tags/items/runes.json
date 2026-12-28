@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "runo:rune_plain",
+    "runo:rune_wind",
+    "runo:rune_slope",
+    "runo:rune_sprout",
+    "runo:rune_well",
+    "runo:rune_moss",
+    "runo:rune_river",
+    "runo:rune_mountain"
+  ]
+}

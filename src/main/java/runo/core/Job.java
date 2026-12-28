@@ -1,0 +1,607 @@
+package runo.core;
+
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.level.BlockEvent;
+import org.jetbrains.annotations.Nullable;
+import runo.Config;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * A draft being carried out, a few blocks per tick. Cuts go from the top down and fills from the bottom up,
+ * side by side, so what is cut on one side is what lands on the other.
+ */
+public final class Job {
+    /** Why a job stands still. */
+    public enum Status { WORKING, NO_MATERIAL, NO_ENERGY, NO_ROOM, NO_TOOL, AWAY }
+
+    /** Why a block was left as it was. */
+    public enum Skip { OWNED, PROTECTED, NO_ITEM, NO_SUPPORT }
+
+    /** Ticks a block spends in the air before it lands. */
+    public static final int FLIGHT = 14;
+    /** Ticks a building spends in the air while it moves. */
+    public static final int LIFT = 70;
+
+    private record Landing(long pos, BlockState state, ItemStack paid, int cost, int due) {}
+
+    private record Held(long dst, long src, BlockState was, BlockState becomes) {}
+
+    /** What one tick did, for the effects. */
+    public static final class Tick {
+        public final List<Long> cutAt = new ArrayList<>(), fillAt = new ArrayList<>();
+        public final List<BlockState> cutState = new ArrayList<>(), fillState = new ArrayList<>();
+        public final LongArrayList soon = new LongArrayList();
+        public boolean lifted, landed;
+    }
+
+    public final UUID id;
+    public final UUID owner;
+    public final String ownerName;
+    @Nullable public final BlockPos monolith;
+    public final boolean undo;
+    public final Draft todo;
+    public final Journal journal;
+    public final int total;
+    private final Map<BlockState, Item> swaps;
+
+    public Status status = Status.WORKING;
+    public Item missing = Items.AIR;
+    public int waited, cut, placed, moved, mountainPlaced;
+    public final Map<Skip, Integer> skipped = new EnumMap<>(Skip.class);
+
+    private long[] cuts, fills;
+    private int cutAt, fillAt;
+    private boolean secondPass;
+    private final LongArrayList later = new LongArrayList();
+    private final ArrayDeque<Landing> air = new ArrayDeque<>();
+    private final List<Held> held = new ArrayList<>();
+    private long moveBill = -1;
+    private int liftedAt = -1;
+    private double budget;
+    private int clock;
+
+    public Job(UUID owner, String ownerName, @Nullable BlockPos monolith, Draft todo, boolean undo, Map<BlockState, Item> swaps) {
+        this(UUID.randomUUID(), owner, ownerName, monolith, todo, undo, swaps, todo.map.size());
+    }
+
+    private Job(UUID id, UUID owner, String ownerName, @Nullable BlockPos monolith, Draft todo, boolean undo, Map<BlockState, Item> swaps, int total) {
+        this.id = id;
+        this.owner = owner;
+        this.ownerName = ownerName;
+        this.monolith = monolith;
+        this.todo = todo;
+        this.undo = undo;
+        this.swaps = swaps;
+        this.total = Math.max(1, total);
+        this.journal = new Journal(todo.dim);
+        order();
+    }
+
+    private void order() {
+        var c = new LongArrayList();
+        var f = new LongArrayList();
+        for (var e : todo.map.cells.long2ObjectEntrySet()) {
+            long p = e.getLongKey();
+            if (todo.isPinned(p)) continue;
+            (e.getValue().isAir() ? c : f).add(p);
+        }
+        cuts = c.toLongArray();
+        fills = f.toLongArray();
+        it.unimi.dsi.fastutil.longs.LongArrays.quickSort(cuts, (a, b) -> {
+            int y = Integer.compare(BlockPos.getY(b), BlockPos.getY(a));
+            return y != 0 ? y : Long.compare(sweep(a), sweep(b));
+        });
+        it.unimi.dsi.fastutil.longs.LongArrays.quickSort(fills, (a, b) -> {
+            int k = Integer.compare(turn(todo.map.get(a)), turn(todo.map.get(b)));
+            if (k != 0) return k;
+            int y = Integer.compare(BlockPos.getY(a), BlockPos.getY(b));
+            return y != 0 ? y : Long.compare(sweep(a), sweep(b));
+        });
+        cutAt = fillAt = 0;
+    }
+
+    /** Diagonal order inside a layer: the work rolls over the land like a wave. */
+    private static long sweep(long p) {
+        return (long) (BlockPos.getX(p) + BlockPos.getZ(p)) * 100_000L + BlockPos.getX(p);
+    }
+
+    /** Solid blocks first, then what hangs on them, water at the end. */
+    @SuppressWarnings("deprecation")
+    private static int turn(BlockState s) {
+        if (s.getBlock() instanceof LiquidBlock) return 2;
+        return s.blocksMotion() && !(s.getBlock() instanceof DoorBlock) && !(s.getBlock() instanceof BedBlock) ? 0 : 1;
+    }
+
+    public int remaining() {
+        return todo.map.size() + air.size();
+    }
+
+    public boolean isDone() {
+        return cutAt >= cuts.length && fillAt >= fills.length && later.isEmpty() && air.isEmpty() && held.isEmpty() && todo.moves.isEmpty();
+    }
+
+    /** The block it will work on next, to keep that place loaded. */
+    @Nullable
+    public BlockPos next() {
+        if (cutAt < cuts.length) return BlockPos.of(cuts[cutAt]);
+        if (!todo.moves.isEmpty()) return BlockPos.of(todo.moves.keySet().iterator().nextLong());
+        return fillAt < fills.length ? BlockPos.of(fills[fillAt]) : null;
+    }
+
+    // ---- one tick
+
+    public Tick tick(Worker w) {
+        var t = new Tick();
+        clock++;
+        land(w, false);
+        if (status != Status.WORKING && ++waited % 10 != 0) return t;
+        var before = status;
+        status = Status.WORKING;
+        budget = Math.min(budget + w.speed() / 20, Math.max(4, w.speed() / 5));
+        boolean moving = !todo.moves.isEmpty() || !held.isEmpty();
+        while (budget >= 1 && status == Status.WORKING) {
+            boolean any = false;
+            if (cutAt < cuts.length) {
+                any = true;
+                if (stepCut(w, t, cuts[cutAt])) cutAt++;
+                else if (fillAt >= fills.length || moving) break;
+            }
+            var cutStatus = status;
+            if (!moving && fillAt < fills.length && budget >= 1) {
+                any = true;
+                status = Status.WORKING;
+                if (stepFill(w, t, fills[fillAt])) fillAt++;
+                else if (status == Status.NO_MATERIAL && cutAt < cuts.length && cutStatus == Status.WORKING) status = Status.WORKING; // what is cut next may be what is missing
+            }
+            if (cutStatus != Status.WORKING) status = cutStatus;
+            if (!any) break;
+        }
+        if (moving && cutAt >= cuts.length && status == Status.WORKING) stepMove(w, t);
+        if (!moving && cutAt >= cuts.length && fillAt >= fills.length && !later.isEmpty() && air.isEmpty()) {
+            if (secondPass) {
+                for (long p : later) drop(p, Skip.NO_SUPPORT);
+                later.clear();
+            } else {
+                fills = later.toLongArray();
+                later.clear();
+                fillAt = 0;
+                secondPass = true;
+            }
+        }
+        for (int i = cutAt; i < Math.min(cuts.length, cutAt + (int) Math.ceil(w.speed() / 3)); i++) t.soon.add(cuts[i]);
+        if (status == Status.WORKING) waited = 0;
+        else if (before == Status.WORKING) waited = 0;
+        return t;
+    }
+
+    private void drop(long p, Skip why) {
+        todo.map.remove(p);
+        skipped.merge(why, 1, Integer::sum);
+    }
+
+    private boolean stop(Status s) {
+        status = s;
+        return false;
+    }
+
+    private boolean pay(Worker w, int amount) {
+        return undo || w.power().pay(amount);
+    }
+
+    /** True when the position is settled, one way or another. */
+    private boolean stepCut(Worker w, Tick t, long p) {
+        var pos = BlockPos.of(p);
+        if (!w.level().isLoaded(pos)) return stop(Status.AWAY);
+        var there = w.level().getBlockState(pos);
+        if (there.isAir() || there.getBlock() instanceof LiquidBlock) {
+            todo.map.remove(p);
+            return true;
+        }
+        if (!breakBlock(w, t, pos, there, Config.CUT.get())) return status == Status.WORKING;
+        todo.map.remove(p);
+        journal.after.put(p, BlockMap.AIR, false);
+        cut++;
+        budget--;
+        return true;
+    }
+
+    /** Breaks a block as a player with the right tool would. False when it stayed; the status says if it is worth waiting. */
+    private boolean breakBlock(Worker w, Tick t, BlockPos pos, BlockState there, int cost) {
+        long p = pos.asLong();
+        if (Terrain.isOwned(w.level(), pos, there)) {
+            drop(p, Skip.OWNED);
+            return false;
+        }
+        var tool = w.rack().pick(there);
+        if (tool == null) return stop(Status.NO_TOOL);
+        if (!undo && w.power().stored() < cost) return stop(Status.NO_ENERGY);
+        var drops = Block.getDrops(there, w.level(), pos, null, w.actor(), tool);
+        for (var d : drops) if (w.stock().give(d, true) > 0) return stop(Status.NO_ROOM);
+        var event = new BlockEvent.BreakEvent(w.level(), pos, there, w.actor());
+        if (MinecraftForge.EVENT_BUS.post(event)) {
+            drop(p, Skip.PROTECTED);
+            return false;
+        }
+        if (!pay(w, cost)) return stop(Status.NO_ENERGY);
+        for (var d : drops) {
+            int left = w.stock().give(d, false);
+            if (left > 0) Block.popResource(w.level(), w.home(), d.copyWithCount(left)); // two drops racing for the last slot
+        }
+        if (drops.size() == 1 && drops.get(0).getCount() == 1 && drops.get(0).getItem() instanceof net.minecraft.world.item.BlockItem) journal.gave.putIfAbsent(there, drops.get(0).getItem());
+        if (!(w.actor() instanceof FakePlayer) && !undo) {
+            int xp = there.getExpDrop(w.level(), w.level().random, pos, EnchantmentHelper.getTagEnchantmentLevel(Enchantments.BLOCK_FORTUNE, tool), EnchantmentHelper.getTagEnchantmentLevel(Enchantments.SILK_TOUCH, tool));
+            if (xp > 0) w.actor().giveExperiencePoints(xp);
+        }
+        if (!tool.isEmpty() && Config.TOOL_WEAR.get() && !w.actor().getAbilities().instabuild) tool.mineBlock(w.level(), there, pos, w.actor());
+        if (!journal.before.cells.containsKey(p)) journal.before.put(p, there, false);
+        w.level().setBlock(pos, there.getFluidState().createLegacyBlock(), 3);
+        t.cutAt.add(p);
+        t.cutState.add(there);
+        return true;
+    }
+
+    private boolean stepFill(Worker w, Tick t, long p) {
+        var pos = BlockPos.of(p);
+        if (!w.level().isLoaded(pos)) return stop(Status.AWAY);
+        var want = todo.map.get(p);
+        if (want == null) return true;
+        var there = w.level().getBlockState(pos);
+        if (there == want) {
+            todo.map.remove(p);
+            return true;
+        }
+        var price = Cost.of(want);
+        if (price.free()) {
+            // The other half brings it; if it did not, this half cannot stand alone.
+            todo.map.remove(p);
+            return true;
+        }
+        boolean gift = undo && want.canBeReplaced() && price.item().isEmpty() || undo && Terrain.isGrowth(want) && want.canBeReplaced();
+        if (price.impossible() && !gift) {
+            drop(p, Skip.NO_ITEM);
+            return true;
+        }
+        if (Terrain.isOwned(w.level(), pos, there)) {
+            drop(p, Skip.OWNED);
+            return true;
+        }
+        boolean open = Terrain.isOpen(there);
+        if (open && !want.canSurvive(w.level(), pos)) {
+            later.add(p);
+            return true;
+        }
+        int cost = open ? Config.PLACE.get() : Config.PAINT.get();
+        if (!undo && w.power().stored() < cost) return stop(Status.NO_ENERGY);
+        var found = gift ? new Found(want, ItemStack.EMPTY) : find(w.stock(), want, price, todo.map.loose.contains(p));
+        if (found == null) {
+            if (undo) {
+                drop(p, Skip.NO_ITEM);
+                return true;
+            }
+            missing = price.item().getItem();
+            return stop(Status.NO_MATERIAL);
+        }
+        if (!open) {
+            if (!breakBlock(w, t, pos, there, 0)) return status == Status.WORKING;
+        } else if (!journal.before.cells.containsKey(p)) journal.before.put(p, there, false);
+        if (!pay(w, cost)) return stop(Status.NO_ENERGY);
+        if (!found.item.isEmpty() && !Cost.isBorrowed(found.item)) {
+            int got = w.stock().take(found.item.getItem(), found.item.getCount());
+            if (got < found.item.getCount()) { // the stock changed under our feet: give back the half that came
+                if (got > 0) w.stock().give(found.item.copyWithCount(got), false);
+                missing = found.item.getItem();
+                return stop(Status.NO_MATERIAL);
+            }
+        }
+        air.add(new Landing(p, found.state, Cost.isBorrowed(found.item) ? ItemStack.EMPTY : found.item, cost, clock + FLIGHT));
+        todo.map.remove(p);
+        t.fillAt.add(p);
+        t.fillState.add(found.state);
+        budget--;
+        return true;
+    }
+
+    private record Found(BlockState state, ItemStack item) {}
+
+    @Nullable
+    private Found find(Stock stock, BlockState want, Cost.Price price, boolean loose) {
+        if (stock.count(price.item().getItem()) >= price.item().getCount()) return new Found(want, price.item());
+        var swap = swaps.get(want);
+        if (swap != null && stock.count(swap) > 0) return new Found(want, new ItemStack(swap));
+        var sub = Cost.substitute(want);
+        if (!sub.isEmpty() && stock.count(sub.getItem()) > 0) return new Found(want, sub);
+        if (!loose) return null;
+        Block best = null;
+        long most = 0;
+        for (var b : Bill.fillers()) {
+            long n = b.asItem() == Items.AIR ? 0 : stock.count(b.asItem());
+            if (n > most) {
+                most = n;
+                best = b;
+            }
+        }
+        return best == null ? null : new Found(best.defaultBlockState(), new ItemStack(best));
+    }
+
+    /** Puts down what is in the air; {@code now} forces it, when the job stops. */
+    private void land(Worker w, boolean now) {
+        while (!air.isEmpty() && (now || air.peek().due <= clock)) {
+            var l = air.poll();
+            var pos = BlockPos.of(l.pos);
+            if (!w.level().isLoaded(pos)) {
+                refund(w, l);
+                continue;
+            }
+            var there = w.level().getBlockState(pos);
+            if (!Terrain.isOpen(there)) {
+                refund(w, l);
+                continue;
+            }
+            var snap = BlockSnapshot.create(w.level().dimension(), w.level(), pos);
+            var state = Block.updateFromNeighbourShapes(l.state, w.level(), pos);
+            if (state.isAir()) state = l.state;
+            w.level().setBlock(pos, l.state.getBlock() instanceof LeavesBlock || l.state.getBlock() instanceof LiquidBlock ? l.state : state, 3);
+            if (ForgeEventFactory.onBlockPlace(w.actor(), snap, Direction.UP)) {
+                snap.restore(true, false);
+                refund(w, l);
+                skipped.merge(Skip.PROTECTED, 1, Integer::sum);
+                continue;
+            }
+            if (l.state.getBlock() instanceof DoorBlock || l.state.getBlock() instanceof BedBlock || l.state.getBlock() instanceof DoublePlantBlock)
+                l.state.getBlock().setPlacedBy(w.level(), pos, l.state, w.actor(), l.paid);
+            journal.after.put(l.pos, l.state, false);
+            placed++;
+            carryUp(w.level(), pos);
+        }
+    }
+
+    /** Rising ground takes whoever stands there with it, instead of burying them. */
+    private static void carryUp(ServerLevel level, BlockPos pos) {
+        var shape = level.getBlockState(pos).getCollisionShape(level, pos);
+        if (shape.isEmpty()) return;
+        for (var e : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), x -> !x.isSpectator() && !x.noPhysics && !x.isPassenger())) {
+            double top = pos.getY() + shape.max(Direction.Axis.Y);
+            if (e.getY() >= top - 1e-4) continue;
+            for (int up = 0; up < 24; up++) {
+                double by = top + up - e.getY();
+                if (!level.noCollision(e, e.getBoundingBox().move(0, by, 0))) continue;
+                e.teleportTo(e.getX(), top + up, e.getZ());
+                e.resetFallDistance();
+                break;
+            }
+        }
+    }
+
+    private void refund(Worker w, Landing l) {
+        if (!l.paid.isEmpty()) {
+            int left = w.stock().give(l.paid, false);
+            if (left > 0) Block.popResource(w.level(), w.home(), l.paid.copyWithCount(left));
+        }
+    }
+
+    // ---- moving a building: pay, lift it whole, let it down
+
+    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+
+    private void stepMove(Worker w, Tick t) {
+        if (liftedAt >= 0) {
+            if (clock - liftedAt >= LIFT) {
+                letDown(w);
+                t.landed = true;
+            }
+            return;
+        }
+        if (moveBill < 0) moveBill = undo ? 0 : (long) todo.moves.size() * Config.MOVE.get();
+        int slice = (int) Math.min(moveBill, Math.max(1000, (long) (w.speed() * Config.MOVE.get())));
+        if (slice > 0) {
+            if (!w.power().pay(slice)) {
+                stop(Status.NO_ENERGY);
+                return;
+            }
+            moveBill -= slice;
+            if (moveBill > 0) return;
+        }
+        for (var e : todo.moves.long2ObjectEntrySet())
+            if (!w.level().isLoaded(BlockPos.of(e.getLongKey())) || !w.level().isLoaded(BlockPos.of(e.getValue().src()))) {
+                stop(Status.AWAY);
+                return;
+            }
+        lift(w);
+        liftedAt = clock;
+        t.lifted = true;
+    }
+
+    private void lift(Worker w) {
+        for (var e : todo.moves.long2ObjectEntrySet()) {
+            var m = e.getValue();
+            var src = BlockPos.of(m.src());
+            var dst = BlockPos.of(e.getLongKey());
+            var was = w.level().getBlockState(src);
+            if (was.isAir()) continue;
+            if (Terrain.isOwned(w.level(), src, was)) {
+                skipped.merge(Skip.OWNED, 1, Integer::sum);
+                continue;
+            }
+            var there = w.level().getBlockState(dst);
+            boolean free = Terrain.isOpen(there) || todo.sources.contains(dst.asLong());
+            if (!free || MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(w.level(), src, was, w.actor()))) {
+                skipped.merge(free ? Skip.PROTECTED : Skip.OWNED, 1, Integer::sum);
+                continue;
+            }
+            held.add(new Held(dst.asLong(), src.asLong(), was, Plan.turn(was, m.rot(), m.mirror())));
+        }
+        for (var h : held) w.level().setBlock(BlockPos.of(h.src), BlockMap.AIR, QUIET);
+        for (long p : todo.moves.keySet()) todo.map.remove(p);
+        for (long p : todo.sources) todo.map.remove(p);
+        for (var h : held) {
+            var m = todo.moves.get(h.dst);
+            // Back again: the mirror undoes itself, and the turn goes the other way round.
+            var back = m.mirror() == Mirror.NONE ? inverse(m.rot()) : m.rot();
+            journal.movedBack.addMove(h.src, new Draft.Move(h.dst, back, m.mirror()));
+            journal.movedBack.map.put(h.dst, BlockMap.AIR, false);
+        }
+        for (var h : held) journal.movedBack.map.put(h.src, h.was, false);
+        todo.moves.clear();
+        todo.sources.clear();
+    }
+
+    private static Rotation inverse(Rotation r) {
+        return r == Rotation.CLOCKWISE_90 ? Rotation.COUNTERCLOCKWISE_90 : r == Rotation.COUNTERCLOCKWISE_90 ? Rotation.CLOCKWISE_90 : r;
+    }
+
+    private void letDown(Worker w) {
+        for (var h : held) {
+            var pos = BlockPos.of(h.dst);
+            var there = w.level().getBlockState(pos);
+            var snap = BlockSnapshot.create(w.level().dimension(), w.level(), pos);
+            boolean ok = Terrain.isOpen(there) && w.level().setBlock(pos, h.becomes, QUIET);
+            if (ok && ForgeEventFactory.onBlockPlace(w.actor(), snap, Direction.UP)) {
+                snap.restore(true, false);
+                ok = false;
+            }
+            if (!ok) { // someone took the place meanwhile: the block goes to the stock, never lost
+                var back = Cost.of(h.was).item();
+                if (!back.isEmpty() && w.stock().give(back, false) > 0) Block.popResource(w.level(), w.home(), back);
+                skipped.merge(Skip.PROTECTED, 1, Integer::sum);
+            } else moved++;
+        }
+        for (var h : held)
+            for (long p : new long[]{h.dst, h.src}) {
+                var pos = BlockPos.of(p);
+                w.level().blockUpdated(pos, w.level().getBlockState(pos).getBlock());
+            }
+        for (var h : held) carryUp(w.level(), BlockPos.of(h.dst));
+        held.clear();
+        liftedAt = -1;
+    }
+
+    /** Blocks in the air right now, for the client's lifted building. */
+    public BlockMap heldBlocks() {
+        var m = new BlockMap();
+        for (var h : held) m.put(h.src, h.was, false);
+        return m;
+    }
+
+    /** How the lifted building turns, read from the way back. */
+    public Rotation liftTurn(Draft.Move back) {
+        return back.mirror() == Mirror.NONE ? inverse(back.rot()) : back.rot();
+    }
+
+    public long anyHeldDestination() {
+        return held.isEmpty() ? 0 : held.get(0).dst;
+    }
+
+    public long anyHeldSource() {
+        return held.isEmpty() ? 0 : held.get(0).src;
+    }
+
+    /** Stops for good: whatever is in the air lands, and the rest of the drawing is handed back. */
+    public Draft stopAndReturn(Worker w) {
+        land(w, true);
+        if (!held.isEmpty()) letDown(w);
+        return todo;
+    }
+
+    // ---- disk
+
+    public CompoundTag save() {
+        var t = new CompoundTag();
+        t.putUUID("id", id);
+        t.putUUID("owner", owner);
+        t.putString("name", ownerName);
+        if (monolith != null) t.putLong("monolith", monolith.asLong());
+        t.putBoolean("undo", undo);
+        t.putInt("total", total);
+        t.put("todo", todo.save());
+        t.putIntArray("count", new int[]{cut, placed, moved, mountainPlaced});
+        var l = new ListTag();
+        for (var a : air) {
+            var c = new CompoundTag();
+            c.putLong("p", a.pos);
+            c.put("s", NbtUtils.writeBlockState(a.state));
+            c.put("i", a.paid.save(new CompoundTag()));
+            l.add(c);
+        }
+        t.put("air", l);
+        var h = new ListTag();
+        for (var a : held) {
+            var c = new CompoundTag();
+            c.putLong("d", a.dst);
+            c.putLong("o", a.src);
+            c.put("w", NbtUtils.writeBlockState(a.was));
+            c.put("b", NbtUtils.writeBlockState(a.becomes));
+            h.add(c);
+        }
+        t.put("held", h);
+        var s = new ListTag();
+        swaps.forEach((k, v) -> {
+            var c = new CompoundTag();
+            c.put("s", NbtUtils.writeBlockState(k));
+            c.putString("i", String.valueOf(BuiltInRegistries.ITEM.getKey(v)));
+            s.add(c);
+        });
+        t.put("swaps", s);
+        return t;
+    }
+
+    @Nullable
+    public static Job load(HolderGetter<Block> blocks, CompoundTag t) {
+        var d = Draft.load(blocks, t.getCompound("todo"));
+        if (d == null) return null;
+        var swaps = new java.util.HashMap<BlockState, Item>();
+        for (Tag x : t.getList("swaps", Tag.TAG_COMPOUND)) {
+            var id = ResourceLocation.tryParse(((CompoundTag) x).getString("i"));
+            if (id != null) swaps.put(NbtUtils.readBlockState(blocks, ((CompoundTag) x).getCompound("s")), BuiltInRegistries.ITEM.get(id));
+        }
+        var j = new Job(t.getUUID("id"), t.getUUID("owner"), t.getString("name"), t.contains("monolith") ? BlockPos.of(t.getLong("monolith")) : null, d, t.getBoolean("undo"), swaps, t.getInt("total"));
+        int[] n = t.getIntArray("count");
+        if (n.length == 4) {
+            j.cut = n[0];
+            j.placed = n[1];
+            j.moved = n[2];
+            j.mountainPlaced = n[3];
+        }
+        for (Tag x : t.getList("air", Tag.TAG_COMPOUND)) {
+            var c = (CompoundTag) x;
+            j.air.add(new Landing(c.getLong("p"), NbtUtils.readBlockState(blocks, c.getCompound("s")), ItemStack.of(c.getCompound("i")), 0, 0));
+        }
+        for (Tag x : t.getList("held", Tag.TAG_COMPOUND)) {
+            var c = (CompoundTag) x;
+            j.held.add(new Held(c.getLong("d"), c.getLong("o"), NbtUtils.readBlockState(blocks, c.getCompound("w")), NbtUtils.readBlockState(blocks, c.getCompound("b"))));
+        }
+        if (!j.held.isEmpty()) {
+            j.liftedAt = 0;
+            j.clock = LIFT;
+        }
+        return j;
+    }
+}

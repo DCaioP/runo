@@ -1,4 +1,4 @@
-# Telúrica: roteiro do mod (Forge 1.20.1)
+# Runo: roteiro do mod (Forge 1.20.1)
 Terraplanagem e construção em grande escala que cabem no survival. Estado: **2ª versão, aprovada**; em programação.
 Página ilustrada: `roteiro/` (`montar.py` gera `index.html`). Ícones e texturas: `art/icones.py`.
 
@@ -124,7 +124,7 @@ Vale a régua do Natureza Viva: bonito com e sem shader, sem esconder a visão, 
 - Placa grava `.nbt` do jogo, o mesmo formato das plantas do Create. Conteúdo de baú nunca é copiado (senão duplica item).
 - Estudo e reaproveitamento: WorldEdit (GPL-3: suavização por mapa de altura, formas, máscaras), FastAsyncWorldEdit (GPL: trabalho em
   fatias), VoxelSniper-Reimagined (LGPL-2.1: erosão), Litematica (LGPL-3: holograma e lista de material), Building Gadgets 2 (MIT: custo
-  no survival), Create (MIT: plantas). Com código do WorldEdit dentro, a Telúrica fica GPL-3.
+  no survival), Create (MIT: plantas). Com código do WorldEdit dentro, o Runo fica GPL-3.
 
 ## Ordem de construção
 1 motor (cortar, aterrar, estoque, energia, desfazer, proteção) → 2 livro (voo, mão, barra, páginas, encaixes) → 3 rascunho e conta → 4 prumo, estaca, runas, ninho →

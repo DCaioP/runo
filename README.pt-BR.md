@@ -1,12 +1,12 @@
 <img src="art/logo.png" width="160" align="right" alt="">
 
-# Telúrica
+# Runo
 
 **Um grimório que muda a paisagem sem roubar no survival.** Minecraft 1.20.1, Forge 47.2 ou mais novo.
 
 *[Read it in English](README.md)*
 
-Ferramenta de terraplanagem costuma ser coisa do criativo. A Telúrica traz isso para o survival e cobra o preço: todo bloco colocado sai do seu
+Ferramenta de terraplanagem costuma ser coisa do criativo. O Runo traz isso para o survival e cobra o preço: todo bloco colocado sai do seu
 estoque, todo bloco cortado volta para ele, quem cava é a sua picareta, e a energia (FE) move tudo.
 
 Primeiro você desenha, de graça. Um holograma mostra o que sai (vermelho) e o que entra (azul), com a conta inteira do lado. Quando gostar, o
@@ -79,7 +79,7 @@ Texturas, modelos e textos são escritos pelos programas de `tools/`.
 O código, os textos e a arte deste mod foram feitos com IA (Claude, da Anthropic), a partir das ideias, das escolhas e da direção de uma pessoa que
 joga. Está escrito aqui para ninguém precisar adivinhar.
 
-A Telúrica não tem código de outros mods, mas aprendeu com o que eles fazem: WorldEdit, FastAsyncWorldEdit, VoxelSniper, Litematica, Building
+O Runo não tem código de outros mods, mas aprendeu com o que eles fazem: WorldEdit, FastAsyncWorldEdit, VoxelSniper, Litematica, Building
 Gadgets 2 e Create. Obrigado.
 
 ## Licença

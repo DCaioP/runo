@@ -1,0 +1,50 @@
+{
+  "display": {
+    "icon": {
+      "item": "runo:plumb"
+    },
+    "title": {
+      "translate": "advancement.runo.listen"
+    },
+    "description": {
+      "translate": "advancement.runo.listen.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runo:plumb"
+            ]
+          }
+        ]
+      }
+    },
+    "has_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runo:stake"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "runo:book_awake",
+  "requirements": [
+    [
+      "has_0",
+      "has_1"
+    ]
+  ]
+}

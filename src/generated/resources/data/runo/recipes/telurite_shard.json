@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "runo:telurite_block"
+    }
+  ],
+  "result": {
+    "item": "runo:telurite_shard",
+    "count": 9
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L ",
+    "CSC"
+  ],
+  "key": {
+    "L": {
+      "tag": "forge:string"
+    },
+    "C": {
+      "tag": "forge:ingots/copper"
+    },
+    "S": {
+      "item": "runo:telurite_shard"
+    }
+  },
+  "result": {
+    "item": "runo:plumb",
+    "count": 1
+  }
+}

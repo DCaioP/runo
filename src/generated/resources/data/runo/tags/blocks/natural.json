@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    "#runo:topsoil",
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:base_stone_overworld",
+    "#minecraft:base_stone_nether",
+    "#minecraft:terracotta",
+    "#minecraft:nylium",
+    "#forge:gravel",
+    "#forge:sandstone",
+    "#forge:ores",
+    "#minecraft:snow",
+    "#minecraft:ice",
+    "#forge:cobblestone",
+    "#forge:end_stones",
+    "minecraft:clay",
+    "minecraft:mud",
+    "minecraft:moss_block",
+    "minecraft:calcite",
+    "minecraft:dripstone_block",
+    "minecraft:smooth_basalt",
+    "minecraft:obsidian",
+    "minecraft:magma_block",
+    "minecraft:soul_sand",
+    "minecraft:soul_soil",
+    "minecraft:sculk",
+    "minecraft:packed_mud",
+    "minecraft:amethyst_block",
+    "minecraft:powder_snow"
+  ]
+}

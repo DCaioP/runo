@@ -1,0 +1,75 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:not",
+          "value": {
+            "type": "forge:tag_empty",
+            "tag": "forge:ingots/steel"
+          }
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": [
+          "CTC",
+          "BOB",
+          "BOB"
+        ],
+        "key": {
+          "C": {
+            "tag": "forge:ingots/copper"
+          },
+          "T": {
+            "item": "runo:telurite_block"
+          },
+          "B": {
+            "tag": "forge:ingots/steel"
+          },
+          "O": {
+            "item": "minecraft:obsidian"
+          }
+        },
+        "result": {
+          "item": "runo:monolith"
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:true"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": [
+          "CTC",
+          "BOB",
+          "BOB"
+        ],
+        "key": {
+          "C": {
+            "tag": "forge:ingots/copper"
+          },
+          "T": {
+            "item": "runo:telurite_block"
+          },
+          "B": {
+            "tag": "forge:storage_blocks/iron"
+          },
+          "O": {
+            "item": "minecraft:obsidian"
+          }
+        },
+        "result": {
+          "item": "runo:monolith"
+        }
+      }
+    }
+  ]
+}

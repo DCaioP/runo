@@ -3,7 +3,7 @@
 import json, os, shutil
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'generated', 'resources')
 shutil.rmtree(R, ignore_errors=True)
-T = 'telurica:'
+T = 'runo:'
 
 
 def put(path, obj):
@@ -14,8 +14,8 @@ def put(path, obj):
         f.write('\n')
 
 
-def asset(path, obj): put('assets/telurica/' + path, obj)
-def data(path, obj): put('data/telurica/' + path, obj)
+def asset(path, obj): put('assets/runo/' + path, obj)
+def data(path, obj): put('data/runo/' + path, obj)
 
 
 PAGES = ['plumb', 'stake', 'rune_plain', 'rune_wind', 'rune_slope', 'rune_sprout', 'rune_well', 'rune_moss', 'memory_plate', 'link', 'rune_river', 'rune_mountain']
@@ -111,7 +111,7 @@ S = {
     'geode.hum': [ev('minecraft:block.amethyst_block.resonate', .5, .7)],
     'story.debt_settled': [ev('minecraft:ui.toast.challenge_complete', 1, .9)],
 }
-asset('sounds', {k: {'subtitle': 'subtitles.telurica.' + k, 'sounds': v} for k, v in S.items()})
+asset('sounds', {k: {'subtitle': 'subtitles.runo.' + k, 'sounds': v} for k, v in S.items()})
 
 # ---- recipes
 FORGE = {'copper': {'tag': 'forge:ingots/copper'}, 'steel': None}
@@ -180,24 +180,24 @@ tag('forge/tags/items/gems/telurite', [T + 'telurite_shard'])
 tag('forge/tags/items/gems', ['#forge:gems/telurite'])
 tag('forge/tags/blocks/storage_blocks/telurite', [T + 'telurite_block'])
 tag('forge/tags/items/storage_blocks/telurite', [T + 'telurite_block'])
-tag('telurica/tags/items/grimoires', [T + b for b in BOOKS])
-tag('telurica/tags/items/runes', [T + b for b in PAGES if b.startswith('rune')])
-tag('telurica/tags/blocks/growth', ['#minecraft:leaves', '#minecraft:logs', '#minecraft:saplings', '#minecraft:flowers', '#minecraft:crops', '#minecraft:cave_vines', 'minecraft:bamboo', 'minecraft:sugar_cane',
+tag('runo/tags/items/grimoires', [T + b for b in BOOKS])
+tag('runo/tags/items/runes', [T + b for b in PAGES if b.startswith('rune')])
+tag('runo/tags/blocks/growth', ['#minecraft:leaves', '#minecraft:logs', '#minecraft:saplings', '#minecraft:flowers', '#minecraft:crops', '#minecraft:cave_vines', 'minecraft:bamboo', 'minecraft:sugar_cane',
     'minecraft:cactus', 'minecraft:vine', 'minecraft:glow_lichen', 'minecraft:moss_carpet', 'minecraft:snow', 'minecraft:brown_mushroom_block', 'minecraft:red_mushroom_block', 'minecraft:mushroom_stem',
     'minecraft:pumpkin', 'minecraft:melon', 'minecraft:cocoa', 'minecraft:bee_nest', 'minecraft:big_dripleaf', 'minecraft:big_dripleaf_stem', 'minecraft:small_dripleaf', 'minecraft:mangrove_roots', 'minecraft:chorus_plant', 'minecraft:chorus_flower'])
-tag('telurica/tags/blocks/topsoil', ['minecraft:grass_block', 'minecraft:podzol', 'minecraft:mycelium', 'minecraft:dirt_path', 'minecraft:farmland'])
-tag('telurica/tags/blocks/natural', ['#telurica:topsoil', '#minecraft:dirt', '#minecraft:sand', '#minecraft:base_stone_overworld', '#minecraft:base_stone_nether', '#minecraft:terracotta', '#minecraft:nylium', '#forge:gravel', '#forge:sandstone', '#forge:ores',
+tag('runo/tags/blocks/topsoil', ['minecraft:grass_block', 'minecraft:podzol', 'minecraft:mycelium', 'minecraft:dirt_path', 'minecraft:farmland'])
+tag('runo/tags/blocks/natural', ['#runo:topsoil', '#minecraft:dirt', '#minecraft:sand', '#minecraft:base_stone_overworld', '#minecraft:base_stone_nether', '#minecraft:terracotta', '#minecraft:nylium', '#forge:gravel', '#forge:sandstone', '#forge:ores',
     '#minecraft:snow', '#minecraft:ice', '#forge:cobblestone', '#forge:end_stones', 'minecraft:clay', 'minecraft:mud', 'minecraft:moss_block', 'minecraft:calcite', 'minecraft:dripstone_block', 'minecraft:smooth_basalt', 'minecraft:obsidian', 'minecraft:magma_block',
     'minecraft:soul_sand', 'minecraft:soul_soil', 'minecraft:sculk', 'minecraft:packed_mud', 'minecraft:amethyst_block', 'minecraft:powder_snow'])
-tag('telurica/tags/blocks/filler', ['minecraft:dirt', 'minecraft:coarse_dirt', 'minecraft:cobblestone', 'minecraft:cobbled_deepslate', 'minecraft:stone', 'minecraft:deepslate', 'minecraft:andesite', 'minecraft:diorite', 'minecraft:granite', 'minecraft:tuff',
+tag('runo/tags/blocks/filler', ['minecraft:dirt', 'minecraft:coarse_dirt', 'minecraft:cobblestone', 'minecraft:cobbled_deepslate', 'minecraft:stone', 'minecraft:deepslate', 'minecraft:andesite', 'minecraft:diorite', 'minecraft:granite', 'minecraft:tuff',
     'minecraft:netherrack', 'minecraft:blackstone', 'minecraft:basalt', 'minecraft:end_stone', 'minecraft:mud', 'minecraft:calcite'])
-tag('telurica/tags/blocks/immovable', ['minecraft:bedrock', 'minecraft:end_portal_frame', 'minecraft:end_portal', 'minecraft:end_gateway', 'minecraft:nether_portal', 'minecraft:barrier', 'minecraft:reinforced_deepslate', 'minecraft:budding_amethyst',
+tag('runo/tags/blocks/immovable', ['minecraft:bedrock', 'minecraft:end_portal_frame', 'minecraft:end_portal', 'minecraft:end_gateway', 'minecraft:nether_portal', 'minecraft:barrier', 'minecraft:reinforced_deepslate', 'minecraft:budding_amethyst',
     'minecraft:moving_piston', 'minecraft:piston_head', opt('ae2:cable_bus')])
-tag('telurica/tags/blocks/not_copyable', ['#telurica:immovable', 'minecraft:fire', 'minecraft:soul_fire', 'minecraft:frosted_ice', 'minecraft:spawner'])
+tag('runo/tags/blocks/not_copyable', ['#runo:immovable', 'minecraft:fire', 'minecraft:soul_fire', 'minecraft:frosted_ice', 'minecraft:spawner'])
 
 # ---- advancements: also the chapters of the diary
 def adv(name, icon, parent, crit, frame='task', hidden=False, toast=True):
-    a = {'display': {'icon': {'item': icon}, 'title': {'translate': f'advancement.telurica.{name}'}, 'description': {'translate': f'advancement.telurica.{name}.desc'}, 'frame': frame, 'show_toast': toast, 'announce_to_chat': frame == 'challenge', 'hidden': hidden}, 'criteria': crit}
+    a = {'display': {'icon': {'item': icon}, 'title': {'translate': f'advancement.runo.{name}'}, 'description': {'translate': f'advancement.runo.{name}.desc'}, 'frame': frame, 'show_toast': toast, 'announce_to_chat': frame == 'challenge', 'hidden': hidden}, 'criteria': crit}
     if parent: a['parent'] = T + parent
     else: a['display']['background'] = T + 'textures/gui/advancements.png'
     if len(crit) > 1: a['requirements'] = [list(crit)]
@@ -221,5 +221,5 @@ adv('monolith', T + 'monolith', 'linked', has(T + 'monolith'))
 adv('delivered', T + 'telurite_block', 'monolith', CODE, 'goal')
 adv('heart', T + 'heart_of_the_mountain', 'delivered', has(T + 'heart_of_the_mountain'), 'goal')
 adv('debt_settled', T + 'rune_mountain', 'heart', CODE, 'challenge')
-data('advancements/recipes', {'criteria': has(T + 'telurite_shard'), 'rewards': {'recipes': [T + r[:-5] for r in sorted(os.listdir(os.path.join(R, 'data/telurica/recipes')))]}})
+data('advancements/recipes', {'criteria': has(T + 'telurite_shard'), 'rewards': {'recipes': [T + r[:-5] for r in sorted(os.listdir(os.path.join(R, 'data/runo/recipes')))]}})
 print('ok')

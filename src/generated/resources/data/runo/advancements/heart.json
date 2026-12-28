@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "runo:heart_of_the_mountain"
+    },
+    "title": {
+      "translate": "advancement.runo.heart"
+    },
+    "description": {
+      "translate": "advancement.runo.heart.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runo:heart_of_the_mountain"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "runo:delivered"
+}

@@ -1,12 +1,12 @@
 <img src="art/logo.png" width="160" align="right" alt="">
 
-# Telúrica
+# Runo
 
 **A grimoire that reshapes the land without cheating survival.** Minecraft 1.20.1, Forge 47.2 or newer.
 
 *[Leia em português](README.pt-BR.md)*
 
-Terraforming tools usually live in creative mode. Telúrica brings them to survival and makes you pay for them: every block placed comes out of
+Terraforming tools usually live in creative mode. Runo brings them to survival and makes you pay for them: every block placed comes out of
 your stock, every block cut goes back into it, your own pickaxe does the digging, and Forge Energy moves it all.
 
 You draw first, for free. A hologram shows what leaves (red) and what comes in (blue), with the full bill beside it. When you like it, the book
@@ -79,7 +79,7 @@ Textures, models and texts are written by the scripts in `tools/`.
 The code, the texts and the art of this mod were made with AI (Claude, by Anthropic), from the ideas, the choices and the direction of a human
 player. It is said here so that nobody has to guess.
 
-Telúrica contains no code from other mods, but it learned from what they do: WorldEdit, FastAsyncWorldEdit, VoxelSniper, Litematica, Building
+Runo contains no code from other mods, but it learned from what they do: WorldEdit, FastAsyncWorldEdit, VoxelSniper, Litematica, Building
 Gadgets 2 and Create. Thank you.
 
 ## License

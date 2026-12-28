@@ -1,0 +1,40 @@
+{
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runo:telurite_shard"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "runo:grimoire",
+      "runo:grimoire_diamond",
+      "runo:grimoire_netherite",
+      "runo:heart_of_the_mountain",
+      "runo:link",
+      "runo:memory_plate",
+      "runo:monolith",
+      "runo:plumb",
+      "runo:rune_moss",
+      "runo:rune_mountain",
+      "runo:rune_plain",
+      "runo:rune_river",
+      "runo:rune_slope",
+      "runo:rune_sprout",
+      "runo:rune_well",
+      "runo:rune_wind",
+      "runo:stake",
+      "runo:telurite_block",
+      "runo:telurite_nest",
+      "runo:telurite_shard"
+    ]
+  }
+}

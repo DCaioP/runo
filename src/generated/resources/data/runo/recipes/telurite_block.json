@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "runo:telurite_shard"
+    }
+  },
+  "result": {
+    "item": "runo:telurite_block",
+    "count": 1
+  }
+}

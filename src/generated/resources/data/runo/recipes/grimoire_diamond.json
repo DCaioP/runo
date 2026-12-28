@@ -1,0 +1,24 @@
+{
+  "type": "runo:cover",
+  "category": "misc",
+  "pattern": [
+    "SDS",
+    "DGD",
+    "SDS"
+  ],
+  "key": {
+    "S": {
+      "item": "runo:telurite_shard"
+    },
+    "D": {
+      "tag": "forge:gems/diamond"
+    },
+    "G": {
+      "item": "runo:grimoire"
+    }
+  },
+  "result": {
+    "item": "runo:grimoire_diamond",
+    "count": 1
+  }
+}

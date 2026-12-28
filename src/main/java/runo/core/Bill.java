@@ -1,0 +1,100 @@
+package runo.core;
+
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import runo.Config;
+
+import java.util.HashMap;
+
+/** What a draft asks for: blocks by item, loose filler, energy, and what the cutting itself will bring back. */
+public final class Bill {
+    public final Object2IntMap<Item> need = new Object2IntOpenHashMap<>();
+    public final Object2IntMap<Item> yield = new Object2IntOpenHashMap<>();
+    /** Buried cells that take any filler block. */
+    public int loose;
+    /** Things that cannot be made: no item, an owner, or no tool for them. */
+    public int blocked;
+    public int cuts, fills, moves;
+    public long energy;
+
+    public static Bill of(ServerLevel level, Draft draft, Rack rack, Player actor) {
+        var b = new Bill();
+        var view = new View(level, null);
+        var drops = new HashMap<BlockState, Object2IntMap<Item>>();
+        var at = new BlockPos.MutableBlockPos();
+        for (var e : draft.map.cells.long2ObjectEntrySet()) {
+            long p = e.getLongKey();
+            var want = e.getValue();
+            if (draft.moves.containsKey(p)) {
+                b.moves++;
+                b.energy += Config.MOVE.get();
+                continue;
+            }
+            if (draft.sources.contains(p)) continue;
+            at.set(p);
+            var there = view.real(at.getX(), at.getY(), at.getZ());
+            if (there == want) continue;
+            boolean cut = !Terrain.isOpen(there) || want.isAir() && !there.isAir() && there.getFluidState().isEmpty();
+            if (cut) {
+                var tool = rack.pick(there);
+                if (Terrain.isOwned(level, at, there) || tool == null) {
+                    b.blocked++;
+                    continue;
+                }
+                var d = drops.computeIfAbsent(there, s -> guess(level, at.immutable(), s, actor, tool));
+                for (var x : d.object2IntEntrySet()) b.yield.mergeInt(x.getKey(), x.getIntValue(), Integer::sum);
+                b.cuts++;
+            }
+            if (want.isAir()) {
+                if (cut) b.energy += Config.CUT.get();
+                continue;
+            }
+            var price = Cost.of(want);
+            if (price.impossible()) {
+                b.blocked++;
+                continue;
+            }
+            b.energy += cut ? Config.PAINT.get() : Config.PLACE.get();
+            b.fills++;
+            if (price.free()) continue;
+            if (draft.map.loose.contains(p)) b.loose++;
+            else if (Cost.isBorrowed(price.item())) b.need.put(price.item().getItem(), 1);
+            else b.need.mergeInt(payer(want, price), price.item().getCount(), Integer::sum);
+        }
+        return b;
+    }
+
+    /** Grass is billed as dirt: that is what a survival stock holds, and grass grows back. */
+    private static Item payer(BlockState want, Cost.Price price) {
+        var sub = Cost.substitute(want);
+        return sub.isEmpty() ? price.item().getItem() : sub.getItem();
+    }
+
+    /** Average drop of a block, rounded, so a random table does not make the bill jump around. */
+    private static Object2IntMap<Item> guess(ServerLevel level, BlockPos pos, BlockState s, Player actor, ItemStack tool) {
+        var m = new Object2IntOpenHashMap<Item>();
+        int tries = s.is(Terrain.NATURAL) ? 1 : 4;
+        for (int i = 0; i < tries; i++) for (var d : Block.getDrops(s, level, pos, null, actor, tool)) m.mergeInt(d.getItem(), d.getCount(), Integer::sum);
+        if (tries > 1) for (var e : m.object2IntEntrySet()) e.setValue(Math.round(e.getIntValue() / (float) tries));
+        return m;
+    }
+
+    public static boolean isFiller(Item item) {
+        return item != Items.AIR && Block.byItem(item).defaultBlockState().is(Terrain.FILLER);
+    }
+
+    /** Every filler block the game knows, in registry order. */
+    public static Iterable<Block> fillers() {
+        var tag = BuiltInRegistries.BLOCK.getTag(Terrain.FILLER);
+        return tag.<Iterable<Block>>map(t -> t.stream().map(net.minecraft.core.Holder::value).toList()).orElse(java.util.List.of());
+    }
+}

@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "runo:link"
+    },
+    "title": {
+      "translate": "advancement.runo.linked"
+    },
+    "description": {
+      "translate": "advancement.runo.linked.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "runo:first_work"
+}

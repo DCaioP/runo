@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "runo:rune_mountain"
+    },
+    "title": {
+      "translate": "advancement.runo.debt_settled"
+    },
+    "description": {
+      "translate": "advancement.runo.debt_settled.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "runo:heart"
+}

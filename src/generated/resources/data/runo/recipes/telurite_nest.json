@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ASA",
+    "S S",
+    "ASA"
+  ],
+  "key": {
+    "S": {
+      "item": "runo:telurite_shard"
+    },
+    "A": {
+      "item": "minecraft:amethyst_block"
+    }
+  },
+  "result": {
+    "item": "runo:telurite_nest",
+    "count": 1
+  }
+}

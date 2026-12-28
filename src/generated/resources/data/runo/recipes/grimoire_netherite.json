@@ -1,0 +1,24 @@
+{
+  "type": "runo:cover",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SGS",
+    "SNS"
+  ],
+  "key": {
+    "S": {
+      "item": "runo:telurite_shard"
+    },
+    "N": {
+      "tag": "forge:ingots/netherite"
+    },
+    "G": {
+      "item": "runo:grimoire_diamond"
+    }
+  },
+  "result": {
+    "item": "runo:grimoire_netherite",
+    "count": 1
+  }
+}
