@@ -551,7 +551,70 @@ public final class WorkTests {
         int found = 0;
         for (int i = 0; i < 4000; i++) for (var s : Block.getDrops(Blocks.AMETHYST_CLUSTER.defaultBlockState(), b.level, at, null)) if (s.is(ModRegistry.SHARD.get())) found++;
         b.check(found > 380 && found < 620, "about one amethyst cluster in eight: " + found + " of 4000");
+        int plain = shards(b, at, ModRegistry.BUDS[3].get(), 0), lucky = shards(b, at, ModRegistry.BUDS[3].get(), 3);
+        b.check(lucky > plain * 1.8 && lucky < plain * 2.6, "Fortune III on telurite: " + plain + " to " + lucky);
+        int two = shards(b, at, Blocks.AMETHYST_CLUSTER, 2), three = shards(b, at, Blocks.AMETHYST_CLUSTER, 3), ten = shards(b, at, Blocks.AMETHYST_CLUSTER, 20);
+        b.check(two > 850 && two < 1150, "Fortune II on amethyst, one in four: " + two + " of 4000");
+        b.check(three > 1100 && three < 1400, "Fortune III on amethyst, five in sixteen: " + three + " of 4000");
+        b.check(ten > 5200 && ten < 5800, "past certain, the rest is for another shard: " + ten + " of 4000");
         b.done();
+    }
+
+    private static int shards(Bench b, BlockPos at, Block of, int fortune) {
+        var pick = new ItemStack(Items.IRON_PICKAXE);
+        if (fortune > 0) pick.enchant(net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE, fortune);
+        int n = 0;
+        for (int i = 0; i < 4000; i++) for (var s : Block.getDrops(of.defaultBlockState(), b.level, at, null, b.player, pick)) if (s.is(ModRegistry.SHARD.get())) n += s.getCount();
+        return n;
+    }
+
+    /** What a machine about crystals asks before it does anything: is it one of ours, and does it take a hurried tick. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void machines_know_the_nest(GameTestHelper t) {
+        java.util.function.Function<String, net.minecraft.tags.TagKey<Block>> tag = n -> net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.tryParse(n));
+        var nest = ModRegistry.NEST.get().defaultBlockState();
+        t.assertTrue(nest.isRandomlyTicking(), "it answers to random ticks");
+        t.assertTrue(nest.is(tag.apply("forge:budding")) && nest.is(tag.apply("ae2:growth_acceleratable")), "accelerators know it");
+        for (int i = 0; i < 4; i++) t.assertTrue(ModRegistry.BUDS[i].get().defaultBlockState().is(tag.apply(i < 3 ? "forge:buds" : "forge:clusters")), "harvesters know what is grown: " + i);
+        t.succeed();
+    }
+
+    /** A geode like any other, then the luck of the world on it. */
+    @GameTest(template = T, timeoutTicks = 200, batch = "geode")
+    public static void a_geode_may_have_a_golden_heart(GameTestHelper t) {
+        var b = new Bench(t);
+        for (var p : BlockPos.betweenClosed(b.abs(0, 0, 0), b.abs(Bench.SIZE - 1, Bench.HIGH - 1, Bench.SIZE - 1))) b.level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+        var features = b.level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE);
+        var gen = b.level.getChunkSource().getGenerator();
+        var middle = b.abs(15, 9, 15);
+        b.check(features.getOrThrow(net.minecraft.data.worldgen.features.CaveFeatures.AMETHYST_GEODE).place(b.level, gen, net.minecraft.util.RandomSource.create(5), middle), "a geode");
+        var ours = features.get(runo.Runo.id("telurite_nest"));
+        double usual = runo.Config.NEST_CHANCE.get();
+        int hearts = count(b, Blocks.BUDDING_AMETHYST), full = count(b, Blocks.AMETHYST_CLUSTER);
+        try {
+            runo.Config.NEST_CHANCE.set(0d);
+            b.check(!ours.place(b.level, gen, b.level.random, middle) && count(b, ModRegistry.NEST.get()) == 0, "never, when told so");
+            runo.Config.NEST_CHANCE.set(0.3);
+            b.check(ours.place(b.level, gen, b.level.random, middle), "some of them");
+            int some = count(b, ModRegistry.NEST.get());
+            b.check(some > 0 && some < hearts, some + " of " + hearts);
+            ours.place(b.level, gen, b.level.random, middle.offset(16, 0, 0));
+            b.same(count(b, ModRegistry.NEST.get()), some, "nests, after the chunk beside it had its turn");
+            runo.Config.NEST_CHANCE.set(1d);
+            ours.place(b.level, gen, b.level.random, middle);
+        } finally {
+            runo.Config.NEST_CHANCE.set(usual);
+        }
+        b.same(count(b, ModRegistry.NEST.get()), hearts, "nests, when it is certain");
+        b.same(count(b, Blocks.BUDDING_AMETHYST), 0, "budding amethyst left");
+        b.check(full > 0 && count(b, ModRegistry.BUDS[3].get()) == full && count(b, Blocks.AMETHYST_CLUSTER) == 0, "what grew on them is telurite of the same age: " + full);
+        b.done();
+    }
+
+    private static int count(Bench b, Block of) {
+        int n = 0;
+        for (var p : BlockPos.betweenClosed(b.abs(0, 0, 0), b.abs(Bench.SIZE - 1, Bench.HIGH - 1, Bench.SIZE - 1))) if (b.level.getBlockState(p).is(of)) n++;
+        return n;
     }
 
     @GameTest(template = T, timeoutTicks = 100)

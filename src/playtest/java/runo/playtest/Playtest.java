@@ -118,20 +118,27 @@ public final class Playtest {
         MC.execute(MC::stop);
     }
 
-    private static void world() {
+    private static void world() throws java.io.IOException {
+        boolean wild = WHAT.equals("wild");
+        var luck = net.minecraftforge.fml.loading.FMLPaths.GAMEDIR.get().resolve("defaultconfigs/runo-server.toml");
+        if (wild) {
+            Files.createDirectories(luck.getParent());
+            Files.writeString(luck, "[story]\nnestChance = " + NestScene.GOLDEN + "\n");
+        }
         game(() -> {
             MC.setWindowActive(true);
             var rules = new GameRules();
             for (var r : List.of(GameRules.RULE_DOMOBSPAWNING, GameRules.RULE_DAYLIGHT, GameRules.RULE_WEATHER_CYCLE, GameRules.RULE_RANDOMTICKING)) if (rules.getRule(r) instanceof GameRules.BooleanValue b) b.set(false, null);
             MC.createWorldOpenFlows().createFreshLevel("playtest " + System.currentTimeMillis(), new LevelSettings("playtest", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT), new WorldOptions(7, false, false),
-                    a -> a.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+                    a -> a.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getHolderOrThrow(wild ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions());
         });
-        if (!until(1200, () -> MC.level != null && MC.player != null && MC.screen == null)) throw new IllegalStateException("no world: " + MC.screen);
+        if (!until(wild ? 2400 : 1200, () -> MC.level != null && MC.player != null && MC.screen == null)) throw new IllegalStateException("no world: " + MC.screen);
         server(() -> {
             level().setDayTime(4000);
-            Land.build(level());
+            if (!wild) Land.build(level());
             me().addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SATURATION, 1_000_000, 0, false, false));
         });
+        if (wild) Files.delete(luck);
         rest(40);
         // A big modpack stutters for a while after opening a world: play once it runs smoothly.
         for (int smooth = 0, i = 0; smooth < 30 && i < 900; i++) {
@@ -281,7 +288,9 @@ public final class Playtest {
         m.put("fields_a", LessonScene::fieldsA);
         m.put("fields_b", LessonScene::fieldsB);
         m.put("sounds", SoundScene::run);
+        m.put("nest", NestScene::run);
         m.put("leak", LeakScene::run);
+        if (WHAT.equals("wild")) m.put("wild", NestScene::wild); // alone: it asks for a world with hills and caves of its own
         if (WHAT.contains("studio")) m.put("studio", StudioScene::run); // pictures for the README, not a test
         return m;
     }
