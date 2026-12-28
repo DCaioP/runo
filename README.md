@@ -20,6 +20,10 @@ does the work in front of you, block by block.
   and durability all count.
 - **Two drafts at a time,** kept until you want them. Drawing within 128 blocks of a draft continues it.
 - **Undo** a stroke, or a whole finished work.
+- **It teaches itself.** The guide inside the book goes step by step, from the first crystal to the first hill, with the recipes and your own keys
+  in it.
+- **It speaks ten languages,** and you may pick one in the book without changing the language of the game.
+- **Everybody sees the work.** The page in use is a tool in your hand, in first and third person, and whoever is around sees you use it.
 - **Everything can be farmed,** starting with telurite, the crystal behind it all.
 
 | Page | What it does |
@@ -40,8 +44,9 @@ For the big jobs there is the **Monolith**: hand it a draft and it works alone, 
 
 ## Getting started
 
-1. Break fully grown amethyst clusters until one drops a **telurite shard**.
-2. Craft the **grimoire** with it and read the first pages. The diary inside teaches the rest, chapter by chapter.
+1. Craft a book and an amethyst shard into the **Apprentice's Grimoire**, and use it. It is the guide: choose a language and follow the first list.
+2. Break fully grown amethyst clusters until one drops a **telurite shard**. The first one wakes your book up, and it becomes the **grimoire**, with
+   the guide still in it.
 3. Put pages and tools in the book, charge it (any Forge Energy charger, or a shard), and draw.
 
 Default keys, all of them configurable: `G` opens and closes the book, hold `G` for its screen, `X` does the work, `Z` undoes, `R` changes the
@@ -62,6 +67,12 @@ respected through Forge's own break and place events.
 
 The mod has to be installed on both the server and the client. Prices, sizes and speeds are in the server config; the amount of effects, how much the hands move, the sounds
 and a steady light option (no flashing) are in the client config.
+
+## Languages
+
+English, Brazilian Portuguese, German, Spanish, French, Polish, Russian, Japanese, Simplified Chinese and Korean. The first two were written with
+care and are the reference; the others are translations, and corrections from people who speak them are very welcome
+(`src/main/resources/assets/runo/lang`). A resource pack that adds another `lang/<code>.json` to Runo makes it show up in the book.
 
 ## Building
 

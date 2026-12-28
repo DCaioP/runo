@@ -4,12 +4,15 @@
 
 First release.
 
+- The Apprentice's Grimoire, a book and an amethyst shard: where everybody begins. The first telurite shard turns it into the grimoire.
+- A guide in every book: seven first steps and thirteen chapters to look things up in, with the recipes of this world and the keys of this player.
 - The grimoire, in copper, diamond and netherite, with a diary, a page bar and slots for a pickaxe, a shovel and an axe.
 - Pages: Plumb, Stake, eight runes (Plain, Wind, Slope, Sprout, Well, Moss, River, Mountain), Memory Plate and Link.
 - The player's own hands: the book hangs over the palm in either hand, a page turns into a tool with moving parts, and every action is felt in
-  the hand that does it. A small piece of land on the open pages shows what the page does.
+  the hand that does it. Seen from outside, the tool is in the hand too, for oneself and for whoever is around. A small piece of land on the open pages shows what the page does.
 - Drafts as holograms with a live bill, undo, and buildings saved as `.nbt`.
 - The Monolith, and the Heart of the Mountain that improves it.
 - Telurite: shards from amethyst, nests to farm it.
 - Optional support for Applied Energistics 2, AE Infinity Booster, Applied Flux, JEI and Curios.
-- English and Brazilian Portuguese.
+- Ten languages, chosen in the book without changing the one of the game: English, Brazilian Portuguese, German, Spanish, French, Polish, Russian,
+  Japanese, Simplified Chinese and Korean.

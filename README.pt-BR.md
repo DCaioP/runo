@@ -20,19 +20,22 @@ livro faz a obra na sua frente, bloco por bloco.
   Fortuna, Toque Suave e durabilidade.
 - **Dois rascunhos ao mesmo tempo,** guardados até você querer. Desenhar a menos de 128 blocos de um rascunho continua ele.
 - **Desfazer** um traço, ou uma obra inteira já pronta.
+- **Ele se explica.** O guia dentro do livro vai passo a passo, do primeiro cristal ao primeiro morro, com as receitas e com as suas teclas.
+- **Fala dez idiomas,** e você escolhe um no próprio livro, sem mudar o idioma do jogo.
+- **Todo mundo vê a obra.** A página em uso vira uma ferramenta na sua mão, em primeira e em terceira pessoa, e quem está por perto vê você usar.
 - **Tudo dá para farmar,** a começar pela telurita, o cristal por trás de tudo.
 
 | Página | O que faz |
 |---|---|
 | Prumo | acende curvas de nível no chão e lê alturas |
 | Estaca | marca uma área, face por face |
-| Runa Planície | nivela |
-| Runa Vento | suaviza |
-| Runa Ladeira | faz uma rampa entre dois pontos |
-| Runas Broto e Poço | puxam o chão e as paredes para fora, ou empurram para dentro |
-| Runa Musgo | repinta uma superfície com uma mistura de blocos |
-| Runa Rio | cava o leito de um rio, com ou sem água |
-| Runa Montanha | ergue uma montanha com cristas |
+| Runa da Planície | nivela |
+| Runa do Vento | suaviza |
+| Runa da Ladeira | faz uma rampa entre dois pontos |
+| Runas do Broto e do Poço | puxam o chão e as paredes para fora, ou empurram para dentro |
+| Runa do Musgo | repinta uma superfície com uma mistura de blocos |
+| Runa do Rio | cava o leito de um rio, com ou sem água |
+| Runa da Montanha | ergue uma montanha com cristas |
 | Placa de Memória | copia, gira, espelha e cola uma construção, ou muda ela de lugar |
 | Elo | liga o livro a uma rede do Applied Energistics 2, ou a um baú |
 
@@ -40,8 +43,9 @@ Para obra grande existe o **Monólito**: entregue um rascunho e ele trabalha soz
 
 ## Como começar
 
-1. Quebre aglomerados de ametista já crescidos até cair uma **lasca de telurita**.
-2. Faça o **grimório** com ela e leia as primeiras páginas. O diário ensina o resto, capítulo por capítulo.
+1. Junte um livro e um fragmento de ametista: é o **Grimório do Aprendiz**. Use ele. É o guia: escolha o idioma e siga a primeira lista.
+2. Quebre agregados de ametista já crescidos até cair uma **lasca de telurita**. A primeira acorda o seu livro, que vira o **grimório**, com o guia
+   dentro.
 3. Ponha páginas e ferramentas no livro, carregue (qualquer carregador de FE, ou uma lasca) e desenhe.
 
 Teclas de fábrica, todas configuráveis: `G` abre e fecha o livro, segurar `G` abre a tela dele, `X` executa, `Z` desfaz, `R` muda o modo, `C`
@@ -62,6 +66,12 @@ eventos de quebrar e colocar do próprio Forge.
 
 O mod precisa estar no servidor e no cliente. Preços, tamanhos e velocidades ficam na configuração do servidor; quantidade de efeitos, movimento das mãos, sons e luz
 constante (sem piscar) ficam na do cliente.
+
+## Idiomas
+
+Inglês, português do Brasil, alemão, espanhol, francês, polonês, russo, japonês, chinês simplificado e coreano. Os dois primeiros foram escritos
+com cuidado e são a referência; os outros são traduções, e correção de quem fala a língua é muito bem-vinda
+(`src/main/resources/assets/runo/lang`). Um pacote de recursos que traga outro `lang/<código>.json` para o Runo faz o idioma aparecer no livro.
 
 ## Compilar
 
