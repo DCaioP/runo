@@ -144,11 +144,12 @@ final class Hud {
 
     private static void bill(GuiGraphics g, Font f, int w, int h) {
         var b = ClientBook.bills;
+        billTop = h * 11 / 20;
         if (b == null || b.slot() < 0 && b.jobTotal() == 0) return;
         int pw = 108, x = w - pw - 6;
         if (b.jobTotal() > 0) {
             float k = (float) b.jobDone() / b.jobTotal();
-            int y = h * 11 / 20 - 38;
+            int y = billTop = h * 11 / 20 - 38;
             panel(g, x, y, pw, 38);
             var halt = Component.translatable("telurica.hud.stop", key(Keys.EXECUTE));
             g.drawString(f, halt, x + pw - 6 - f.width(halt), y + 26, 0xFFC94A, false);
@@ -164,6 +165,7 @@ final class Hud {
         var drop = Component.translatable("telurica.hud.clear", key(Keys.CLEAR));
         boolean oneRow = f.width(go) + f.width(drop) + 18 <= pw;
         int ph = 50 + (b.moves() > 0 ? 10 : 0) + (rows == 0 ? 10 : rows * 17 + (missing.size() > rows ? 9 : 0)) + (oneRow ? 14 : 24), y = Math.max(4, h * 11 / 20 - ph);
+        billTop = y;
         panel(g, x, y, pw, ph);
         g.drawString(f, go, x + 6, y + ph - (oneRow ? 12 : 22), 0xFFC94A, false);
         g.drawString(f, drop, oneRow ? x + pw - 6 - f.width(drop) : x + 6, y + ph - 12, 0xB89A5A, false);
@@ -237,6 +239,10 @@ final class Hud {
         return k.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
     }
 
+    /** Xaero's minimap lives in the upper left corner: the hints go to the other side, above the bill. */
+    private static final boolean MINIMAP = net.minecraftforge.fml.ModList.get().isLoaded("xaerominimap") || net.minecraftforge.fml.ModList.get().isLoaded("xaerominimapfair");
+    private static int billTop;
+
     /** What this page does, beside the view and away from the chat and the book. It leaves once it had time to be read. */
     private static void hints(GuiGraphics g, Font f, int w, int h) {
         var p = ClientBook.page();
@@ -254,11 +260,13 @@ final class Hud {
         if (p == Page.RIVER || p == Page.PLATE) rows.addAll(f.split(Component.translatable("telurica.hud.mode", key(Keys.MODE)), room));
         rows.addAll(f.split(Component.translatable("telurica.hud.undo", key(Keys.UNDO)).append("  ").append(Component.translatable("telurica.hud.close", key(Keys.BOOK))), room));
         int wide = rows.stream().mapToInt(f::width).max().orElse(0), y = h * 2 / 5 - rows.size() * 10, o = (int) (a * 255) << 24;
-        g.fill(4, y - 16, wide + 14, y + rows.size() * 10 + 2, (int) (a * 0x70) << 24 | 0x140C0A);
-        g.fill(4, y - 16, 5, y + rows.size() * 10 + 2, o | 0xFFC94A);
-        g.drawString(f, ClientBook.stackOf(ClientBook.book.page()).getHoverName(), 9, y - 12, o | 0xFFE6A0, true);
+        int x = MINIMAP ? w - wide - 18 : 4;
+        if (MINIMAP && (y = billTop - 6 - rows.size() * 10) < 18) return; // a long bill has more to say
+        g.fill(x, y - 16, x + wide + 10, y + rows.size() * 10 + 2, (int) (a * 0x70) << 24 | 0x140C0A);
+        g.fill(x, y - 16, x + 1, y + rows.size() * 10 + 2, o | 0xFFC94A);
+        g.drawString(f, ClientBook.stackOf(ClientBook.book.page()).getHoverName(), x + 5, y - 12, o | 0xFFE6A0, true);
         for (var r : rows) {
-            g.drawString(f, r, 9, y, o | 0xE6D8B4, true);
+            g.drawString(f, r, x + 5, y, o | 0xE6D8B4, true);
             y += 10;
         }
     }
@@ -266,7 +274,7 @@ final class Hud {
     // ---- words
 
     private static void said(GuiGraphics g, Font f, int w, int h) {
-        int y = h - 74;
+        int y = h - 86; // above the line where the game and other mods write their own notices
         List<ClientBook.Said> l = ClientBook.said;
         for (int i = l.size() - 1; i >= 0; i--) {
             var s = l.get(i);

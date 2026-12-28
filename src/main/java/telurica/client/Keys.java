@@ -5,6 +5,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.client.settings.IKeyConflictContext;
 import net.minecraftforge.client.settings.KeyConflictContext;
+import net.minecraftforge.client.settings.KeyModifier;
 import org.lwjgl.glfw.GLFW;
 import telurica.net.ToServer.Action;
 
@@ -27,10 +28,12 @@ final class Keys {
             PAGES = new KeyMapping("key.telurica.pages", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), GROUP),
             EXECUTE = reading("execute", GLFW.GLFW_KEY_X), UNDO = reading("undo", GLFW.GLFW_KEY_Z), MODE = reading("mode", GLFW.GLFW_KEY_R), CLEAR = reading("clear", GLFW.GLFW_KEY_C);
     static final KeyMapping[] ALL = {BOOK, PAGES, EXECUTE, UNDO, MODE, CLEAR};
+    private static final KeyMapping[] OWN = {EXECUTE, UNDO, MODE, CLEAR};
 
     /** Ticks the book key has been down; holding it opens the pages. */
     private static final int HOLD = 8;
     private static int held;
+    private static double seen;
     private static boolean spent;
 
     private Keys() {}
@@ -39,10 +42,13 @@ final class Keys {
         return new KeyMapping("key.telurica." + name, READING, InputConstants.Type.KEYSYM, key, GROUP);
     }
 
-    /** Before the game looks at its own keys: with the book open, 1 to 9 turn pages. */
+    /** Before anyone looks at the keys: with the book open, 1 to 9 turn pages, and its other keys are its own. */
     static void early() {
         var mc = Minecraft.getInstance();
         if (!ClientBook.open() || mc.screen != null) return;
+        // R reloads the shaders for everybody who has Iris or Oculus, and a big modpack has something on every letter.
+        for (var other : mc.options.keyMappings)
+            for (var mine : OWN) if (other != mine && other.getKeyModifier() == KeyModifier.NONE && other.getKey().equals(mine.getKey()) && !other.isUnbound()) while (other.consumeClick()) { }
         for (int i = 0; i < 9; i++) while (mc.options.keyHotbarSlots[i].consumeClick()) ClientBook.turnTo(i);
     }
 
@@ -57,9 +63,12 @@ final class Keys {
             held = 1;
             spent = false;
         }
+        // After a hitch several ticks run in a row and nobody could have let go in between: only ticks of different frames count.
+        boolean fresh = seen != ClientBook.seconds;
+        seen = ClientBook.seconds;
         if (held > 0) {
             if (BOOK.isDown()) {
-                if (++held > HOLD && !spent) {
+                if (fresh && ++held > HOLD && !spent) {
                     spent = true;
                     ClientBook.act(Action.SCREEN);
                 }

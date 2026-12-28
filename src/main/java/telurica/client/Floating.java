@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 import telurica.book.Page;
 import telurica.net.ToClient;
@@ -56,6 +57,14 @@ final class Floating {
     static final Map<Integer, Held> HOLDERS = new HashMap<>();
 
     private Floating() {}
+
+    /** Whose hand this very stack is in, among those using a grimoire. */
+    @Nullable
+    static Held heldBy(ItemStack s) {
+        var level = Minecraft.getInstance().level;
+        if (level != null) for (var o : HOLDERS.values()) if (level.getEntity(o.h.entity()) instanceof LivingEntity e && (e.getMainHandItem() == s || e.getOffhandItem() == s)) return o;
+        return null;
+    }
 
     static void receive(ToClient.Holder h) {
         var o = HOLDERS.get(h.entity());

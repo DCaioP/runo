@@ -1,6 +1,8 @@
 package telurica.client;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -75,12 +77,26 @@ final class HandTool {
             // Once for its body, thin as glass, and once more for its glow.
             var arm = mc.getEntityRenderDispatcher().getItemInHandRenderer();
             arm.renderArmWithItem(mc.player, e.getPartialTick(), e.getInterpolatedPitch(), e.getHand(), e.getSwingProgress(), stack, 0, ps, e.getMultiBufferSource(), LightTexture.FULL_BRIGHT);
-            var glow = new Glow(e.getMultiBufferSource().getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS)), (0.42f + 0.14f * Light.pulse(2.6, 0)) * in);
+            var glow = new Glow(e.getMultiBufferSource().getBuffer(Shine.TYPE), (0.42f + 0.14f * Light.pulse(2.6, 0)) * in);
             arm.renderArmWithItem(mc.player, e.getPartialTick(), e.getInterpolatedPitch(), e.getHand(), e.getSwingProgress(), stack, 0, ps, type -> glow, LightTexture.FULL_BRIGHT);
         } finally {
             drawing = false;
         }
         ps.popPose();
+    }
+
+    /**
+     * The game's own "eyes" light, except that it minds the alpha: Sodium and Embeddium give a colour to the invisible pixels of every
+     * texture, and plain addition would light the whole square around the tool.
+     */
+    private static final class Shine extends RenderType {
+        static final RenderType TYPE = create("telurica_shine", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, CompositeState.builder()
+                .setShaderState(RENDERTYPE_EYES_SHADER).setTextureState(new TextureStateShard(InventoryMenu.BLOCK_ATLAS, false, false))
+                .setTransparencyState(LIGHTNING_TRANSPARENCY).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+
+        private Shine(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbles, boolean sorts, Runnable on, Runnable off) {
+            super(name, format, mode, size, crumbles, sorts, on, off);
+        }
     }
 
     /** Dims what goes through it, for light that is added to what is behind. */

@@ -77,14 +77,15 @@ public final class ClientEvents {
     public static final class Game {
         private Game() {}
 
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void early(TickEvent.ClientTickEvent e) {
+            if (e.phase == TickEvent.Phase.START && Minecraft.getInstance().level != null) Keys.early();
+        }
+
         @SubscribeEvent
         public static void tick(TickEvent.ClientTickEvent e) {
             var mc = Minecraft.getInstance();
-            if (mc.level == null || mc.isPaused()) return;
-            if (e.phase == TickEvent.Phase.START) {
-                Keys.early();
-                return;
-            }
+            if (mc.level == null || mc.isPaused() || e.phase == TickEvent.Phase.START) return;
             ClientBook.tick();
             Keys.tick();
             Gesture.tick();

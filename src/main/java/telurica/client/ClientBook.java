@@ -140,7 +140,7 @@ public final class ClientBook {
 
     // ---- questions
 
-    static boolean open() {
+    public static boolean open() {
         return book != null && book.open();
     }
 

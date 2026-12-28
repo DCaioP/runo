@@ -43,6 +43,16 @@ public final class BookItemRenderer extends BlockEntityWithoutLevelRenderer {
             mc.getItemRenderer().renderModelLists(model, s, light, OverlayTexture.NO_OVERLAY, ps, vc);
             return;
         }
+        boolean worn = where == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || where == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+        var held = worn ? Floating.heldBy(s) : null;
+        if (held != null && held.h.floating()) return; // it is in the air, not in the hand
+        float open = 0;
+        float[] flips = new float[5];
+        if (held != null) {
+            float partial = mc.getFrameTime();
+            open = Mth.lerp(partial, held.openBefore, held.open);
+            for (int i = 0; i < 5; i++) flips[i] = Mth.lerp(partial, held.flipBefore[i], held.flip[i]);
+        }
         ps.pushPose();
         ps.translate(0.5, 0.5, 0.5);
         if (where == ItemDisplayContext.GROUND || where == ItemDisplayContext.FIXED) {
@@ -52,10 +62,12 @@ public final class BookItemRenderer extends BlockEntityWithoutLevelRenderer {
             ps.translate(0, -0.2, 0);
             ps.scale(1.6f, 1.6f, 1.6f);
         } else {
-            ps.translate(0, -0.2, 0);
+            // In a hand, up is where the thumb points: open, it lies back so that the pages face whoever reads.
+            ps.mulPose(Axis.XP.rotationDegrees(open * 128));
+            ps.translate(open * (where == ItemDisplayContext.THIRD_PERSON_LEFT_HAND ? 0.12 : -0.12), -0.2 + open * 0.42, open * -0.22);
             ps.scale(1.25f, 1.25f, 1.25f);
         }
-        BookModel.draw(ps, buffers.getBuffer(BookModel.type(cover)), light, 0, new float[0]);
+        BookModel.draw(ps, buffers.getBuffer(BookModel.type(cover)), light, open, flips);
         ps.popPose();
     }
 
