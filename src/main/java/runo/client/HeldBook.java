@@ -36,7 +36,7 @@ final class HeldBook {
         boolean busy = ClientBook.working();
         UP.to(0.075f * go + (busy ? 0.02f : 0) + 0.05f * beat(since(Act.DONE), 0, 0, 0.15f, 1, 0.45f, 0) - 0.02f * beat(since(Act.USE), 0, 0, 0.08f, 1, 0.3f, 0), 13, 0.42f, dt);
         TILT.to(-14 * go + 12 * beat(since(Act.UNDO), 0, 0, 0.12f, 1, 0.4f, 0) + 4 * beat(since(Act.STROKE), 0, 1, 0.2f, 0), 13, 0.42f, dt);
-        TURN.to(Motion.way * 13 * beat(since(Act.TURN), 0, 0, 0.07f, 1, 0.24f, 0) - 16 * beat(since(Act.UNDO), 0, 0, 0.14f, 1, 0.42f, 0) + Mth.clamp(Motion.turning * 0.022f, -10, 10), 14, 0.4f, dt);
+        TURN.to(Tools.MINE.way * 13 * beat(since(Act.TURN), 0, 0, 0.07f, 1, 0.24f, 0) - 16 * beat(since(Act.UNDO), 0, 0, 0.14f, 1, 0.42f, 0) + Mth.clamp(Motion.turning * 0.022f, -10, 10), 14, 0.4f, dt);
         SIDE.to(0.02f * Mth.sin(no * 40) * (float) Math.exp(-no * 5) + 0.05f * beat(wipe, 0, 0, 0.1f, 1, 0.26f, -1, 0.42f, 0.4f, 0.6f, 0), 22, 0.6f, dt);
         FINGERS.to(go + (busy ? 0.35f : 0), 14, 0.4f, dt);
     }
@@ -82,7 +82,7 @@ final class HeldBook {
         if (held != null) for (int i = 0; i < 5; i++) flips[i] = Mth.lerp(partial, held.flipBefore[i], held.flip[i]);
         flips = BookModel.pages(flips, open, phase);
         BookModel.draw(ps, buffers.getBuffer(BookModel.type(cover)), light, lies, flips);
-        BookModel.shine(ps, buffers, lies, flips, strong);
+        BookModel.shine(ps, buffers, cover, lies, flips, strong);
         if (held != null && held.page != null) Diorama.draw(ps, buffers, light, held.page, held.shownAt, held.standing(partial));
         ps.popPose();
 

@@ -2,6 +2,8 @@ package runo.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.api.distmarker.Dist;
@@ -9,18 +11,21 @@ import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import runo.Config;
 import runo.Runo;
@@ -39,9 +44,21 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void setup(FMLClientSetupEvent e) {
             e.enqueueWork(() -> {
+                Seen.prepare();
                 MenuScreens.register(ModRegistry.BOOK_MENU.get(), BookScreen::new);
                 MenuScreens.register(ModRegistry.MONOLITH_MENU.get(), MonolithScreen::new);
             });
+        }
+
+        /** After the game has read its own words. */
+        @SubscribeEvent
+        public static void words(RegisterClientReloadListenersEvent e) {
+            e.registerReloadListener((ResourceManagerReloadListener) m -> Words.lay());
+        }
+
+        @SubscribeEvent
+        public static void settings(ModConfigEvent e) {
+            if (e.getConfig().getSpec() == Config.CLIENT_SPEC && !(e instanceof ModConfigEvent.Unloading)) Minecraft.getInstance().execute(Words::lay);
         }
 
         @SubscribeEvent
@@ -52,6 +69,11 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerBlockEntityRenderer(ModRegistry.MONOLITH_ENTITY.get(), c -> new MonolithRenderer());
+        }
+
+        @SubscribeEvent
+        public static void layers(EntityRenderersEvent.AddLayers e) {
+            for (var skin : e.getSkins()) if (e.getSkin(skin) instanceof PlayerRenderer r) SeenLayer.on(r, e.getContext().getItemInHandRenderer());
         }
 
         @SubscribeEvent
@@ -88,6 +110,7 @@ public final class ClientEvents {
             Keys.tick();
             Gesture.tick();
             HandTool.tick();
+            Seen.tick();
             Floating.tick();
             Flight.tick();
             Lifted.tick();
@@ -102,6 +125,7 @@ public final class ClientEvents {
                 ClientBook.seconds = (ClientBook.ticks + mc.getFrameTime()) / 20.0;
                 Light.look(e.getCamera());
                 HandTool.frame();
+                Seen.frame(mc.getFrameTime());
                 Late.open();
             } else if (stage == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
                 var cam = e.getCamera().getPosition();
@@ -121,6 +145,11 @@ public final class ClientEvents {
         @SubscribeEvent(priority = EventPriority.HIGH)
         public static void hand(RenderHandEvent e) {
             HandTool.render(e);
+        }
+
+        @SubscribeEvent
+        public static void body(RenderPlayerEvent.Pre e) {
+            Seen.pose(e.getEntity(), e.getRenderer().getModel());
         }
 
         /** The page draws its own aim, farther than the hand reaches. */

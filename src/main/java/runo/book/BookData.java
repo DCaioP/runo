@@ -81,6 +81,8 @@ public final class BookData {
     public int page;
     /** Counts changes, against what the client already knows. */
     public int stamp, sent = -1;
+    /** How many times, in which tick, the others were told what the hands are doing. */
+    public int told, toldAt;
     @Nullable public runo.core.Bill bill;
     @Nullable public Draft billOf;
     public int billVersion, billAt;

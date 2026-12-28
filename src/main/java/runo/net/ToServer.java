@@ -136,4 +136,21 @@ public final class ToServer {
             Grimoire.importPlan(p, this);
         }
     }
+
+    /** What the hands are doing, for whoever sees them: nothing is decided by it. {@code act} is one more than the act, or 0 for none. */
+    public record Doing(byte act, boolean forth, boolean busy, boolean mining, boolean mirror, boolean dry, byte turn, byte pulled, byte steep) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeByte(act).writeByte((forth ? 1 : 0) | (busy ? 2 : 0) | (mining ? 4 : 0) | (mirror ? 8 : 0) | (dry ? 16 : 0) | (turn & 3) << 5).writeByte(pulled).writeByte(steep);
+        }
+
+        static Doing read(FriendlyByteBuf b) {
+            byte act = b.readByte(), f = b.readByte();
+            return new Doing(act, (f & 1) != 0, (f & 2) != 0, (f & 4) != 0, (f & 8) != 0, (f & 16) != 0, (byte) (f >> 5 & 3), b.readByte(), b.readByte());
+        }
+
+        void handle(ServerPlayer p) {
+            Grimoire.doing(p, this);
+        }
+    }
 }

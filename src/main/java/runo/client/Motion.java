@@ -28,9 +28,6 @@ final class Motion {
         }
     }
 
-    private static final double[] AT = new double[Act.values().length];
-    /** Which way the wheel or the pages last went. */
-    static int way = 1;
     private static double last;
     /** Seconds since the last frame. */
     static float dt;
@@ -43,23 +40,22 @@ final class Motion {
 
     private Motion() {}
 
+    /** This player did something: it is felt in the hand, and seen by whoever is around. */
     static void did(Act a) {
-        AT[a.ordinal()] = Light.time();
+        Tools.MINE.did(a);
+        Seen.tell(a);
     }
 
     static void did(Act a, int which) {
-        way = which < 0 ? -1 : 1;
+        Tools.MINE.way = which < 0 ? -1 : 1;
         did(a);
     }
 
-    /** Seconds since something was done; a long time if it never was. */
     static float since(Act a) {
-        double at = AT[a.ordinal()];
-        return at == 0 ? 1000 : (float) Math.max(0, Light.time() - at);
+        return Tools.MINE.since(a);
     }
 
     static void forget() {
-        java.util.Arrays.fill(AT, 0);
         last = 0;
     }
 

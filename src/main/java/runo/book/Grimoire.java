@@ -141,7 +141,7 @@ public final class Grimoire {
     public static ToClient.Holder holder(ServerPlayer p, BookData d, ItemStack book) {
         var tools = new ArrayList<ItemStack>();
         for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
-        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.pages.getStackInSlot(d.page).copy(), tools, Works.busy(p), settled(p));
+        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.pages.getStackInSlot(d.page).copy(), tools, List.copyOf(d.palette), d.link != null, Works.busy(p), settled(p));
     }
 
     private static boolean settled(ServerPlayer p) {
@@ -274,6 +274,14 @@ public final class Grimoire {
         }
         lines.sort((x, y) -> x.missing() != y.missing() ? Long.compare(y.missing(), x.missing()) : Integer.compare(y.need(), x.need()));
         Net.to(p, new ToClient.Bills(slot, b.cuts, b.fills, b.moves, b.blocked, b.energy, power, net != null, lines.size() > 64 ? lines.subList(0, 64) : lines, done, total, status));
+    }
+
+    /** Shows everybody around what a player is doing with the tool in their hand. */
+    public static void doing(ServerPlayer p, ToServer.Doing what) {
+        var d = BookStore.of(p);
+        if (d.toldAt != p.tickCount) d.told = 0;
+        d.toldAt = p.tickCount;
+        if (d.open && ++d.told <= 8) Net.others(p, new ToClient.Doing(p.getId(), what));
     }
 
     // ---- actions

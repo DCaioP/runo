@@ -107,6 +107,14 @@ final class Gesture {
         return Mth.clamp((int) Math.round(p == Page.WELL ? -pull : pull) + wheel, 0, Op.MAX_AMOUNT);
     }
 
+    /** How steep the ramp being drawn is, in degrees. */
+    static int steep() {
+        if (start == null || aim == null || aim.getBlockPos().equals(start)) return 4;
+        var b = aim.getBlockPos();
+        double run = Math.max(0.5, Math.hypot(b.getX() - start.getX(), b.getZ() - start.getZ()));
+        return (int) Mth.clamp(Math.toDegrees(Math.atan2(Math.abs(b.getY() - start.getY()), run)), 2, 85);
+    }
+
     // ---- where it points
 
     static void look(float partial) {

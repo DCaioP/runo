@@ -42,6 +42,9 @@ final class Floating {
         /** Where the book was drawn last: blocks fly to and from here. */
         Vec3 at = Vec3.ZERO;
         double drawnAt;
+        /** The tool the page turned into, in the other hand. This player's own is {@link Tools#MINE}. */
+        final Tools tool = new Tools();
+        float turning, facing;
 
         Held(ToClient.Holder h) {
             this.h = h;
@@ -119,7 +122,7 @@ final class Floating {
             }
             boolean near = e == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
             if (!near && o.out > 0.4f && o.h.open() && e != null && o.age % 14 == 0 && Flight.wanted(1)) level.addParticle(runo.registry.ModRegistry.SPARK.get(), o.at.x + (level.random.nextFloat() - 0.5) * 0.5, o.at.y, o.at.z + (level.random.nextFloat() - 0.5) * 0.5, 0, 0.012, 0);
-            if (!o.h.floating() && !o.h.inHand() && o.out <= 0) it.remove();
+            if (!o.h.floating() && !o.h.inHand() && o.out <= 0 && o.tool.form <= 0) it.remove();
         }
     }
 
@@ -147,7 +150,9 @@ final class Floating {
             want = f.scale(1.15).add(r.scale(Mth.lerp(open, -1.02, -0.86))).add(up.scale(Mth.lerp(open, -0.5, -0.36) + bob * 0.6));
             tilt = 52 - pitch * 0.85f;
         } else {
-            double g = Math.toRadians(yaw + 90 + 38 + Math.sin(t * 0.5) * 16), away = 1.2;
+            // On the side of the hand that has no tool in it.
+            int free = p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? -1 : 1;
+            double g = Math.toRadians(yaw + 90 + free * (38 + Math.sin(t * 0.5) * 16)), away = 1.2;
             want = new Vec3(Math.cos(g) * away, -0.3 + bob, Math.sin(g) * away);
             tilt = 40;
         }
@@ -191,7 +196,7 @@ final class Floating {
             float lies = BookModel.breathe(open, o.h.entity());
             flips = BookModel.pages(flips, open, o.h.entity());
             BookModel.draw(ps, buffers.getBuffer(BookModel.type(o.h.cover())), light, lies, flips);
-            BookModel.shine(ps, buffers, lies, flips, 0.3f + 0.12f * Light.pulse(2.2, o.h.entity()));
+            BookModel.shine(ps, buffers, o.h.cover(), lies, flips, 0.3f + 0.12f * Light.pulse(2.2, o.h.entity()));
             if (o.page != null) Diorama.draw(ps, buffers, light, o.page, o.shownAt, o.standing(partial));
             tools(o, partial, cam, base, buffers, light);
         }

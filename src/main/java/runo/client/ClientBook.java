@@ -69,6 +69,7 @@ public final class ClientBook {
         else if (m instanceof ToClient.Lift l) Lifted.receive(l);
         else if (m instanceof ToClient.Say s) say(s.text(), s.tone());
         else if (m instanceof ToClient.Moment s) Scenes.receive(s);
+        else if (m instanceof ToClient.Doing d) Seen.receive(d);
     }
 
     static void say(Component text, ToClient.Tone tone) {

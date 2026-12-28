@@ -109,18 +109,20 @@ public final class ToClient {
     }
 
     /** How somebody's grimoire looks from outside. */
-    public record Holder(int entity, boolean floating, boolean open, boolean inHand, int cover, ItemStack page, List<ItemStack> tools, boolean working, boolean settled) implements Net.Packet {
+    public record Holder(int entity, boolean floating, boolean open, boolean inHand, int cover, ItemStack page, List<ItemStack> tools, List<BlockState> palette, boolean tied, boolean working, boolean settled) implements Net.Packet {
         @Override
         public void write(FriendlyByteBuf b) {
             b.writeVarInt(entity).writeBoolean(floating).writeBoolean(open).writeBoolean(inHand);
             b.writeByte(cover);
             b.writeItem(page);
             b.writeCollection(tools, FriendlyByteBuf::writeItem);
-            b.writeBoolean(working).writeBoolean(settled);
+            b.writeCollection(palette, (f, s) -> f.writeVarInt(Block.getId(s)));
+            b.writeBoolean(tied).writeBoolean(working).writeBoolean(settled);
         }
 
         static Holder read(FriendlyByteBuf b) {
-            return new Holder(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readByte(), b.readItem(), b.readList(FriendlyByteBuf::readItem), b.readBoolean(), b.readBoolean());
+            return new Holder(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readByte(), b.readItem(), b.readList(FriendlyByteBuf::readItem),
+                    b.readList(f -> Block.stateById(f.readVarInt())), b.readBoolean(), b.readBoolean(), b.readBoolean());
         }
     }
 
@@ -190,6 +192,19 @@ public final class ToClient {
 
         static Moment read(FriendlyByteBuf b) {
             return new Moment(b.readEnum(Scene.class), b.readInt(), BlockPos.of(b.readLong()), BlockPos.of(b.readLong()));
+        }
+    }
+
+    /** What somebody's hands are doing, passed on as it came. */
+    public record Doing(int entity, ToServer.Doing what) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeVarInt(entity);
+            what.write(b);
+        }
+
+        static Doing read(FriendlyByteBuf b) {
+            return new Doing(b.readVarInt(), ToServer.Doing.read(b));
         }
     }
 }

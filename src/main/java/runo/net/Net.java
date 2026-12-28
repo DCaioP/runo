@@ -17,7 +17,7 @@ import java.util.function.Function;
 
 /** One channel, two kinds of message. Packets are records that know how to write themselves. */
 public final class Net {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(Runo.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static int next;
 
@@ -33,6 +33,7 @@ public final class Net {
         server(ToServer.Select.class, ToServer.Select::read, ToServer.Select::handle);
         server(ToServer.Point.class, ToServer.Point::read, ToServer.Point::handle);
         server(ToServer.Import.class, ToServer.Import::read, ToServer.Import::handle);
+        server(ToServer.Doing.class, ToServer.Doing::read, ToServer.Doing::handle);
         client(ToClient.Book.class, ToClient.Book::read);
         client(ToClient.DraftPart.class, ToClient.DraftPart::read);
         client(ToClient.Bills.class, ToClient.Bills::read);
@@ -42,6 +43,7 @@ public final class Net {
         client(ToClient.Lift.class, ToClient.Lift::read);
         client(ToClient.Say.class, ToClient.Say::read);
         client(ToClient.Moment.class, ToClient.Moment::read);
+        client(ToClient.Doing.class, ToClient.Doing::read);
     }
 
     private static <T extends Packet> void server(Class<T> type, Function<FriendlyByteBuf, T> read, BiConsumer<T, ServerPlayer> handle) {
@@ -71,6 +73,11 @@ public final class Net {
 
     public static void near(ServerLevel level, BlockPos at, double range, Packet p) {
         CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(at.getX(), at.getY(), at.getZ(), range, level.dimension())), p);
+    }
+
+    /** Everybody who sees somebody, but not that somebody. */
+    public static void others(ServerPlayer player, Packet p) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player), p);
     }
 
     public static void watching(Entity e, Packet p) {
