@@ -188,6 +188,10 @@ care and are the reference; the others are translations, and corrections from pe
 Java 17 is needed. `runPlaytest -Pscenario=plain,move` plays only those scenes; the images go to `run-playtest/playtest`. On Linux, the scripts in
 `tools/play` do the same on a screen that nobody sees, two games at once if asked. `CLAUDE.md` (in Portuguese) is the map of the code and of what was learned.
 Textures, models and texts are written by the scripts in `tools/`.
+The sounds and the music are written in `tools/sound.py` and played by `tools/orchestra.py` with recordings that their authors gave to the public domain (CC0): the instruments
+are from the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), by Versilian Studios; the books, stones, wood
+and glass from [Kenney](https://opengameart.org/content/50-rpg-sound-effects) and [rubberduck](https://opengameart.org/content/80-cc0-rpg-sfx). Thank you.
+
 The moving pictures on this page are the real models: the robot films them in the game (`tools/play/play.sh studio`) and `tools/readme.py` puts them together.
 
 ## How it was made

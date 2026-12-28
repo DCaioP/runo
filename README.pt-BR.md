@@ -188,6 +188,10 @@ com cuidado e são a referência; os outros são traduções, e correção de qu
 Precisa do Java 17. `runPlaytest -Pscenario=plain,move` joga só essas cenas; as imagens vão para `run-playtest/playtest`.
 No Linux, os scripts de `tools/play` fazem o mesmo numa tela que ninguém vê, até dois jogos ao mesmo tempo. O `CLAUDE.md` é o mapa do código e do que já se aprendeu.
 Texturas, modelos e textos são escritos pelos programas de `tools/`.
+Os sons e a música são escritos em `tools/sound.py` e tocados por `tools/orchestra.py` com gravações que os autores deram ao domínio público (CC0): os instrumentos são da
+[Versilian Community Sample Library](https://github.com/sgossner/VCSL) e da [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), da Versilian Studios; os livros, as pedras, a madeira
+e o vidro, de [Kenney](https://opengameart.org/content/50-rpg-sound-effects) e [rubberduck](https://opengameart.org/content/80-cc0-rpg-sfx). Obrigado.
+
 As imagens animadas desta página são os modelos de verdade: o robô filma cada um dentro do jogo (`tools/play/play.sh studio`) e o `tools/readme.py` monta.
 
 ## Como foi feito

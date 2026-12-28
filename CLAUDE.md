@@ -11,11 +11,14 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
   - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar.
   - `block/`: Monólito, ninho e brotos de telurita. `net/`: mensagens. `compat/`: AE2, Curios e JEI, todos opcionais.
   - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`; `Reading` escreve as folhas, `Pen` as letras em
-    runa, `Paper` a virada; `Lesson`/`Lessons`/`Field`/`Plot` são as aulas; `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen` são mão e ferramentas.
+    runa, `Paper` a virada; `Lesson`/`Lessons`/`Field`/`Plot` são as aulas; `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen` são mão e ferramentas; `Chime`
+    escolhe a voz e a nota de cada som, e `Music` toca a música da obra.
 - `src/playtest/`: o robô que joga de verdade. `src/test/`: JUnit. As regras em servidor ficam nos GameTests.
 - `src/generated/`, texturas, sons, idiomas e modelos são **escritos por script**: `tools/lang.py`, `tools/data.py`, `tools/art.py`, `tools/logo.py`,
   `art/icones.py`. Altere o script e rode, não o arquivo gerado. As imagens animadas do README (`art/readme/`) saem de `tools/play/play.sh studio`
-  (`FILMS=plumb,stake` filma só essas) e depois `tools/readme.py`. Os 8 idiomas além de inglês e português são JSON à mão; `lang.py` acusa chave que faltar.
+  (`FILMS=plumb,stake` filma só essas) e depois `tools/readme.py`. Os sons
+  nascem de `tools/sound.py` (as partituras; `python3 tools/sound.py finish` refaz um) e `tools/orchestra.py` (os instrumentos: gravações CC0, baixadas uma vez, 550 MB que viram 1,5 GB, para
+  `~/.cache/runo-sound`), e `tools/data.py` monta a lista. Só entra gravação CC0. Os 8 idiomas além de inglês e português são JSON à mão; `lang.py` acusa chave que faltar.
 
 ## Comandos
 ```sh
@@ -24,6 +27,7 @@ tools/play/rules.sh                           # GameTests: as quatro leis num se
 tools/play/play.sh help                       # o robô joga a cena; imagens em run-playtest/playtest
 tools/play/play.sh lessons_a words,wake,lean  # dois jogos ao mesmo tempo
 tools/play/together.sh                        # servidor dedicado e dois jogadores
+HEAR=som.wav tools/play/play.sh sounds        # o mesmo, gravando o que sairia na caixa de som
 tools/play/sheet.sh saida.png 1100x740+250+80 3 run-playtest/playtest/help-*.png
 ```
 Cenas: a lista está em `Playtest.scenes()`. `./gradlew playtestJar reobfPlaytestJar` faz o robô para um pacote de verdade (`-Druno.playtest=cena`).
@@ -45,4 +49,6 @@ Cenas: a lista está em `Playtest.scenes()`. `./gradlew playtestJar reobfPlaytes
 - Tela inclinada por pacote (Spatial GUI) muda onde o ponteiro está: no robô, mirar com `Hands.aim`, não com a conta.
 - Teclas: há quem troque agachar e correr. Nunca supor Shift; perguntar ao mapeamento.
 - O Fresh Animations reescreve o braço em 3ª pessoa; `Seen.arm` é o ponto que outros mods consultam por reflexão. Não renomear sem avisar em `CHANGELOG`.
+- Som: tom de ré; o que toca por cima da música fica em cinco notas (ré, mi, sol, lá, dó), que cabem em todos os acordes dela; o nome RUNO é lá-ré-mi-lá. Som posto no mundo tem de ter um canal só,
+  e o jogo só o leva a 16 blocos se `attenuation_distance` não disser outra coisa. Som novo só do cliente não se registra: servidor antigo continua servindo.
 - As folhas do guia mudam de lugar conforme o idioma e as aulas: achar trecho pelo nome do texto (`Reading.find`), nunca pelo número da folha.
