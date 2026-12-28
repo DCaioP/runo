@@ -37,8 +37,17 @@ for i in BOOKS + [PRIMER]:
         'firstperson_lefthand': {'rotation': [0, -70, 12], 'translation': [1.5, 4, 1], 'scale': [.75, .75, .75]},
         'ground': {'translation': [0, 3, 0], 'scale': [.6, .6, .6]}, 'fixed': {'rotation': [0, 180, 0], 'scale': [1.1, 1.1, 1.1]}}})
     asset(f'models/item/{i}_flat', {'parent': 'item/generated', 'textures': {'layer0': f'{T}item/{i}'}})
+asset('models/block/telurite_block', {'parent': 'block/cube_all', 'textures': {'all': f'{T}block/telurite_block'}})
+SIDES = ['north', 'south', 'east', 'west', 'up', 'down']
+
+
+def shining(n): return {'block_light': n, 'ambient_occlusion': False}
+
+
+# The stone, and over it what shines by itself.
+asset('models/block/telurite_nest', {'parent': 'block/block', 'render_type': 'cutout', 'textures': {'all': f'{T}block/telurite_nest', 'glow': f'{T}block/telurite_nest_glow', 'particle': f'{T}block/telurite_nest'}, 'elements': [
+    {'from': [0, 0, 0], 'to': [16, 16, 16], **more, 'faces': {s: {'texture': t, 'uv': [0, 0, 16, 16], 'cullface': s} for s in SIDES}} for t, more in (('#all', {}), ('#glow', {'shade': False, 'forge_data': shining(15)}))]})
 for b in ['telurite_block', 'telurite_nest']:
-    asset(f'models/block/{b}', {'parent': 'block/cube_all', 'textures': {'all': f'{T}block/{b}'}})
     asset(f'models/item/{b}', {'parent': f'{T}block/{b}'})
     asset(f'blockstates/{b}', {'variants': {'': [{'model': f'{T}block/{b}', 'y': y} for y in (0, 90, 180, 270)]}})
 ROT = {'up': {}, 'down': {'x': 180}, 'north': {'x': 90}, 'south': {'x': 90, 'y': 180}, 'west': {'x': 90, 'y': 270}, 'east': {'x': 90, 'y': 90}}
@@ -46,6 +55,13 @@ for b in BUDS:
     asset(f'models/block/{b}', {'parent': 'block/cross', 'render_type': 'cutout', 'textures': {'cross': f'{T}block/{b}'}})
     asset(f'models/item/{b}', {'parent': 'item/generated', 'textures': {'layer0': f'{T}block/{b}'}})
     asset(f'blockstates/{b}', {'variants': {f'facing={d}': {'model': f'{T}block/{b}', **r} for d, r in ROT.items()}})
+
+# A full grown amethyst cluster is the one that hides telurite, and it shows: the picture of the game, or of whatever resource pack, with drops of gold over it.
+CROSS = [([.8, 0, 8], [15.2, 16, 8], ('north', 'south')), ([8, 0, .8], [8, 16, 15.2], ('west', 'east'))]
+put('assets/minecraft/models/block/amethyst_cluster', {'ambientocclusion': False, 'render_type': 'cutout', 'textures': {'cross': 'minecraft:block/amethyst_cluster', 'flecks': f'{T}block/amethyst_flecks', 'particle': '#cross'}, 'elements': [
+    {'from': a, 'to': b, 'shade': False, 'rotation': {'origin': [8, 8, 8], 'axis': 'y', 'angle': 45, 'rescale': True}, **more, 'faces': {s: {'texture': t, 'uv': [0, 0, 16, 16]} for s in faces}}
+    for t, more in (('#cross', {}), ('#flecks', {'forge_data': shining(11)})) for a, b, faces in CROSS]})
+put('assets/minecraft/models/item/amethyst_cluster', {'parent': 'item/generated', 'textures': {'layer0': 'minecraft:block/amethyst_cluster', 'layer1': f'{T}block/amethyst_flecks'}, 'display': {'head': {'translation': [0, 14, -5]}}})
 
 
 def box(a, b, tex, faces='nsewud', uv=None, cull=()):

@@ -140,21 +140,74 @@ def telurite():
 save(telurite(), 'block/telurite_block')
 
 
-def nest():
-    v = noise(16, 16, 4, 11) * .55 + noise(16, 16, 8, 12) * .45
-    im = ramp((v - v.min()) / (np.ptp(v) + 1e-6), ['e', 'e', 'a', 'a', 'A'])
-    d = ImageDraw.Draw(im)
-    for cx, cy, r in ((8, 8, 4),):
-        for k in range(8):
-            g = k * math.pi / 4
-            d.line([(cx, cy), (cx + math.cos(g) * r, cy + math.sin(g) * r)], fill=C['o'])
-        d.ellipse([cx - 2, cy - 2, cx + 1, cy + 1], fill=C['m'])
-        d.rectangle([cx - 1, cy - 1, cx, cy], fill=C['W'])
-    for p in ((2, 3), (13, 2), (3, 13), (13, 12)): d.point(p, fill=C['M'])
+def hexes(s): return [np.array([int(v[i:i + 2], 16) for i in (0, 2, 4)], float) for v in s.split()]
+
+
+def animated(frames, path, ticks):
+    """Frames one under the other, and the note that tells the game to melt each into the next."""
+    strip = Image.new('RGBA', (16, 16 * len(frames)))
+    for i, f in enumerate(frames): strip.paste(f, (0, 16 * i))
+    save(strip, path)
+    with open(os.path.join(OUT, path + '.png.mcmeta'), 'w') as f: f.write('{"animation": {"frametime": %d, "interpolate": true}}\n' % ticks)
+
+
+PURPLE = hexes('1e0f36 321c5c 4a2f86 64479e 7a5bb5 9270d2 ab86f0 cfa6f6 f5d4ff')
+GOLD = hexes('5a2c10 8a4714 b5661a dc8a22 f0a52a ffc244 ffdc78 fff3c4 fffdf0')
+# A cut stone, light from the top left. The digits are steps of GOLD.
+HEART = {(x + 3, y + 3): int(ch) for y, row in enumerate((
+    '....6....', '...675...', '..67754..', '.6777543.', '677665432', '.5544321.', '..43321..', '...321...', '....2....')) for x, ch in enumerate(row) if ch != '.'}
+
+
+def nest(t, crystals=8, seed=23):
+    """A geode seen from inside: amethyst leaning in, and in the hollow a heart of telurite. t goes from 0 to 1 in one breath.
+    Two pictures: the stone, and what shines on top of it even in the dark."""
+    r = random.Random(seed)
+    turn = lambda q: (q + math.pi) % math.tau - math.pi
+    around = [(2.99 + k * math.tau / crystals + r.uniform(-.14, .14), r.uniform(3.7, 5), r.uniform(-.6, .6)) for k in range(crystals)]
+    beat = .5 + .5 * math.cos(t * math.tau)
+    step = lambda ramp, v: ramp[int(round(max(0, min(len(ramp) - 1, v))))]
+    rock, light = np.zeros((16, 16, 4)), np.zeros((16, 16, 4))
+    for y in range(16):
+        for x in range(16):
+            far, angle = math.hypot(x - 7.5, y - 7.5), math.atan2(y - 7.5, x - 7.5)
+            i, j = sorted(range(crystals), key=lambda k: abs(turn(angle - around[k][0])))[:2]
+            lean, tip, tone = around[i]
+            side = turn(angle - lean) * far
+            crack = (abs(turn(angle - around[j][0])) * far - abs(side)) / 2 < .5
+            tip += abs(side)
+            grit = r.choice((-.5, 0, 0, .5))
+            if far < tip:  # the hollow, with the heart's glow on its walls
+                c = step(PURPLE, 0 if far < tip - 1.1 else 1)
+                k = max(0, 1 - far / 6) * .25 * (.6 + .4 * beat)
+                c = c + (np.array([190, 96, 20]) - c) * k
+            else:
+                facet = math.cos(lean + (-.9 if side < 0 else .9) - math.radians(225))
+                c = step(PURPLE, 1.6 if crack else 4.1 + facet * 1.9 + tone + grit + (1.7 if abs(side) < .6 else 0))
+                k = max(0, 1 - abs(far - 4.6) / 2.6) * (.30 + .22 * beat)
+                c = c + (np.array([255, 176, 60]) - c) * k
+            rock[y, x] = (*c, 255)
+            between = min(i, j) if abs(i - j) == 1 else max(i, j)
+            if between in (1, 4, 6) and crack and far > max(tip - .3, 4.6):  # veins: the light runs out along them
+                light[y, x] = (*step(GOLD, 1.6 + 3.6 * (.5 + .5 * math.cos((t - (far - 4) / 9) * math.tau)) - (far - 5) * .12), 255)
+            if (x, y) in HEART: light[y, x] = (*step(GOLD, HEART[x, y] - .8 + beat * 1.3), 255)
+    return [Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)) for a in (rock, light)]
+
+
+BREATH = [nest(i / 12) for i in range(12)]
+animated([f[0] for f in BREATH], 'block/telurite_nest', 8)
+animated([f[1] for f in BREATH], 'block/telurite_nest_glow', 8)
+
+
+def flecks(t):
+    """Drops of gold caught inside a full grown amethyst cluster. Drawn over the game's own picture, so every one falls on a crystal of it."""
+    im = Image.new('RGBA', (16, 16))
+    for x, y, tone, when in ((7, 4, 5, 0), (7, 5, 4, 0), (8, 5, 3, 0), (6, 8, 4, .3), (6, 9, 3, .3), (8, 9, 4, .55), (8, 10, 5, .55), (7, 11, 3, .55), (2, 10, 5, .8), (3, 11, 4, .8), (13, 10, 5, .4), (12, 11, 4, .4), (9, 13, 4, .15), (10, 12, 3, .15), (5, 13, 4, .7)):
+        c = GOLD[int(round(tone + math.cos((t - when) * math.tau)))]
+        im.putpixel((x, y), tuple(int(v) for v in c) + (255,))
     return im
 
 
-save(nest(), 'block/telurite_nest')
+animated([flecks(i / 8) for i in range(8)], 'block/amethyst_flecks', 9)
 
 
 def crystal(spikes):
