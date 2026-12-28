@@ -155,7 +155,7 @@ public final class ClientEvents {
 
         @SubscribeEvent
         public static void body(RenderPlayerEvent.Pre e) {
-            Seen.pose(e.getEntity(), e.getRenderer().getModel());
+            Seen.pose(e.getEntity(), e.getRenderer().getModel(), e.getPartialTick());
         }
 
         /** The page draws its own aim, farther than the hand reaches. */

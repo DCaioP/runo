@@ -34,6 +34,8 @@ public final class Seen {
     /** Degrees the arm with the book is raised from hanging, while it is drawn. */
     static final float USUAL = 18;
     static float raised = USUAL;
+    /** How far between two ticks the body being drawn is. In the world it is the moment of the picture; the figure of the inventory is posed by hand and drawn as it is, at 1. */
+    private static float moment = 1;
 
     private Seen() {}
 
@@ -148,7 +150,8 @@ public final class Seen {
 
     // ---- the arms
 
-    static void pose(Player p, PlayerModel<?> model) {
+    static void pose(Player p, PlayerModel<?> model, float partial) {
+        moment = partial;
         boolean right = p.getMainArm() == HumanoidArm.RIGHT;
         if (p.isUsingItem()) return;
         if (holds(p)) {
@@ -168,7 +171,7 @@ public final class Seen {
     @Nullable
     public static float[] arm(Player p, boolean right, float x, float y, float z) {
         float partial = Minecraft.getInstance().getFrameTime(), side = right ? 1 : -1;
-        float look = p.getViewXRot(partial), head = Mth.wrapDegrees(Mth.rotLerp(partial, p.yHeadRotO, p.yHeadRot) - Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot));
+        float look = p.getViewXRot(moment), head = Mth.wrapDegrees(Mth.rotLerp(moment, p.yHeadRotO, p.yHeadRot) - Mth.rotLerp(moment, p.yBodyRotO, p.yBodyRot));
         if (right != (p.getMainArm() == HumanoidArm.RIGHT)) {
             float k = reads(p);
             if (k <= 0) return null;
