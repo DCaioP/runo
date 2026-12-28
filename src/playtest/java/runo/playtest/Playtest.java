@@ -266,6 +266,7 @@ public final class Playtest {
         m.put("monolith", Playtest::monolith);
         m.put("offhand", Playtest::offhand);
         m.put("others", Playtest::others);
+        m.put("leak", LeakScene::run);
         return m;
     }
 

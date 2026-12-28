@@ -1,10 +1,6 @@
 package runo.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -171,21 +167,14 @@ final class Light {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, SHEET);
         RenderSystem.depthFunc(GL11.GL_GREATER);
-        upload(0.16f);
+        Late.upload(v, n, 0.16f);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        upload(1);
+        Late.upload(v, n, 1);
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
         stack.popPose();
         RenderSystem.applyModelViewMatrix();
         n = 0;
-    }
-
-    private static void upload(float alpha) {
-        var b = new BufferBuilder(n / PER * 24 + 256);
-        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        for (int i = 0; i < n; i += PER) b.vertex(v[i], v[i + 1], v[i + 2]).uv(v[i + 3], v[i + 4]).color(v[i + 5], v[i + 6], v[i + 7], v[i + 8] * alpha).endVertex();
-        BufferUploader.drawWithShader(b.end());
     }
 }

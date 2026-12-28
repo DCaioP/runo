@@ -2,9 +2,7 @@ package runo.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.client.Minecraft;
@@ -107,17 +105,17 @@ final class Mesh implements AutoCloseable {
                     if (want.isAir()) {
                         var there = view.real(x, y, z);
                         if (loose || there.isAir() || there.canBeReplaced()) continue;
-                        if (net == null) net = begin();
+                        if (net == null) net = begin(NET);
                         cage(net, view, map, x - x0, y - y0, z - z0, at, Light.CUT, 0xD0FF4030, true);
                         continue;
                     }
                     var there = loose ? BlockMap.AIR : view.real(x, y, z);
                     if (there == want) continue;
-                    if (fill == null) fill = begin();
+                    if (fill == null) fill = begin(FILL);
                     boolean over = !Terrain.isOpen(there);
                     block(fill, level, view, map, want, at, x - x0, y - y0, z - z0, over);
                     if (want.canOcclude()) {
-                        if (net == null) net = begin();
+                        if (net == null) net = begin(NET);
                         cage(net, view, map, x - x0, y - y0, z - z0, at, Light.FILL, 0x588FD4FF, false);
                     }
                 }
@@ -128,9 +126,11 @@ final class Mesh implements AutoCloseable {
         return p.fill == null && p.net == null ? null : p;
     }
 
-    private static BufferBuilder begin() {
-        var b = new BufferBuilder(64 * 1024);
-        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+    /** Kept, because a builder never gives its memory back. */
+    private static final BufferBuilder FILL = new BufferBuilder(64 * 1024), NET = new BufferBuilder(64 * 1024);
+
+    private static BufferBuilder begin(BufferBuilder b) {
+        Late.begin(b);
         return b;
     }
 
