@@ -20,7 +20,9 @@ livro faz a obra na sua frente, bloco por bloco.
   Fortuna, Toque Suave e durabilidade.
 - **Dois rascunhos ao mesmo tempo,** guardados até você querer. Desenhar a menos de 128 blocos de um rascunho continua ele.
 - **Desfazer** um traço, ou uma obra inteira já pronta.
-- **Ele se explica.** O guia dentro do livro vai passo a passo, do primeiro cristal ao primeiro morro, com as receitas e com as suas teclas.
+- **Ele ensina fazendo.** O guia dentro do livro vai passo a passo, do primeiro cristal ao primeiro morro. Cada passo é uma cena que se levanta da
+  página e espera por você: quebrar os cristais, acordar o livro, desenhar no terreno, mandar fazer. O livro se escreve em runas, vira as páginas
+  com magia e conhece as suas teclas e as receitas do seu mundo.
 - **Fala dez idiomas,** e você escolhe um no próprio livro, sem mudar o idioma do jogo.
 - **Todo mundo vê a obra.** A página em uso vira uma ferramenta na sua mão, em primeira e em terceira pessoa, e quem está por perto vê você usar.
 - **Tudo dá para farmar,** a começar pela telurita, o cristal por trás de tudo.

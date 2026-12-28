@@ -20,8 +20,9 @@ does the work in front of you, block by block.
   and durability all count.
 - **Two drafts at a time,** kept until you want them. Drawing within 128 blocks of a draft continues it.
 - **Undo** a stroke, or a whole finished work.
-- **It teaches itself.** The guide inside the book goes step by step, from the first crystal to the first hill, with the recipes and your own keys
-  in it.
+- **It teaches itself, by doing.** The guide inside the book goes step by step, from the first crystal to the first hill. Each step is a small scene
+  that stands up from the page and waits for you: break the crystals, wake the book, draw on the land, give the order. The book writes itself in
+  runes, turns its pages with magic, and knows your own keys and the recipes of your world.
 - **It speaks ten languages,** and you may pick one in the book without changing the language of the game.
 - **Everybody sees the work.** The page in use is a tool in your hand, in first and third person, and whoever is around sees you use it.
 - **Everything can be farmed,** starting with telurite, the crystal behind it all.
