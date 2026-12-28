@@ -23,9 +23,10 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
 ## O grimório
 - **Solto:** com o livro na mão, clique esquerdo no ar; ele passa a flutuar ao redor de quem joga e libera as duas mãos.
 - **Na segunda mão:** abre na mão esquerda, pose de leitura. Mesmas funções.
-- **Tecla própria** (configurável): abre, fecha e, segurando, chama de volta para a mochila.
+- **Tecla própria** (configurável): abre e fecha; agachado, chama de volta para a mochila. Com o livro aberto, o **botão do meio** abre a tela dele.
 - **Aberto, a barra de baixo vira as páginas:** 1 a 9 e a roda do mouse escolhem a página gravada. Fechado, volta a barra normal, intacta.
-- **Páginas:** prumo, estaca, runas, placa e elo são itens; colocados no livro viram página. Ordem livre, dá para tirar.
+- **Páginas:** prumo, estaca, runas, placa e elo são itens; colocados no livro viram página. Ordem livre, dá para tirar. São duas barras de nove, e só existem 12
+  páginas: cabe tudo, e nenhuma fica num lugar de onde não se possa usar. V, ou correr + roda, passa de uma barra para a outra; a que está guardada aparece pequena ao lado.
 - **Três encaixes de ferramenta:** picareta, pá, machado (também paxel e ferramentas dos mods). Orbitam o livro. Ele escolhe a certa por bloco, ou
   quem joga trava uma. Gasta durabilidade, vale nível de mineração, Fortuna e Toque de Seda. Se nenhuma dá conta, o bloco fica. Ferramenta a 1 de quebrar para a obra.
 - **Dono:** só o dono lê. Perdeu: 1 livro + 1 lasca chama de volta com tudo escrito.
@@ -38,12 +39,22 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
 4. Fechar o livro esconde o holograma; o rascunho continua salvo. Abrir de novo por perto mostra.
 5. Executar com o livro (perto da obra) ou entregar ao Monólito (libera a vaga).
 
+**Modelar:** o botão direito desenha e o esquerdo, em cima do desenho, subtrai com o mesmo pincel; fora do desenho ele minera como sempre. Desfazer e
+refazer andam pela mesma fila (Z ou Ctrl+Z volta, Ctrl+Shift+Z avança); um traço novo apaga o que havia para refazer. Broto e Poço têm o modo **face
+inteira**: anda junto tudo que está no mesmo plano do bloco pego, até o lado que a capa aceita, e a face de uma casa acaba onde começa o morro ao lado.
+
 **No máximo 2 rascunhos por pessoa.** Distância separa: a menos de 128 blocos (mesma dimensão) é o mesmo; mais longe abre o segundo; num terceiro
-lugar o livro pergunta qual largar.
+lugar o livro pergunta qual largar. Rascunho que volta de um Monólito e não acha vaga espera por uma, guardado.
+
+**Obra gigante:** vai em pedaços. O que limita não é a distância do Monólito, é o tamanho de um rascunho (capa e Monólito): blocos demais num só pesam na tela, na
+rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um depois do outro, a até 256 blocos dele, ou 512 com o Coração.
 
 ## Applied
-- Elo se liga ao Ponto de Acesso sem fio como o terminal (`GridLinkables`/`IGridLinkableHandler`), mesmo alcance. A carta infinita do AE Infinity Booster,
-  já no pacote, tem de valer: ela muda só o terminal por mixin, então o Elo precisa olhar a carta por conta própria. Testar.
+- O Elo liga o livro clicando em **qualquer bloco da rede** (cabo, terminal, ponto de acesso), ou pondo o livro, ou a página, no espaço do ponto de acesso, como o
+  terminal (`GridLinkables`). Alcance igual ao do terminal: algum ponto de acesso ligado dessa rede precisa alcançar quem usa. Ligou e não alcança: avisa na hora.
+  As cartas do AE Infinity Booster valem; elas mudam só o terminal por mixin, então o Elo olha a carta por conta própria.
+- **Monólito:** um bloco da rede encostado em qualquer dos três blocos dele basta, sem ponto de acesso. Sem cabo: Elo na mão e clique nele, e ele fica ligado aonde o livro
+  está. Sem elo próprio, copia o do livro na entrega. A tela dele mostra a que está ligado. A rede só responde com o lugar dela carregado.
 - Contar e tirar pelo armazenamento da rede; cortar devolve para a rede (cheia: mochila; cheia também: a obra para, nunca joga no chão).
 - Fabricar o que falta pelo serviço de fabricação da rede. FE da rede pelo Applied Flux (`FluxKey`), opcional.
 - Sem Applied, o Elo liga num baú. O mod funciona sem o Applied instalado.
@@ -89,6 +100,7 @@ Régua: Building Gadgets 2 neste pacote cobra 50 (construir, colar), 100 (trocar
 | pintar | 100 | gasta o novo, devolve o antigo |
 | mover construção | 200 | nada |
 | desfazer | não devolve energia | devolve e retoma os blocos |
+| refazer uma obra | paga como da primeira vez | retoma os blocos |
 
 | Quem faz | Rascunho | Ritmo | Bateria |
 |---|---|---|---|

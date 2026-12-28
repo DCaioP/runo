@@ -110,14 +110,14 @@ runes, turns its pages with magic, and knows your own keys and the recipes of yo
 | <img src="art/readme/river.gif" width="64" alt=""> | **Rune of the River** | carves a riverbed, with or without water | <img src="art/readme/does-river.gif" width="100" alt=""> |
 | <img src="art/readme/mountain.gif" width="64" alt=""> | **Rune of the Mountain** | raises a mountain with ridges | <img src="art/readme/does-mountain.gif" width="100" alt=""> |
 | <img src="art/readme/plate.gif" width="64" alt=""> | **Memory Plate** | copies, turns, mirrors and pastes a building, or moves it to another place | <img src="art/readme/does-plate.gif" width="100" alt=""> |
-| <img src="art/readme/link.gif" width="64" alt=""> | **Link** | connects the book to an Applied Energistics 2 network, or to a chest | <img src="art/readme/does-link.gif" width="100" alt=""> |
+| <img src="art/readme/link.gif" width="64" alt=""> | **Link** | connects the book, or a Monolith, to an Applied Energistics 2 network or to a chest | <img src="art/readme/does-link.gif" width="100" alt=""> |
 
 <table>
 <tr>
 <td width="96" align="center"><img src="art/readme/monolith.gif" width="64" alt=""></td>
 <td>
 
-For the big jobs there is the **Monolith**: hand it a draft and it works alone, from its own power and the chests or network next to it.
+For the big jobs there is the **Monolith**: hand it a draft and it works alone, from its own power and the chests or network next to it, or from the network it was tied to with the Link. It holds eight drafts and does one after the other, so a whole mountain goes in pieces.
 
 </td>
 </tr>
@@ -153,8 +153,8 @@ the guide still in it.
 </tr>
 </table>
 
-Default keys, all of them configurable: `G` opens and closes the book, hold `G` for its screen, `X` does the work, `Z` undoes, `R` changes the
-mode, `C` erases the draft.
+Default keys, all of them configurable: `G` opens and closes the book, the middle button opens its screen, `V` goes to the other page bar, `X` does the work, `Z` undoes and
+`Ctrl+Shift+Z` redoes, `R` changes the mode, `C` erases the draft. The left button over a drawing takes that part of it back.
 
 ## The four laws
 

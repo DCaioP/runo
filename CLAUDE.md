@@ -49,6 +49,9 @@ Cenas: a lista está em `Playtest.scenes()`. `./gradlew playtestJar reobfPlaytes
 - Cena que estoura o tempo (`T`) deixa o jogo vivo, e ele estraga a configuração do teste seguinte na mesma pasta: conferir com `pgrep -f runo.playtest=`.
 - Geração de mundo: a cena `wild` roda sozinha, num mundo normal, e conta os ninhos em geodo. Mudança ali só vale para terreno novo.
 - Tela inclinada por pacote (Spatial GUI) muda onde o ponteiro está: no robô, mirar com `Hands.aim`, não com a conta.
+- Tecla que muda de sentido muda de nome (`key.runo.pages` virou `key.runo.screen`): o `options.txt` de quem já jogou guarda a antiga e venceria o novo padrão.
+- Num servidor de GameTests ninguém dá os tiques do livro: chamar `Grimoire.tick(b.player)`. E `tickCount` anda sozinho, então não serve de relógio no teste.
+- `ItemStackHandler.deserializeNBT` usa o tamanho que foi salvo, e `setSize` apaga tudo: para aumentar um inventário, trocar o `Size` do NBT antes de ler.
 - Teclas: há quem troque agachar e correr. Nunca supor Shift; perguntar ao mapeamento.
 - O Fresh Animations reescreve o braço em 3ª pessoa; `Seen.arm` é o ponto que outros mods consultam por reflexão. Não renomear sem avisar em `CHANGELOG`.
 - Som: tom de ré; o que toca por cima da música fica em cinco notas (ré, mi, sol, lá, dó), que cabem em todos os acordes dela; o nome RUNO é lá-ré-mi-lá. Som posto no mundo tem de ter um canal só,

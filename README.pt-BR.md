@@ -110,14 +110,14 @@ com magia e conhece as suas teclas e as receitas do seu mundo.
 | <img src="art/readme/river.gif" width="64" alt=""> | **Runa do Rio** | cava o leito de um rio, com ou sem água | <img src="art/readme/does-river.gif" width="100" alt=""> |
 | <img src="art/readme/mountain.gif" width="64" alt=""> | **Runa da Montanha** | ergue uma montanha com cristas | <img src="art/readme/does-mountain.gif" width="100" alt=""> |
 | <img src="art/readme/plate.gif" width="64" alt=""> | **Placa de Memória** | copia, gira, espelha e cola uma construção, ou muda ela de lugar | <img src="art/readme/does-plate.gif" width="100" alt=""> |
-| <img src="art/readme/link.gif" width="64" alt=""> | **Elo** | liga o livro a uma rede do Applied Energistics 2, ou a um baú | <img src="art/readme/does-link.gif" width="100" alt=""> |
+| <img src="art/readme/link.gif" width="64" alt=""> | **Elo** | liga o livro, ou um Monólito, a uma rede do Applied Energistics 2 ou a um baú | <img src="art/readme/does-link.gif" width="100" alt=""> |
 
 <table>
 <tr>
 <td width="96" align="center"><img src="art/readme/monolith.gif" width="64" alt=""></td>
 <td>
 
-Para obra grande existe o **Monólito**: entregue um rascunho e ele trabalha sozinho, com a energia dele e os baús ou a rede que estiverem do lado.
+Para obra grande existe o **Monólito**: entregue um rascunho e ele trabalha sozinho, com a energia dele e os baús ou a rede que estiverem do lado, ou com a rede a que o Elo o ligou. Ele guarda oito rascunhos e faz um depois do outro, então uma montanha inteira vai em pedaços.
 
 </td>
 </tr>
@@ -153,8 +153,8 @@ dentro.
 </tr>
 </table>
 
-Teclas de fábrica, todas configuráveis: `G` abre e fecha o livro, segurar `G` abre a tela dele, `X` executa, `Z` desfaz, `R` muda o modo, `C`
-apaga o rascunho.
+Teclas de fábrica, todas configuráveis: `G` abre e fecha o livro, o botão do meio abre a tela dele, `V` passa para a outra barra de páginas, `X` executa, `Z` desfaz e
+`Ctrl+Shift+Z` refaz, `R` muda o modo, `C` apaga o rascunho. O botão esquerdo em cima do desenho subtrai aquela parte.
 
 ## As quatro leis
 
