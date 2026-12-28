@@ -44,6 +44,7 @@ final class Motion {
     static void did(Act a) {
         Tools.MINE.did(a);
         Seen.tell(a);
+        Chime.did(a, (int) Tools.MINE.way);
     }
 
     static void did(Act a, int which) {

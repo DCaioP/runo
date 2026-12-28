@@ -94,7 +94,7 @@ final class Flight {
         if (cuts > 0 && ClientBook.ticks - cutSound > 3) {
             cutSound = (int) ClientBook.ticks;
             var c = Vec3.atCenterOf(BlockPos.of(w.cutAt()[0]));
-            mc.level.playLocalSound(c.x, c.y, c.z, ModRegistry.SOUND_CUT.get(), SoundSource.BLOCKS, 0.7f, 0.8f + r.nextFloat() * 0.4f, false);
+            mc.level.playLocalSound(c.x, c.y, c.z, ModRegistry.SOUND_CUT.get(), SoundSource.BLOCKS, 0.6f, 0.9f + r.nextFloat() * 0.2f, false);
         }
     }
 
@@ -139,7 +139,8 @@ final class Flight {
                 dust(BlockPos.containing(f.to), f.state, 4);
                 if (ClientBook.ticks - landSound > 3) {
                     landSound = (int) ClientBook.ticks;
-                    mc.level.playLocalSound(f.to.x, f.to.y, f.to.z, ModRegistry.SOUND_LAND.get(), SoundSource.BLOCKS, 0.6f, 0.75f + mc.level.random.nextFloat() * 0.35f, false);
+                    mc.level.playLocalSound(f.to.x, f.to.y, f.to.z, ModRegistry.SOUND_LAND.get(), SoundSource.BLOCKS, 0.5f, 0.9f + mc.level.random.nextFloat() * 0.2f, false);
+                    Chime.settle(f.to);
                 }
             }
             return true;

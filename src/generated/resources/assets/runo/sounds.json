@@ -2,160 +2,325 @@
   "grimoire.open": {
     "subtitle": "subtitles.runo.grimoire.open",
     "sounds": [
-      {
-        "name": "minecraft:item.book.page_turn",
-        "type": "event",
-        "volume": 1,
-        "pitch": 0.8
-      },
-      {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.8
-      }
+      "runo:grimoire/open"
+    ]
+  },
+  "grimoire.open_wide": {
+    "subtitle": "subtitles.runo.grimoire.open",
+    "sounds": [
+      "runo:grimoire/open_wide"
     ]
   },
   "grimoire.close": {
     "subtitle": "subtitles.runo.grimoire.close",
     "sounds": [
-      {
-        "name": "minecraft:item.book.put",
-        "type": "event",
-        "volume": 1,
-        "pitch": 1
-      }
+      "runo:grimoire/close"
+    ]
+  },
+  "grimoire.close_wide": {
+    "subtitle": "subtitles.runo.grimoire.close",
+    "sounds": [
+      "runo:grimoire/close_wide"
     ]
   },
   "grimoire.float": {
     "subtitle": "subtitles.runo.grimoire.float",
     "sounds": [
-      {
-        "name": "minecraft:block.enchantment_table.use",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.5
-      }
+      "runo:grimoire/float"
+    ]
+  },
+  "grimoire.float_wide": {
+    "subtitle": "subtitles.runo.grimoire.float",
+    "sounds": [
+      "runo:grimoire/float_wide"
     ]
   },
   "grimoire.page": {
     "subtitle": "subtitles.runo.grimoire.page",
     "sounds": [
-      {
-        "name": "minecraft:item.book.page_turn",
-        "type": "event",
-        "volume": 1,
-        "pitch": 1.15
-      }
+      "runo:grimoire/page1",
+      "runo:grimoire/page2",
+      "runo:grimoire/page3",
+      "runo:grimoire/page4"
+    ]
+  },
+  "grimoire.leaf_next": {
+    "subtitle": "subtitles.runo.grimoire.page",
+    "sounds": [
+      "runo:grimoire/leaf_next1",
+      "runo:grimoire/leaf_next2"
+    ]
+  },
+  "grimoire.leaf_back": {
+    "subtitle": "subtitles.runo.grimoire.page",
+    "sounds": [
+      "runo:grimoire/leaf_back1",
+      "runo:grimoire/leaf_back2"
     ]
   },
   "grimoire.awaken": {
     "subtitle": "subtitles.runo.grimoire.awaken",
     "sounds": [
-      {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event",
-        "volume": 1,
-        "pitch": 1.4
-      }
+      "runo:grimoire/awaken"
+    ]
+  },
+  "grimoire.awaken_wide": {
+    "subtitle": "subtitles.runo.grimoire.awaken",
+    "sounds": [
+      "runo:grimoire/awaken_wide"
     ]
   },
   "grimoire.draw": {
     "subtitle": "subtitles.runo.grimoire.draw",
     "sounds": [
-      {
-        "name": "minecraft:block.amethyst_block.hit",
-        "type": "event",
-        "volume": 1,
-        "pitch": 1.1
-      }
+      "runo:grimoire/draw1",
+      "runo:grimoire/draw2"
+    ]
+  },
+  "grimoire.draw_wide": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw1_wide",
+      "runo:grimoire/draw2_wide"
+    ]
+  },
+  "grimoire.draw_plain": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_plain1",
+      "runo:grimoire/draw_plain2"
+    ]
+  },
+  "grimoire.draw_wind": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_wind1",
+      "runo:grimoire/draw_wind2"
+    ]
+  },
+  "grimoire.draw_slope": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_slope1",
+      "runo:grimoire/draw_slope2"
+    ]
+  },
+  "grimoire.draw_sprout": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_sprout1",
+      "runo:grimoire/draw_sprout2"
+    ]
+  },
+  "grimoire.draw_well": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_well1",
+      "runo:grimoire/draw_well2"
+    ]
+  },
+  "grimoire.draw_moss": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_moss1",
+      "runo:grimoire/draw_moss2"
+    ]
+  },
+  "grimoire.draw_river": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_river1",
+      "runo:grimoire/draw_river2"
+    ]
+  },
+  "grimoire.draw_mountain": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_mountain1",
+      "runo:grimoire/draw_mountain2"
     ]
   },
   "grimoire.stake": {
     "subtitle": "subtitles.runo.grimoire.stake",
     "sounds": [
-      {
-        "name": "minecraft:block.wood.place",
-        "type": "event",
-        "volume": 1,
-        "pitch": 1.2
-      }
+      "runo:grimoire/stake1",
+      "runo:grimoire/stake2",
+      "runo:grimoire/stake3"
+    ]
+  },
+  "grimoire.stake_wide": {
+    "subtitle": "subtitles.runo.grimoire.stake",
+    "sounds": [
+      "runo:grimoire/stake1_wide",
+      "runo:grimoire/stake2_wide",
+      "runo:grimoire/stake3_wide"
     ]
   },
   "grimoire.copy": {
     "subtitle": "subtitles.runo.grimoire.copy",
     "sounds": [
-      {
-        "name": "minecraft:block.respawn_anchor.charge",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 1.5
-      }
+      "runo:grimoire/copy"
+    ]
+  },
+  "grimoire.copy_wide": {
+    "subtitle": "subtitles.runo.grimoire.copy",
+    "sounds": [
+      "runo:grimoire/copy_wide"
     ]
   },
   "grimoire.link": {
     "subtitle": "subtitles.runo.grimoire.link",
     "sounds": [
-      {
-        "name": "minecraft:block.chain.place",
-        "type": "event",
-        "volume": 1,
-        "pitch": 1
-      }
+      "runo:grimoire/link"
+    ]
+  },
+  "grimoire.link_wide": {
+    "subtitle": "subtitles.runo.grimoire.link",
+    "sounds": [
+      "runo:grimoire/link_wide"
     ]
   },
   "grimoire.charge": {
     "subtitle": "subtitles.runo.grimoire.charge",
     "sounds": [
-      {
-        "name": "minecraft:block.amethyst_cluster.break",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.3
-      }
+      "runo:grimoire/charge"
+    ]
+  },
+  "grimoire.charge_wide": {
+    "subtitle": "subtitles.runo.grimoire.charge",
+    "sounds": [
+      "runo:grimoire/charge_wide"
+    ]
+  },
+  "grimoire.erase": {
+    "subtitle": "subtitles.runo.grimoire.close",
+    "sounds": [
+      "runo:grimoire/erase"
+    ]
+  },
+  "grimoire.erase_wide": {
+    "subtitle": "subtitles.runo.grimoire.close",
+    "sounds": [
+      "runo:grimoire/erase_wide"
+    ]
+  },
+  "grimoire.note": {
+    "sounds": [
+      "runo:grimoire/note1",
+      "runo:grimoire/note2"
+    ]
+  },
+  "grimoire.write": {
+    "sounds": [
+      "runo:grimoire/write1",
+      "runo:grimoire/write2",
+      "runo:grimoire/write3"
+    ]
+  },
+  "grimoire.touch": {
+    "sounds": [
+      "runo:grimoire/touch1",
+      "runo:grimoire/touch2",
+      "runo:grimoire/touch3"
+    ]
+  },
+  "grimoire.refuse": {
+    "sounds": [
+      "runo:grimoire/refuse"
     ]
   },
   "work.start": {
     "subtitle": "subtitles.runo.work.start",
     "sounds": [
-      {
-        "name": "minecraft:block.beacon.power_select",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.2
-      }
+      "runo:work/start"
+    ]
+  },
+  "work.start_wide": {
+    "subtitle": "subtitles.runo.work.start",
+    "sounds": [
+      "runo:work/start_wide"
+    ]
+  },
+  "work.rewind": {
+    "subtitle": "subtitles.runo.work.start",
+    "sounds": [
+      "runo:work/rewind"
+    ]
+  },
+  "work.rewind_wide": {
+    "subtitle": "subtitles.runo.work.start",
+    "sounds": [
+      "runo:work/rewind_wide"
+    ]
+  },
+  "work.deliver": {
+    "subtitle": "subtitles.runo.work.start",
+    "sounds": [
+      "runo:work/deliver"
+    ]
+  },
+  "work.deliver_wide": {
+    "subtitle": "subtitles.runo.work.start",
+    "sounds": [
+      "runo:work/deliver_wide"
     ]
   },
   "work.finish": {
     "subtitle": "subtitles.runo.work.finish",
     "sounds": [
-      {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "type": "event",
-        "volume": 1,
-        "pitch": 1
-      }
+      "runo:work/finish"
+    ]
+  },
+  "work.finish_wide": {
+    "subtitle": "subtitles.runo.work.finish",
+    "sounds": [
+      "runo:work/finish_wide"
+    ]
+  },
+  "work.done": {
+    "subtitle": "subtitles.runo.work.finish",
+    "sounds": [
+      "runo:work/done"
     ]
   },
   "work.fail": {
     "subtitle": "subtitles.runo.work.fail",
     "sounds": [
-      {
-        "name": "minecraft:block.beacon.deactivate",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.2
-      }
+      "runo:work/fail"
+    ]
+  },
+  "work.fail_wide": {
+    "subtitle": "subtitles.runo.work.fail",
+    "sounds": [
+      "runo:work/fail_wide"
     ]
   },
   "work.cut": {
     "subtitle": "subtitles.runo.work.cut",
     "sounds": [
       {
-        "name": "minecraft:block.rooted_dirt.break",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.8
+        "name": "runo:work/cut1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/cut2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/cut3",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/cut4",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/cut5",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/cut6",
+        "attenuation_distance": 64
       }
     ]
   },
@@ -163,32 +328,80 @@
     "subtitle": "subtitles.runo.work.land",
     "sounds": [
       {
-        "name": "minecraft:block.packed_mud.place",
-        "type": "event",
-        "volume": 0.9,
-        "pitch": 0.8
+        "name": "runo:work/land1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/land2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/land3",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/land4",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/land5",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/land6",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "work.note": {
+    "sounds": [
+      {
+        "name": "runo:work/note1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/note2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/note3",
+        "attenuation_distance": 64
       }
     ]
   },
   "work.lift": {
     "subtitle": "subtitles.runo.work.lift",
     "sounds": [
-      {
-        "name": "minecraft:entity.warden.emerge",
-        "type": "event",
-        "volume": 0.25,
-        "pitch": 1.6
-      }
+      "runo:work/lift"
     ]
   },
   "work.let_down": {
     "subtitle": "subtitles.runo.work.let_down",
     "sounds": [
+      "runo:work/let_down"
+    ]
+  },
+  "work.ground": {
+    "sounds": [
       {
-        "name": "minecraft:entity.iron_golem.step",
-        "type": "event",
-        "volume": 1,
-        "pitch": 0.5
+        "name": "runo:work/ground",
+        "preload": true
+      }
+    ]
+  },
+  "work.pulse": {
+    "sounds": [
+      {
+        "name": "runo:work/pulse",
+        "preload": true
+      }
+    ]
+  },
+  "work.glory": {
+    "sounds": [
+      {
+        "name": "runo:work/glory",
+        "preload": true
       }
     ]
   },
@@ -196,33 +409,34 @@
     "subtitle": "subtitles.runo.monolith.hum",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.7
+        "name": "runo:monolith/hum",
+        "attenuation_distance": 20
       }
     ]
   },
   "geode.hum": {
     "subtitle": "subtitles.runo.geode.hum",
     "sounds": [
-      {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 0.7
-      }
+      "runo:geode/hum1",
+      "runo:geode/hum2",
+      "runo:geode/hum3"
     ]
   },
   "story.debt_settled": {
     "subtitle": "subtitles.runo.story.debt_settled",
     "sounds": [
-      {
-        "name": "minecraft:ui.toast.challenge_complete",
-        "type": "event",
-        "volume": 1,
-        "pitch": 0.9
-      }
+      "runo:story/debt_settled"
+    ]
+  },
+  "story.debt_settled_wide": {
+    "subtitle": "subtitles.runo.story.debt_settled",
+    "sounds": [
+      "runo:story/debt_settled_wide"
+    ]
+  },
+  "lesson.done": {
+    "sounds": [
+      "runo:lesson/done"
     ]
   }
 }

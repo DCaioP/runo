@@ -134,7 +134,7 @@ final class Lifted {
             if (t < o.how.ticks()) return false;
             if (!o.landed) {
                 o.landed = true;
-                level.playLocalSound(o.to.x, o.to.y, o.to.z, ModRegistry.SOUND_LET_DOWN.get(), SoundSource.BLOCKS, 3, 0.8f, false);
+                level.playLocalSound(o.to.x, o.to.y, o.to.z, ModRegistry.SOUND_LET_DOWN.get(), SoundSource.BLOCKS, 3, 1, false);
                 for (int i = 0; i < 60; i++) {
                     if (!Flight.wanted(0.9f)) continue;
                     double g = r.nextDouble() * Math.PI * 2;

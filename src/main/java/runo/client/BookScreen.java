@@ -6,7 +6,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
@@ -504,7 +503,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     }
 
     private static void click() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(ModRegistry.SOUND_STAKE.get(), 1.4f, 0.4f));
+        Paper.play(Chime.TOUCH, 1, 0.8f);
     }
 
     @Override

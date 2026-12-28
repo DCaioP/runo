@@ -115,6 +115,12 @@ public final class ClientEvents {
             Flight.tick();
             Lifted.tick();
             Scenes.tick();
+            Chime.tick();
+        }
+
+        @SubscribeEvent
+        public static void frame(TickEvent.RenderTickEvent e) {
+            if (e.phase == TickEvent.Phase.START && Minecraft.getInstance().level != null) Chime.frame();
         }
 
         @SubscribeEvent
@@ -188,11 +194,12 @@ public final class ClientEvents {
         public static void leave(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientBook.forgetAll();
             HandTool.clear();
+            Chime.clear();
         }
 
         @SubscribeEvent
         public static void sound(PlaySoundEvent e) {
-            if (e.getSound() != null && e.getSound().getLocation().getNamespace().equals(Runo.ID) && !Config.SOUNDS.get()) e.setSound(null);
+            if (e.getSound() != null && e.getSound().getLocation().getNamespace().equals(Runo.ID)) e.setSound(Config.SOUNDS.get() ? Chime.heard(e.getSound()) : null);
         }
     }
 }

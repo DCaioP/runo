@@ -10,7 +10,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -105,7 +104,7 @@ abstract class Lesson {
         step++;
         aside = null; // what was said about the way there is over
         touched();
-        Paper.play(SoundEvents.AMETHYST_BLOCK_CHIME, 1 + 0.12f * step, 0.9f);
+        Chime.letter(step - 1);
     }
 
     /** The last thing was done. */
@@ -115,8 +114,7 @@ abstract class Lesson {
         aside = null; // what was said about the way there is over
         done = true;
         won = Light.time();
-        Paper.play(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.3f, 0.9f);
-        Paper.play(SoundEvents.PLAYER_LEVELUP, 1.6f, 0.25f);
+        Paper.play(Chime.LEARNT, 1, 0.9f);
         Guide.practised(id);
     }
 
@@ -487,7 +485,7 @@ abstract class Lesson {
         carried = t;
         fromX = mx;
         fromY = my;
-        Paper.play(SoundEvents.AMETHYST_BLOCK_HIT, 1.4f, 0.5f);
+        Paper.play(Chime.TOUCH, 1, 0.7f);
         return true;
     }
 

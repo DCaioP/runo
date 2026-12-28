@@ -471,7 +471,7 @@ final class Lessons {
         @Override
         boolean key(int key, int scan) {
             if (step == 3 && is(Minecraft.getInstance().options.keyHotbarSlots[0], key, scan)) {
-                Paper.play(ModRegistry.SOUND_DRAW.get(), 1, 0.8f);
+                Chime.stroke(Page.PLAIN, 0.8f);
                 finish();
                 return true;
             }
@@ -620,7 +620,7 @@ final class Lessons {
             if (c < 0 || button != USE || done) return false;
             // The height of the block that was pointed at: from a hill, the way to go down is to begin at its foot.
             level = land.high[c / Plot.W][c % Plot.W];
-            Paper.play(ModRegistry.SOUND_DRAW.get(), 1, 0.6f);
+            Chime.stroke(Page.PLAIN, 0.6f);
             return true;
         }
 
@@ -636,7 +636,7 @@ final class Lessons {
             if (step == 0) return false;
             if (held(Minecraft.getInstance().options.keyShift) < 0) return step == 1;
             size = Mth.clamp(size + by, 0, 4);
-            Paper.play(SoundEvents.AMETHYST_BLOCK_HIT, 0.9f + 0.15f * size, 0.5f);
+            Chime.note(2 + (int) size, 0.5f);
             if (step == 1) {
                 if (!drawn) land.level(4, 4, 2, 2);
                 next();
@@ -719,7 +719,7 @@ final class Lessons {
             }
             if (step == 2 && !back && is(Keys.UNDO, key, scan)) {
                 back = land.undo();
-                Paper.play(ModRegistry.SOUND_START.get(), 0.7f, 0.8f);
+                Paper.play(ModRegistry.SOUND_START.get(), 1.4f, 0.8f);
                 return true;
             }
             return false;

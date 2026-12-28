@@ -9,7 +9,6 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.joml.Vector3f;
@@ -81,7 +80,7 @@ final class Pen {
         flush(g);
         if (!quick && front > chimed) {
             chimed = (int) front + 26;
-            Paper.play(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f + (float) Math.random() * 0.7f, 0.16f);
+            Paper.play(Chime.WRITE, Chime.pitch((int) (Math.random() * 7)), 0.22f);
         }
     }
 

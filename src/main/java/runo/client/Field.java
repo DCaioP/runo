@@ -188,7 +188,7 @@ final class Field extends Lesson {
                 return false;
             }
             default -> {
-                Paper.play(ModRegistry.SOUND_DRAW.get(), 1, 0.5f);
+                Chime.stroke(page(), 0.6f);
                 return true;
             }
         }
@@ -219,14 +219,14 @@ final class Field extends Lesson {
     boolean wheel(int by) {
         if (held(Minecraft.getInstance().options.keyShift) < 0) return down;
         size = Mth.clamp(size + by, page() == Page.MOUNTAIN ? 1 : 0, 4);
-        Paper.play(SoundEvents.AMETHYST_BLOCK_HIT, 0.9f + 0.15f * size, 0.5f);
+        Chime.note(2 + (int) size, 0.5f);
         return true;
     }
 
     @Override
     boolean key(int key, int scan) {
         if (!Lessons.is(Keys.UNDO, key, scan)) return false;
-        if (land.undo()) Paper.play(ModRegistry.SOUND_START.get(), 0.7f, 0.6f);
+        if (land.undo()) Paper.play(ModRegistry.SOUND_START.get(), 1.4f, 0.6f);
         return true;
     }
 

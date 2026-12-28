@@ -7,13 +7,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import runo.Config;
 import runo.Runo;
-import runo.registry.ModRegistry;
 
 /** What the screens of the two books have in common: the open book, its bookmarks, and the leaf of light that passes when a page changes. */
 final class Paper {
@@ -27,8 +25,7 @@ final class Paper {
     void turn(boolean backwards) {
         turned = Light.time();
         back = backwards;
-        play(ModRegistry.SOUND_PAGE.get(), 0.95f + (float) Math.random() * 0.15f, 0.6f);
-        play(SoundEvents.AMETHYST_BLOCK_RESONATE, backwards ? 1.1f : 1.4f, 0.35f);
+        play(backwards ? Chime.LEAF_BACK : Chime.LEAF_NEXT, 1, 0.7f);
     }
 
     static void play(SoundEvent s, float pitch, float volume) {
