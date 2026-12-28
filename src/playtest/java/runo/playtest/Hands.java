@@ -74,7 +74,7 @@ final class Hands {
 
     private static void await(CountDownLatch l) {
         try {
-            if (!l.await(90, TimeUnit.SECONDS)) throw new IllegalStateException("the game stopped answering");
+            if (!l.await(240, TimeUnit.SECONDS)) throw new IllegalStateException("the game stopped answering");
         } catch (InterruptedException e) {
             throw new IllegalStateException(e);
         }

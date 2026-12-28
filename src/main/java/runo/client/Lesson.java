@@ -103,6 +103,7 @@ abstract class Lesson {
 
     void next() {
         step++;
+        aside = null; // what was said about the way there is over
         touched();
         Paper.play(SoundEvents.AMETHYST_BLOCK_CHIME, 1 + 0.12f * step, 0.9f);
     }
@@ -111,6 +112,7 @@ abstract class Lesson {
     void finish() {
         if (done) return;
         step++;
+        aside = null; // what was said about the way there is over
         done = true;
         won = Light.time();
         Paper.play(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.3f, 0.9f);
