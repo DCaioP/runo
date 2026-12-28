@@ -8,3 +8,7 @@ out/
 .vscode/
 bin/
 __pycache__/
+
+# Notes and tools of whoever is working on it here
+.dev/
+CLAUDE.local.md

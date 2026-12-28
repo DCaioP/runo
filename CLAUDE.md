@@ -1,0 +1,48 @@
+# Runo
+
+Mod de Minecraft (Forge 1.20.1, Java 17): um grimório que remodela o terreno no survival. Desenha-se primeiro, vê-se a conta, e só então se paga com blocos,
+ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pessoal em arquivo ou commit** (nome de máquina, servidor, caminho de casa, e-mail).
+
+## Onde está cada coisa
+- `docs/ROTEIRO.md`: história, as quatro leis, preços, jornada. É a referência do que o mod *é*; mudou uma regra, mude lá.
+- `docs/PUBLISHING.md`: lojas e lista de antes de cada versão. O Modrinth não aceita como público um mod feito principalmente por IA; não esconder isso.
+- `src/main/java/runo/`
+  - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`).
+  - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar.
+  - `block/`: Monólito, ninho e brotos de telurita. `net/`: mensagens. `compat/`: AE2, Curios e JEI, todos opcionais.
+  - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`; `Reading` escreve as folhas, `Pen` as letras em
+    runa, `Paper` a virada; `Lesson`/`Lessons`/`Field`/`Plot` são as aulas; `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen` são mão e ferramentas.
+- `src/playtest/`: o robô que joga de verdade. `src/test/`: JUnit. As regras em servidor ficam nos GameTests.
+- `src/generated/`, texturas, sons, idiomas e modelos são **escritos por script**: `tools/lang.py`, `tools/data.py`, `tools/art.py`, `tools/logo.py`,
+  `art/icones.py`. Altere o script e rode, não o arquivo gerado. As imagens animadas do README (`art/readme/`) saem de `tools/play/play.sh studio`
+  (`FILMS=plumb,stake` filma só essas) e depois `tools/readme.py`. Os 8 idiomas além de inglês e português são JSON à mão; `lang.py` acusa chave que faltar.
+
+## Comandos
+```sh
+./gradlew --offline build                     # compila, JUnit, jar em build/libs
+tools/play/rules.sh                           # GameTests: as quatro leis num servidor
+tools/play/play.sh help                       # o robô joga a cena; imagens em run-playtest/playtest
+tools/play/play.sh lessons_a words,wake,lean  # dois jogos ao mesmo tempo
+tools/play/together.sh                        # servidor dedicado e dois jogadores
+tools/play/sheet.sh saida.png 1100x740+250+80 3 run-playtest/playtest/help-*.png
+```
+Cenas: a lista está em `Playtest.scenes()`. `./gradlew playtestJar reobfPlaytestJar` faz o robô para um pacote de verdade (`-Druno.playtest=cena`).
+
+## Como se trabalha aqui
+- **Testar jogando**, e olhar as imagens. Toda função nova ganha uma cena do robô que a usa com tecla e mouse; depois, com shader e com a tela inclinada.
+- Tela: conferir nos 10 idiomas (a cena `words` mede o que é apertado) e em `guiScale` 4.
+- Idioma: o livro tem o seu próprio, sem mudar o do jogo. Todo texto passa por `Component.translatable("runo....")` e por `Words`.
+- Ensinar fazendo: aula curta, animada, com ajuda pontual (`Seal`) e um jeito óbvio de voltar. Nada de manual seco.
+- Commits: Conventional Commits, corpo em português, um por tipo de mudança. Push só com o ok da pessoa.
+- Sem mixins, de propósito; há um access transformer. Compatibilidade opcional nunca vira dependência.
+- Protocolo de rede: `Net.VERSION`. Mudou mensagem, suba o número: cliente e servidor precisam trocar juntos. Mudança só em `client/` não pede servidor novo.
+- Uma versão do jogo por arquivo; só a 1.20.1 existe. As próximas são para cima.
+
+## O que já custou caro
+- `new BufferBuilder` por quadro nunca devolve a memória (vazou 60 MB/s). Guardar e reusar. A cena `leak` mede; cena curta não pega.
+- Com shader (Oculus), brilho desenhado na hora da mão some: passa por `Late`. O Embeddium pinta pixel transparente: brilho somado respeita o alfa.
+- Compilar com um jogo de teste aberto derruba o jogo (as classes somem). `play.sh` compila antes e trava.
+- Tela inclinada por pacote (Spatial GUI) muda onde o ponteiro está: no robô, mirar com `Hands.aim`, não com a conta.
+- Teclas: há quem troque agachar e correr. Nunca supor Shift; perguntar ao mapeamento.
+- O Fresh Animations reescreve o braço em 3ª pessoa; `Seen.arm` é o ponto que outros mods consultam por reflexão. Não renomear sem avisar em `CHANGELOG`.
+- As folhas do guia mudam de lugar conforme o idioma e as aulas: achar trecho pelo nome do texto (`Reading.find`), nunca pelo número da folha.
