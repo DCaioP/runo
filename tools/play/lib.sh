@@ -1,8 +1,12 @@
 # Shared by the scripts of this folder: where things are, and a screen that nobody sees.
-# DISPLAY_TEST the virtual screen (:78)   OUT where logs go (build/play)   VGL folder of a VirtualGL that is not installed (optional)
+# HEAR a WAV file for what the game plays (nothing)   DISPLAY_TEST the virtual screen (:78)   OUT where logs go (build/play)   VGL folder of a VirtualGL that is not installed (optional)
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
 ROOT=$PWD; OUT=${OUT:-$ROOT/build/play}; mkdir -p "$OUT"
 export DISPLAY_TEST=${DISPLAY_TEST:-:78} ALSOFT_DRIVERS=null
+if [ -n "$HEAR" ]; then # instead of nowhere, what the game plays goes to that WAV file
+    printf '[general]\nchannels = stereo\nfrequency = 48000\nsample-type = int16\n[wave]\nfile = %s\n' "$(realpath -m "$HEAR")" > "$OUT/alsoft.conf"
+    export ALSOFT_DRIVERS=wave ALSOFT_CONF=$OUT/alsoft.conf
+fi
 [ -d /usr/lib/jvm/java-17-openjdk ] && export JAVA_HOME=${JAVA_HOME_17:-/usr/lib/jvm/java-17-openjdk}
 [ -z "$VGL" ] && [ -d "$ROOT/.dev/vgl/usr/lib/virtualgl" ] && VGL=$ROOT/.dev/vgl/usr/lib/virtualgl
 

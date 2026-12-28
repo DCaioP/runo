@@ -3,6 +3,7 @@
 #   tools/play/play.sh help                      one scene
 #   tools/play/play.sh lessons_a lessons_b,lean  two games; scenes of one game are separated by commas
 # T seconds each may take (200)   N lines to show (60)   EXTRA more arguments for Gradle
+# HEAR=file.wav keeps what the game plays, as it would come out of the speakers (one game only)
 # It compiles first and never while a game is open: classes would vanish from under it. Two games at once are plenty for 32 GB.
 . "$(dirname "$0")/lib.sh"
 compile || exit 1
