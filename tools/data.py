@@ -20,13 +20,14 @@ def data(path, obj): put('data/runo/' + path, obj)
 
 PAGES = ['plumb', 'stake', 'rune_plain', 'rune_wind', 'rune_slope', 'rune_sprout', 'rune_well', 'rune_moss', 'memory_plate', 'link', 'rune_river', 'rune_mountain']
 BOOKS = ['grimoire', 'grimoire_diamond', 'grimoire_netherite']
+PRIMER = 'apprentice_grimoire'
 BUDS = ['small_telurite_bud', 'medium_telurite_bud', 'large_telurite_bud', 'telurite_cluster']
 
 # ---- models
 for i in PAGES + ['telurite_shard', 'heart_of_the_mountain']:
     m = {'parent': 'item/generated', 'textures': {'layer0': f'{T}item/{i}'}}
     asset(f'models/item/{i}', m)
-for i in BOOKS:
+for i in BOOKS + [PRIMER]:
     # Flat in menus, a real book everywhere else: the renderer picks.
     asset(f'models/item/{i}', {'parent': 'builtin/entity', 'gui_light': 'front', 'display': {
         'thirdperson_righthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [.85, .85, .85]},
@@ -118,7 +119,8 @@ def t(n): return {'tag': n}
 
 SH = i(T + 'telurite_shard')
 CU = t('forge:ingots/copper')
-data('recipes/grimoire', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': [i('book'), SH], 'result': {'item': T + 'grimoire'}})
+data(f'recipes/{PRIMER}', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': [i('book'), i('amethyst_shard')], 'result': {'item': T + PRIMER}})
+data('recipes/grimoire', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': [i(T + PRIMER), SH], 'result': {'item': T + 'grimoire'}})
 shaped('grimoire_diamond', ['SDS', 'DGD', 'SDS'], {'S': SH, 'D': t('forge:gems/diamond'), 'G': i(T + 'grimoire')}, kind=T + 'cover')
 shaped('grimoire_netherite', ['SSS', 'SGS', 'SNS'], {'S': SH, 'N': t('forge:ingots/netherite'), 'G': i(T + 'grimoire_diamond')}, kind=T + 'cover')
 shaped('plumb', [' L ', 'CSC'], {'L': t('forge:string'), 'C': CU, 'S': SH})
@@ -166,7 +168,7 @@ tag('minecraft/tags/blocks/needs_stone_tool', [T + 'monolith'])
 tag('ae2/tags/blocks/growth_acceleratable', [T + 'telurite_nest'])
 tag('create/tags/blocks/movable_empty_collider', [])
 tag('curios/tags/items/charm', [T + b for b in BOOKS])
-tag('minecraft/tags/items/bookshelf_books', [T + b for b in BOOKS])
+tag('minecraft/tags/items/bookshelf_books', [T + b for b in BOOKS + [PRIMER]])
 tag('forge/tags/items/gems/telurite', [T + 'telurite_shard'])
 tag('forge/tags/items/gems', ['#forge:gems/telurite'])
 tag('forge/tags/blocks/storage_blocks/telurite', [T + 'telurite_block'])
@@ -199,7 +201,8 @@ def has(*items): return {f'has_{k}': {'trigger': 'minecraft:inventory_changed', 
 
 
 CODE = {'done': {'trigger': 'minecraft:impossible'}}
-adv('root', T + 'telurite_shard', None, has(T + 'telurite_shard'))
+adv('apprentice', T + PRIMER, None, has(T + PRIMER))
+adv('root', T + 'telurite_shard', 'apprentice', has(T + 'telurite_shard'))
 adv('book_awake', T + 'grimoire', 'root', CODE)
 adv('listen', T + 'plumb', 'book_awake', has(T + 'plumb', T + 'stake'))
 adv('first_rune', T + 'rune_plain', 'listen', has(*[T + p for p in PAGES if p.startswith('rune')]))
@@ -212,5 +215,6 @@ adv('monolith', T + 'monolith', 'linked', has(T + 'monolith'))
 adv('delivered', T + 'telurite_block', 'monolith', CODE, 'goal')
 adv('heart', T + 'heart_of_the_mountain', 'delivered', has(T + 'heart_of_the_mountain'), 'goal')
 adv('debt_settled', T + 'rune_mountain', 'heart', CODE, 'challenge')
+data('advancements/recipe_apprentice', {'criteria': has('minecraft:amethyst_shard'), 'rewards': {'recipes': [T + PRIMER]}})
 data('advancements/recipes', {'criteria': has(T + 'telurite_shard'), 'rewards': {'recipes': [T + r[:-5] for r in sorted(os.listdir(os.path.join(R, 'data/runo/recipes')))]}})
 print('ok')

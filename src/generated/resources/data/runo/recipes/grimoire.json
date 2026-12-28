@@ -3,7 +3,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "minecraft:book"
+      "item": "runo:apprentice_grimoire"
     },
     {
       "item": "runo:telurite_shard"

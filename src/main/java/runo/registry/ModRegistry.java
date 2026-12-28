@@ -33,6 +33,7 @@ import runo.block.TeluriteBudBlock;
 import runo.book.BookItem;
 import runo.book.BookMenu;
 import runo.book.Page;
+import runo.book.PrimerItem;
 import runo.book.ShardItem;
 
 import java.util.EnumMap;
@@ -63,6 +64,7 @@ public final class ModRegistry {
 
     // ---- items
     public static final RegistryObject<Item> SHARD = ITEMS.register("telurite_shard", () -> new ShardItem(new Item.Properties()));
+    public static final RegistryObject<Item> PRIMER = ITEMS.register("apprentice_grimoire", () -> new PrimerItem(one()));
     public static final RegistryObject<Item> GRIMOIRE = ITEMS.register("grimoire", () -> new BookItem(0, one().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> GRIMOIRE_DIAMOND = ITEMS.register("grimoire_diamond", () -> new BookItem(1, one().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> GRIMOIRE_NETHERITE = ITEMS.register("grimoire_netherite", () -> new BookItem(2, one().rarity(Rarity.EPIC).fireResistant()));

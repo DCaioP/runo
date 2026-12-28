@@ -32,7 +32,7 @@ def outline(im, dark):
 
 
 # ---- items, from the hand drawn icons
-NAMES = {'telurite_shard': 'lasca', 'heart_of_the_mountain': 'coracao', 'plumb': 'prumo', 'stake': 'estaca', 'memory_plate': 'placa', 'link': 'elo', 'grimoire': 'grimorio', 'grimoire_diamond': 'grimorio_diamante',
+NAMES = {'telurite_shard': 'lasca', 'heart_of_the_mountain': 'coracao', 'plumb': 'prumo', 'stake': 'estaca', 'memory_plate': 'placa', 'link': 'elo', 'apprentice_grimoire': 'grimorio_aprendiz', 'grimoire': 'grimorio', 'grimoire_diamond': 'grimorio_diamante',
          'grimoire_netherite': 'grimorio_netherite', 'rune_plain': 'runa_planicie', 'rune_wind': 'runa_vento', 'rune_slope': 'runa_ladeira', 'rune_sprout': 'runa_broto', 'rune_well': 'runa_poco', 'rune_moss': 'runa_musgo',
          'rune_river': 'runa_rio', 'rune_mountain': 'runa_montanha'}
 for k, v in NAMES.items(): save(art(v), 'item/' + k)
@@ -303,7 +303,7 @@ def speck(im, box, amount, seed):
             im.putpixel((x, y), tuple(min(255, int(c * k)) for c in p[:3]) + (p[3],))
 
 
-def book(name, leather, dark, trim, shine):
+def book(name, leather, dark, trim, shine, gem='Mm'):
     im = Image.new('RGBA', (128, 64))
     d = ImageDraw.Draw(im)
     for x0 in (0, 24):  # back and front cover, 20 x 26
@@ -314,8 +314,8 @@ def book(name, leather, dark, trim, shine):
         for a, b, sx, sy in ((x0, 0, 1, 1), (x0 + 19, 0, -1, 1), (x0, 25, 1, -1), (x0 + 19, 25, -1, -1)):
             for k in range(5):
                 for j in range(5 - k): im.putpixel((a + sx * k, b + sy * j), trim if (k + j) % 4 else C['W'])
-        d.ellipse([x0 + 5, 8, x0 + 14, 17], outline=C['M']); d.ellipse([x0 + 7, 10, x0 + 12, 15], fill=C['m']); d.rectangle([x0 + 9, 12, x0 + 10, 13], fill=C['k'])
-        for px, py in ((x0 + 9, 6), (x0 + 10, 6), (x0 + 9, 19), (x0 + 10, 19), (x0 + 3, 12), (x0 + 3, 13), (x0 + 16, 12), (x0 + 16, 13)): im.putpixel((px, py), C['M'])
+        d.ellipse([x0 + 5, 8, x0 + 14, 17], outline=C[gem[0]]); d.ellipse([x0 + 7, 10, x0 + 12, 15], fill=C[gem[1]]); d.rectangle([x0 + 9, 12, x0 + 10, 13], fill=C['k'])
+        for px, py in ((x0 + 9, 6), (x0 + 10, 6), (x0 + 9, 19), (x0 + 10, 19), (x0 + 3, 12), (x0 + 3, 13), (x0 + 16, 12), (x0 + 16, 13)): im.putpixel((px, py), C[gem[0]])
     d.rectangle([20, 0, 23, 25], fill=dark)
     for y in (3, 4, 12, 13, 21, 22): d.line([(20, y), (23, y)], fill=trim)
     # pages, 18 x 24 each: left with writing, right with a drawing, a turning one with lines
@@ -338,16 +338,18 @@ def book(name, leather, dark, trim, shine):
 
 
 book('grimoire', 'r', C['q'], C['c'], C['R'])
+book('apprentice_grimoire', 'b', C['n'], C['B'], C['B'], 'Aa')
 book('grimoire_diamond', 'r', C['q'], C['v'], C['R'])
 book('grimoire_netherite', (62, 50, 78, 255), (36, 28, 48, 255), (110, 100, 118, 255), (92, 76, 112, 255))
 # What lights up in it, whatever the cover: the emblem, and the ink.
-lit = Image.new('RGBA', (128, 64))
-seen = Image.open(os.path.join(OUT, 'entity', 'grimoire.png')).convert('RGBA')
-for x in range(98):
-    for y in range(26):
-        c = seen.getpixel((x, y))
-        if x < 44 and c in (C['m'], C['M']) or x >= 44 and c == (150, 112, 78, 255): lit.putpixel((x, y), C['M'] if x < 44 else C['m'])
-save(lit, 'entity/grimoire_glow')
+for name, gem in (('grimoire', 'Mm'), ('apprentice_grimoire', 'Aa')):
+    lit = Image.new('RGBA', (128, 64))
+    seen = Image.open(os.path.join(OUT, 'entity', name + '.png')).convert('RGBA')
+    for x in range(98):
+        for y in range(26):
+            c = seen.getpixel((x, y))
+            if x < 44 and c in (C[gem[0]], C[gem[1]]) or x >= 44 and c == (150, 112, 78, 255): lit.putpixel((x, y), C[gem[0]] if x < 44 else C[gem[1]])
+    save(lit, 'entity/' + name + '_glow')
 
 # ---- screens
 def parchment(w, h, seed):
@@ -418,6 +420,12 @@ for k in range(2):
     x, y = 390 + k * 14, 112
     p = [(x + 11, y + 1), (x + 11, y + 8), (x + 1, y + 4), (x + 1, y + 5)] if k == 0 else [(x, y + 1), (x, y + 8), (x + 10, y + 4), (x + 10, y + 5)]
     d.polygon(p if k else [(x + 11, y), (x + 11, y + 9), (x + 1, y + 5)], fill=C['r'])
+# the bookmark of the languages, 16 x 16: a small world
+x, y = 430, 112
+d.ellipse([x + 1, y + 1, x + 14, y + 14], fill=C['v'], outline=C['k'])
+d.ellipse([x + 5, y + 1, x + 10, y + 14], outline=C['u']); d.line([(x + 2, y + 7), (x + 13, y + 7)], fill=C['u']); d.line([(x + 3, y + 4), (x + 12, y + 4)], fill=C['u']); d.line([(x + 3, y + 11), (x + 12, y + 11)], fill=C['u'])
+d.ellipse([x + 1, y + 1, x + 14, y + 14], outline=C['k'])
+for px, py in ((4, 3), (5, 3), (4, 4)): gui.putpixel((x + px, y + py), C['W'])
 # monolith panel, 176 x 100
 d.rounded_rectangle([300, 140, 475, 239], 4, fill=C['T']); d.rounded_rectangle([301, 141, 474, 238], 4, fill=C['t']); d.rectangle([303, 143, 472, 143], fill=C['s'])
 d.rectangle([304, 156, 471, 232], fill=C['T'])

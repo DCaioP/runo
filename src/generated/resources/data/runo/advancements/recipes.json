@@ -15,6 +15,7 @@
   },
   "rewards": {
     "recipes": [
+      "runo:apprentice_grimoire",
       "runo:grimoire",
       "runo:grimoire_diamond",
       "runo:grimoire_netherite",

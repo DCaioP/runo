@@ -241,6 +241,8 @@ for nome, g in GLIFO.items():
     I['runa_' + nome] = '\n'.join(map(''.join, L))
 # capas do grimorio: so troca o metal e o couro
 I['grimorio_diamante'] = I['grimorio'].translate(str.maketrans('Cc', 'Vv')); I['grimorio_netherite'] = I['grimorio'].translate(str.maketrans('CcRrq', 'zZxyY'))
+# o primeiro livro: couro simples e uma ametista no lugar da telurita
+I['grimorio_aprendiz'] = I['grimorio'].translate(str.maketrans('CcRrqMW', 'BbBbnaA'))
 COR.update(z='6b5f66', Z='453c42', x='4a3b57', y='362b41', Y='1f1826')
 ABERTO = '''
 .kkkkkkkkkkk..kkkkkkkkkkk.

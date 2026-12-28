@@ -840,6 +840,11 @@ public final class Grimoire {
         if (!progress.isDone()) for (var c : progress.getRemainingCriteria()) p.getAdvancements().award(a, c);
     }
 
+    private static int primer(ServerPlayer p) {
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(ModRegistry.PRIMER.get())) return i;
+        return -1;
+    }
+
     /** The first shard sings, and a book that was not there before opens in the air. */
     public static void awaken(ServerPlayer p) {
         var d = BookStore.of(p);
@@ -849,7 +854,10 @@ public final class Grimoire {
         var book = new ItemStack(ModRegistry.GRIMOIRE.get());
         d.book = UUID.randomUUID();
         BookItem.bind(book, d.book, p);
-        if (!p.getInventory().add(book)) p.drop(book, false);
+        // It is the apprentice's own that wakes up, when there is one.
+        int slot = primer(p);
+        if (slot >= 0) p.getInventory().setItem(slot, book);
+        else if (!p.getInventory().add(book)) p.drop(book, false);
         Net.watching(p, new ToClient.Moment(ToClient.Scene.AWAKEN, p.getId(), p.blockPosition(), p.blockPosition()));
         p.level().playSound(null, p.blockPosition(), ModRegistry.SOUND_AWAKEN.get(), SoundSource.PLAYERS, 1.5f, 1);
         say(p, Tone.GOOD, "awakened");

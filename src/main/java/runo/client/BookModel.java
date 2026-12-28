@@ -15,8 +15,10 @@ import runo.Runo;
  * One pixel of its texture is 1/50 of a block.
  */
 final class BookModel {
-    static final ResourceLocation[] TEXTURE = {Runo.id("textures/entity/grimoire.png"), Runo.id("textures/entity/grimoire_diamond.png"), Runo.id("textures/entity/grimoire_netherite.png")};
-    private static final ResourceLocation GLOW = Runo.id("textures/entity/grimoire_glow.png");
+    static final ResourceLocation[] TEXTURE = {Runo.id("textures/entity/grimoire.png"), Runo.id("textures/entity/grimoire_diamond.png"), Runo.id("textures/entity/grimoire_netherite.png"), Runo.id("textures/entity/apprentice_grimoire.png")};
+    /** The apprentice's, which comes before all of them and is not one of them. */
+    static final int PRIMER = 3;
+    private static final ResourceLocation GLOW = Runo.id("textures/entity/grimoire_glow.png"), PRIMER_GLOW = Runo.id("textures/entity/apprentice_grimoire_glow.png");
     private static final float PX = 0.02f, TW = 128, TH = 64, SPINE = 4 * PX, THICK = 0.055f, LEATHER = 0.018f;
     private static final int BENDS = 7;
 
@@ -26,14 +28,14 @@ final class BookModel {
     private BookModel() {}
 
     static RenderType type(int cover) {
-        return RenderType.entityCutoutNoCull(TEXTURE[Mth.clamp(cover, 0, 2)]);
+        return RenderType.entityCutoutNoCull(TEXTURE[Mth.clamp(cover, 0, PRIMER)]);
     }
 
     /** The emblem and the ink, lit: a slow pulse on the covers and a wave of light that runs through the writing. */
-    static void shine(PoseStack ps, net.minecraft.client.renderer.MultiBufferSource buffers, float open, float[] flips, float strength) {
+    static void shine(PoseStack ps, net.minecraft.client.renderer.MultiBufferSource buffers, int cover, float open, float[] flips, float strength) {
         glow = strength;
         wave = (float) (Light.time() * 0.42 % 1.6) - 0.3f;
-        draw(ps, Late.light(buffers, GLOW), 0xF000F0, open, flips);
+        draw(ps, Late.light(buffers, cover == PRIMER ? PRIMER_GLOW : GLOW), 0xF000F0, open, flips);
         glow = 0;
     }
 

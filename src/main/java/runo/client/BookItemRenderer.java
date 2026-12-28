@@ -13,10 +13,11 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.NotNull;
 import runo.Runo;
 import runo.book.BookItem;
+import runo.book.PrimerItem;
 
 /** A flat picture in the menus, a real book in the hand, open when it is being read. */
 public final class BookItemRenderer extends BlockEntityWithoutLevelRenderer {
-    static final String[] FLAT = {"item/grimoire_flat", "item/grimoire_diamond_flat", "item/grimoire_netherite_flat"};
+    static final String[] FLAT = {"item/grimoire_flat", "item/grimoire_diamond_flat", "item/grimoire_netherite_flat", "item/apprentice_grimoire_flat"};
 
     public static final IClientItemExtensions EXTENSION = new IClientItemExtensions() {
         private BookItemRenderer renderer;
@@ -28,13 +29,18 @@ public final class BookItemRenderer extends BlockEntityWithoutLevelRenderer {
         }
     };
 
+    /** Which of the books it is, or -1. */
+    static int cover(ItemStack s) {
+        return s.getItem() instanceof BookItem b ? b.cover : s.getItem() instanceof PrimerItem ? BookModel.PRIMER : -1;
+    }
+
     private BookItemRenderer() {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
     }
 
     @Override
     public void renderByItem(@NotNull ItemStack s, @NotNull ItemDisplayContext where, @NotNull PoseStack ps, @NotNull MultiBufferSource buffers, int light, int overlay) {
-        int cover = s.getItem() instanceof BookItem b ? b.cover : 0;
+        int cover = Math.max(0, cover(s));
         var mc = Minecraft.getInstance();
         if (where == ItemDisplayContext.GUI) {
             var model = mc.getModelManager().getModel(Runo.id(FLAT[cover]));
@@ -62,7 +68,7 @@ public final class BookItemRenderer extends BlockEntityWithoutLevelRenderer {
             ps.scale(1.6f, 1.6f, 1.6f);
         } else {
             // In a hand, up is where the thumb points: open, it lies back so that the pages face whoever reads.
-            ps.mulPose(Axis.XP.rotationDegrees(open * 128));
+            ps.mulPose(Axis.XP.rotationDegrees(open * (worn ? 146 - Seen.raised : 128)));
             ps.translate(open * (where == ItemDisplayContext.THIRD_PERSON_LEFT_HAND ? 0.12 : -0.12), -0.2 + open * 0.42, open * -0.22);
             ps.scale(1.25f, 1.25f, 1.25f);
         }
@@ -70,7 +76,7 @@ public final class BookItemRenderer extends BlockEntityWithoutLevelRenderer {
         flips = BookModel.pages(flips, open, cover);
         BookModel.draw(ps, buffers.getBuffer(BookModel.type(cover)), light, lies, flips);
         if (worn) {
-            BookModel.shine(ps, buffers, lies, flips, 0.3f + 0.12f * Light.pulse(2.2, 0));
+            BookModel.shine(ps, buffers, cover, lies, flips, 0.3f + 0.12f * Light.pulse(2.2, 0));
             if (held != null && held.page != null) Diorama.draw(ps, buffers, light, held.page, held.shownAt, held.standing(mc.getFrameTime()));
         }
         ps.popPose();
