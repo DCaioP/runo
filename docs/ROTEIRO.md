@@ -70,7 +70,7 @@ Saíram da 1ª versão: Cinzel (virou a ferramenta de luz conjurada na mão), Di
 ## Farms (conferidos nos jars e na config deste pacote)
 | Ingrediente | Farm |
 |---|---|
-| Telurita | ninho + quebrador de bloco; colocar o ninho na lista `ae2:growth_acceleratable` para o acelerador valer |
+| Telurita | ninho + quebrador de bloco; colocar o ninho na lista `ae2:growth_acceleratable` para o acelerador valer; os cristais novos ficam em `ae2:blacklisted/annihilation_plane`, para o plano de aniquilação só colher o agregado |
 | Terra / grama | Mekanism `sand_to_dirt` (areia + bio) / Create `filling/grass_block` (terra + água) |
 | Pedra, cascalho, areia | gerador de pedregulho e triturador |
 | Cobre, ferro, ouro, carvão, diamante, detritos ancestrais | broca a laser do Industrial Foregoing; minério de diamante também no gerador sobre rocha-mãe (`cobblegen.json5`) |

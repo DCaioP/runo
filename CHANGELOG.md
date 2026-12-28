@@ -20,7 +20,7 @@ First release.
   four letters of the name. What happens to the player is heard around the head, the rest from where it is. `sounds` and `music` in the client config turn them off.
 - Drafts as holograms with a live bill, undo, and buildings saved as `.nbt`.
 - The Monolith, and the Heart of the Mountain that improves it.
-- Telurite: shards from amethyst, nests to farm it.
+- Telurite: shards from amethyst, nests to farm it. An annihilation plane of Applied Energistics 2 waits for the crystal to be full grown.
 - Optional support for Applied Energistics 2, AE Infinity Booster, Applied Flux, JEI and Curios.
 - Ten languages, chosen in the book without changing the one of the game: English, Brazilian Portuguese, German, Spanish, French, Polish, Russian,
   Japanese, Simplified Chinese and Korean.
