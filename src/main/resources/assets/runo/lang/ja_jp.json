@@ -161,6 +161,7 @@
   "runo.screen.guide.first": "はじめの一歩",
   "runo.screen.guide.more": "調べもの",
   "runo.screen.guide.index": "目次",
+  "runo.screen.guide.back": "戻る",
   "runo.screen.guide.next": "次へ：%s",
   "runo.screen.guide.norecipe": "この世界にレシピはありません",
   "runo.screen.language.note": "Runoだけに適用。ゲームの他の部分は変わりません。",

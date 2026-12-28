@@ -161,6 +161,7 @@
   "runo.screen.guide.first": "入门",
   "runo.screen.guide.more": "查阅",
   "runo.screen.guide.index": "目录",
+  "runo.screen.guide.back": "返回",
   "runo.screen.guide.next": "接下来：%s",
   "runo.screen.guide.norecipe": "这个世界没有它的配方",
   "runo.screen.language.note": "只对Runo生效。游戏其余部分不变。",

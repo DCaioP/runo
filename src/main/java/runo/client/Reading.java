@@ -35,7 +35,7 @@ final class Reading {
     private static final int TOP = 14, FULL = TALL - 42;
 
     /** One line of a leaf: some of these, and how much room they take. */
-    private record Row(int high, int color, int inset, @Nullable FormattedCharSequence text, @Nullable FormattedCharSequence more, @Nullable String before, List<ItemStack> items, @Nullable CraftingRecipe recipe, boolean ruled, boolean done, boolean goes, @Nullable Runnable go, @Nullable String mark) {}
+    private record Row(int high, int color, int inset, @Nullable FormattedCharSequence text, @Nullable FormattedCharSequence more, @Nullable String before, List<ItemStack> items, @Nullable CraftingRecipe recipe, boolean ruled, boolean done, boolean goes, @Nullable Runnable go, @Nullable String mark, @Nullable String place) {}
 
     private final Font font = Minecraft.getInstance().font;
     private final List<List<Row>> leaves = new ArrayList<>();
@@ -50,6 +50,12 @@ final class Reading {
     static final String NOW = "now", TRIED = "tried";
     /** Which key the lines being written are about. */
     @Nullable private String keyed;
+    /** The name of what is being written, by which it can be found; where each of them is; and the one that somebody came for, and when. */
+    @Nullable private String placed, sought;
+    private final Map<String, Integer> places = new HashMap<>();
+    private double soughtAt;
+    /** Where somebody was who only came to read one thing: while it is there, so is the button that leads back to it. */
+    @Nullable private Component from;
     private final Pen pen = new Pen();
     /** The leaves that were being shown until now. */
     private int shown = -1;
@@ -105,7 +111,58 @@ final class Reading {
     /** Puts a lesson on the right leaf of the first two of the chapter that begins on that leaf; the words go on around it. */
     void lesson(int from, Lesson l) {
         leaves.add(Math.min(from + 1, leaves.size()), new ArrayList<>());
+        places.replaceAll((name, leaf) -> leaf > from ? leaf + 1 : leaf);
         lessons.put(from + 1, l);
+    }
+
+    /** What is written next is to be found by that name. */
+    Reading place(@Nullable String name) {
+        placed = name;
+        return this;
+    }
+
+    /** Opens the leaves where that is said, and lights it for whoever came to read it. */
+    void find(String name) {
+        var leaf = places.get(name);
+        if (leaf == null) runo.Runo.LOG.warn("The guide does not say anything called {}", name);
+        else {
+            go(leaf / 2);
+            sought = name;
+            soughtAt = Light.time();
+        }
+    }
+
+    /** Says how to go back to where the reader came from, or, with nothing, that they are here to stay. */
+    void from(@Nullable Component where) {
+        from = where;
+        if (where == null) sought = null;
+    }
+
+    private static Component back() {
+        return Component.translatable("runo.screen.guide.back");
+    }
+
+    private boolean overBack(int ox, int oy, double mx, double my) {
+        int half = font.width(back()) / 2 + 13, mid = ox + LEFT + WIDE / 2;
+        return from != null && mx >= mid - half && mx < mid + half && my >= oy + TALL - 24 && my < oy + TALL - 7;
+    }
+
+    /** A seal of wax at the foot of the left leaf, the same on every leaf that is turned to. */
+    private void back(GuiGraphics g, Screen screen, int ox, int oy, int mx, int my) {
+        var c = back();
+        boolean over = overBack(ox, oy, mx, my);
+        int w = font.width(c), half = w / 2 + 13, mid = ox + LEFT + WIDE / 2, y = oy + TALL - 23;
+        Pen.mark(g, mid, y + 7.5f, half + 9, 15, 0, Light.DOT, Light.fade(Pen.EMBER, over ? 0.75f : 0.3f + 0.25f * Light.pulse(3, 0)));
+        Pen.flush(g);
+        g.fill(mid - half + 1, y, mid + half - 1, y + 15, 0xFF5E1A16);
+        g.fill(mid - half, y + 1, mid + half, y + 14, 0xFF5E1A16);
+        g.fill(mid - half + 1, y + 1, mid + half - 1, y + 14, over ? 0xFFB23A2E : RUST);
+        g.fill(mid - half + 1, y + 1, mid + half - 1, y + 2, over ? 0xFFE0705A : 0xFFB5483B);
+        int ax = mid - half + 5, ay = y + 7;
+        for (int i = 0; i < 4; i++) g.fill(ax + i, ay - i, ax + i + 1, ay + i + 1, 0xFFFFE6A0);
+        g.fill(ax + 4, ay, ax + 9, ay + 1, 0xFFFFE6A0);
+        g.drawString(font, c, mid - half + 18, y + 4, 0xFFFFE6A0, false);
+        if (over) screen.setTooltipForNextRenderPass(List.of(from.getVisualOrderText()));
     }
 
     void foot(int leaf, Foot f) {
@@ -133,6 +190,7 @@ final class Reading {
     }
 
     private void lines(Component c, int color, int inset, int gap, @Nullable String before, boolean ruled, @Nullable Runnable go) {
+        boolean begins = true;
         for (var part : split(c)) {
             var all = font.split(part, WIDE - inset);
             // A title alone at the foot of a leaf belongs to the next one.
@@ -141,7 +199,9 @@ final class Reading {
             if (taught && used + 10 * all.size() > FULL && 20 * all.size() < FULL) leaf();
             for (int i = 0; i < all.size(); i++) {
                 boolean last = i == all.size() - 1;
-                put(new Row(last ? 10 + Math.max(0, gap - tight) : 10, color, inset, all.get(i), null, i == 0 ? before : null, List.of(), null, ruled && last, false, false, go, keyed));
+                put(new Row(last ? 10 + Math.max(0, gap - tight) : 10, color, inset, all.get(i), null, i == 0 ? before : null, List.of(), null, ruled && last, false, false, go, keyed, placed));
+                if (begins && placed != null) places.put(placed, at());
+                begins = false;
             }
         }
     }
@@ -184,7 +244,7 @@ final class Reading {
     }
 
     Reading items(List<ItemStack> all) {
-        for (int i = 0; i < all.size(); i += 6) put(new Row(22, 0, 0, null, null, null, all.subList(i, Math.min(all.size(), i + 6)), null, false, false, false, null, null));
+        for (int i = 0; i < all.size(); i += 6) put(new Row(22, 0, 0, null, null, null, all.subList(i, Math.min(all.size(), i + 6)), null, false, false, false, null, null, null));
         return this;
     }
 
@@ -192,7 +252,7 @@ final class Reading {
     Reading recipe(ResourceLocation item) {
         var r = find(item);
         if (r == null) return text(Component.translatable("runo.screen.guide.norecipe"), FAINT, 6);
-        put(new Row(rows(r) * SLOT + 8, 0, 0, null, null, null, List.of(), r, false, false, false, null, null));
+        put(new Row(rows(r) * SLOT + 8, 0, 0, null, null, null, List.of(), r, false, false, false, null, null, null));
         return this;
     }
 
@@ -216,7 +276,7 @@ final class Reading {
         int inset = icon == null ? 0 : high > 16 ? 21 : 13;
         int room = WIDE - inset - (done || mark != null ? 10 : 0);
         var line = high > 16 ? font.split(c, room) : List.of(c.getVisualOrderText());
-        put(new Row(high, color, inset, line.get(0), line.size() > 1 ? line.get(1) : null, null, icon == null ? List.of() : List.of(icon), null, false, done, true, go, mark));
+        put(new Row(high, color, inset, line.get(0), line.size() > 1 ? line.get(1) : null, null, icon == null ? List.of() : List.of(icon), null, false, done, true, go, mark, null));
         return this;
     }
 
@@ -233,7 +293,7 @@ final class Reading {
 
     Reading gap(int high) {
         used += high;
-        leaves.get(at()).add(new Row(high, 0, 0, null, null, null, List.of(), null, false, false, false, null, null));
+        leaves.get(at()).add(new Row(high, 0, 0, null, null, null, List.of(), null, false, false, false, null, null, null));
         return this;
     }
 
@@ -262,7 +322,8 @@ final class Reading {
         for (int side = 0; side < 2 && spread * 2 + side < leaves.size(); side++) {
             int n = spread * 2 + side, x = ox + (side == 0 ? LEFT : RIGHT);
             var foot = feet.get(n);
-            if (foot != null) foot.draw(g, x + WIDE / 2, oy + TALL - 18, mx, my);
+            if (side == 0 && from != null) back(g, screen, ox, oy, mx, my);
+            else if (foot != null) foot.draw(g, x + WIDE / 2, oy + TALL - 18, mx, my);
             else if (index && side == 0 && spread > 0) {
                 var c = Component.translatable("runo.screen.guide.index");
                 int w = font.width(c), at = x + WIDE / 2 - w / 2;
@@ -367,6 +428,10 @@ final class Reading {
             float lit = Lesson.pressed(r.mark);
             if (lit > 0) g.fill(x - 3, y - 1, x + WIDE + 2, y + r.high - 1, Light.fade(Pen.EMBER, 0.45f * lit));
         }
+        if (r.place != null && r.place.equals(sought) && !pen.picking()) {
+            float t = (float) (Light.time() - soughtAt), lit = Mth.clamp((t - 0.5f) * 2, 0, 1) * Mth.clamp((7 - t) / 1.5f, 0, 1);
+            if (lit > 0) g.fill(x - 3, y - 1, x + WIDE + 2, y + Math.min(r.high, 10) - 1, Light.fade(Pen.EMBER, lit * (0.24f + 0.16f * Light.pulse(3, 0))));
+        }
         if (r.before != null) pen.text(r.before, x, y, RUST);
         if (r.text != null) pen.text(r.text, x + r.inset, y, r.color);
         if (over && r.text != null) g.fill(x + r.inset, y + 9, x + r.inset + font.width(r.text), y + 10, r.color);
@@ -440,9 +505,10 @@ final class Reading {
         }
     }
 
-    /** What a click did: nothing, -1 when it turned leaves back, 1 when it did forwards, 2 for a line that did something else, 3 for a lesson. */
+    /** What a click did: nothing, -1 when it turned leaves back, 1 when it did forwards, 2 for a line that did something else, 3 for a lesson, 4 for the way back. */
     int click(int ox, int oy, double mx, double my, int button, boolean index) {
         int was = spread;
+        if (overBack(ox, oy, mx, my)) return 4;
         var l = lesson();
         if (l != null && l.click(mx, my, button)) return spread == was ? 3 : Integer.compare(spread, was);
         boolean foot = my >= oy + TALL - 23 && my < oy + TALL - 5;

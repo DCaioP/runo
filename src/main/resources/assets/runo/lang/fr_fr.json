@@ -161,6 +161,7 @@
   "runo.screen.guide.first": "Premiers pas",
   "runo.screen.guide.more": "À consulter",
   "runo.screen.guide.index": "Sommaire",
+  "runo.screen.guide.back": "Retour",
   "runo.screen.guide.next": "Ensuite : %s",
   "runo.screen.guide.norecipe": "Aucune recette dans ce monde",
   "runo.screen.language.note": "Pour Runo seulement. Le reste du jeu ne change pas.",

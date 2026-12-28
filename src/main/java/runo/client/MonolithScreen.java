@@ -33,6 +33,16 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
     @Override
     protected void renderLabels(@NotNull GuiGraphics g, int mx, int my) {}
 
+    /** The ways to the guide: what the stone does, and how to have it do more. */
+    private java.util.List<Seal> seals() {
+        var about = Seal.title(leftPos + 8, topPos + 5, title, "monolith.1");
+        return working() ? java.util.List.of(about) : java.util.List.of(about, Seal.after(leftPos + 8, topPos + 18, side(), "monolith.8"));
+    }
+
+    private Component side() {
+        return Component.translatable("runo.screen.monolith.side", menu.data.get(4), menu.data.get(4));
+    }
+
     private boolean working() {
         return menu.data.get(2) >= 0;
     }
@@ -78,7 +88,11 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
             boolean over = overStop(mx, my);
             g.drawString(font, over ? s.copy().withStyle(net.minecraft.ChatFormatting.UNDERLINE) : s, x + 167 - font.width(s), y + 18, over ? 0xFFFF9A80 : 0xFFFFC94A, false);
         }
-        g.drawString(font, Component.translatable("runo.screen.monolith.side", menu.data.get(4), menu.data.get(4)), x + 8, y + 18, GRAY, false);
+        g.drawString(font, side(), x + 8, y + 18, GRAY, false);
+        for (var s : seals()) {
+            s.draw(g, GOLD, 0xFFC94A, mx, my);
+            if (s.over(mx, my)) setTooltipForNextRenderPass(java.util.List.of(s.says()));
+        }
         int have = menu.data.get(0), most = Math.max(1, menu.data.get(1));
         Hud.meter(g, x + 8, y + 88, 160, (float) have / most, 0xFFFFC94A);
         if (isHovering(8, 86, 160, 8, mx, my)) setTooltipForNextRenderPass(Component.literal(Hud.number(have * 1000L) + " / " + Hud.number(most * 1000L) + " FE"));
@@ -86,6 +100,11 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        for (var s : seals())
+            if (s.over(mx, my)) {
+                GuideScreen.over(s.place(), title);
+                return true;
+            }
         if (overStop(mx, my)) {
             Minecraft.getInstance().gameMode.handleInventoryButtonClick(menu.containerId, 0);
             return true;

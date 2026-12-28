@@ -161,6 +161,7 @@
   "runo.screen.guide.first": "Первые шаги",
   "runo.screen.guide.more": "Справка",
   "runo.screen.guide.index": "Оглавление",
+  "runo.screen.guide.back": "Назад",
   "runo.screen.guide.next": "Далее: %s",
   "runo.screen.guide.norecipe": "В этом мире нет такого рецепта",
   "runo.screen.language.note": "Только для Runo. Остальная игра не меняется.",

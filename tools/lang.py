@@ -137,7 +137,7 @@ for k, en, pt in [('owned', '%s with an owner', '%s com dono'), ('protected', '%
 # ---- screens
 for k, en, pt in [
     ('title', 'Grimoire', 'Grimório'), ('tab.pages', 'Pages', 'Páginas'), ('tab.draft', 'Drafts', 'Rascunhos'), ('tab.diary', 'Diary', 'Diário'), ('tab.plans', 'Plans', 'Plantas'), ('tab.guide', 'Guide', 'Guia'), ('tab.language', 'Language', 'Idioma'),
-    ('guide.first', 'First steps', 'Primeiros passos'), ('guide.more', 'To look up', 'Para consultar'), ('guide.index', 'Contents', 'Índice'), ('guide.next', 'Next: %s', 'A seguir: %s'), ('guide.norecipe', 'This world has no recipe for it', 'Este mundo não tem receita para isso'),
+    ('guide.first', 'First steps', 'Primeiros passos'), ('guide.more', 'To look up', 'Para consultar'), ('guide.index', 'Contents', 'Índice'), ('guide.back', 'Back', 'Voltar'), ('guide.next', 'Next: %s', 'A seguir: %s'), ('guide.norecipe', 'This world has no recipe for it', 'Este mundo não tem receita para isso'),
     ('language.note', 'Only for Runo. The rest of the game stays as it is.', 'Vale só para o Runo. O resto do jogo continua como está.'), ('language.game', 'Same as the game', 'Igual ao do jogo'),
     ('bar', 'Page bar', 'Barra de páginas'), ('margin', 'Margin', 'Margem'), ('margin.tip', 'Pages here work without being on the bar. A good place for the Link', 'Páginas aqui funcionam sem estar na barra. Bom lugar para o Elo'),
     ('tools', 'Tools', 'Ferramentas'), ('tools.auto', 'The book picks the right one', 'O livro escolhe a certa'), ('tools.locked', 'Always this one', 'Sempre esta'), ('tools.lock', 'Click the lock to always use this one', 'Clique no cadeado para usar sempre esta'),

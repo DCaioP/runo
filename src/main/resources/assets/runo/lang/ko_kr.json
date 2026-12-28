@@ -161,6 +161,7 @@
   "runo.screen.guide.first": "첫걸음",
   "runo.screen.guide.more": "찾아보기",
   "runo.screen.guide.index": "목차",
+  "runo.screen.guide.back": "돌아가기",
   "runo.screen.guide.next": "다음: %s",
   "runo.screen.guide.norecipe": "이 세계에는 제작법이 없습니다",
   "runo.screen.language.note": "Runo에만 적용됩니다. 게임의 나머지는 그대로입니다.",

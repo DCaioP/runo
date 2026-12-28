@@ -70,6 +70,11 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     private final Paper paper = new Paper();
     private final EnumMap<Tab, Reading> readings = new EnumMap<>(Tab.class);
     private final List<Word> words = new ArrayList<>();
+    private final List<Seal> seals = new ArrayList<>();
+    /** The leaf somebody was at when they went to read about something on it, which waits for them; what that was; and where the guide was open before. */
+    @Nullable private Tab back;
+    @Nullable private Seal about;
+    private int before;
     /** What was being read until just now, whose letters are still to fly away, and to which side. */
     @Nullable private Reading leaving;
     private int way;
@@ -106,6 +111,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             write();
             name.setHint(Component.translatable("runo.screen.plans.name"));
         }));
+        if (back != null) read(back, about);
     }
 
     private void show(Tab to, boolean animate) {
@@ -115,11 +121,51 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             way = Integer.compare(to.ordinal(), tab.ordinal());
         }
         tab = last = to;
+        if (to != Tab.GUIDE && to != Tab.LANGUAGE) stay();
         scroll = 0;
         menu.slotsShown = to == Tab.PAGES;
         name.visible = to == Tab.PLANS;
         name.setFocused(false);
         if (to == Tab.PLANS) files = Plans.files();
+    }
+
+    /** Turns to where the guide explains that. */
+    private void explain(Seal s) {
+        click();
+        before = readings.get(Tab.GUIDE).spread;
+        read(tab, s);
+        show(Tab.GUIDE, true);
+    }
+
+    private void read(Tab from, Seal s) {
+        back = from;
+        about = s;
+        var r = readings.get(Tab.GUIDE);
+        r.find(s.place());
+        r.from(Component.translatable("runo.screen.tab." + from.key));
+    }
+
+    /** Back to what was being done. The guide is left where it was before that. */
+    private void goBack() {
+        var to = back;
+        readings.get(Tab.GUIDE).go(before);
+        show(to, true);
+    }
+
+    /** Whoever was only looking something up is now reading, or doing something else. */
+    private void stay() {
+        back = null;
+        about = null;
+        readings.get(Tab.GUIDE).from(null);
+    }
+
+    @Override
+    public void onClose() {
+        if (back != null) { // it was only a look: the book opens again where the work is
+            last = back;
+            GuideScreen.at = before;
+        }
+        super.onClose();
     }
 
     @Override
@@ -147,8 +193,17 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     @Override
     protected void renderBg(@NotNull GuiGraphics g, float partial, int mx, int my) {
         words.clear();
+        seals.clear();
         for (var t : Tab.values())
             Paper.mark(g, this, leftPos, topPos, t.ordinal(), t == tab, t.icon(), Component.translatable("runo.screen.tab." + t.key), mx, my);
+        if (back != null) {
+            float k = Light.pulse(4, 0);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 200); // over the picture
+            Pen.mark(g, leftPos - 4, topPos + 20 + back.ordinal() * Paper.STEP, 13 + 1.5f * k, 0, Light.RING, Light.fade(Pen.EMBER, 0.6f + 0.4f * k));
+            Pen.flush(g);
+            g.pose().popPose();
+        }
         boolean low = tab == Tab.PAGES;
         if (leaving != null) leaving.loose(g, this, leftPos, topPos, way);
         leaving = null;
@@ -163,6 +218,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             boolean on = w.on.getAsBoolean(), over = on && inside(w, mx, my);
             text(g, over ? w.text.copy().withStyle(Style.EMPTY.withUnderlined(true)) : w.text, w.x, w.y, on ? over ? RUST : 0xFF7D3A22 : 0xFFB8A27A);
         }
+        for (var s : seals) s.draw(g, RUST, Pen.AMBER, mx, my);
         GuideScreen.at = readings.get(Tab.GUIDE).spread;
         diaryAt = readings.get(Tab.DIARY).spread;
         paper.sheet(g, leftPos, topPos, low ? Paper.LOW : TALL);
@@ -179,6 +235,25 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     private void head(GuiGraphics g, Component c, int x, int y) {
         text(g, c, x, y, RUST);
         g.fill(leftPos + x, topPos + y + 10, leftPos + x + WIDE, topPos + y + 11, 0x508E2A22);
+    }
+
+    /** A title that leads to where the guide explains what is under it. */
+    private void head(GuiGraphics g, Component c, int x, int y, String place, @Nullable Component tip, int mx, int my) {
+        head(g, c, x, y);
+        var s = Seal.title(leftPos + x, topPos + y, c, place);
+        seals.add(s);
+        if (!hovering(x, y - 2, WIDE, 12, mx, my)) return;
+        var lines = new ArrayList<net.minecraft.util.FormattedCharSequence>();
+        if (tip != null) lines.addAll(font.split(tip, 180));
+        if (s.over(mx, my)) lines.add(s.says());
+        if (!lines.isEmpty()) setTooltipForNextRenderPass(lines);
+    }
+
+    /** The way to the guide, after words that are not a title. */
+    private void seal(Component after, int x, int y, String place, int mx, int my) {
+        var s = Seal.after(leftPos + x, topPos + y, after, place);
+        seals.add(s);
+        if (s.over(mx, my)) setTooltipForNextRenderPass(List.of(s.says()));
     }
 
     private int wrapped(GuiGraphics g, Component c, int x, int y, int w, int color) {
@@ -201,16 +276,15 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     private void pages(GuiGraphics g, int mx, int my) {
         g.blit(TEX, leftPos + BookMenu.INV_X - 8, topPos + BookMenu.INV_Y - 5, 300, 20, 176, 88, SHEET, SHEET);
-        head(g, tr("screen.bar"), LEFT, 12);
-        head(g, tr("screen.margin"), RIGHT, 12);
-        head(g, tr("screen.tools"), RIGHT, 56);
+        var b = ClientBook.book;
+        head(g, tr("screen.bar"), LEFT, 12, "rune.3", null, mx, my);
+        head(g, tr("screen.margin"), RIGHT, 12, "stock.4", tr("screen.margin.tip"), mx, my);
+        head(g, tr("screen.tools"), RIGHT, 56, "rune.4", b != null && b.lock() < 0 ? tr("screen.tools.auto") : null, mx, my);
         for (int i = 0; i < BookMenu.OWN; i++) {
             var s = menu.slots.get(i);
             g.blit(TEX, leftPos + s.x - 1, topPos + s.y - 1, 300, 0, 18, 18, SHEET, SHEET);
             if (i < BookData.BAR) text(g, Component.literal(String.valueOf(i + 1)), s.x - 9, s.y + 5, ClientBook.book != null && ClientBook.book.page() == i ? RUST : FAINT);
         }
-        if (hovering(RIGHT, 12, WIDE, 9, mx, my)) setTooltipForNextRenderPass(font.split(tr("screen.margin.tip"), 180));
-        var b = ClientBook.book;
         if (b == null) return;
         for (int i = 0; i < Rack.SLOTS; i++) {
             var s = menu.slots.get(BookData.PAGES + i);
@@ -218,15 +292,17 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             g.blit(TEX, leftPos + s.x + 4, topPos + s.y + 19, on ? 372 : 360, 112, 9, 11, SHEET, SHEET);
             if (hovering(s.x + 2, s.y + 18, 13, 13, mx, my)) setTooltipForNextRenderPass(tr(on ? "screen.tools.locked" : "screen.tools.lock"));
         }
-        if (b.lock() < 0 && hovering(RIGHT, 56, WIDE, 9, mx, my)) setTooltipForNextRenderPass(tr("screen.tools.auto"));
         long have = ClientBook.bills == null ? 0 : ClientBook.bills.power();
         int most = Config.CAPACITY[Mth.clamp(b.cover(), 0, 2)].get();
         text(g, tr("screen.energy"), RIGHT, 109, INK);
+        seal(tr("screen.energy"), RIGHT, 109, "energy.2", mx, my);
         var n = Component.literal(Hud.number(have) + " FE");
         text(g, n, RIGHT + WIDE - font.width(n), 109, FAINT);
         Hud.meter(g, leftPos + RIGHT, topPos + 119, WIDE, (float) Math.min(1, (double) have / most), 0xFFFFC94A);
-        if (b.link() == null) text(g, tr("screen.link.none"), RIGHT, 127, FAINT);
-        else {
+        if (b.link() == null) {
+            text(g, tr("screen.link.none"), RIGHT, 127, FAINT);
+            seal(tr("screen.link.none"), RIGHT, 127, "stock.1", mx, my);
+        } else {
             text(g, tr("screen.link.at", b.link().getX(), b.link().getY(), b.link().getZ()), RIGHT, 125, LEAF);
             if (hovering(RIGHT, 125, WIDE, 9, mx, my)) setTooltipForNextRenderPass(tr("screen.link.undo"));
         }
@@ -239,7 +315,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     // ---- drafts and the bill
 
     private void drafts(GuiGraphics g, int mx, int my) {
-        head(g, tr("screen.tab.draft"), LEFT, 12);
+        head(g, tr("screen.tab.draft"), LEFT, 12, "draw.1", null, mx, my);
         var mc = Minecraft.getInstance();
         int y = 30;
         for (int i = 0; i < BookData.DRAFTS; i++) {
@@ -269,6 +345,9 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             ClientBook.act(Action.EXECUTE);
             if (!busy) onClose();
         });
+        seal(tr(busy ? "screen.stop" : "screen.execute"), LEFT, by + 4, "work.2", mx, my);
+        seal(tr("screen.order"), LEFT, by + 18, "stock.6", mx, my);
+        seal(tr("screen.undo"), LEFT, by + 32, "work.5", mx, my);
         word(LEFT, by + 18, tr("screen.order"), () -> any && b.network() && b.lines().stream().anyMatch(l -> l.missing() > 0 && l.craftable()), () -> ClientBook.act(Action.ORDER));
         word(LEFT, by + 32, tr("screen.undo"), () -> !busy, () -> ClientBook.act(Action.UNDO));
 
@@ -290,6 +369,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         }
         boolean poor = b.power() < b.energy();
         text(g, tr("screen.energy"), RIGHT, top, INK);
+        if (poor) seal(tr("screen.energy"), RIGHT, top, "energy.2", mx, my);
         var e = Component.literal(Hud.number(b.energy()) + " / " + Hud.number(b.power()));
         text(g, e, RIGHT + WIDE - font.width(e), top, poor ? RUST : LEAF);
         top += 13;
@@ -327,7 +407,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     // ---- remembered buildings
 
     private void plans(GuiGraphics g, int mx, int my, float partial) {
-        head(g, tr("screen.tab.plans"), LEFT, 12);
+        head(g, tr("screen.tab.plans"), LEFT, 12, "copy.1", null, mx, my);
         var p = ClientBook.plan;
         if (p.isEmpty()) wrapped(g, tr("screen.plans.none"), LEFT, 30, WIDE, FAINT);
         else {
@@ -345,7 +425,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 files = Plans.files();
             }
         });
-        head(g, tr("screen.plans.files"), RIGHT, 12);
+        head(g, tr("screen.plans.files"), RIGHT, 12, "copy.7", null, mx, my);
         if (files.isEmpty()) wrapped(g, tr("screen.plans.nofiles"), RIGHT, 30, WIDE, FAINT);
         rows = 15;
         scroll = Mth.clamp(scroll, 0, Math.max(0, files.size() - rows));
@@ -365,10 +445,19 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         Lesson.keyDown(InputConstants.Type.MOUSE.getOrCreate(button));
         for (var t : Tab.values()) {
             if (!Paper.over(leftPos, topPos, t.ordinal(), mx, my)) continue;
-            if (t == tab && readings.containsKey(t)) turned(readings.get(t).go(0));
-            show(t, true);
+            if (t == back) goBack();
+            else {
+                if (t == tab && readings.containsKey(t)) turned(readings.get(t).go(0));
+                if (t == tab) stay();
+                show(t, true);
+            }
             return true;
         }
+        for (var s : seals)
+            if (s.over(mx, my)) {
+                explain(s);
+                return true;
+            }
         for (var w : words)
             if (w.on.getAsBoolean() && inside(w, mx, my)) {
                 click();
@@ -411,6 +500,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     private void turned(int by) {
         if (Math.abs(by) == 1) paper.turn(by < 0);
         else if (by == 2) click();
+        else if (by == 4) goBack();
     }
 
     private static void click() {
@@ -447,6 +537,10 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             return true;
         }
         Lesson.keyDown(InputConstants.getKey(key, scan));
+        if (key == GLFW.GLFW_KEY_ESCAPE && back != null) {
+            goBack();
+            return true;
+        }
         if (key != GLFW.GLFW_KEY_ESCAPE && readings.containsKey(tab) && readings.get(tab).typed(key, scan)) return true;
         if (Keys.BOOK.matches(key, scan) || Keys.PAGES.matches(key, scan)) {
             onClose();

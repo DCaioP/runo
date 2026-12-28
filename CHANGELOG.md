@@ -8,6 +8,8 @@ First release.
 - A guide in every book: seven first steps and thirteen chapters to look things up in, with the recipes of this world and the keys of this player.
   Each step is done on its own leaf, in a small scene that waits for the reader and shows the gesture to whoever stops; and most of the other
   chapters have a piece of land to try their runes on. The book remembers how far one got.
+- A question mark beside every title of the grimoire and of the Monolith opens the guide right where that is explained, with the paragraph lit,
+  and a button there leads back to what one was doing.
 - The books write themselves: every letter is born as a rune and dries into ink, and a leaf made of light turns the pages.
 - The grimoire, in copper, diamond and netherite, with a diary, a page bar and slots for a pickaxe, a shovel and an axe.
 - Pages: Plumb, Stake, eight runes (Plain, Wind, Slope, Sprout, Well, Moss, River, Mountain), Memory Plate and Link.

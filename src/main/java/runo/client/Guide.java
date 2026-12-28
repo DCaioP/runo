@@ -160,12 +160,13 @@ final class Guide {
 
     private static void chapter(Reading r, JsonObject o) {
         var name = "guide." + o.get("id").getAsString();
-        r.title(tr(name));
+        r.place("runo." + name).title(tr(name));
         int step = 1;
         for (var e : o.getAsJsonArray("body")) {
             var row = e.getAsJsonObject();
             var kind = row.keySet().iterator().next();
             var what = row.get(kind);
+            r.place(what.isJsonPrimitive() ? what.getAsString() : null);
             switch (kind) {
                 case "t" -> r.text(Words.fill(what.getAsString(), KEY), Reading.INK, 6);
                 case "s" -> r.step(step++, Words.fill(what.getAsString(), KEY));
@@ -185,6 +186,7 @@ final class Guide {
                 default -> Runo.LOG.warn("The guide does not know what \"{}\" is", kind);
             }
         }
+        r.place(null);
     }
 
     private static JsonArray ids(JsonArray names) {

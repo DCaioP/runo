@@ -23,6 +23,7 @@ livro faz a obra na sua frente, bloco por bloco.
 - **Ele ensina fazendo.** O guia dentro do livro vai passo a passo, do primeiro cristal ao primeiro morro. Cada passo é uma cena que se levanta da
   página e espera por você: quebrar os cristais, acordar o livro, desenhar no terreno, mandar fazer. O livro se escreve em runas, vira as páginas
   com magia e conhece as suas teclas e as receitas do seu mundo.
+- **A ajuda está onde a dúvida aparece.** Um "?" ao lado de cada título do livro e do Monólito abre o guia no parágrafo certo, e um botão traz de volta.
 - **Fala dez idiomas,** e você escolhe um no próprio livro, sem mudar o idioma do jogo.
 - **Todo mundo vê a obra.** A página em uso vira uma ferramenta na sua mão, em primeira e em terceira pessoa, e quem está por perto vê você usar.
 - **Tudo dá para farmar,** a começar pela telurita, o cristal por trás de tudo.

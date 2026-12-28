@@ -17,6 +17,10 @@ public final class GuideScreen extends Screen {
     /** Where the guide was left, in either book. */
     static int at;
     private static boolean languages;
+    /** What somebody came to read from another screen, that screen's name, and where the guide was open before. */
+    @Nullable private String wanted;
+    @Nullable private Component from;
+    private int before;
 
     private final Paper paper = new Paper();
     private Reading guide, tongues;
@@ -33,16 +37,31 @@ public final class GuideScreen extends Screen {
         Minecraft.getInstance().setScreen(new GuideScreen());
     }
 
+    /** Opens the guide where that is explained, over the screen that is open: closing it goes back there. */
+    static void over(String place, Component from) {
+        languages = false;
+        var s = new GuideScreen();
+        s.wanted = place;
+        s.from = from;
+        s.before = at;
+        Minecraft.getInstance().pushGuiLayer(s);
+    }
+
     @Override
     protected void init() {
         Lesson.noKeys();
         left = (width - Paper.WIDTH) / 2;
         top = (height - Paper.TALL) / 2;
         write();
+        if (wanted != null) paper.turn(false);
     }
 
     private void write() {
         guide = Guide.guide(at);
+        if (wanted != null) {
+            guide.find(wanted);
+            guide.from(from);
+        }
         tongues = Guide.languages(() -> {
             show(false); // first, so that what flies away is still in the language it was in
             write();
@@ -58,6 +77,15 @@ public final class GuideScreen extends Screen {
         paper.turn(!tongue);
         leaving = reading();
         languages = tongue;
+    }
+
+    @Override
+    public void onClose() {
+        if (wanted != null) {
+            at = before;
+            Paper.play(runo.registry.ModRegistry.SOUND_PAGE.get(), 0.9f, 0.5f);
+        }
+        super.onClose();
     }
 
     @Override
@@ -84,7 +112,11 @@ public final class GuideScreen extends Screen {
         Lesson.keyDown(InputConstants.Type.MOUSE.getOrCreate(button));
         for (int i = 0; i < 2; i++)
             if (Paper.over(left, top, i, mx, my)) {
-                if (i == 0 && !languages && guide.go(0) != 0) paper.turn(true);
+                if (i == 0 && !languages) {
+                    wanted = null; // here to read, then
+                    guide.from(null);
+                    if (guide.go(0) != 0) paper.turn(true);
+                }
                 show(i == 1);
                 return true;
             }
@@ -93,6 +125,7 @@ public final class GuideScreen extends Screen {
 
     private boolean turned(int by) {
         if (Math.abs(by) == 1) paper.turn(by < 0);
+        else if (by == 4) onClose();
         return by != 0;
     }
 
