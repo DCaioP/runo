@@ -1,0 +1,570 @@
+package runo.playtest;
+
+import net.minecraft.world.item.ItemStack;
+import org.joml.Vector3f;
+import org.lwjgl.glfw.GLFW;
+import runo.Config;
+import runo.client.GuideScreen;
+import runo.client.Words;
+import runo.registry.ModRegistry;
+
+import java.util.List;
+import java.util.function.BooleanSupplier;
+
+import static runo.playtest.Hands.*;
+import static runo.playtest.Playtest.*;
+
+/** Does every lesson of the guide with its hands, on the leaf where it is taught, and tries every rune on its little piece of land. */
+final class LessonScene {
+    private LessonScene() {}
+
+    // ---- the lesson that is open
+
+    private static Object field(Object o, String name) {
+        try {
+            for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass())
+                for (var f : c.getDeclaredFields())
+                    if (f.getName().equals(name)) {
+                        f.setAccessible(true);
+                        return f.get(o);
+                    }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+        throw new IllegalArgumentException(name);
+    }
+
+    private static Object call(Object o, String name, Object... with) {
+        try {
+            for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass())
+                for (var m : c.getDeclaredMethods())
+                    if (m.getName().equals(name) && m.getParameterCount() == with.length) {
+                        m.setAccessible(true);
+                        return m.invoke(o, with);
+                    }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        throw new IllegalArgumentException(name);
+    }
+
+    /** The guide, in whichever of the two books is open. */
+    private static Object guide() {
+        if (MC.screen instanceof GuideScreen) return field(MC.screen, "guide");
+        for (var e : ((java.util.Map<?, ?>) field(MC.screen, "readings")).entrySet()) if (e.getKey().toString().equals("GUIDE")) return e.getValue();
+        throw new IllegalStateException("no guide in " + MC.screen);
+    }
+
+    private static Object lesson() {
+        return game(() -> call(guide(), "lesson"));
+    }
+
+    private static int step() {
+        var l = lesson();
+        return game(() -> (int) field(l, "step"));
+    }
+
+    private static boolean done() {
+        var l = lesson();
+        return game(() -> (boolean) field(l, "done"));
+    }
+
+    private static double left() {
+        return (MC.screen.width - 288) / 2.0 + 157;
+    }
+
+    private static double top() {
+        return (MC.screen.height - 226) / 2.0 + 14 + 13;
+    }
+
+    private static void to(double x, double y) {
+        if (MC.screen instanceof GuideScreen) {
+            point(left() + x, top() + y);
+            return;
+        }
+        // A pack may show this screen leaning, so the pointer is moved until the lesson says that it is there.
+        var l = lesson();
+        double px = cursorX, py = cursorY;
+        for (int i = 0; i < 9; i++) {
+            float dx = game(() -> (float) field(l, "mx")), dy = game(() -> (float) field(l, "my"));
+            if (i > 0 && Math.hypot(x - dx, y - dy) < 0.7) return;
+            point(px += x - dx, py += y - dy);
+            rest(1);
+        }
+    }
+
+    /** The top of a column of its land. */
+    private static void over(int x, int z) {
+        var l = lesson();
+        var p = game(() -> {
+            var high = (int[][]) field(field(l, "land"), "high");
+            return (Vector3f) call(l, "where", x + 0.5f, high[x][z] + 0f, z + 0.5f);
+        });
+        to(p.x, p.y);
+    }
+
+    private static void drag(int b, Runnable from, Runnable... way) {
+        from.run();
+        button(b, true);
+        rest(2);
+        for (var w : way) {
+            w.run();
+            rest(1);
+        }
+        rest(1);
+        button(b, false);
+        rest(2);
+    }
+
+    private static void open(int line, boolean first) {
+        while ((int) game(() -> (int) field(guide(), "spread")) > 0) wheel(1);
+        rest(14);
+        point((MC.screen.width - 288) / 2.0 + (first ? 14 : 157) + 40, (MC.screen.height - 226) / 2.0 + 14 + 19 + (first ? 20 : 12) * line + 5);
+        rest(1);
+        click(HIT);
+        rest(2);
+        to(-60, 190);
+    }
+
+    private static void expect(String what, int step) {
+        check(what, until(80, () -> step() >= step), step());
+    }
+
+    private static void finished(String id) {
+        check(id + " is done", until(160, LessonScene::done), step());
+        rest(18);
+        shot("lesson-" + id + "-9-done");
+        check(id + " is remembered", game(() -> List.of(Config.LESSONS.get().split(",")).contains(id)), Config.LESSONS.get());
+    }
+
+    static void begin() {
+        game(() -> {
+            Words.choose(System.getProperty("runo.playtest.tongue", "pt_br"));
+            Config.LESSONS.set("");
+            MC.options.guiScale().set(3);
+            MC.resizeDisplay();
+        });
+        give(new ItemStack(ModRegistry.PRIMER.get()));
+        stand(-10, -14, 0, Land.GROUND + 30, 30);
+        rest(5);
+        game(() -> GuideScreen.open());
+        rest(1);
+    }
+
+    static void end() {
+        tap(GLFW.GLFW_KEY_ESCAPE);
+        rest(2);
+        game(() -> Words.choose("game"));
+    }
+
+    // ---- the seven first steps
+
+    static void lessonsA() {
+        begin();
+        film("lesson-0-written", 6, 5);
+        rest(30);
+        shot("lesson-0-contents");
+        // The letters of one leaf fly off while the next one is written.
+        point((MC.screen.width - 288) / 2.0 + 14 + 40, (MC.screen.height - 226) / 2.0 + 14 + 19 + 5);
+        click(HIT);
+        film("lesson-0-turn", 9, 2);
+        rest(20);
+        shot("lesson-start-0");
+        rest(50);
+        film("lesson-start-1-hint", 2, 12);
+        for (int i = 0; i < 260 && !done(); i++) {
+            over(2 + i % 6, 1 + i / 6 % 6);
+            if (i == 20) shot("lesson-start-2");
+        }
+        finished("start");
+
+        open(1, true);
+        rest(34);
+        shot("lesson-shard-0");
+        crystal(0);
+        rest(8);
+        shot("lesson-shard-1-small");
+        check("a small crystal gives nothing", step() == 0, step());
+        crystal(1);
+        rest(6);
+        shot("lesson-shard-2-none");
+        rest(6);
+        crystal(5);
+        expect("the second big one has the shard", 1);
+        rest(24);
+        shot("lesson-shard-3-found");
+        to(58, 42);
+        click(HIT);
+        finished("shard");
+
+        open(2, true);
+        rest(34);
+        shot("lesson-book-0");
+        rest(40);
+        shot("lesson-book-0-hint");
+        drag(HIT, () -> to(96, 74), () -> to(80, 66), () -> to(64, 56), () -> to(50, 50));
+        shot("lesson-book-1-flash");
+        expect("the shard wakes the book", 1);
+        rest(20);
+        shot("lesson-book-1");
+        click(HIT);
+        expect("the button makes it float", 2);
+        rest(24);
+        shot("lesson-book-2");
+        int book = code("key.runo.book");
+        tap(book);
+        expect("the key closes it", 3);
+        rest(14);
+        shot("lesson-book-3");
+        tap(book);
+        finished("book");
+
+        open(3, true);
+        rest(34);
+        shot("lesson-rune-0");
+        down(book);
+        rest(5);
+        shot("lesson-rune-0-hold");
+        expect("holding the key opens the pages", 1);
+        up(book);
+        rest(16);
+        shot("lesson-rune-1");
+        // Touching it and then the place works as well as dragging it.
+        to(34, 88);
+        click(HIT);
+        to(17, 22);
+        rest(2);
+        shot("lesson-rune-1-carried");
+        click(HIT);
+        expect("the rune goes to the bar", 2);
+        drag(HIT, () -> to(82, 88), () -> to(50, 70), () -> to(17, 57));
+        expect("the pickaxe goes to the tools", 3);
+        rest(20);
+        shot("lesson-rune-3");
+        tap(GLFW.GLFW_KEY_1);
+        finished("rune");
+        end();
+    }
+
+    static void lessonsB() {
+        begin();
+        open(4, true);
+        rest(34);
+        shot("lesson-energy-0");
+        to(91, 70);
+        click(USE);
+        rest(4);
+        shot("lesson-energy-0-given");
+        expect("one shard goes in", 1);
+        rest(14);
+        for (int i = 0; i < 2; i++) {
+            click(USE);
+            rest(14);
+        }
+        finished("energy");
+
+        open(5, true);
+        rest(34);
+        shot("lesson-draw-0");
+        drag(USE, () -> over(8, 8), () -> over(6, 6), () -> over(4, 5), () -> over(3, 4), () -> over(4, 3), () -> over(5, 2), () -> over(6, 3));
+        expect("the stroke is drawn", 1);
+        rest(12);
+        shot("lesson-draw-1");
+        int sneak = MC.options.keyShift.getKey().getValue();
+        down(sneak);
+        wheel(1);
+        wheel(1);
+        up(sneak);
+        expect("the wheel changes the brush", 2);
+        rest(10);
+        shot("lesson-draw-2");
+        tap(code("key.runo.undo"));
+        finished("draw");
+
+        open(6, true);
+        rest(34);
+        shot("lesson-work-0");
+        tap(code("key.runo.execute"));
+        rest(20);
+        shot("lesson-work-1");
+        check("the work ends", until(200, () -> step() >= 2), step());
+        rest(20);
+        shot("lesson-work-2");
+        tap(code("key.runo.undo"));
+        rest(12);
+        shot("lesson-work-2-undo");
+        finished("work");
+        // On to the rest of the chapter, and back to the contents by the path at the foot.
+        while ((int) game(() -> (int) field(guide(), "spread")) > 0) wheel(1);
+        rest(50);
+        shot("lesson-9-contents");
+        end();
+    }
+
+    private static void crystal(int i) {
+        var l = lesson();
+        var p = game(() -> {
+            var all = (int[][]) field(l, "CRYSTALS");
+            return (Vector3f) call(l, "where", all[i][0] + 0.5f, 1.35f, all[i][1] + 0.5f);
+        });
+        to(p.x, p.y);
+        click(HIT);
+    }
+
+    /** Whether everything that is said beside a scene has room, in every language. */
+    static void words() {
+        begin();
+        for (var code : Words.all()) {
+            var bad = game(() -> {
+                Words.choose(code);
+                var lesson = Class.forName("runo.client.Lesson");
+                var joined = lesson.getDeclaredMethod("joined", String.class);
+                var size = lesson.getDeclaredMethod("size", net.minecraft.network.chat.Component.class);
+                joined.setAccessible(true);
+                size.setAccessible(true);
+                var font = MC.font;
+                var no = new java.util.TreeSet<String>();
+                var all = net.minecraft.locale.Language.getInstance();
+                for (var key : all.getLanguageData().keySet()) {
+                    if (!key.matches("runo\\.lesson\\.[a-z]+\\..+") && !key.startsWith("runo.hint.")) continue;
+                    var text = (net.minecraft.network.chat.Component) joined.invoke(null, key);
+                    float k = (float) size.invoke(null, text);
+                    if (k < 0.78f) no.add(key + " " + k + " " + text.getString());
+                    if (text.getString().contains("{")) no.add(key + " is not filled in: " + text.getString());
+                }
+                if (font.width(all.getOrDefault("runo.lesson.yours")) > 117 - 46) no.add(all.getOrDefault("runo.lesson.yours"));
+                if (font.width(all.getOrDefault("runo.lesson.done") + "  " + all.getOrDefault("runo.lesson.again")) > 117) no.add(all.getOrDefault("runo.lesson.done"));
+                if (font.width(all.getOrDefault("runo.bill.cuts").replace("%s", "99") + "  " + all.getOrDefault("runo.bill.fills").replace("%s", "99")) > 117 * 1.25f) no.add(all.getOrDefault("runo.bill.cuts"));
+                for (var key : List.of("runo.screen.bar", "runo.screen.tools")) if (font.width(all.getOrDefault(key)) > 109) no.add(all.getOrDefault(key));
+                return no;
+            });
+            check("what the lessons say has room in " + code, bad.isEmpty(), bad);
+        }
+        end();
+    }
+
+    // ---- in the grimoire itself, whose screen is another
+
+    static void grimoire() {
+        game(() -> {
+            Words.choose("pt_br");
+            Config.LESSONS.set("");
+        });
+        fresh(BAR);
+        look(0, Land.GROUND + 30, 30);
+        int book = code("key.runo.book");
+        down(book);
+        until(40, () -> MC.screen instanceof runo.client.BookScreen);
+        up(book);
+        rest(10);
+        game(() -> {
+            for (var t : field(MC.screen, "tab").getClass().getEnumConstants()) if (t.toString().equals("GUIDE")) call(MC.screen, "show", t, true);
+        });
+        rest(4);
+        shot("lean-0-turning");
+        rest(40);
+        turn("rune");
+        rest(40);
+        down(book);
+        rest(9);
+        up(book);
+        expect("holding the key of the book is for the lesson, and the screen stays", 1);
+        shot("lean-1-rune");
+        drag(HIT, () -> to(34, 88), () -> to(26, 50), () -> to(17, 22));
+        expect("the rune goes to the bar of a leaning book", 2);
+        drag(HIT, () -> to(82, 88), () -> to(50, 70), () -> to(17, 57));
+        expect("and the pickaxe to the tools", 3);
+        tap(GLFW.GLFW_KEY_1);
+        check("1 chooses the page", until(40, LessonScene::done), step());
+        rest(20);
+        shot("lean-2-tool");
+        turn("draw");
+        rest(40);
+        button(USE, false);
+        over(8, 8);
+        button(USE, true);
+        rest(2);
+        for (int[] c : new int[][]{{6, 6}, {4, 5}, {3, 4}, {4, 3}, {5, 2}, {6, 3}}) over(c[0], c[1]);
+        rest(2);
+        shot("lean-3-draw");
+        System.out.println("[playtest] the pointer is at " + cursorX * MC.getWindow().getGuiScale() + " " + cursorY * MC.getWindow().getGuiScale());
+        button(USE, false);
+        expect("a stroke is drawn on a leaning book", 1);
+        turn("work");
+        rest(40);
+        tap(code("key.runo.execute"));
+        check("the work is done", until(200, () -> step() >= 2), step());
+        tap(code("key.runo.undo"));
+        check("and undone", until(200, LessonScene::done), step());
+        shot("lean-4-work");
+        check("nothing was done to the world", server(() -> java.util.Arrays.stream(data().drafts).allMatch(d -> d == null || d.map.isEmpty())), "a draft");
+        to(-40, 40);
+        for (int i = 0; i < 40 && (int) game(() -> (int) field(guide(), "spread")) > 0; i++) wheel(1);
+        rest(20);
+        shot("lean-5-contents");
+        tap(book);
+        rest(3);
+        check("anywhere else the key closes the book", MC.screen == null, MC.screen);
+        game(() -> Words.choose("game"));
+    }
+
+    /** Turns leaves until that lesson. */
+    private static void turn(String id) {
+        if (lesson() != null) to(-40, 40); // over the land the wheel is for the brush
+        for (int i = 0; i < 40; i++) {
+            var l = lesson();
+            if (l != null && game(() -> field(l, "id")).equals(id)) return;
+            wheel(-1);
+        }
+        check("there is a lesson called " + id, false, null);
+    }
+
+    // ---- what there is to look up
+
+    private static int[][] land() {
+        var l = lesson();
+        return game(() -> {
+            var high = (int[][]) field(field(l, "land"), "high");
+            var copy = new int[9][];
+            for (int i = 0; i < 9; i++) copy[i] = high[i].clone();
+            return copy;
+        });
+    }
+
+    private static boolean still() {
+        var l = lesson();
+        return game(() -> !(boolean) field(l, "pending") && !(boolean) call(field(l, "land"), "busy"));
+    }
+
+    private static int changed(int[][] was) {
+        var now = land();
+        int n = 0;
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) if (now[x][z] != was[x][z]) n++;
+        return n;
+    }
+
+    private static void tried(String name, int least, Runnable stroke) {
+        rest(24);
+        shot("field-" + name + "-0");
+        var was = land();
+        stroke.run();
+        rest(2);
+        shot("field-" + name + "-1-drawn");
+        rest(14);
+        shot("field-" + name + "-2-doing");
+        check(name + " settles", until(200, LessonScene::still), "still busy");
+        rest(4);
+        shot("field-" + name + "-3");
+        check(name + " changes the land", changed(was) >= least, changed(was));
+        tap(code("key.runo.undo"));
+        rest(6);
+        check(name + " can be undone", until(200, LessonScene::still) && changed(was) == 0, changed(was));
+    }
+
+    private static void other() {
+        to(108, 91);
+        click(HIT);
+        to(-60, 190);
+    }
+
+    static void fieldsA() {
+        begin();
+        open(0, false);
+        rest(70);
+        down(GLFW.GLFW_KEY_X);
+        rest(3);
+        shot("field-keys");
+        up(GLFW.GLFW_KEY_X);
+        open(1, false);
+        rest(24);
+        over(3, 5);
+        rest(2);
+        shot("field-plumb");
+        click(USE);
+        other();
+        rest(30);
+        drag(USE, () -> over(2, 3), () -> over(4, 4), () -> over(6, 7));
+        drag(HIT, () -> over(5, 5), () -> to(60, 40), () -> to(60, 30));
+        shot("field-stake");
+        var l = lesson();
+        check("the stake marks an area", game(() -> field(l, "box") != null), null);
+
+        open(2, false);
+        tried("plain", 12, () -> drag(USE, () -> over(6, 7), () -> over(5, 6), () -> over(4, 5), () -> over(3, 4), () -> over(4, 3), () -> over(6, 3)));
+        other();
+        tried("wind", 4, () -> drag(USE, () -> over(6, 6), () -> over(5, 5), () -> rest(4), () -> over(4, 4), () -> rest(4), () -> over(3, 3), () -> rest(4)));
+        open(3, false);
+        tried("slope", 6, () -> drag(USE, () -> over(8, 4), () -> over(5, 4), () -> over(3, 4), () -> over(1, 4)));
+        other();
+        tried("river", 12, () -> drag(USE, () -> over(0, 4), () -> over(4, 4), () -> over(8, 4)));
+        open(4, false);
+        tried("sprout", 5, () -> drag(USE, () -> over(4, 4), () -> to(58, 50), () -> to(58, 40)));
+        other();
+        tried("well", 5, () -> drag(USE, () -> over(4, 4), () -> to(58, 62), () -> to(58, 74)));
+        end();
+    }
+
+    static void fieldsB() {
+        begin();
+        open(5, false);
+        rest(24);
+        for (int i = 0; i < 3; i++) {
+            over(1 + i * 2, 8);
+            click(HIT);
+        }
+        drag(USE, () -> over(2, 3), () -> over(4, 4), () -> over(6, 4), () -> over(5, 2));
+        shot("field-moss-1");
+        check("moss settles", until(200, LessonScene::still), null);
+        rest(4);
+        shot("field-moss-3");
+        open(6, false);
+        tried("mountain", 20, () -> drag(USE, () -> over(4, 4), () -> to(58, 40), () -> to(58, 30)));
+        open(7, false);
+        rest(24);
+        over(1, 1);
+        click(HIT);
+        over(6, 6);
+        rest(2);
+        shot("field-plate-1");
+        click(USE);
+        rest(24);
+        shot("field-plate-2");
+        var m = lesson();
+        check("the house is copied", game(() -> ((List<?>) field(m, "houses")).size()) == 2, null);
+        open(8, false);
+        rest(24);
+        over(2, 5);
+        click(USE);
+        rest(30);
+        shot("field-link");
+        open(9, false);
+        BooleanSupplier over = LessonScene::done;
+        rest(24);
+        for (int i = 0; i < 60 && !done(); i++) {
+            int side = i % 3;
+            var f = lesson();
+            boolean ripe = game(() -> ((float[]) field(f, "grown"))[side] >= 3);
+            if (ripe) {
+                var p = game(() -> (Vector3f) call(f, "tip", side));
+                to(p.x, p.y);
+                click(HIT);
+                rest(4);
+                if (i < 12) shot("field-farm-" + side);
+            } else rest(8);
+        }
+        check("the nest was harvested", over.getAsBoolean(), step());
+        open(10, false);
+        rest(50);
+        shot("field-covers-0");
+        to(60, 50);
+        click(HIT);
+        rest(5);
+        shot("field-covers-1");
+        rest(24);
+        click(HIT);
+        rest(40);
+        shot("field-covers-2");
+        check("the book has its best cover", done(), step());
+        end();
+    }
+}

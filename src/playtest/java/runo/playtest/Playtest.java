@@ -171,7 +171,7 @@ public final class Playtest {
         return s;
     }
 
-    private static final Page[] BAR = {Page.PLUMB, Page.STAKE, Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.PLATE};
+    static final Page[] BAR = {Page.PLUMB, Page.STAKE, Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.PLATE};
 
     /** A new hand: fresh land, a full diamond book with everything in it, tools, some dirt. */
     static void fresh(Page... bar) {
@@ -254,7 +254,7 @@ public final class Playtest {
         m.put("plate", Playtest::plate);
         m.put("move", Playtest::move);
         m.put("link", Playtest::link);
-        if (net.minecraftforge.fml.ModList.get().isLoaded("jei")) m.put("jei", Playtest::jei);
+        if (net.minecraftforge.fml.ModList.get().isLoaded("jei")) m.put("jei", () -> JeiScene.run());
         if (!Together.JOIN.isEmpty()) return new LinkedHashMap<>(Map.of("reader", Together::reader, "watcher", () -> {
             try {
                 Together.watcher();
@@ -270,8 +270,15 @@ public final class Playtest {
         m.put("hands", HandsScene::run);
         m.put("both", HandsScene::both);
         m.put("seen", SeenScene::run);
+        m.put("tilt", Playtest::tilt);
         m.put("guide", GuideScene::run);
         m.put("tongues", GuideScene::tongues);
+        m.put("lessons_a", LessonScene::lessonsA);
+        m.put("lessons_b", LessonScene::lessonsB);
+        m.put("lean", LessonScene::grimoire);
+        m.put("words", LessonScene::words);
+        m.put("fields_a", LessonScene::fieldsA);
+        m.put("fields_b", LessonScene::fieldsB);
         m.put("leak", LeakScene::run);
         return m;
     }
@@ -712,23 +719,34 @@ public final class Playtest {
     }
 
     /** The recipe viewer, opened on our things the way a player does: pointing at them and pressing its keys. */
-    private static void jei() {
-        fresh();
-        give(book(1), new ItemStack(ModRegistry.SHARD.get(), 8), new ItemStack(ModRegistry.PAGES.get(Page.MOUNTAIN).get()));
-        for (var key : new String[]{"key.jei.showRecipe", "key.jei.showUses"}) for (int i = 0; i < 3; i++) {
-            int n = 36 + i;
-            game(() -> MC.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(MC.player)));
-            rest(6);
-            var s = (net.minecraft.client.gui.screens.inventory.InventoryScreen) MC.screen;
-            var at = s.getMenu().slots.get(n);
-            point(s.getGuiLeft() + at.x + 8, s.getGuiTop() + at.y + 8);
-            rest(4);
-            tap(code(key));
-            rest(8);
-            check(key + " opens on " + i, !(MC.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) && MC.screen != null, MC.screen);
-            shot("jei-" + key.substring(8) + "-" + i);
-            for (int k = 0; k < 3 && MC.screen != null; k++) tap(GLFW.GLFW_KEY_ESCAPE);
+    /** With a mod that leans the screens back, the bookmarks have to answer where they are seen. */
+    private static void tilt() {
+        fresh(BAR);
+        look(0, Land.GROUND + 30, 30);
+        int k = code("key.runo.book");
+        down(k);
+        until(40, () -> MC.screen instanceof runo.client.BookScreen);
+        up(k);
+        rest(20);
+        for (var want : new String[]{"GUIDE", "DIARY", "LANGUAGE", "PAGES"}) {
+            String now = "";
+            search:
+            for (int x = MC.screen.width / 2 - 190; x < MC.screen.width / 2 - 90; x += 6) for (int y = 20; y < MC.screen.height * 2 / 3; y += 8) {
+                point(x, y);
+                click(HIT);
+                now = game(() -> {
+                    var f = runo.client.BookScreen.class.getDeclaredField("tab");
+                    f.setAccessible(true);
+                    return f.get(MC.screen).toString();
+                });
+                if (now.equals(want)) break search;
+            }
+            check("the bookmark " + want + " answers", now.equals(want), now);
+            rest(12);
+            shot("tilt-" + want.toLowerCase());
         }
+        tap(GLFW.GLFW_KEY_ESCAPE);
+        rest(4);
     }
 
     private static void link() {

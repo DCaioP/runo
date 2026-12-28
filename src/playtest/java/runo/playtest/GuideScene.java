@@ -129,16 +129,25 @@ final class GuideScene {
         check("the rest of the game stays as it was in " + code, I18n.get("block.minecraft.stone").equals(stone), I18n.get("block.minecraft.stone"));
         var words = game(() -> all(code));
         check("every line of the contents fits in " + code, words.isEmpty(), words);
+        settle();
         shot("guide-2-" + code + "-00");
         for (int k = 1; k < leaves; k++) {
             int was = page();
             wheel(-1);
             if (page() == was) break;
-            rest(9);
+            settle();
             shot(String.format("guide-2-%s-%02d", code, k));
         }
         while (page() > 0) wheel(1);
         rest(9);
+    }
+
+    /** Lets the leaf fall, and touches the paper so that it does not wait for the pen. */
+    private static void settle() {
+        rest(9);
+        point(MC.screen.width / 2, MC.screen.height / 2);
+        click(HIT);
+        rest(3);
     }
 
     /** The two leaves that are open. */
