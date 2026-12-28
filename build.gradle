@@ -29,7 +29,13 @@ minecraft {
         }
         client { workingDirectory project.file('run') }
         server { workingDirectory project.file('run-server'); args '--nogui' }
-        gameTestServer { workingDirectory project.file('run-gametest') }
+        gameTestServer {
+            workingDirectory project.file('run-gametest')
+            mods {
+                "${mod_id}" { source sourceSets.main }
+                telurica_playtest { source sourceSets.playtest }
+            }
+        }
         playtest {
             parent minecraft.runs.client
             workingDirectory project.file(findProperty('playDir') ?: 'run-playtest')
@@ -93,3 +99,13 @@ reobf { playtestJar {} }
 tasks.named('test', Test).configure { useJUnitPlatform() }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = false; reproducibleFileOrder = true }
+
+// A flat, empty world: it starts in seconds and nothing falls into the tests from outside.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst {
+        def dir = project.file('run-gametest')
+        delete new File(dir, 'world')
+        dir.mkdirs()
+        new File(dir, 'server.properties').text = 'level-type=minecraft\\:flat\ngenerate-structures=false\nspawn-monsters=false\nspawn-animals=false\nview-distance=4\nsimulation-distance=4\nsync-chunk-writes=false\n'
+    }
+}

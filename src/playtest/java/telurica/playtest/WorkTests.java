@@ -1,0 +1,559 @@
+package telurica.playtest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.properties.*;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import telurica.Config;
+import telurica.book.*;
+import telurica.core.*;
+import telurica.net.ToServer.Action;
+import telurica.net.ToServer.Use;
+import telurica.registry.ModRegistry;
+
+import java.util.function.Consumer;
+
+/** The rules of the mod, checked on a real server. */
+@GameTestHolder("telurica")
+@PrefixGameTestTemplate(false)
+public final class WorkTests {
+    private static final String T = "bench";
+    private static final int LONG = 2400;
+
+    /** Law one: earth only changes place. Law two: the price is exact. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void levelling_conserves_earth(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> 9 + Bench.bump(x, z, 14, 14, 20, 7) - Bench.bump(x, z, 27, 27, 24, 5));
+        b.give(Items.DIRT, 640);
+        int before = b.matter(), energy = b.energy();
+        b.op(Page.PLAIN, b.abs(20, 9, 20), b.abs(20, 9, 20), Direction.UP, 0, 15);
+        var bill = Bill.of(b.level, b.data.drafts[0], b.data.rack(), b.player);
+        b.check(bill.cuts > 100 && bill.fills > 60, "the hill and the hole are in the draft: " + bill.cuts + ", " + bill.fills);
+        b.check(bill.blocked == 0, "nothing is blocked");
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            for (int x = 8; x < 33; x++) for (int z = 8; z < 33; z++) if ((x - 20) * (x - 20) + (z - 20) * (z - 20) < 200) b.same(b.top(x, z), 9, "height at " + x + "," + z);
+            b.same(b.matter(), before, "earth in the world");
+            b.same(b.litter(), 0, "blocks on the floor");
+            b.same((long) energy - b.energy(), bill.energy, "energy spent");
+            b.check(b.at(20, 9, 20).is(Blocks.GRASS_BLOCK), "grass stays on top");
+            b.same(b.draftSize(), 0, "draft left");
+            b.done();
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void undo_brings_everything_back(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> 9 + Bench.bump(x, z, 18, 18, 30, 8) - Bench.bump(x, z, 27, 27, 24, 4));
+        b.give(Items.DIRT, 512);
+        var world = b.snapshot();
+        int dirt = b.has(Items.DIRT);
+        b.op(Page.PLAIN, b.abs(20, 9, 20), b.abs(20, 9, 20), Direction.UP, 0, 12);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            int energy = b.energy();
+            b.act(Action.UNDO);
+            b.whenDone(() -> {
+                var now = b.snapshot();
+                for (var e : world.entrySet()) if (now.get(e.getKey()) != e.getValue()) telurica.Telurica.LOG.info("undo differs {} {} -> {}", e.getKey(), e.getValue(), now.get(e.getKey()));
+                for (var e : world.entrySet()) b.same(now.get(e.getKey()), e.getValue(), "block at " + e.getKey());
+                b.same(now.size(), world.size(), "blocks in the world");
+                b.same(b.has(Items.DIRT), dirt, "dirt in the bag");
+                b.same(b.has(Items.COBBLESTONE), 0, "cobblestone in the bag");
+                b.same(b.energy(), energy, "undoing is free, but gives no energy back");
+                b.done();
+            });
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void no_credit_for_blocks(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        b.give(Items.DIRT, 40);
+        int before = b.matter();
+        b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 3, 4);
+        int asked = b.draftSize();
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.has(Items.DIRT), 0, "all the dirt was used");
+            b.same(b.matter(), before, "earth in the world");
+            b.same(b.draftSize(), asked - 40, "the rest is a draft again");
+            b.give(Items.DIRT, 640);
+            b.act(Action.EXECUTE);
+            b.whenDone(() -> {
+                b.same(b.top(20, 20), 11, "finished after getting more");
+                b.same(b.draftSize(), 0, "draft left");
+                b.done();
+            });
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void no_credit_for_energy(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        BookItem.setEnergy(b.book, 1_050);
+        b.op(Page.WELL, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 2, 3);
+        int asked = b.draftSize();
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.energy(), 50, "energy left");
+            b.check(b.draftSize() > 0 && b.draftSize() <= asked - 10, "ten blocks were cut and the rest was kept: " + b.draftSize() + " of " + asked);
+            b.done();
+        });
+    }
+
+    /** Law three. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void what_has_an_owner_stays(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(10);
+        b.set(20, 9, 20, Blocks.CHEST);
+        ((ChestBlockEntity) b.level.getBlockEntity(b.abs(20, 9, 20))).setItem(0, new ItemStack(Items.DIAMOND, 7));
+        b.set(21, 9, 20, Blocks.BEDROCK);
+        b.set(22, 9, 20, Blocks.BUDDING_AMETHYST);
+        var claimed = b.abs(18, 9, 20);
+        Consumer<BlockEvent.BreakEvent> claim = e -> {
+            if (e.getPos().equals(claimed)) e.setCanceled(true);
+        };
+        MinecraftForge.EVENT_BUS.addListener(claim);
+        b.op(Page.WELL, b.abs(20, 10, 20), b.abs(20, 10, 20), Direction.UP, 4, 4);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            MinecraftForge.EVENT_BUS.unregister(claim);
+            b.check(b.at(20, 9, 20).is(Blocks.CHEST), "chest stays");
+            b.same(((ChestBlockEntity) b.level.getBlockEntity(b.abs(20, 9, 20))).getItem(0).getCount(), 7, "with what it has");
+            b.check(b.at(21, 9, 20).is(Blocks.BEDROCK), "bedrock stays");
+            b.check(b.at(22, 9, 20).is(Blocks.BUDDING_AMETHYST), "geode heart stays");
+            b.check(!b.level.getBlockState(claimed).isAir(), "a claimed block stays");
+            b.check(b.at(19, 9, 19).isAir(), "the rest goes");
+            b.done();
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void tools_do_the_breaking(GameTestHelper t) {
+        var b = new Bench(t);
+        b.land((x, z) -> 3);
+        for (int x = 18; x < 23; x++) for (int z = 18; z < 23; z++) b.set(x, 4, z, Blocks.IRON_ORE);
+        b.set(20, 4, 20, Blocks.DIAMOND_ORE);
+        b.tools(new ItemStack(Items.WOODEN_PICKAXE));
+        b.op(Page.WELL, b.abs(19, 4, 19), b.abs(19, 4, 19), Direction.UP, 1, 6);
+        b.select(18, 4, 18, 22, 4, 22);
+        b.act(Action.CLEAR);
+        b.op(Page.WELL, b.abs(19, 4, 19), b.abs(19, 4, 19), Direction.UP, 1, 6);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.check(b.at(19, 4, 19).is(Blocks.IRON_ORE), "wood cannot take iron ore");
+            b.same(b.draftSize(), 25, "all of it waits in the draft");
+            var worn = new ItemStack(Items.IRON_PICKAXE);
+            worn.setDamageValue(worn.getMaxDamage() - 11);
+            b.tools(worn);
+            b.act(Action.EXECUTE);
+            b.whenDone(() -> {
+                b.same(b.has(Items.RAW_IRON) + b.has(Items.DIAMOND), 10, "ten uses, ten blocks");
+                b.same(b.data.tools.getStackInSlot(0).getDamageValue(), worn.getMaxDamage() - 1, "the pickaxe survives");
+                b.done();
+            });
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void full_bag_stops_the_work(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(10);
+        for (int i = 1; i < 36; i++) b.player.getInventory().setItem(i, new ItemStack(Items.STICK, 64));
+        b.player.getInventory().setItem(5, new ItemStack(Items.DIRT, 60));
+        b.op(Page.WELL, b.abs(20, 10, 20), b.abs(20, 10, 20), Direction.UP, 2, 3);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.has(Items.DIRT), 64, "the stack was filled");
+            b.same(b.litter(), 0, "nothing on the floor");
+            b.check(b.draftSize() > 0, "the rest waits");
+            b.done();
+        });
+    }
+
+    // ---- buildings
+
+    private static void house(Bench b, int x, int y, int z) {
+        for (int i = 0; i < 5; i++) for (int k = 0; k < 5; k++) {
+            b.set(x + i, y, z + k, Blocks.OAK_PLANKS);
+            boolean wall = i == 0 || k == 0 || i == 4 || k == 4;
+            for (int h = 1; h < 4; h++) if (wall) b.set(x + i, y + h, z + k, Blocks.COBBLESTONE);
+            b.set(x + i, y + 4, z + k, Blocks.SPRUCE_SLAB.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE, i == 2 ? SlabType.DOUBLE : SlabType.BOTTOM));
+        }
+        var door = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH);
+        b.set(x + 2, y + 1, z, door);
+        b.set(x + 2, y + 2, z, door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        b.set(x + 1, y + 2, z + 1, Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.SOUTH));
+        b.set(x + 1, y + 3, z + 4, Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST));
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void copy_costs_its_blocks(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(6);
+        house(b, 6, 7, 6);
+        b.give(Items.OAK_PLANKS, 30);
+        b.give(Items.COBBLESTONE, 60);
+        b.give(Items.SPRUCE_SLAB, 40);
+        b.give(Items.OAK_DOOR, 2);
+        b.give(Items.TORCH, 2);
+        b.give(Items.OAK_STAIRS, 2);
+        b.select(6, 7, 6, 10, 11, 10);
+        b.page(Page.PLATE);
+        Grimoire.point(b.player, Use.COPY, b.abs(6, 7, 6), Direction.UP, 0);
+        b.check(b.data.plan != null, "remembered");
+        Grimoire.point(b.player, Use.PASTE, b.abs(25, 7, 25), Direction.UP, 1);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            int wrong = 0;
+            for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) for (int z = 0; z < 5; z++) {
+                var from = b.at(6 + x, 7 + y, 6 + z).rotate(Rotation.CLOCKWISE_90);
+                var to = b.at(25 - (z - 2), 7 + y, 25 + (x - 2));
+                if (from != to) {
+                    wrong++;
+                    telurica.Telurica.LOG.info("copy differs at {} {} {}: {} -> {}", x, y, z, from, to);
+                }
+            }
+            b.same(wrong, 0, "blocks that differ from the original");
+            b.same(b.has(Items.OAK_PLANKS), 5, "planks left");
+            b.same(b.has(Items.SPRUCE_SLAB), 40 - 30, "slabs left: a double one costs two");
+            b.same(b.has(Items.OAK_DOOR), 1, "one door for both halves");
+            b.same(b.has(Items.TORCH), 1, "torches left");
+            b.same(b.litter(), 0, "blocks on the floor");
+            b.done();
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void moving_spends_no_blocks(GameTestHelper t) {
+        var b = new Bench(t);
+        b.flat(6);
+        house(b, 6, 7, 6);
+        b.set(9, 8, 9, Blocks.CHEST);
+        var was = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        for (var p : BlockPos.betweenClosed(6, 7, 6, 10, 11, 10)) was.put(p.immutable(), b.at(p.getX(), p.getY(), p.getZ()));
+        b.select(6, 7, 6, 10, 11, 10);
+        b.page(Page.PLATE);
+        Grimoire.point(b.player, Use.TAKE, b.abs(6, 7, 6), Direction.UP, 0);
+        int blocks = b.data.plan.blocks.size(), energy = b.energy();
+        Grimoire.point(b.player, Use.PASTE, b.abs(9, 7, 9), Direction.UP, 0);
+        b.same(b.draftSize(), 0, "an overlapping place is refused");
+        Grimoire.point(b.player, Use.PASTE, b.abs(28, 7, 20), Direction.UP, 0);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            for (var e : was.entrySet()) {
+                var p = e.getKey();
+                var now = b.at(p.getX() + 20, p.getY(), p.getZ() + 12);
+                if (e.getValue().is(Blocks.CHEST)) {
+                    b.check(b.at(p.getX(), p.getY(), p.getZ()).is(Blocks.CHEST), "the chest stays behind");
+                    continue;
+                }
+                b.same(now, e.getValue(), "moved block " + p);
+                b.check(b.at(p.getX(), p.getY(), p.getZ()).isAir(), "nothing left at " + p);
+            }
+            b.same(energy - b.energy(), blocks * Config.MOVE.get(), "energy spent");
+            b.same(b.litter(), 0, "blocks on the floor");
+            b.act(Action.UNDO);
+            b.whenDone(() -> {
+                for (var e : was.entrySet()) b.same(b.at(e.getKey().getX(), e.getKey().getY(), e.getKey().getZ()), e.getValue(), "back home " + e.getKey());
+                b.same(b.litter(), 0, "blocks on the floor");
+                b.done();
+            });
+        });
+    }
+
+    // ---- the other runes
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void every_rune_draws_and_works(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> 9 + Bench.bump(x, z, 12, 12, 24, 6) + Math.sin(x * 0.7) * 0.9);
+        b.give(Items.DIRT, 1280);
+        b.give(Items.WATER_BUCKET, 1);
+        int before = b.matter();
+        b.op(Page.WIND, b.abs(12, b.top(12, 12), 12), b.abs(12, 9, 12), Direction.UP, 2, 8);
+        int soft = b.draftSize();
+        b.check(soft > 20, "wind smooths: " + soft);
+        b.op(Page.SLOPE, b.abs(20, b.top(20, 8), 8), b.abs(32, b.top(32, 8), 8), Direction.UP, 0, 2);
+        b.op(Page.RIVER, b.abs(6, b.top(6, 30), 30), b.abs(34, b.top(34, 30), 30), Direction.UP, 3, 3);
+        int river = b.draftSize();
+        b.check(river > soft + 100, "river carves: " + river);
+        b.op(Page.MOUNTAIN, b.abs(28, b.top(28, 18), 18), b.abs(28, 9, 18), Direction.UP, 8, 6);
+        b.check(b.data.drafts[0].mountain > 100, "mountain rises: " + b.data.drafts[0].mountain);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.matter(), before, "earth in the world");
+            b.same(b.has(Items.WATER_BUCKET), 1, "the bucket is only borrowed");
+            boolean water = false;
+            for (int z = 26; z < 35; z++) for (int y = 0; y < 14; y++) water |= b.at(20, y, z).is(Blocks.WATER);
+            b.check(water, "there is water in the river");
+            b.check(b.top(28, 18) >= 14, "the mountain is there: " + b.top(28, 18));
+            b.same(b.draftSize(), 0, "draft left");
+            b.done();
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void moss_paints_and_gives_back(GameTestHelper t) {
+        var b = new Bench(t);
+        b.tools(new ItemStack(Items.IRON_PICKAXE));
+        b.flat(4);
+        for (int x = 15; x < 20; x++) for (int y = 5; y < 10; y++) b.set(x, y, 20, Blocks.STONE_BRICKS);
+        b.set(5, 5, 5, Blocks.MOSSY_STONE_BRICKS);
+        b.set(6, 5, 5, Blocks.CRACKED_STONE_BRICKS);
+        b.give(Items.MOSSY_STONE_BRICKS, 64);
+        b.give(Items.CRACKED_STONE_BRICKS, 64);
+        b.page(Page.MOSS);
+        Grimoire.point(b.player, Use.PICK, b.abs(5, 5, 5), Direction.UP, 0);
+        Grimoire.point(b.player, Use.PICK, b.abs(6, 5, 5), Direction.UP, 0);
+        b.select(15, 5, 20, 19, 9, 20);
+        int energy = b.energy();
+        b.op(Page.MOSS, b.abs(17, 7, 20), b.abs(17, 7, 20), Direction.NORTH, 0, 3);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.has(Items.STONE_BRICKS), 25, "the old bricks came back");
+            b.same(b.has(Items.MOSSY_STONE_BRICKS) + b.has(Items.CRACKED_STONE_BRICKS), 128 - 25, "the new ones were spent");
+            b.check(b.has(Items.MOSSY_STONE_BRICKS) < 64 && b.has(Items.CRACKED_STONE_BRICKS) < 64, "both were used");
+            b.same(energy - b.energy(), 25 * Config.PAINT.get(), "energy spent");
+            b.done();
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void walls_can_be_pulled(GameTestHelper t) {
+        var b = new Bench(t);
+        b.tools(new ItemStack(Items.IRON_PICKAXE));
+        b.flat(4);
+        for (int x = 15; x < 20; x++) for (int y = 5; y < 8; y++) b.set(x, y, 20, Blocks.BRICKS);
+        b.give(Items.BRICKS, 30);
+        b.op(Page.SPROUT, b.abs(17, 6, 20), b.abs(17, 6, 20), Direction.NORTH, 2, 8);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            for (int x = 15; x < 20; x++) for (int y = 5; y < 8; y++) for (int z = 18; z < 21; z++) b.check(b.at(x, y, z).is(Blocks.BRICKS), "brick at " + x + " " + y + " " + z);
+            b.same(b.has(Items.BRICKS), 0, "bricks left");
+            b.op(Page.WELL, b.abs(17, 6, 18), b.abs(17, 6, 18), Direction.NORTH, 3, 8);
+            b.act(Action.EXECUTE);
+            b.whenDone(() -> {
+                b.same(b.has(Items.BRICKS), 45, "all of it back in the bag");
+                b.done();
+            });
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void trees_go_with_their_ground(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        for (int y = 9; y < 14; y++) b.set(20, y, 20, Blocks.OAK_LOG);
+        for (var p : BlockPos.betweenClosed(18, 12, 18, 22, 14, 22)) if (b.at(p.getX(), p.getY(), p.getZ()).isAir()) b.set(p.getX(), p.getY(), p.getZ(), Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, Math.abs(p.getX() - 20) + Math.abs(p.getZ() - 20) + Math.max(0, p.getY() - 13)));
+        b.set(17, 9, 20, Blocks.POPPY);
+        b.op(Page.WELL, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 2, 3);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.has(Items.OAK_LOG), 5, "logs in the bag");
+            b.same(b.has(Items.POPPY), 1, "the flower too");
+            for (var p : BlockPos.betweenClosed(17, 9, 17, 23, 15, 23)) b.check(b.at(p.getX(), p.getY(), p.getZ()).isAir(), "nothing floats at " + p);
+            b.same(b.litter(), 0, "blocks on the floor");
+            b.done();
+        });
+    }
+
+    // ---- the book
+
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void two_drafts_by_distance(GameTestHelper t) {
+        var b = new Bench(t, 0);
+        b.flat(8);
+        b.op(Page.WELL, b.abs(4, 8, 4), b.abs(4, 8, 4), Direction.UP, 1, 1);
+        b.op(Page.WELL, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 1, 1);
+        b.check(b.data.drafts[1] == null, "close by, it is the same draft");
+        int one = b.data.drafts[0].map.size();
+        b.op(Page.WELL, b.abs(38, 8, 38), b.abs(38, 8, 38), Direction.UP, 1, 1);
+        b.same(b.data.drafts[0].map.size(), one, "wider than the cover allows is refused");
+        var far = b.data.drafts[0];
+        b.check(b.data.draftFor(b.level.dimension(), b.abs(400, 8, 4), 128) != far, "far away it is another one");
+        b.data.drafts[1].map.put(b.abs(400, 8, 4).asLong(), BlockMap.AIR, false);
+        b.check(b.data.draftFor(b.level.dimension(), b.abs(-400, 8, 4), 128) == null, "and there is no third");
+        b.check(b.data.draftFor(b.level.dimension(), b.abs(30, 8, 4), 128) == far, "the first is still found");
+        b.data.drafts[1] = null;
+        b.act(Action.UNDO);
+        b.check(b.data.drafts[0].map.size() < one, "a stroke can be taken back");
+        b.act(Action.UNDO);
+        b.same(b.draftSize(), 0, "and the first one too");
+        b.done();
+    }
+
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void a_lost_book_never_doubles(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        var old = b.book.copy();
+        b.player.getInventory().setItem(0, ItemStack.EMPTY);
+        b.check(Grimoire.find(b.player).isEmpty(), "the book is gone");
+        b.player.getInventory().setItem(3, new ItemStack(ModRegistry.GRIMOIRE.get()));
+        var fresh = Grimoire.find(b.player);
+        b.check(!fresh.isEmpty(), "a new one answers");
+        b.check(b.data.tools.getStackInSlot(0).is(Items.DIAMOND_PICKAXE), "with everything still in it");
+        b.player.getInventory().setItem(3, ItemStack.EMPTY);
+        b.player.getInventory().setItem(0, old);
+        b.check(Grimoire.find(b.player).isEmpty(), "the old one is only paper now");
+        b.done();
+    }
+
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void data_survives_the_disk(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        b.select(4, 8, 4, 9, 12, 9);
+        b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 4, 4);
+        var blocks = b.level.holderLookup(net.minecraft.core.registries.Registries.BLOCK);
+        var back = BookData.load(blocks, b.data.save(), () -> {});
+        b.same(back.drafts[0].map.cells, b.data.drafts[0].map.cells, "draft");
+        b.same(back.drafts[0].map.loose, b.data.drafts[0].map.loose, "buried cells");
+        b.same(back.selection, b.data.selection, "selection");
+        b.check(ItemStack.matches(back.tools.getStackInSlot(1), b.data.tools.getStackInSlot(1)), "tools");
+        b.done();
+    }
+
+    /** The server stops in the middle of a work: nothing is lost and nothing is made. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void work_survives_a_restart(GameTestHelper t) {
+        var b = new Bench(t, 0);
+        b.goodTools();
+        b.land((x, z) -> 9 + Bench.bump(x, z, 18, 18, 14, 6) - Bench.bump(x, z, 25, 25, 14, 4));
+        b.give(Items.DIRT, 256);
+        int before = b.matter();
+        b.op(Page.PLAIN, b.abs(21, 9, 21), b.abs(21, 9, 21), Direction.UP, 0, 9);
+        var draft = b.data.drafts[0];
+        var job = new Job(b.player.getUUID(), "runo", null, draft, false, java.util.Map.of());
+        b.data.drafts[0] = null;
+        var holder = new Job[]{job};
+        var blocks = b.level.holderLookup(net.minecraft.core.registries.Registries.BLOCK);
+        for (int i = 0; i < 4000 && !holder[0].isDone(); i++) {
+            holder[0].tick(Grimoire.worker(b.player, false));
+            if (i % 9 == 4) {
+                CompoundTag saved = holder[0].save();
+                holder[0] = Job.load(blocks, saved);
+            }
+        }
+        b.check(holder[0].isDone(), "it ends, status " + holder[0].status);
+        b.same(b.matter(), before, "earth in the world");
+        b.same(b.top(18, 18), 9, "the hill is flat");
+        b.same(b.top(25, 25), 9, "the hole is full");
+        b.done();
+    }
+
+    // ---- monolith, nest, story
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void monolith_works_alone(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> 8 + Bench.bump(x, z, 26, 26, 24, 7));
+        b.level.setBlock(b.abs(8, 9, 8), ModRegistry.MONOLITH.get().defaultBlockState(), 3);
+        ModRegistry.MONOLITH.get().setPlacedBy(b.level, b.abs(8, 9, 8), ModRegistry.MONOLITH.get().defaultBlockState(), null, ItemStack.EMPTY);
+        b.set(9, 9, 8, Blocks.CHEST);
+        b.set(7, 9, 8, Blocks.CHEST);
+        var m = (telurica.block.MonolithBlockEntity) b.level.getBlockEntity(b.abs(8, 9, 8));
+        m.setEnergy(1_000_000);
+        b.op(Page.PLAIN, b.abs(26, 8, 26), b.abs(26, 8, 26), Direction.UP, 0, 8);
+        int cuts = b.draftSize();
+        b.check(Grimoire.deliver(b.player, m), "it takes the draft");
+        b.same(b.draftSize(), 0, "which leaves the book");
+        b.leave(); // the owner logs out
+        t.succeedWhen(() -> {
+            if (Works.of(b.level.getServer()).byMonolith(b.level, b.abs(8, 9, 8)) != null) throw new net.minecraft.gametest.framework.GameTestAssertException("still working");
+            b.same(b.top(26, 26), 8, "the hill is flat");
+            int stored = 0;
+            for (int x : new int[]{7, 9}) for (int i = 0; i < 27; i++) stored += ((ChestBlockEntity) b.level.getBlockEntity(b.abs(x, 9, 8))).getItem(i).getCount();
+            b.check(stored > cuts / 2, "the earth is in the chests: " + stored + " of " + cuts);
+            b.check(m.energy() < 1_000_000, "energy was spent");
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = 200)
+    public static void telurite_can_be_farmed(GameTestHelper t) {
+        var b = new Bench(t);
+        b.set(10, 5, 10, ModRegistry.NEST.get());
+        var at = b.abs(10, 5, 10);
+        for (int i = 0; i < 4000; i++) b.level.getBlockState(at).randomTick(b.level, at, b.level.random);
+        int full = 0, shards = 0;
+        for (var d : Direction.values()) if (b.level.getBlockState(at.relative(d)).is(ModRegistry.BUDS[3].get())) {
+            full++;
+            for (var s : Block.getDrops(b.level.getBlockState(at.relative(d)), b.level, at.relative(d), null)) if (s.is(ModRegistry.SHARD.get())) shards += s.getCount();
+        }
+        b.same(full, 6, "clusters grown");
+        b.check(shards >= 6, "without a tool, as a machine would: " + shards);
+        int found = 0;
+        for (int i = 0; i < 4000; i++) for (var s : Block.getDrops(Blocks.AMETHYST_CLUSTER.defaultBlockState(), b.level, at, null)) if (s.is(ModRegistry.SHARD.get())) found++;
+        b.check(found > 380 && found < 620, "about one amethyst cluster in eight: " + found + " of 4000");
+        b.done();
+    }
+
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void every_recipe_loads(GameTestHelper t) {
+        var level = t.getLevel();
+        for (var i : net.minecraftforge.registries.ForgeRegistries.ITEMS.getEntries()) {
+            if (!i.getKey().location().getNamespace().equals("telurica") || i.getValue().toString().contains("bud") || i.getValue().toString().contains("cluster")) continue;
+            boolean made = level.getRecipeManager().getRecipes().stream().anyMatch(r -> r.getResultItem(level.registryAccess()).is(i.getValue()));
+            if (!made) throw new net.minecraft.gametest.framework.GameTestAssertException("no recipe for " + i.getKey().location());
+        }
+        for (var name : new String[]{"root", "book_awake", "listen", "first_rune", "first_draft", "first_work", "nest", "remembered", "linked", "monolith", "delivered", "heart", "debt_settled"})
+            if (level.getServer().getAdvancements().getAdvancement(telurica.Telurica.id(name)) == null) throw new net.minecraft.gametest.framework.GameTestAssertException("no advancement " + name);
+        t.succeed();
+    }
+
+    /** Fifty random drawings, one after another, on random land. The amount of earth must never change. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void the_first_law_holds_for_anything(GameTestHelper t) {
+        var b = new Bench(t);
+        b.tools(ItemStack.EMPTY);
+        var r = new java.util.Random(20261227);
+        b.land((x, z) -> 9 + Bench.bump(x, z, 10, 25, 40, 5) - Bench.bump(x, z, 28, 12, 30, 4) + r.nextDouble());
+        b.give(Items.DIRT, 1400);
+        b.give(Items.COBBLESTONE, 500);
+        int before = b.matter();
+        var pages = new Page[]{Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOUNTAIN};
+        for (int n = 0; n < 50; n++) {
+            var pick = new ItemStack(Items.NETHERITE_PICKAXE);
+            b.tools(pick, new ItemStack(Items.NETHERITE_SHOVEL));
+            int x = 6 + r.nextInt(28), z = 6 + r.nextInt(28), x2 = 6 + r.nextInt(28), z2 = 6 + r.nextInt(28);
+            var p = pages[r.nextInt(pages.length)];
+            for (int s = 0; s <= r.nextInt(3); s++) b.op(p, b.abs(x, b.top(x, z), z), b.abs(x2, b.top(x2, z2), z2), Direction.UP, 1 + r.nextInt(4), 1 + r.nextInt(5));
+            if (b.data.drafts[0] == null || b.data.drafts[0].isEmpty()) continue;
+            var job = new Job(b.player.getUUID(), "runo", null, b.data.drafts[0], false, java.util.Map.of());
+            b.data.drafts[0] = null;
+            for (int i = 0; i < 3000 && !job.isDone() && job.waited < 30; i++) job.tick(Grimoire.worker(b.player, false));
+            job.stopAndReturn(Grimoire.worker(b.player, false));
+            BookItem.setEnergy(b.book, Integer.MAX_VALUE);
+            b.same(b.matter(), before, "earth after drawing " + n + " (" + p + ")");
+        }
+        b.done();
+    }
+}

@@ -1,6 +1,6 @@
 # Telúrica: roteiro do mod (Forge 1.20.1)
 Terraplanagem e construção em grande escala que cabem no survival. Estado: **roteiro, 2ª versão, aguardando aprovação**; nada programado ainda.
-Página ilustrada: `roteiro/` (`montar.py` gera `index.html`). Ícones e texturas: `arte/icones.py`.
+Página ilustrada: `roteiro/` (`montar.py` gera `index.html`). Ícones e texturas: `art/icones.py`.
 
 ## Ideia em uma frase
 Um grimório muda a paisagem: a magia explica por que a terra se mexe, a energia do pacote (FE) paga a conta, o material sai do estoque (Applied).

@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="GPL-3.0-or-later"
+[[mods]]
+modId="telurica_playtest"
+version="1"
+displayName="Telúrica playtest"
+description="Tests that play the game. Not for players."
