@@ -9,7 +9,7 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 - `src/main/java/runo/`
   - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`).
   - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar.
-  - `block/`: Monólito, ninho e brotos de telurita. `net/`: mensagens. `compat/`: AE2, Curios e JEI, todos opcionais.
+  - `block/`: Monólito, ninho e brotos de telurita, e o ninho que nasce em geodo (`NestFeature`). `net/`: mensagens. `compat/`: AE2, Curios e JEI, todos opcionais.
   - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`; `Reading` escreve as folhas, `Pen` as letras em
     runa, `Paper` a virada; `Lesson`/`Lessons`/`Field`/`Plot` são as aulas; `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen` são mão e ferramentas; `Chime`
     escolhe a voz e a nota de cada som, e `Music` toca a música da obra.
@@ -46,6 +46,8 @@ Cenas: a lista está em `Playtest.scenes()`. `./gradlew playtestJar reobfPlaytes
 - `new BufferBuilder` por quadro nunca devolve a memória (vazou 60 MB/s). Guardar e reusar. A cena `leak` mede; cena curta não pega.
 - Com shader (Oculus), brilho desenhado na hora da mão some: passa por `Late`. O Embeddium pinta pixel transparente: brilho somado respeita o alfa.
 - Compilar com um jogo de teste aberto derruba o jogo (as classes somem). `play.sh` compila antes e trava.
+- Cena que estoura o tempo (`T`) deixa o jogo vivo, e ele estraga a configuração do teste seguinte na mesma pasta: conferir com `pgrep -f runo.playtest=`.
+- Geração de mundo: a cena `wild` roda sozinha, num mundo normal, e conta os ninhos em geodo. Mudança ali só vale para terreno novo.
 - Tela inclinada por pacote (Spatial GUI) muda onde o ponteiro está: no robô, mirar com `Hands.aim`, não com a conta.
 - Teclas: há quem troque agachar e correr. Nunca supor Shift; perguntar ao mapeamento.
 - O Fresh Animations reescreve o braço em 3ª pessoa; `Seen.arm` é o ponto que outros mods consultam por reflexão. Não renomear sem avisar em `CHANGELOG`.

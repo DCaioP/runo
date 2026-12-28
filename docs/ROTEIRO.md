@@ -51,11 +51,11 @@ lugar o livro pergunta qual largar.
 ## Jornada
 | Capítulo | Item | O que faz | Receita (a calibrar) |
 |---|---|---|---|
-| 1. O zumbido | Lasca de telurita | sai de aglomerado de ametista crescido (1 em 8); vale 20 mil FE | achado, depois ninho |
+| 1. O zumbido | Lasca de telurita | sai de aglomerado de ametista crescido, o que tem pingos de ouro (1 em 8, e cada nível de Fortuna soma metade disso); vale 20 mil FE | achado, depois ninho |
 | | Grimório | tudo acima; diário nas primeiras páginas | acorda com a 1ª lasca |
 | 2. Escutar antes de mexer | Prumo (página) | curvas de nível acesas no chão, altura de cada ponto | 1 lasca, 2 cobres, linha |
 | | Estaca (página) | clique e arraste; quatro estacas de luz e o fio | 1 lasca, 2 gravetos, lã vermelha |
-| 3. A primeira conversa | Ninho de telurita (bloco) | cresce telurita; vira farm | 4 blocos de ametista, 4 lascas, gravado com o livro |
+| 3. A primeira conversa | Ninho de telurita (bloco) | cresce telurita; vira farm. Muito raro, um geodo novo já nasce com um (mais ou menos 1 em 20, `nestChance`) | 4 blocos de ametista, 4 lascas, gravado com o livro |
 | | Runas: Planície, Vento, Ladeira, Broto, Poço, Musgo | nivelar, suavizar, rampa, erguer (extrude), afundar (intrude), pintar | pedra lisa, 2 lascas, tema |
 | 4. O chão lembra | Placa de Memória (página) | copiar, girar, espelhar, colar; ou mover a construção | 4 cobres, 4 lascas, livro |
 | | Elo (página) | Applied ou baú | 2 lascas, corrente, pérola do Ender |
@@ -70,7 +70,7 @@ Saíram da 1ª versão: Cinzel (virou a ferramenta de luz conjurada na mão), Di
 ## Farms (conferidos nos jars e na config deste pacote)
 | Ingrediente | Farm |
 |---|---|
-| Telurita | ninho + quebrador de bloco; colocar o ninho na lista `ae2:growth_acceleratable` para o acelerador valer; os cristais novos ficam em `ae2:blacklisted/annihilation_plane`, para o plano de aniquilação só colher o agregado |
+| Telurita | ninho + quebrador de bloco, e mais com Fortuna; o ninho está em `forge:budding` e `ae2:growth_acceleratable`, para o acelerador valer (qualquer um que apresse o tique aleatório serve); os cristais novos ficam em `ae2:blacklisted/annihilation_plane`, para o plano de aniquilação só colher o agregado |
 | Terra / grama | Mekanism `sand_to_dirt` (areia + bio) / Create `filling/grass_block` (terra + água) |
 | Pedra, cascalho, areia | gerador de pedregulho e triturador |
 | Cobre, ferro, ouro, carvão, diamante, detritos ancestrais | broca a laser do Industrial Foregoing; minério de diamante também no gerador sobre rocha-mãe (`cobblegen.json5`) |
