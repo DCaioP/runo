@@ -49,6 +49,13 @@ final class Hands {
         }
 
         @SubscribeEvent
+        public static void pointer(net.minecraftforge.client.event.ScreenEvent.Render.Pre e) {
+            if (e.getScreen() != MC.screen) return;
+            seenX = e.getMouseX();
+            seenY = e.getMouseY();
+        }
+
+        @SubscribeEvent
         public static void frame(TickEvent.RenderTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
             frames++;
@@ -187,6 +194,21 @@ final class Hands {
         cursorX = x;
         cursorY = y;
         rest(1);
+    }
+
+    /** Where the screen that is open thinks that the pointer is: a pack may show it leaning. */
+    private static volatile int seenX, seenY;
+
+    /** Moves the pointer until the screen itself says that it is there. */
+    static void aim(double x, double y) {
+        double px = x, py = y;
+        for (int i = 0; i < 9; i++) {
+            point(px, py);
+            rest(1);
+            if (Math.hypot(x - seenX, y - seenY) < 1.6) return;
+            px += x - seenX;
+            py += y - seenY;
+        }
     }
 
     /** Clicks inside the open container screen, counted from its corner. */

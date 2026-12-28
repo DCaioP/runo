@@ -20,7 +20,7 @@ final class LessonScene {
 
     // ---- the lesson that is open
 
-    private static Object field(Object o, String name) {
+    static Object field(Object o, String name) {
         try {
             for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass())
                 for (var f : c.getDeclaredFields())
@@ -34,7 +34,7 @@ final class LessonScene {
         throw new IllegalArgumentException(name);
     }
 
-    private static Object call(Object o, String name, Object... with) {
+    static Object call(Object o, String name, Object... with) {
         try {
             for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass())
                 for (var m : c.getDeclaredMethods())
@@ -335,7 +335,8 @@ final class LessonScene {
                 if (font.width(all.getOrDefault("runo.lesson.yours")) > 117 - 46) no.add(all.getOrDefault("runo.lesson.yours"));
                 if (font.width(all.getOrDefault("runo.lesson.done") + "  " + all.getOrDefault("runo.lesson.again")) > 117) no.add(all.getOrDefault("runo.lesson.done"));
                 if (font.width(all.getOrDefault("runo.bill.cuts").replace("%s", "99") + "  " + all.getOrDefault("runo.bill.fills").replace("%s", "99")) > 117 * 1.25f) no.add(all.getOrDefault("runo.bill.cuts"));
-                for (var key : List.of("runo.screen.bar", "runo.screen.tools")) if (font.width(all.getOrDefault(key)) > 109) no.add(all.getOrDefault(key));
+                for (var key : List.of("runo.screen.bar", "runo.screen.tools", "runo.screen.margin", "runo.screen.tab.draft", "runo.screen.tab.plans", "runo.screen.plans.files")) if (font.width(all.getOrDefault(key)) > 117 - 14) no.add(all.getOrDefault(key));
+                if (font.width(all.getOrDefault("runo.screen.guide.back")) > 50) no.add(all.getOrDefault("runo.screen.guide.back"));
                 return no;
             });
             check("what the lessons say has room in " + code, bad.isEmpty(), bad);
