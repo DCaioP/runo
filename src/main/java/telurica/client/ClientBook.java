@@ -1,0 +1,214 @@
+package telurica.client;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import org.jetbrains.annotations.Nullable;
+import telurica.book.BookData;
+import telurica.book.Page;
+import telurica.core.BlockMap;
+import telurica.net.Net;
+import telurica.net.ToClient;
+import telurica.net.ToServer;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** What this client knows about its own grimoire. */
+public final class ClientBook {
+    /** A draft as it is drawn here. */
+    static final class Drawn {
+        @Nullable ResourceLocation dim;
+        final BlockMap map = new BlockMap();
+        final it.unimi.dsi.fastutil.longs.LongOpenHashSet sources = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        final Mesh mesh = new Mesh(false);
+
+        boolean here() {
+            var level = Minecraft.getInstance().level;
+            return !map.isEmpty() && level != null && level.dimension().location().equals(dim);
+        }
+    }
+
+    record Said(Component text, ToClient.Tone tone, double at) {}
+
+    @Nullable static ToClient.Book book;
+    @Nullable static ToClient.Bills bills;
+    static final Drawn[] drafts = {new Drawn(), new Drawn()};
+    static final List<Said> said = new ArrayList<>();
+
+    // ---- the remembered plan
+    static BlockMap plan = new BlockMap();
+    static BlockPos planSize = BlockPos.ZERO, planFrom = BlockPos.ZERO;
+    static boolean planMoves;
+    static int planSkipped;
+    static final Mesh planMesh = new Mesh(true);
+
+    /** Time for the effects: stops with the game. */
+    static double seconds;
+    static long ticks;
+    /** How far the book is open, for the page bar: 0 to 1. */
+    static float shown, shownBefore;
+    /** When the last change to a draft came, to let the preview go at the right moment. */
+    static long changedAt;
+
+    private ClientBook() {}
+
+    public static void receive(Net.Packet m) {
+        if (m instanceof ToClient.Book b) {
+            var before = page();
+            book = b;
+            if (page() != before) Gesture.settle();
+        } else if (m instanceof ToClient.DraftPart d) draft(d);
+        else if (m instanceof ToClient.Bills b) bills = b;
+        else if (m instanceof ToClient.PlanPart p) plan(p);
+        else if (m instanceof ToClient.Holder h) Floating.receive(h);
+        else if (m instanceof ToClient.Work w) Flight.receive(w);
+        else if (m instanceof ToClient.Lift l) Lifted.receive(l);
+        else if (m instanceof ToClient.Say s) say(s.text(), s.tone());
+        else if (m instanceof ToClient.Moment s) Scenes.receive(s);
+    }
+
+    static void say(Component text, ToClient.Tone tone) {
+        said.removeIf(s -> s.text.getString().equals(text.getString()));
+        said.add(new Said(text, tone, seconds));
+        while (said.size() > 3) said.remove(0);
+    }
+
+    private static void draft(ToClient.DraftPart d) {
+        if (d.slot() < 0 || d.slot() >= drafts.length) return;
+        var t = drafts[d.slot()];
+        if (d.reset()) {
+            t.mesh.touchAll(t.map);
+            t.map.clear();
+            t.sources.clear();
+        }
+        t.dim = d.dim();
+        for (long g : d.gone()) {
+            t.map.remove(g);
+            t.mesh.touch(g);
+        }
+        for (var e : d.set().cells.long2ObjectEntrySet()) {
+            t.map.put(e.getLongKey(), e.getValue(), d.set().loose.contains(e.getLongKey()));
+            t.mesh.touch(e.getLongKey());
+        }
+        if (d.sources().length > 0) {
+            t.sources.clear();
+            for (long s : d.sources()) t.sources.add(s);
+        }
+        changedAt = ticks;
+    }
+
+    private static void plan(ToClient.PlanPart p) {
+        if (p.first()) {
+            if (!p.size().equals(planSize) || !p.from().equals(planFrom)) { // another building starts straight
+                Gesture.turn = 0;
+                Gesture.mirror = false;
+            }
+            plan = new BlockMap();
+            planMesh.clear();
+        }
+        planSize = p.size();
+        planFrom = p.from();
+        planMoves = p.move();
+        planSkipped = p.skipped();
+        plan.cells.putAll(p.part().cells);
+        planMesh.touchAll(p.part());
+    }
+
+    static void forgetAll() {
+        book = null;
+        bills = null;
+        said.clear();
+        for (var d : drafts) {
+            d.map.clear();
+            d.sources.clear();
+            d.mesh.clear();
+            d.dim = null;
+        }
+        plan = new BlockMap();
+        planMesh.clear();
+        Gesture.forget();
+        Floating.HOLDERS.clear();
+        Flight.clear();
+        Lifted.clear();
+        Scenes.clear();
+        shown = shownBefore = 0;
+    }
+
+    // ---- questions
+
+    static boolean open() {
+        return book != null && book.open();
+    }
+
+    @Nullable
+    static Page page() {
+        return !open() ? null : Page.of(book.pages().get(book.page()));
+    }
+
+    static boolean has(Page p) {
+        return book != null && book.pages().stream().anyMatch(s -> Page.of(s) == p);
+    }
+
+    static boolean working() {
+        return bills != null && bills.jobTotal() > 0;
+    }
+
+    static int side() {
+        return book == null ? 32 : book.side();
+    }
+
+    @Nullable
+    static BoundingBox selection() {
+        return book == null ? null : book.selection();
+    }
+
+    /** The draft that a point would continue, the same way the server picks it. */
+    @Nullable
+    static Drawn draftAt(BlockPos at) {
+        Drawn best = null;
+        double near = telurica.Config.DRAFT_DISTANCE.get();
+        for (var d : drafts) {
+            if (!d.here()) continue;
+            double r = telurica.core.Draft.distance(d.map.bounds(), at);
+            if (r < near) {
+                near = r;
+                best = d;
+            }
+        }
+        return best;
+    }
+
+    static void act(ToServer.Action a, int arg) {
+        Net.toServer(new ToServer.Act(a, arg));
+    }
+
+    static void act(ToServer.Action a) {
+        act(a, 0);
+    }
+
+    /** Turns the page right away here; the server hears about it at the same time. */
+    static void turnTo(int page) {
+        if (!open() || page < 0 || page >= BookData.BAR || page == book.page()) return;
+        var b = book;
+        book = new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), page, b.pages(), b.tools(), b.lock(), b.link(), b.linkDim(), b.selection(), b.palette(), b.cover(), b.side(), b.chapters(), b.settled());
+        Gesture.settle();
+        act(ToServer.Action.PAGE, page);
+    }
+
+    static ItemStack stackOf(int page) {
+        return book == null ? ItemStack.EMPTY : book.pages().get(page);
+    }
+
+    static void tick() {
+        ticks++;
+        shownBefore = shown;
+        shown += ((open() ? 1 : 0) - shown) * 0.35f;
+        if (shown < 0.01f) shown = 0;
+        if (shown > 0.99f) shown = 1;
+        said.removeIf(s -> seconds - s.at > 4);
+    }
+}

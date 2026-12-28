@@ -1,5 +1,5 @@
 # Telúrica: roteiro do mod (Forge 1.20.1)
-Terraplanagem e construção em grande escala que cabem no survival. Estado: **roteiro, 2ª versão, aguardando aprovação**; nada programado ainda.
+Terraplanagem e construção em grande escala que cabem no survival. Estado: **2ª versão, aprovada**; em programação.
 Página ilustrada: `roteiro/` (`montar.py` gera `index.html`). Ícones e texturas: `art/icones.py`.
 
 ## Ideia em uma frase
