@@ -1,4 +1,6 @@
-<img src="art/logo.png" width="160" align="right" alt="">
+<p align="center"><img src="art/readme/banner.gif" width="100%" alt="Runo: um grimório aberto com as ferramentas em volta, sobre um terreno que se refaz"></p>
+
+<img src="art/logo.gif" width="160" align="right" alt="">
 
 # Runo
 
@@ -12,54 +14,153 @@ estoque, todo bloco cortado volta para ele, quem cava é a sua picareta, e a ene
 Primeiro você desenha, de graça. Um holograma mostra o que sai (vermelho) e o que entra (azul), com a conta inteira do lado. Quando gostar, o
 livro faz a obra na sua frente, bloco por bloco.
 
+<p align="center"><img src="art/readme/works.gif" width="220" alt="Blocos em vermelho saem dos morros e enchem os buracos desenhados em azul"></p>
+
 ## O que ele faz
 
-- **O grimório flutua do seu lado.** Solte com um clique esquerdo no ar, ou leia na outra mão. Com ele aberto, a barra vira as páginas do livro, e
-  `1` a `9` e a roda do mouse escolhem uma. Seus itens ficam onde estavam.
-- **Suas ferramentas moram no livro.** Picareta, pá e machado orbitam em volta. Ele escolhe a certa para cada bloco, e valem nível de mineração,
-  Fortuna, Toque Suave e durabilidade.
-- **Dois rascunhos ao mesmo tempo,** guardados até você querer. Desenhar a menos de 128 blocos de um rascunho continua ele.
-- **Desfazer** um traço, ou uma obra inteira já pronta.
-- **Ele ensina fazendo.** O guia dentro do livro vai passo a passo, do primeiro cristal ao primeiro morro. Cada passo é uma cena que se levanta da
-  página e espera por você: quebrar os cristais, acordar o livro, desenhar no terreno, mandar fazer. O livro se escreve em runas, vira as páginas
-  com magia e conhece as suas teclas e as receitas do seu mundo.
-- **A ajuda está onde a dúvida aparece.** Um "?" ao lado de cada título do livro e do Monólito abre o guia no parágrafo certo, e um botão traz de volta.
-- **Fala dez idiomas,** e você escolhe um no próprio livro, sem mudar o idioma do jogo.
-- **Todo mundo vê a obra.** A página em uso vira uma ferramenta na sua mão, em primeira e em terceira pessoa, e quem está por perto vê você usar.
-- **Tudo dá para farmar,** a começar pela telurita, o cristal por trás de tudo.
+<table>
+<tr>
+<td width="96" align="center"><img src="art/readme/grimoire.gif" width="72" alt=""></td>
+<td>
 
-| Página | O que faz |
-|---|---|
-| Prumo | acende curvas de nível no chão e lê alturas |
-| Estaca | marca uma área, face por face |
-| Runa da Planície | nivela |
-| Runa do Vento | suaviza |
-| Runa da Ladeira | faz uma rampa entre dois pontos |
-| Runas do Broto e do Poço | puxam o chão e as paredes para fora, ou empurram para dentro |
-| Runa do Musgo | repinta uma superfície com uma mistura de blocos |
-| Runa do Rio | cava o leito de um rio, com ou sem água |
-| Runa da Montanha | ergue uma montanha com cristas |
-| Placa de Memória | copia, gira, espelha e cola uma construção, ou muda ela de lugar |
-| Elo | liga o livro a uma rede do Applied Energistics 2, ou a um baú |
+**O grimório flutua do seu lado.** Solte com um clique esquerdo no ar, ou leia na outra mão. Com ele aberto, a barra vira as páginas do livro, e
+`1` a `9` e a roda do mouse escolhem uma. Seus itens ficam onde estavam.
+
+</td>
+</tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/tools.gif" width="88" alt=""></td>
+<td>
+
+**Suas ferramentas moram no livro.** Picareta, pá e machado orbitam em volta. Ele escolhe a certa para cada bloco, e valem nível de mineração,
+Fortuna, Toque Suave e durabilidade.
+
+</td>
+</tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/drafts.gif" width="60" alt=""></td>
+<td>
+
+**Dois rascunhos ao mesmo tempo,** guardados até você querer. Desenhar a menos de 128 blocos de um rascunho continua ele.
+
+</td>
+</tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/undo.gif" width="60" alt=""></td>
+<td>
+
+**Desfazer** um traço, ou uma obra inteira já pronta.
+
+</td>
+</tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/teach.gif" width="60" alt=""></td>
+<td>
+
+**Ele ensina fazendo.** O guia dentro do livro vai passo a passo, do primeiro cristal ao primeiro morro. Cada passo é uma cena que se levanta da
+página e espera por você: quebrar os cristais, acordar o livro, desenhar no terreno, mandar fazer. O livro se escreve em runas, vira as páginas
+com magia e conhece as suas teclas e as receitas do seu mundo.
+
+</td>
+</tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/help.gif" width="60" alt=""></td>
+<td>
+
+**A ajuda está onde a dúvida aparece.** Um "?" ao lado de cada título do livro e do Monólito abre o guia no parágrafo certo, e um botão traz de volta.
+
+</td>
+</tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/languages.gif" width="52" alt=""></td>
+<td>
+
+**Fala dez idiomas,** e você escolhe um no próprio livro, sem mudar o idioma do jogo.
+
+</td>
+</tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/seen.gif" width="60" alt=""></td>
+<td>
+
+**Todo mundo vê a obra.** A página em uso vira uma ferramenta na sua mão, em primeira e em terceira pessoa, e quem está por perto vê você usar.
+
+</td>
+</tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/farm.gif" width="60" alt=""></td>
+<td>
+
+**Tudo dá para farmar,** a começar pela telurita, o cristal por trás de tudo.
+
+</td>
+</tr>
+</table>
+
+| | Página | O que faz | |
+|:-:|---|---|:-:|
+| <img src="art/readme/plumb.gif" width="64" alt=""> | **Prumo** | acende curvas de nível no chão e lê alturas | <img src="art/readme/does-plumb.gif" width="100" alt=""> |
+| <img src="art/readme/stake.gif" width="64" alt=""> | **Estaca** | marca uma área, face por face | <img src="art/readme/does-stake.gif" width="100" alt=""> |
+| <img src="art/readme/plain.gif" width="64" alt=""> | **Runa da Planície** | nivela | <img src="art/readme/does-plain.gif" width="100" alt=""> |
+| <img src="art/readme/wind.gif" width="64" alt=""> | **Runa do Vento** | suaviza | <img src="art/readme/does-wind.gif" width="100" alt=""> |
+| <img src="art/readme/slope.gif" width="64" alt=""> | **Runa da Ladeira** | faz uma rampa entre dois pontos | <img src="art/readme/does-slope.gif" width="100" alt=""> |
+| <img src="art/readme/sprout.gif" width="64" alt=""> | **Runa do Broto** | puxa o chão e as paredes para fora | <img src="art/readme/does-sprout.gif" width="100" alt=""> |
+| <img src="art/readme/well.gif" width="64" alt=""> | **Runa do Poço** | empurra o chão e as paredes para dentro | <img src="art/readme/does-well.gif" width="100" alt=""> |
+| <img src="art/readme/moss.gif" width="64" alt=""> | **Runa do Musgo** | repinta uma superfície com uma mistura de blocos | <img src="art/readme/does-moss.gif" width="100" alt=""> |
+| <img src="art/readme/river.gif" width="64" alt=""> | **Runa do Rio** | cava o leito de um rio, com ou sem água | <img src="art/readme/does-river.gif" width="100" alt=""> |
+| <img src="art/readme/mountain.gif" width="64" alt=""> | **Runa da Montanha** | ergue uma montanha com cristas | <img src="art/readme/does-mountain.gif" width="100" alt=""> |
+| <img src="art/readme/plate.gif" width="64" alt=""> | **Placa de Memória** | copia, gira, espelha e cola uma construção, ou muda ela de lugar | <img src="art/readme/does-plate.gif" width="100" alt=""> |
+| <img src="art/readme/link.gif" width="64" alt=""> | **Elo** | liga o livro a uma rede do Applied Energistics 2, ou a um baú | <img src="art/readme/does-link.gif" width="100" alt=""> |
+
+<table>
+<tr>
+<td width="96" align="center"><img src="art/readme/monolith.gif" width="64" alt=""></td>
+<td>
 
 Para obra grande existe o **Monólito**: entregue um rascunho e ele trabalha sozinho, com a energia dele e os baús ou a rede que estiverem do lado.
 
+</td>
+</tr>
+</table>
+
 ## Como começar
 
-1. Junte um livro e um fragmento de ametista: é o **Grimório do Aprendiz**. Use ele. É o guia: escolha o idioma e siga a primeira lista.
-2. Quebre agregados de ametista já crescidos até cair uma **lasca de telurita**. A primeira acorda o seu livro, que vira o **grimório**, com o guia
-   dentro.
-3. Ponha páginas e ferramentas no livro, carregue (qualquer carregador de FE, ou uma lasca) e desenhe.
+<table>
+<tr>
+<td width="96" align="center"><img src="art/readme/apprentice.gif" width="60" alt=""></td>
+<td>
+
+**1.** Junte um livro e um fragmento de ametista: é o **Grimório do Aprendiz**. Use ele. É o guia: escolha o idioma e siga a primeira lista.
+
+</td>
+</tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/shard.gif" width="60" alt=""></td>
+<td>
+
+**2.** Quebre agregados de ametista já crescidos até cair uma **lasca de telurita**. A primeira acorda o seu livro, que vira o **grimório**, com o guia
+dentro.
+
+</td>
+</tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/pages.gif" width="60" alt=""></td>
+<td>
+
+**3.** Ponha páginas e ferramentas no livro, carregue (qualquer carregador de FE, ou uma lasca) e desenhe.
+
+</td>
+</tr>
+</table>
 
 Teclas de fábrica, todas configuráveis: `G` abre e fecha o livro, segurar `G` abre a tela dele, `X` executa, `Z` desfaz, `R` muda o modo, `C`
 apaga o rascunho.
 
 ## As quatro leis
 
-1. **A terra não nasce nem some, só muda de lugar.** Sem material, a obra para.
-2. **Toda forma pede força.** Cada bloco custa energia.
-3. **O que tem dono não se move.** Baú, máquina, gerador de monstro, rocha-mãe e terreno protegido ficam.
-4. **O que a terra dá, ela dá de novo.** Todo ingrediente tem farm.
+| <img src="art/readme/matter.gif" width="64" alt=""> | <img src="art/readme/strength.gif" width="64" alt=""> | <img src="art/readme/owner.gif" width="64" alt=""> | <img src="art/readme/again.gif" width="64" alt=""> |
+|:-:|:-:|:-:|:-:|
+| **1. A terra não nasce nem some, só muda de lugar.** Sem material, a obra para. | **2. Toda forma pede força.** Cada bloco custa energia. | **3. O que tem dono não se move.** Baú, máquina, gerador de monstro, rocha-mãe e terreno protegido ficam. | **4. O que a terra dá, ela dá de novo.** Todo ingrediente tem farm. |
 
 ## Funciona com
 
@@ -85,7 +186,9 @@ com cuidado e são a referência; os outros são traduções, e correção de qu
 ```
 
 Precisa do Java 17. `runPlaytest -Pscenario=plain,move` joga só essas cenas; as imagens vão para `run-playtest/playtest`.
+No Linux, os scripts de `tools/play` fazem o mesmo numa tela que ninguém vê, até dois jogos ao mesmo tempo. O `CLAUDE.md` é o mapa do código e do que já se aprendeu.
 Texturas, modelos e textos são escritos pelos programas de `tools/`.
+As imagens animadas desta página são os modelos de verdade: o robô filma cada um dentro do jogo (`tools/play/play.sh studio`) e o `tools/readme.py` monta.
 
 ## Como foi feito
 

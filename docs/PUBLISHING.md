@@ -21,6 +21,7 @@ Rules checked in December 2026: [CurseForge moderation policies](https://support
 
 - Description: `README.md` from the first paragraph to "Works with", English first, Portuguese after it, links at the end. Add game screenshots (the ones
   `runPlaytest` saves will do).
+- The pictures in `README.md` have paths inside the repository. Outside GitHub, put `https://raw.githubusercontent.com/DCaioP/runo/main/` before each, or upload them.
 - Main category *World Gen* or *Armor, Tools, and Weapons*; also *Magic* and *Applied Energistics 2* (addons).
 - One file per game version, with the version in the file name, never in the project's name.
 - Keep the "How it was made" paragraph.
