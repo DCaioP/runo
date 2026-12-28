@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Writes the JSON the game reads (models, recipes, loot, tags, advancements, sounds). Run it after changing something here."""
 import json, os, shutil
+import sound
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'generated', 'resources')
 shutil.rmtree(R, ignore_errors=True)
 T = 'runo:'
@@ -78,32 +79,20 @@ asset('particles/telurite_spark', {'textures': [f'{T}spark_{i}' for i in range(4
 asset('particles/glyph', {'textures': [f'{T}glyph_{i}' for i in range(8)]})
 
 
-def ev(name, volume=1.0, pitch=1.0): return {'name': name, 'type': 'event', 'volume': volume, 'pitch': pitch}
-
-
-S = {
-    'grimoire.open': [ev('minecraft:item.book.page_turn', 1, .8), ev('minecraft:block.amethyst_block.chime', .6, .8)],
-    'grimoire.close': [ev('minecraft:item.book.put', 1, 1)],
-    'grimoire.float': [ev('minecraft:block.enchantment_table.use', .5, 1.5)],
-    'grimoire.page': [ev('minecraft:item.book.page_turn', 1, 1.15)],
-    'grimoire.awaken': [ev('minecraft:block.beacon.activate', 1, 1.4)],
-    'grimoire.draw': [ev('minecraft:block.amethyst_block.hit', 1, 1.1)],
-    'grimoire.stake': [ev('minecraft:block.wood.place', 1, 1.2)],
-    'grimoire.copy': [ev('minecraft:block.respawn_anchor.charge', .7, 1.5)],
-    'grimoire.link': [ev('minecraft:block.chain.place', 1, 1)],
-    'grimoire.charge': [ev('minecraft:block.amethyst_cluster.break', .8, 1.3)],
-    'work.start': [ev('minecraft:block.beacon.power_select', .8, 1.2)],
-    'work.finish': [ev('minecraft:block.amethyst_block.resonate', 1, 1)],
-    'work.fail': [ev('minecraft:block.beacon.deactivate', .8, 1.2)],
-    'work.cut': [ev('minecraft:block.rooted_dirt.break', .8, .8)],
-    'work.land': [ev('minecraft:block.packed_mud.place', .9, .8)],
-    'work.lift': [ev('minecraft:entity.warden.emerge', .25, 1.6)],
-    'work.let_down': [ev('minecraft:entity.iron_golem.step', 1, .5)],
-    'monolith.hum': [ev('minecraft:block.beacon.ambient', .8, .7)],
-    'geode.hum': [ev('minecraft:block.amethyst_block.resonate', .5, .7)],
-    'story.debt_settled': [ev('minecraft:ui.toast.challenge_complete', 1, .9)],
-}
-asset('sounds', {k: {'subtitle': 'subtitles.runo.' + k, 'sounds': v} for k, v in S.items()})
+# The files and which there are come from tools/sound.py. A sound that has no line of its own for those who read instead of listening borrows one.
+SAID = {'grimoire.leaf_next': 'grimoire.page', 'grimoire.leaf_back': 'grimoire.page', 'grimoire.erase': 'grimoire.close', 'work.rewind': 'work.start', 'work.deliver': 'work.start', 'work.done': 'work.finish',
+        **{f'grimoire.draw_{r}': 'grimoire.draw' for r in sound.RUNES}}
+SILENT = {'grimoire.note', 'grimoire.write', 'grimoire.touch', 'grimoire.refuse', 'work.note', 'lesson.done', 'work.ground', 'work.pulse', 'work.glory'}
+FAR = {'work.cut': 64, 'work.land': 64, 'work.note': 64, 'monolith.hum': 20}  # blocks away; 16 for the rest. Whoever draws a hill stands far from it
+EARLY = {'work.ground', 'work.pulse', 'work.glory'}  # read when the game starts, for the three have to begin at the same moment
+S = {}
+for path, (_, _, many, ears) in sound.ALL.items():
+    k = path.replace('/', '.')
+    more = ({'attenuation_distance': FAR[k]} if k in FAR else {}) | ({'preload': True} if k in EARLY else {})
+    for end in ('', '_wide') if ears == sound.BOTH else ('',):
+        files = [f'runo:{path}{n + 1 if many > 1 else ""}{end}' for n in range(many)]
+        S[k + end] = ({} if k in SILENT else {'subtitle': 'subtitles.runo.' + SAID.get(k, k)}) | {'sounds': [{'name': f} | more if more else f for f in files]}
+asset('sounds', S)
 
 # ---- recipes
 FORGE = {'copper': {'tag': 'forge:ingots/copper'}, 'steel': None}
