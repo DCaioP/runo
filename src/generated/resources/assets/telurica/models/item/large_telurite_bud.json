@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "telurica:block/large_telurite_bud"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "stone": "telurica:block/monolith_stone",
+    "rune": "telurica:block/monolith_rune",
+    "top": "telurica:block/monolith_top",
+    "copper": "telurica:block/monolith_copper",
+    "particle": "telurica:block/monolith_stone"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        3
+      ],
+      "to": [
+        13,
+        16,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rune",
+          "uv": [
+            3,
+            0,
+            13,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#rune",
+          "uv": [
+            3,
+            0,
+            13,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rune",
+          "uv": [
+            3,
+            0,
+            13,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#rune",
+          "uv": [
+            3,
+            0,
+            13,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

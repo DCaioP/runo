@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "telurica:rune_plain",
+    "telurica:rune_wind",
+    "telurica:rune_slope",
+    "telurica:rune_sprout",
+    "telurica:rune_well",
+    "telurica:rune_moss",
+    "telurica:rune_river",
+    "telurica:rune_mountain"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "telurica:cover",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SGS",
+    "SNS"
+  ],
+  "key": {
+    "S": {
+      "item": "telurica:telurite_shard"
+    },
+    "N": {
+      "tag": "forge:ingots/netherite"
+    },
+    "G": {
+      "item": "telurica:grimoire_diamond"
+    }
+  },
+  "result": {
+    "item": "telurica:grimoire_netherite",
+    "count": 1
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "telurica:block/telurite_block",
+        "y": 0
+      },
+      {
+        "model": "telurica:block/telurite_block",
+        "y": 90
+      },
+      {
+        "model": "telurica:block/telurite_block",
+        "y": 180
+      },
+      {
+        "model": "telurica:block/telurite_block",
+        "y": 270
+      }
+    ]
+  }
+}

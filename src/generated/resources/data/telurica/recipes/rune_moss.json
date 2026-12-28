@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " T ",
+    "SRS"
+  ],
+  "key": {
+    "S": {
+      "item": "telurica:telurite_shard"
+    },
+    "R": {
+      "item": "minecraft:smooth_stone"
+    },
+    "T": {
+      "item": "minecraft:moss_block"
+    }
+  },
+  "result": {
+    "item": "telurica:rune_moss",
+    "count": 1
+  }
+}

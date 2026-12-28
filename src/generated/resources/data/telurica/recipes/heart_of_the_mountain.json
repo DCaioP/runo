@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "STS",
+    "TNT",
+    "SXS"
+  ],
+  "key": {
+    "S": {
+      "item": "telurica:telurite_shard"
+    },
+    "T": {
+      "item": "telurica:telurite_block"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    },
+    "X": {
+      "tag": "forge:ingots/netherite"
+    }
+  },
+  "result": {
+    "item": "telurica:heart_of_the_mountain",
+    "count": 1
+  }
+}

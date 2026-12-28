@@ -1,0 +1,24 @@
+{
+  "type": "telurica:cover",
+  "category": "misc",
+  "pattern": [
+    "SDS",
+    "DGD",
+    "SDS"
+  ],
+  "key": {
+    "S": {
+      "item": "telurica:telurite_shard"
+    },
+    "D": {
+      "tag": "forge:gems/diamond"
+    },
+    "G": {
+      "item": "telurica:grimoire"
+    }
+  },
+  "result": {
+    "item": "telurica:grimoire_diamond",
+    "count": 1
+  }
+}

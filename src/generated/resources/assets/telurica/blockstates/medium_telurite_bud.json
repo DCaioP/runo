@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "telurica:block/medium_telurite_bud"
+    },
+    "facing=down": {
+      "model": "telurica:block/medium_telurite_bud",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "telurica:block/medium_telurite_bud",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "telurica:block/medium_telurite_bud",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "telurica:block/medium_telurite_bud",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east": {
+      "model": "telurica:block/medium_telurite_bud",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

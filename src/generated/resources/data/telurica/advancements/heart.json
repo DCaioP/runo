@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "telurica:heart_of_the_mountain"
+    },
+    "title": {
+      "translate": "advancement.telurica.heart"
+    },
+    "description": {
+      "translate": "advancement.telurica.heart.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "telurica:heart_of_the_mountain"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "telurica:delivered"
+}

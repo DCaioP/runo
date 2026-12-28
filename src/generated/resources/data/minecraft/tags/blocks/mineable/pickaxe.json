@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "telurica:telurite_block",
+    "telurica:telurite_nest",
+    "telurica:monolith",
+    "telurica:small_telurite_bud",
+    "telurica:medium_telurite_bud",
+    "telurica:large_telurite_bud",
+    "telurica:telurite_cluster"
+  ]
+}

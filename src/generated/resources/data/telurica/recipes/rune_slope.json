@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " T ",
+    "SRS"
+  ],
+  "key": {
+    "S": {
+      "item": "telurica:telurite_shard"
+    },
+    "R": {
+      "item": "minecraft:smooth_stone"
+    },
+    "T": {
+      "item": "minecraft:stone_stairs"
+    }
+  },
+  "result": {
+    "item": "telurica:rune_slope",
+    "count": 1
+  }
+}

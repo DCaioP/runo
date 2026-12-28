@@ -1,0 +1,67 @@
+[
+  {
+    "id": "hum",
+    "advancement": "telurica:root",
+    "story": 3,
+    "how": 4,
+    "items": [
+      "telurica:telurite_shard",
+      "telurica:grimoire"
+    ]
+  },
+  {
+    "id": "listen",
+    "advancement": "telurica:listen",
+    "story": 1,
+    "how": 3,
+    "items": [
+      "telurica:plumb",
+      "telurica:stake"
+    ]
+  },
+  {
+    "id": "talk",
+    "advancement": "telurica:first_rune",
+    "story": 1,
+    "how": 4,
+    "items": [
+      "telurica:rune_plain",
+      "telurica:rune_wind",
+      "telurica:rune_slope",
+      "telurica:rune_sprout",
+      "telurica:rune_well",
+      "telurica:rune_moss",
+      "telurica:telurite_nest"
+    ]
+  },
+  {
+    "id": "memory",
+    "advancement": "telurica:first_work",
+    "story": 1,
+    "how": 4,
+    "items": [
+      "telurica:memory_plate",
+      "telurica:link"
+    ]
+  },
+  {
+    "id": "great",
+    "advancement": "telurica:linked",
+    "story": 2,
+    "how": 2,
+    "items": [
+      "telurica:monolith"
+    ]
+  },
+  {
+    "id": "mountain",
+    "advancement": "telurica:delivered",
+    "story": 1,
+    "how": 2,
+    "items": [
+      "telurica:rune_river",
+      "telurica:rune_mountain",
+      "telurica:heart_of_the_mountain"
+    ]
+  }
+]

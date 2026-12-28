@@ -1,0 +1,31 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:leaves",
+    "#minecraft:logs",
+    "#minecraft:saplings",
+    "#minecraft:flowers",
+    "#minecraft:crops",
+    "#minecraft:cave_vines",
+    "minecraft:bamboo",
+    "minecraft:sugar_cane",
+    "minecraft:cactus",
+    "minecraft:vine",
+    "minecraft:glow_lichen",
+    "minecraft:moss_carpet",
+    "minecraft:snow",
+    "minecraft:brown_mushroom_block",
+    "minecraft:red_mushroom_block",
+    "minecraft:mushroom_stem",
+    "minecraft:pumpkin",
+    "minecraft:melon",
+    "minecraft:cocoa",
+    "minecraft:bee_nest",
+    "minecraft:big_dripleaf",
+    "minecraft:big_dripleaf_stem",
+    "minecraft:small_dripleaf",
+    "minecraft:mangrove_roots",
+    "minecraft:chorus_plant",
+    "minecraft:chorus_flower"
+  ]
+}

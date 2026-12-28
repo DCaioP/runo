@@ -1,0 +1,7 @@
+{
+  "parent": "block/cross",
+  "render_type": "cutout",
+  "textures": {
+    "cross": "telurica:block/medium_telurite_bud"
+  }
+}

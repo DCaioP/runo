@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "STS",
+    "SRS"
+  ],
+  "key": {
+    "S": {
+      "item": "telurica:telurite_shard"
+    },
+    "R": {
+      "item": "minecraft:smooth_stone"
+    },
+    "T": {
+      "item": "minecraft:clay_ball"
+    }
+  },
+  "result": {
+    "item": "telurica:rune_river",
+    "count": 1
+  }
+}
