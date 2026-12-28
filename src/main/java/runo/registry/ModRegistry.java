@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.common.extensions.IForgeMenuType;
@@ -29,6 +30,7 @@ import runo.block.MonolithBlock;
 import runo.block.MonolithBlockEntity;
 import runo.block.MonolithMenu;
 import runo.block.NestBlock;
+import runo.block.NestFeature;
 import runo.block.TeluriteBudBlock;
 import runo.book.BookItem;
 import runo.book.BookMenu;
@@ -48,6 +50,7 @@ public final class ModRegistry {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, Runo.ID);
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, Runo.ID);
     private static final DeferredRegister<RecipeSerializer<?>> RECIPES = DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, Runo.ID);
+    private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(ForgeRegistries.FEATURES, Runo.ID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Runo.ID);
     private static final DeferredRegister<com.mojang.serialization.Codec<? extends IGlobalLootModifier>> LOOT = DeferredRegister.create(ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, Runo.ID);
 
@@ -82,6 +85,7 @@ public final class ModRegistry {
     public static final RegistryObject<MenuType<MonolithMenu>> MONOLITH_MENU = MENUS.register("monolith", () -> IForgeMenuType.create(MonolithMenu::new));
     public static final RegistryObject<SimpleParticleType> SPARK = PARTICLES.register("telurite_spark", () -> new SimpleParticleType(false));
     public static final RegistryObject<SimpleParticleType> GLYPH = PARTICLES.register("glyph", () -> new SimpleParticleType(false));
+    public static final RegistryObject<NestFeature> NEST_FEATURE = FEATURES.register("telurite_nest", NestFeature::new);
     public static final RegistryObject<RecipeSerializer<CoverRecipe>> COVER_RECIPE = RECIPES.register("cover", CoverRecipe.Serializer::new);
 
     public static final RegistryObject<SoundEvent> SOUND_OPEN = sound("grimoire.open"), SOUND_CLOSE = sound("grimoire.close"), SOUND_FLOAT = sound("grimoire.float"),
@@ -123,6 +127,6 @@ public final class ModRegistry {
     }
 
     public static void register(IEventBus bus) {
-        for (var r : new DeferredRegister<?>[]{BLOCKS, ITEMS, ENTITIES, MENUS, SOUNDS, PARTICLES, RECIPES, TABS, LOOT}) r.register(bus);
+        for (var r : new DeferredRegister<?>[]{BLOCKS, ITEMS, ENTITIES, MENUS, SOUNDS, PARTICLES, RECIPES, FEATURES, TABS, LOOT}) r.register(bus);
     }
 }

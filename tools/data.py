@@ -163,6 +163,11 @@ data('loot_tables/blocks/telurite_cluster', {'type': 'minecraft:block', 'pools':
 data('loot_modifiers/shard', {'type': T + 'shard', 'conditions': [{'condition': 'forge:loot_table_id', 'loot_table_id': 'minecraft:blocks/amethyst_cluster'}]})
 put('data/forge/loot_modifiers/global_loot_modifiers', {'replace': False, 'entries': [T + 'shard']})
 
+# ---- the world: now and then a geode has a nest of its own. How often is in the server config
+data('worldgen/configured_feature/telurite_nest', {'type': T + 'telurite_nest', 'config': {}})
+data('worldgen/placed_feature/telurite_nest', {'feature': T + 'telurite_nest', 'placement': []})
+data('forge/biome_modifier/telurite_nest', {'type': 'forge:add_features', 'biomes': '#minecraft:is_overworld', 'features': T + 'telurite_nest', 'step': 'underground_decoration'})  # geodes come before it, in local_modifications
+
 # ---- tags
 def tag(path, values): put(f'data/{path}', {'replace': False, 'values': values})
 def opt(x): return {'id': x, 'required': False}
@@ -172,6 +177,8 @@ tag('minecraft/tags/blocks/mineable/pickaxe', [T + b for b in ['telurite_block',
 tag('minecraft/tags/blocks/needs_stone_tool', [T + 'monolith'])
 tag('ae2/tags/blocks/growth_acceleratable', [T + 'telurite_nest'])
 tag('ae2/tags/blocks/blacklisted/annihilation_plane', [T + b for b in BUDS[:3]]) # a young crystal drops nothing, and a plane always has room for nothing: it would never let one grow
+for kind, blocks in (('budding', ['telurite_nest']), ('buds', BUDS[:3]), ('clusters', BUDS[3:])):  # the names every mod about crystals looks for: accelerators, harvesters
+    for of in ('blocks', 'items'): tag(f'forge/tags/{of}/{kind}', [T + b for b in blocks])
 tag('create/tags/blocks/movable_empty_collider', [])
 tag('curios/tags/items/charm', [T + b for b in BOOKS])
 tag('minecraft/tags/items/bookshelf_books', [T + b for b in BOOKS + [PRIMER]])

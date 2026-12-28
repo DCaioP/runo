@@ -15,7 +15,7 @@ public final class Config {
     public static final IntValue[] CAPACITY = new IntValue[3], SIDE = new IntValue[3], BLOCKS = new IntValue[3], SPEED = new IntValue[3];
     public static final IntValue MONOLITH_CAPACITY, MONOLITH_SIDE, MONOLITH_SPEED, MONOLITH_RANGE, HEART_SIDE, HEART_SPEED, DEBT;
     public static final BooleanValue TOOL_WEAR, MONOLITH_LOADS_CHUNKS;
-    public static final DoubleValue SHARD_CHANCE;
+    public static final DoubleValue SHARD_CHANCE, SHARD_FORTUNE, NEST_CHANCE;
     public static final ForgeConfigSpec SERVER_SPEC;
 
     public static final IntValue EFFECTS, HAND_MOTION;
@@ -56,6 +56,8 @@ public final class Config {
         MONOLITH_LOADS_CHUNKS = b.comment("Keep the area it is working on loaded while it works.").define("loadsChunks", true);
         b.pop().push("story");
         SHARD_CHANCE = b.comment("Chance of a telurite shard when a full amethyst cluster breaks.").defineInRange("shardChance", 0.125, 0, 1);
+        SHARD_FORTUNE = b.comment("How much each level of Fortune adds to that chance, as a part of it: with 0.5, Fortune II doubles it. Past 1, the rest is the chance of one more shard.").defineInRange("shardFortune", 0.5, 0, 10);
+        NEST_CHANCE = b.comment("Chance of each budding amethyst of a new geode being a telurite nest instead: with 0.001, about one geode in twenty has one. 0 for never. Land that was already explored does not change.").defineInRange("nestChance", 0.001, 0, 1);
         DEBT = b.comment("Blocks a single Mountain rune draft must place to pay off Ilara's debt.").defineInRange("mountainBlocks", 4_096, 1, 1_000_000);
         b.pop();
         SERVER_SPEC = b.build();
