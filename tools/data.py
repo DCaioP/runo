@@ -155,6 +155,7 @@ def opt(x): return {'id': x, 'required': False}
 tag('minecraft/tags/blocks/mineable/pickaxe', [T + b for b in ['telurite_block', 'telurite_nest', 'monolith'] + BUDS])
 tag('minecraft/tags/blocks/needs_stone_tool', [T + 'monolith'])
 tag('ae2/tags/blocks/growth_acceleratable', [T + 'telurite_nest'])
+tag('ae2/tags/blocks/blacklisted/annihilation_plane', [T + b for b in BUDS[:3]]) # a young crystal drops nothing, and a plane always has room for nothing: it would never let one grow
 tag('create/tags/blocks/movable_empty_collider', [])
 tag('curios/tags/items/charm', [T + b for b in BOOKS])
 tag('minecraft/tags/items/bookshelf_books', [T + b for b in BOOKS + [PRIMER]])
