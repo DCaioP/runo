@@ -134,6 +134,12 @@ final class Hands {
         key(key, GLFW.GLFW_PRESS, 0);
     }
 
+    /** What a keyboard does by itself while a key is held. */
+    static void again(int key) {
+        key(key, GLFW.GLFW_REPEAT, 0);
+        rest(1);
+    }
+
     static void up(int key) {
         key(key, GLFW.GLFW_RELEASE, 0);
     }
@@ -142,6 +148,14 @@ final class Hands {
         down(key);
         rest(2);
         up(key);
+        rest(2);
+    }
+
+    /** With Ctrl or Shift held, as the window tells it: {@code GLFW_MOD_...}. */
+    static void tap(int key, int mods) {
+        key(key, GLFW.GLFW_PRESS, mods);
+        rest(2);
+        key(key, GLFW.GLFW_RELEASE, mods);
         rest(2);
     }
 
@@ -171,6 +185,11 @@ final class Hands {
     }
 
     static final int USE = InputConstants.MOUSE_BUTTON_RIGHT, HIT = InputConstants.MOUSE_BUTTON_LEFT;
+
+    /** The button that opens the screen of the book, wherever it was put. */
+    static void pages() {
+        click(code("key.runo.screen"));
+    }
 
     static void wheel(int by) {
         game(() -> {

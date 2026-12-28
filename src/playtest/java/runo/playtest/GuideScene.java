@@ -83,10 +83,11 @@ final class GuideScene {
         rest(4);
         check("the shard turns it into a grimoire", server(() -> me().getInventory().getItem(0).is(ModRegistry.GRIMOIRE.get()) && me().getInventory().countItem(ModRegistry.PRIMER.get()) == 0), "no");
         film("guide-4-awake", 3, 10);
-        int k = code("key.runo.book");
-        down(k);
+        tap(code("key.runo.book"));
+        until(30, () -> data().open && runo.client.ClientBook.open());
+        rest(6);
+        pages();
         until(30, () -> MC.screen instanceof BookScreen);
-        up(k);
         rest(6);
         shot("guide-5-empty-book");
         press(-10, 92);

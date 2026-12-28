@@ -402,6 +402,180 @@ public final class WorkTests {
         });
     }
 
+    // ---- there and back
+
+    /** The eraser gives back whole columns, only under the brush, and is a step like any other. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void the_eraser_takes_back_what_is_drawn(GameTestHelper t) {
+        var b = new Bench(t);
+        b.land((x, z) -> 9 + Bench.bump(x, z, 16, 20, 20, 7) - Bench.bump(x, z, 26, 20, 16, 5));
+        b.op(Page.PLAIN, b.abs(20, 9, 20), b.abs(20, 9, 20), Direction.UP, 0, 12);
+        var all = b.drawing();
+        b.rub(Page.PLAIN, b.abs(17, 9, 20), Direction.UP, 2);
+        var less = b.drawing();
+        for (var e : all.entrySet()) {
+            var p = BlockPos.of(e.getKey()).subtract(b.abs(0, 0, 0));
+            boolean under = (p.getX() - 17) * (p.getX() - 17) + (p.getZ() - 20) * (p.getZ() - 20) <= 6.25;
+            b.same(less.get(e.getKey()), under ? null : e.getValue(), "drawn at " + p);
+        }
+        b.check(less.size() < all.size(), "something was taken back");
+        // Over the hole: what was buried beside it is seen now, and is no longer just any block.
+        int loose = b.data.drafts[0].map.loose.size();
+        b.check(loose > 10, "the filling is buried: " + loose);
+        b.rub(Page.PLAIN, b.abs(26, 9, 20), Direction.UP, 1);
+        for (int y = 5; y < 9; y++) for (int x : new int[]{24, 28}) b.check(!b.data.drafts[0].map.loose.contains(b.abs(x, y, 20).asLong()), "exposed at " + x + "," + y);
+        b.act(Action.UNDO);
+        b.same(b.drawing(), less, "the eraser undone");
+        b.same(b.data.drafts[0].map.loose.size(), loose, "buried again");
+        b.act(Action.UNDO);
+        b.same(b.drawing(), all, "and the one before");
+        b.act(Action.UNDO);
+        b.same(b.draftSize(), 0, "nothing drawn");
+        for (int i = 0; i < 2; i++) b.act(Action.REDO);
+        b.same(b.drawing(), less, "forward twice");
+        b.act(Action.UNDO);
+        // Something new, and there is nothing ahead any more.
+        b.op(Page.WELL, b.abs(20, 9, 34), b.abs(20, 9, 34), Direction.UP, 1, 1);
+        var now = b.drawing();
+        b.act(Action.REDO);
+        b.same(b.drawing(), now, "a new stroke ends the way forward");
+        // All of it taken back, and something else drawn where the draft was: the steps still lead home.
+        b.rub(Page.PLAIN, b.abs(20, 9, 20), Direction.UP, 24);
+        b.same(b.draftSize(), 0, "rubbed out");
+        b.op(Page.WELL, b.abs(6, 9, 6), b.abs(6, 9, 6), Direction.UP, 1, 1);
+        b.act(Action.UNDO);
+        b.act(Action.UNDO);
+        b.same(b.drawing(), now, "back to before it was rubbed out");
+        b.done();
+    }
+
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void the_eraser_on_walls_paint_mountains_and_moves(GameTestHelper t) {
+        var b = new Bench(t);
+        b.flat(8);
+        for (int x = 10; x < 21; x++) for (int y = 9; y < 16; y++) b.set(x, y, 20, Blocks.STONE_BRICKS);
+        b.op(Page.SPROUT, b.abs(15, 12, 20), b.abs(15, 12, 20), Direction.NORTH, 4, 3);
+        int all = b.draftSize();
+        b.same(all, 7 * 7 * 4, "the wall is pulled out");
+        b.rub(Page.SPROUT, b.abs(15, 12, 16), Direction.NORTH, 1);
+        b.same(b.draftSize(), all - 9 * 4, "and a part of it goes back, all the way in");
+        b.act(Action.CLEAR);
+        b.data.palette.add(Blocks.MOSS_BLOCK.defaultBlockState());
+        b.op(Page.MOSS, b.abs(30, 8, 30), b.abs(30, 8, 30), Direction.UP, 0, 4);
+        all = b.draftSize();
+        b.data.palette.clear();
+        b.rub(Page.MOSS, b.abs(30, 8, 30), Direction.UP, 1);
+        b.check(b.draftSize() < all && b.draftSize() > all - 10, "paint comes off with nothing to paint with: " + all + " to " + b.draftSize());
+        b.act(Action.CLEAR);
+        b.op(Page.MOUNTAIN, b.abs(20, 8, 32), b.abs(20, 8, 32), Direction.UP, 9, 6);
+        int debt = b.data.drafts[0].mountain;
+        b.rub(Page.MOUNTAIN, b.abs(20, 8, 32), Direction.UP, 2);
+        b.check(b.data.drafts[0].mountain < debt, "what is no longer there does not count for the debt");
+        b.act(Action.UNDO);
+        b.same(b.data.drafts[0].mountain, debt, "and counts again");
+        b.act(Action.CLEAR);
+        b.select(10, 9, 20, 20, 15, 20);
+        b.page(Page.PLATE);
+        Grimoire.point(b.player, Use.TAKE, b.abs(6, 8, 6), Direction.UP, 0);
+        Grimoire.point(b.player, Use.PASTE, b.abs(15, 9, 8), Direction.UP, 0);
+        all = b.draftSize();
+        int moves = b.data.drafts[0].moves.size();
+        b.check(moves == 77, "the move is drawn: " + moves);
+        b.rub(Page.PLAIN, b.abs(15, 9, 8), Direction.UP, 1);
+        b.same(b.draftSize(), 0, "half a building does not move");
+        b.check(b.data.drafts[0].moves.isEmpty() && b.data.drafts[0].sources.isEmpty(), "nothing is left of the move");
+        b.act(Action.UNDO);
+        b.same(b.data.drafts[0].moves.size(), moves, "the move is back");
+        b.same(b.draftSize(), all, "whole");
+        b.act(Action.UNDO);
+        b.same(b.data.drafts[0].moves.size(), 0, "undone");
+        b.act(Action.REDO);
+        b.same(b.data.drafts[0].moves.size(), moves, "and redone");
+        b.done();
+    }
+
+    /** Back and forth over a finished work: the land follows, and going forward is paid every time. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_work_is_done_again(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> 9 + Bench.bump(x, z, 18, 18, 20, 6) - Bench.bump(x, z, 25, 25, 16, 4));
+        b.give(Items.DIRT, 512);
+        var before = b.snapshot();
+        int matter = b.matter(), full = b.energy();
+        b.op(Page.PLAIN, b.abs(20, 9, 20), b.abs(20, 9, 20), Direction.UP, 0, 9);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            var after = b.snapshot();
+            int once = full - b.energy();
+            b.act(Action.REDO);
+            b.check(!b.busy(), "there is nothing ahead yet");
+            b.act(Action.UNDO);
+            b.whenDone(() -> {
+                b.same(b.snapshot(), before, "undone");
+                int energy = b.energy();
+                b.act(Action.REDO);
+                b.whenDone(() -> {
+                    b.same(b.snapshot(), after, "done again");
+                    b.same(energy - b.energy(), once, "at the same price");
+                    b.same(b.matter(), matter, "earth in the world");
+                    b.act(Action.UNDO);
+                    b.whenDone(() -> {
+                        b.same(b.snapshot(), before, "and undone again");
+                        b.same(b.matter(), matter, "earth in the world");
+                        b.done();
+                    });
+                });
+            });
+        });
+    }
+
+    // ---- the whole face
+
+    /** All that is flush with the grabbed block moves, whatever its shape and its blocks, and nothing else does. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void a_whole_face_moves(GameTestHelper t) {
+        var b = new Bench(t, 1);
+        b.flat(8);
+        // A wall in the shape of an L, with a window of glass, a hole, a step forward, and a hill of dirt flush with it.
+        int blocks = 0;
+        for (int x = 8; x < 24; x++) for (int y = 9; y < 17; y++) {
+            if (x >= 16 && y >= 12 || x == 10 && y == 11) continue;
+            b.set(x, y, 20, x == 13 && y == 14 ? Blocks.GLASS : Blocks.STONE_BRICKS);
+            blocks++;
+        }
+        for (int y = 9; y < 12; y++) {
+            b.set(24, y, 20, Blocks.DIRT);
+            b.set(7, y, 19, Blocks.STONE_BRICKS);
+        }
+        b.whole(Page.SPROUT, b.abs(9, 10, 20), Direction.NORTH, 3);
+        b.same(b.draftSize(), blocks * 3, "the whole wall comes out");
+        b.same(b.drawing().get(b.abs(13, 14, 17).asLong()), Blocks.GLASS.defaultBlockState(), "the window comes along");
+        b.check(!b.drawing().containsKey(b.abs(24, 10, 19).asLong()), "the hill stays");
+        b.act(Action.CLEAR);
+        b.whole(Page.WELL, b.abs(9, 10, 20), Direction.NORTH, 1);
+        b.same(b.draftSize(), blocks, "the whole wall goes in");
+        b.check(b.drawing().values().stream().allMatch(s -> s.isAir()), "as air");
+        b.act(Action.CLEAR);
+        b.select(8, 9, 20, 12, 10, 20);
+        b.whole(Page.SPROUT, b.abs(9, 10, 20), Direction.NORTH, 2);
+        b.same(b.draftSize(), 5 * 2 * 2, "only what is inside the area, when there is one");
+        b.act(Action.CLEAR);
+        b.data.selection = null;
+        // A terrace: its own level and no other, with grass on top.
+        b.land((x, z) -> x >= 10 && x < 20 && z >= 26 && z < 34 ? 11 : 8);
+        b.whole(Page.SPROUT, b.abs(12, 11, 30), Direction.UP, 2);
+        b.same(b.draftSize(), 10 * 8 * 2, "the terrace rises");
+        b.check(b.drawing().get(b.abs(12, 13, 30).asLong()).is(Blocks.GRASS_BLOCK), "with its grass");
+        b.check(!b.drawing().containsKey(b.abs(9, 9, 30).asLong()), "and the ground around it does not");
+        b.act(Action.CLEAR);
+        // Open ground ends only where the cover does.
+        b.whole(Page.SPROUT, b.abs(26, 8, 24), Direction.UP, 1);
+        int side = runo.Config.SIDE[1].get();
+        b.check(b.draftSize() > 200 && b.draftSize() <= side * side, "as wide as the cover: " + b.draftSize());
+        b.done();
+    }
+
     // ---- the book
 
     @GameTest(template = T, timeoutTicks = 100)
@@ -533,6 +707,114 @@ public final class WorkTests {
             b.check(stored > cuts / 2, "the earth is in the chests: " + stored + " of " + cuts);
             b.check(m.energy() < 1_000_000, "energy was spent");
         });
+    }
+
+    private static runo.block.MonolithBlockEntity monolith(Bench b, int x, int y, int z) {
+        b.level.setBlock(b.abs(x, y, z), ModRegistry.MONOLITH.get().defaultBlockState(), 3);
+        ModRegistry.MONOLITH.get().setPlacedBy(b.level, b.abs(x, y, z), ModRegistry.MONOLITH.get().defaultBlockState(), null, ItemStack.EMPTY);
+        return (runo.block.MonolithBlockEntity) b.level.getBlockEntity(b.abs(x, y, z));
+    }
+
+    /** A great work comes in pieces: each waits for the one before it, and none is lost when the stone is broken. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_monolith_does_one_after_the_other(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        var m = monolith(b, 20, 9, 20);
+        b.set(20, 11, 21, Blocks.CHEST); // beside the top of it, which counts as much as its foot
+        var chest = (ChestBlockEntity) b.level.getBlockEntity(b.abs(20, 11, 21));
+        int[][] at = {{8, 8}, {30, 8}, {8, 30}, {30, 30}};
+        int[] cells = new int[4];
+        for (int i = 0; i < 4; i++) {
+            b.op(Page.WELL, b.abs(at[i][0], 8, at[i][1]), b.abs(at[i][0], 8, at[i][1]), Direction.UP, 2, 3);
+            cells[i] = b.draftSize();
+            b.check(cells[i] > 0 && Grimoire.deliver(b.player, m), "it takes draft " + i);
+        }
+        var works = Works.of(b.level.getServer());
+        b.same(works.waiting(b.level, m.getBlockPos()), 4, "drafts it holds");
+        b.same(m.waiting(), 3, "drafts that wait");
+        t.startSequence().thenIdle(40).thenExecute(() -> {
+            b.same(b.top(8, 8), 8, "without energy nothing moves");
+            m.setEnergy(1_000_000);
+        }).thenWaitUntil(() -> {
+            if (works.waiting(b.level, m.getBlockPos()) > 3) throw new net.minecraft.gametest.framework.GameTestAssertException("the first one still");
+        }).thenExecute(() -> {
+            b.same(b.top(8, 8), 6, "the first is dug");
+            b.same(b.top(8, 30), 8, "the third has not begun");
+            b.check(!chest.isEmpty(), "the earth is in the chest");
+            m.setEnergy(0);
+            b.level.destroyBlock(m.getBlockPos(), false);
+            b.same(works.waiting(b.level, b.abs(20, 9, 20)), 0, "no stone, no work");
+            int kept = b.data.spare.size();
+            for (var d : b.data.drafts) if (d != null && !d.isEmpty()) kept++;
+            b.same(kept, 3, "every draft came back");
+            b.same(b.data.spare.size(), 1, "one waits for a place");
+            var again = BookData.load(b.level.holderLookup(net.minecraft.core.registries.Registries.BLOCK), b.data.save(), () -> {});
+            b.same(again.spare.size(), 1, "and is saved");
+            b.act(Action.FORGET, 0);
+            Grimoire.tick(b.player); // nobody plays this one, so its ticks are ours to give
+            b.check(b.data.spare.isEmpty() && b.data.drafts[0] != null && !b.data.drafts[0].isEmpty(), "it took the place that was free");
+            b.done();
+        });
+    }
+
+    /** A chest anywhere near, by the Link: the stone is tied where the book is, says what it reaches, and is let go the same way. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_monolith_is_tied_with_the_link(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        var m = monolith(b, 8, 9, 8);
+        m.setEnergy(1_000_000);
+        b.set(30, 9, 30, Blocks.CHEST);
+        var chest = (ChestBlockEntity) b.level.getBlockEntity(b.abs(30, 9, 30));
+        b.page(Page.PLAIN);
+        b.check(!Grimoire.tie(b.player, m), "another page does not tie it");
+        b.page(Page.LINK);
+        b.check(Grimoire.tie(b.player, m) && m.link() == null, "a book tied to nothing ties nothing");
+        b.data.link = net.minecraft.core.GlobalPos.of(b.level.dimension(), chest.getBlockPos());
+        b.same(m.supply(b.player), 0, "before");
+        b.check(Grimoire.tie(b.player, m) && b.data.link.equals(m.link()), "tied");
+        b.same(m.supply(b.player), 1, "a chest, on its screen");
+        Grimoire.tie(b.player, m);
+        b.check(m.link() == null, "and let go");
+        Grimoire.tie(b.player, m);
+        b.data.link = null;
+        b.op(Page.WELL, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 2, 3);
+        b.check(Grimoire.deliver(b.player, m), "it takes a draft");
+        b.check(m.link() != null, "and keeps its own tie");
+        t.succeedWhen(() -> {
+            if (Works.of(b.level.getServer()).byMonolith(b.level, m.getBlockPos()) != null) throw new net.minecraft.gametest.framework.GameTestAssertException("still working");
+            b.check(!chest.isEmpty(), "the earth went to the far chest");
+            b.leave();
+        });
+    }
+
+    /** A book written when it had room for fourteen pages. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void an_older_book_keeps_its_pages(GameTestHelper t) {
+        var b = new Bench(t);
+        var old = b.data.save();
+        old.getCompound("pages").putInt("Size", 14);
+        var d = BookData.load(b.level.holderLookup(net.minecraft.core.registries.Registries.BLOCK), old, () -> {});
+        b.same(d.pages.getSlots(), BookData.PAGES, "room");
+        for (int i = 0; i < 12; i++) b.check(Page.of(d.pages.getStackInSlot(i)) == Page.values()[i], "page " + i);
+        b.act(Action.PAGE, 11);
+        b.same(b.data.page, 11, "any of them can be opened");
+        b.act(Action.PAGE, BookData.PAGES);
+        b.same(b.data.page, 11, "but not one that is not there");
+        // What an access point of Applied writes on the book, or on its Link.
+        var there = net.minecraft.core.GlobalPos.of(b.level.dimension(), b.abs(3, 3, 3));
+        BookData.write(b.book, there);
+        Grimoire.tick(b.player);
+        b.check(there.equals(b.data.link), "the book takes it over");
+        var link = new ItemStack(ModRegistry.PAGES.get(Page.LINK).get());
+        var here = net.minecraft.core.GlobalPos.of(b.level.dimension(), b.abs(4, 4, 4));
+        BookData.write(link, here);
+        for (int i = 0; i < BookData.PAGES; i++) if (Page.of(b.data.pages.getStackInSlot(i)) == Page.LINK) b.data.pages.setStackInSlot(i, link);
+        b.check(here.equals(b.data.link) && !link.hasTag(), "and from the page as well");
+        b.done();
     }
 
     @GameTest(template = T, timeoutTicks = 200)

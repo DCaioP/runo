@@ -55,6 +55,11 @@ public final class Playtest {
         t.start();
     }
 
+    @SubscribeEvent
+    public static void drew(net.minecraftforge.client.event.RenderPlayerEvent.Post e) {
+        if (!WHAT.isEmpty()) SeenScene.drew(e);
+    }
+
     /** Who closed a screen, when a scene did not expect it. */
     @SubscribeEvent
     public static void closed(net.minecraftforge.client.event.ScreenEvent.Closing e) {
@@ -222,7 +227,13 @@ public final class Playtest {
     }
 
     static void page(Page p) {
-        for (int i = 0; i < BookData.BAR; i++) if (Page.of(data().pages.getStackInSlot(i)) == p) tap(GLFW.GLFW_KEY_1 + i);
+        for (int i = 0; i < BookData.PAGES; i++) if (Page.of(data().pages.getStackInSlot(i)) == p) {
+            if (data().page / BookData.BAR != i / BookData.BAR) {
+                tap(code("key.runo.bar"));
+                rest(3);
+            }
+            tap(GLFW.GLFW_KEY_1 + i % BookData.BAR);
+        }
         rest(3);
     }
 
@@ -277,6 +288,11 @@ public final class Playtest {
         m.put("hands", HandsScene::run);
         m.put("both", HandsScene::both);
         m.put("seen", SeenScene::run);
+        m.put("model", ModelScene::run);
+        m.put("bars", SeenScene::bars);
+        m.put("face", ModelScene::face);
+        m.put("doll", SeenScene::doll);
+        m.put("way", SeenScene::way);
         m.put("tilt", Playtest::tilt);
         m.put("guide", GuideScene::run);
         m.put("tongues", GuideScene::tongues);
@@ -337,10 +353,8 @@ public final class Playtest {
             for (int i = 0; i < 3; i++) data().tools.setStackInSlot(i, ItemStack.EMPTY);
         });
         give(items.toArray(ItemStack[]::new));
-        int k = code("key.runo.book");
-        down(k);
-        check("holding the key opens the pages", until(30, () -> MC.screen instanceof runo.client.BookScreen), MC.screen);
-        up(k);
+        pages();
+        check("the middle button opens the pages", until(30, () -> MC.screen instanceof runo.client.BookScreen), MC.screen);
         rest(4);
         press(-10, 20);
         rest(10);
@@ -361,14 +375,13 @@ public final class Playtest {
             return n;
         });
         check("shift-click puts every page in the book", in == Page.values().length, in);
-        check("the link goes to the margin", server(() -> Page.of(data().pages.getStackInSlot(BookData.BAR)) == Page.LINK), "no");
         check("the pickaxe goes to the tools", server(() -> data().tools.getStackInSlot(0).is(Items.NETHERITE_PICKAXE)), "no");
         shot("screen-1-pages");
-        press(166 + 8, 74 + 24);
+        press(166 + 8, 28 + 24);
         check("the padlock keeps a tool", until(10, () -> data().lock == 0), data().lock);
         point(5, 5);
         shot("screen-2-locked");
-        press(166 + 8, 74 + 24);
+        press(166 + 8, 28 + 24);
         press(-10, 44);
         rest(3);
         shot("screen-3-turning");
@@ -389,9 +402,8 @@ public final class Playtest {
         rest(6);
         tap(GLFW.GLFW_KEY_ESCAPE);
         rest(4);
-        down(k);
+        pages();
         until(30, () -> MC.screen instanceof runo.client.BookScreen);
-        up(k);
         rest(6);
         for (int i = 0; i < 9; i++) {
             shot("screen-7-diary-" + i);
@@ -400,7 +412,7 @@ public final class Playtest {
         }
         press(-10, 20);
         rest(10);
-        tap(k);
+        tap(code("key.runo.book"));
         check("the key closes the screen", until(10, () -> MC.screen == null), MC.screen);
     }
 
@@ -436,6 +448,15 @@ public final class Playtest {
         look(1, s.maxY() + 1, -1, 5);
         rest(2);
         shot("stake-2-face");
+        // A side that is half in the ground, and one seen from far away.
+        look(s.minX(), s.minY() + 0.5, (s.minZ() + s.maxZ()) / 2.0, 5);
+        rest(2);
+        shot("stake-2-side");
+        stand(-34, -40, 1, s.maxY() + 1, -1);
+        rest(2);
+        shot("stake-2-far");
+        stand(-8, -14, 1, s.maxY() + 1, -1);
+        rest(2);
         button(HIT, true);
         rest(1);
         look(1, s.maxY() + 7, -1, 10);
@@ -677,10 +698,8 @@ public final class Playtest {
         check("using draws the copy", drawn() > 60, drawn());
         shot("plate-3-drawn");
         // The plans leaf: save to a file, read it again.
-        int k = code("key.runo.book");
-        down(k);
+        pages();
         until(30, () -> MC.screen instanceof runo.client.BookScreen);
-        up(k);
         press(-10, 68);
         rest(12);
         press(60, 192);
@@ -735,10 +754,8 @@ public final class Playtest {
     private static void tilt() {
         fresh(BAR);
         look(0, Land.GROUND + 30, 30);
-        int k = code("key.runo.book");
-        down(k);
+        pages();
         until(40, () -> MC.screen instanceof runo.client.BookScreen);
-        up(k);
         rest(20);
         for (var want : new String[]{"GUIDE", "DIARY", "LANGUAGE", "PAGES"}) {
             String now = "";
@@ -829,6 +846,50 @@ public final class Playtest {
         check("it finishes alone", left.isEmpty(), left);
         rest(10);
         shot("monolith-3-done");
+
+        // Two more, one behind the other, and what it is tied to, on its screen.
+        server(() -> ((runo.block.MonolithBlockEntity) level().getBlockEntity(c)).setEnergy(0)); // so that the first is still there when the second comes
+        for (int i = 0; i < 2; i++) {
+            int far = 10 - 6 * i;
+            server(() -> me().teleportTo(level(), -12, level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, -12, -16), -16, 0, 0)); // the first work left a hill where one stood
+            rest(6);
+            look(far + 0.5, Land.height(far, 6) + 1, 6.5);
+            rest(2);
+            page(Page.WELL);
+            rest(4);
+            button(USE, true);
+            rest(2);
+            wheel(1);
+            wheel(1);
+            rest(2);
+            shot("monolith-3b-draft-" + i);
+            button(USE, false);
+            rest(8);
+            check("another draft", drawn() > 0, drawn() + ", page " + data().page);
+            server(() -> me().teleportTo(level(), -6.5, level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, -7, -8), -8, 0, 0));
+            rest(6);
+            look(-3.5, c.getY() + 1.4, -5.5);
+            rest(2);
+            click(USE);
+            rest(6);
+        }
+        int two = server(() -> Works.of(level().getServer()).waiting(level(), c));
+        check("the second waits for the first", two == 2, two);
+        tap(code("key.runo.book"));
+        rest(6);
+        click(USE);
+        until(20, () -> MC.screen instanceof runo.client.MonolithScreen);
+        rest(12);
+        shot("monolith-4-queue");
+        point(MC.screen.width / 2.0 - 88 + 108, MC.screen.height / 2.0 - 93 + 44);
+        rest(3);
+        shot("monolith-5-supply");
+        tap(GLFW.GLFW_KEY_ESCAPE);
+        rest(3);
+        server(() -> ((runo.block.MonolithBlockEntity) level().getBlockEntity(c)).setEnergy(4_000_000));
+        check("and both are done", until(900, () -> server(() -> Works.of(level().getServer()).waiting(level(), c) == 0)), "no");
+        tap(code("key.runo.book"));
+        rest(6);
         server(() -> level().destroyBlock(c, false));
     }
 

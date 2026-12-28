@@ -66,10 +66,8 @@ final class Together {
                 "give @s runo:grimoire_diamond{Energy:500000}", "give @s runo:rune_sprout", "give @s runo:stake", "give @s diamond_pickaxe", "give @s diamond_shovel", "give @s dirt 640"}) say(c);
         check("the other player is there", until(1200, Together::both), "alone");
         rest(20);
-        int k = code("key.runo.book");
-        down(k);
-        check("holding the key opens the pages", until(40, () -> MC.screen instanceof BookScreen), MC.screen);
-        up(k);
+        pages();
+        check("the middle button opens the pages", until(40, () -> MC.screen instanceof BookScreen), MC.screen);
         rest(4);
         press(-10, 20); // a book without pages opens on what there is to read
         rest(10);
@@ -81,7 +79,7 @@ final class Together {
         shot("reader-0-pages");
         tap(GLFW.GLFW_KEY_ESCAPE);
         rest(4);
-        if (!ClientBook.open()) tap(k);
+        if (!ClientBook.open()) tap(code("key.runo.book"));
         check("the key opens the book", until(40, ClientBook::open), "closed");
         rest(20);
         tap(GLFW.GLFW_KEY_1);

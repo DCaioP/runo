@@ -137,12 +137,6 @@ final class Bench {
     void page(Page p) {
         for (int i = 0; i < BookData.PAGES; i++)
             if (Page.of(data.pages.getStackInSlot(i)) == p) {
-                if (i >= BookData.BAR) { // the bar only shows nine: swap it in
-                    var a = data.pages.getStackInSlot(i).copy();
-                    data.pages.setStackInSlot(i, data.pages.getStackInSlot(0).copy());
-                    data.pages.setStackInSlot(0, a);
-                    i = 0;
-                }
                 data.page = i;
                 return;
             }
@@ -154,12 +148,35 @@ final class Bench {
         Grimoire.stroke(player, new Op(p.op, a, b, face, amount, radius, false, data.selection, List.of()), 0);
     }
 
+    /** Sprout or well on everything flush with a block. The size sent says nothing: the server knows how wide the cover lets it be. */
+    void whole(Page p, BlockPos at, Direction face, int amount) {
+        page(p);
+        Grimoire.stroke(player, new Op(p.op, at, at, face, amount, Op.MAX_RADIUS, true, data.selection, List.of()), 0);
+    }
+
+    /** The other button of the rune, over what is drawn. */
+    void rub(Page p, BlockPos at, Direction face, int radius) {
+        page(p);
+        Grimoire.stroke(player, Op.eraser(p.op, at, face, radius), 0);
+    }
+
+    /** What is drawn, block by block. */
+    Map<Long, BlockState> drawing() {
+        var m = new TreeMap<Long, BlockState>();
+        for (var d : data.drafts) if (d != null) m.putAll(d.map.cells);
+        return m;
+    }
+
     void select(int x0, int y0, int z0, int x1, int y1, int z1) {
         Grimoire.select(player, BoundingBox.fromCorners(abs(x0, y0, z0), abs(x1, y1, z1)));
     }
 
     void act(ToServer.Action a) {
         Grimoire.act(player, a, 0);
+    }
+
+    void act(ToServer.Action a, int arg) {
+        Grimoire.act(player, a, arg);
     }
 
     boolean busy() {

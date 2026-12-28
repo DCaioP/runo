@@ -133,12 +133,11 @@ final class HelpScene {
         game(() -> Words.choose("pt_br"));
         fresh(BAR);
         look(0, Land.GROUND + 30, 30);
-        down(code("key.runo.book"));
+        pages();
         until(40, () -> MC.screen instanceof BookScreen);
-        up(code("key.runo.book"));
         rest(6);
         var had = server(() -> me().getInventory().items.stream().mapToInt(ItemStack::getCount).sum());
-        leaf("PAGES", 5);
+        leaf("PAGES", 4);
         leaf("DRAFTS", 4);
         leaf("PLANS", 2);
         show("PAGES");
@@ -167,10 +166,8 @@ final class HelpScene {
         tap(code("key.runo.book"));
         rest(6);
         check("the key of the book closes it", MC.screen == null, MC.screen);
-        int book = code("key.runo.book");
-        down(book);
+        pages();
         until(40, () -> MC.screen instanceof BookScreen);
-        up(book);
         rest(6);
         check("and it opens where the work was", tab().equals("PAGES"), tab());
         // The bookmark of the guide is for reading: there is nowhere to go back to.

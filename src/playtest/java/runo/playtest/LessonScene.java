@@ -222,11 +222,9 @@ final class LessonScene {
         open(3, true);
         rest(34);
         shot("lesson-rune-0");
-        down(book);
-        rest(5);
-        shot("lesson-rune-0-hold");
-        expect("holding the key opens the pages", 1);
-        up(book);
+        to(58, 50);
+        pages();
+        expect("the middle button opens the pages", 1);
         rest(16);
         shot("lesson-rune-1");
         // Touching it and then the place works as well as dragging it.
@@ -278,6 +276,10 @@ final class LessonScene {
         expect("the wheel changes the brush", 2);
         rest(10);
         shot("lesson-draw-2");
+        drag(HIT, () -> over(6, 6), () -> over(5, 5));
+        expect("the other button takes some of it back", 3);
+        rest(10);
+        shot("lesson-draw-3");
         tap(code("key.runo.undo"));
         finished("draw");
 
@@ -353,10 +355,8 @@ final class LessonScene {
         });
         fresh(BAR);
         look(0, Land.GROUND + 30, 30);
-        int book = code("key.runo.book");
-        down(book);
+        pages();
         until(40, () -> MC.screen instanceof runo.client.BookScreen);
-        up(book);
         rest(10);
         game(() -> {
             for (var t : field(MC.screen, "tab").getClass().getEnumConstants()) if (t.toString().equals("GUIDE")) call(MC.screen, "show", t, true);
@@ -366,10 +366,9 @@ final class LessonScene {
         rest(40);
         turn("rune");
         rest(40);
-        down(book);
-        rest(9);
-        up(book);
-        expect("holding the key of the book is for the lesson, and the screen stays", 1);
+        to(58, 50);
+        pages();
+        expect("the middle button is for the lesson, and the screen stays", 1);
         shot("lean-1-rune");
         drag(HIT, () -> to(34, 88), () -> to(26, 50), () -> to(17, 22));
         expect("the rune goes to the bar of a leaning book", 2);
@@ -403,9 +402,9 @@ final class LessonScene {
         for (int i = 0; i < 40 && (int) game(() -> (int) field(guide(), "spread")) > 0; i++) wheel(1);
         rest(20);
         shot("lean-5-contents");
-        tap(book);
+        pages();
         rest(3);
-        check("anywhere else the key closes the book", MC.screen == null, MC.screen);
+        check("anywhere else the button closes the book", MC.screen == null, MC.screen);
         game(() -> Words.choose("game"));
     }
 
