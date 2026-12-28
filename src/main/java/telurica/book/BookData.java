@@ -88,7 +88,7 @@ public final class BookData {
     public final ArrayDeque<Object> undo = new ArrayDeque<>();
 
     /** One stroke, kept so it can be taken back. A null state means the cell was not part of the draft. */
-    public record Stroke(Draft draft, BlockMap had, long[] added, int mountain) {}
+    public record Stroke(Draft draft, BlockMap had, long[] added, int mountain, int gesture) {}
 
     public record Work(Journal journal) {}
 

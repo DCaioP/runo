@@ -3,6 +3,9 @@ package telurica.core;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -377,6 +380,24 @@ public final class Job {
                 l.state.getBlock().setPlacedBy(w.level(), pos, l.state, w.actor(), l.paid);
             journal.after.put(l.pos, l.state, false);
             placed++;
+            carryUp(w.level(), pos);
+        }
+    }
+
+    /** Rising ground takes whoever stands there with it, instead of burying them. */
+    private static void carryUp(ServerLevel level, BlockPos pos) {
+        var shape = level.getBlockState(pos).getCollisionShape(level, pos);
+        if (shape.isEmpty()) return;
+        for (var e : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), x -> !x.isSpectator() && !x.noPhysics && !x.isPassenger())) {
+            double top = pos.getY() + shape.max(Direction.Axis.Y);
+            if (e.getY() >= top - 1e-4) continue;
+            for (int up = 0; up < 24; up++) {
+                double by = top + up - e.getY();
+                if (!level.noCollision(e, e.getBoundingBox().move(0, by, 0))) continue;
+                e.teleportTo(e.getX(), top + up, e.getZ());
+                e.resetFallDistance();
+                break;
+            }
         }
     }
 
@@ -478,6 +499,7 @@ public final class Job {
                 var pos = BlockPos.of(p);
                 w.level().blockUpdated(pos, w.level().getBlockState(pos).getBlock());
             }
+        for (var h : held) carryUp(w.level(), BlockPos.of(h.dst));
         held.clear();
         liftedAt = -1;
     }

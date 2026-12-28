@@ -17,7 +17,7 @@ import telurica.registry.ModRegistry;
 /** Pages and tools go in and out of the grimoire here. Slots off the current leaf are hidden by the screen. */
 public final class BookMenu extends AbstractContainerMenu {
     /** Where the open book sits on the screen, and the inventory under it. */
-    public static final int WIDTH = 288, HEIGHT = 270, INV_X = 63, INV_Y = 188;
+    public static final int WIDTH = 288, HEIGHT = 238, INV_X = 64, INV_Y = 155;
     public static final int OWN = BookData.PAGES + Rack.SLOTS;
     @Nullable private final BookData data;
     /** Client side: whether the leaf with the slots is the one showing. */
@@ -26,6 +26,17 @@ public final class BookMenu extends AbstractContainerMenu {
     private final class LeafSlot extends SlotItemHandler {
         LeafSlot(IItemHandler h, int i, int x, int y) {
             super(h, i, x, y);
+        }
+
+        @Override
+        public boolean isActive() {
+            return slotsShown;
+        }
+    }
+
+    private final class BagSlot extends Slot {
+        BagSlot(Inventory inv, int i, int x, int y) {
+            super(inv, i, x, y);
         }
 
         @Override
@@ -46,11 +57,11 @@ public final class BookMenu extends AbstractContainerMenu {
         super(ModRegistry.BOOK_MENU.get(), id);
         data = real;
         IItemHandler pages = d.pages, tools = d.tools;
-        for (int i = 0; i < BookData.BAR; i++) addSlot(new LeafSlot(pages, i, 27 + i % 3 * 34, 45 + i / 3 * 36));
-        for (int i = BookData.BAR; i < BookData.PAGES; i++) addSlot(new LeafSlot(pages, i, 161 + (i - BookData.BAR) * 21, 45));
-        for (int i = 0; i < Rack.SLOTS; i++) addSlot(new LeafSlot(tools, i, 161 + i * 34, 97));
-        for (int y = 0; y < 3; y++) for (int x = 0; x < 9; x++) addSlot(new Slot(inv, 9 + y * 9 + x, INV_X + x * 18, INV_Y + y * 18));
-        for (int x = 0; x < 9; x++) addSlot(new Slot(inv, x, INV_X + x * 18, INV_Y + 58));
+        for (int i = 0; i < BookData.BAR; i++) addSlot(new LeafSlot(pages, i, 29 + i % 3 * 36, 28 + i / 3 * 36));
+        for (int i = BookData.BAR; i < BookData.PAGES; i++) addSlot(new LeafSlot(pages, i, 157 + (i - BookData.BAR) * 23, 28));
+        for (int i = 0; i < Rack.SLOTS; i++) addSlot(new LeafSlot(tools, i, 166 + i * 36, 74));
+        for (int y = 0; y < 3; y++) for (int x = 0; x < 9; x++) addSlot(new BagSlot(inv, 9 + y * 9 + x, INV_X + x * 18, INV_Y + y * 18));
+        for (int x = 0; x < 9; x++) addSlot(new BagSlot(inv, x, INV_X + x * 18, INV_Y + 58));
     }
 
     @Override

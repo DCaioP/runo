@@ -75,11 +75,13 @@ public final class HeightMath {
     public static double mountain(double dx, double dz, double radius, double height, long seed) {
         double r = Math.sqrt(dx * dx + dz * dz) / (radius + 0.5);
         // The outline only bites inwards, so the foot never leaves the brush as a cliff.
-        r += noise(dx / 9.0, dz / 9.0, seed + 31) * 0.32 * Math.min(1, r * 2);
+        r += noise(dx / 9.0, dz / 9.0, seed + 31) * 0.32 * Math.min(1, r * r * 3);
         if (r >= 1) return 0;
-        double body = Math.pow(1 - r, 1.35);
+        // A rounded back with a hint of a peak: a bare cone would end in a needle one block wide.
+        double bell = 1 - r * r, body = 0.68 * bell * bell + 0.32 * (1 - r);
         double rock = ridges(dx / (radius * 0.55 + 4), dz / (radius * 0.55 + 4), seed);
-        rock = Math.max(rock, 1 - r * 3); // the summit is where it was asked, as high as it was asked
+        double near = Math.min(1, r / 0.55);
+        rock = Math.max(rock, 1 - near * near * (3 - 2 * near)); // the summit is where it was asked, as high as it was asked
         return Math.max(0, height * body * (0.55 + 0.45 * Math.min(1, rock)));
     }
 

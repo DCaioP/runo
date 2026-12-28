@@ -45,7 +45,8 @@ import java.util.ArrayList;
 public final class MonolithBlockEntity extends BlockEntity implements MenuProvider {
     public static final int HEART = Rack.SLOTS, SLOTS = Rack.SLOTS + 1;
     /** Most dots of the little model floating over it. */
-    private static final int DOTS = 700, SPAN = 24;
+    private static final int DOTS = 700;
+    public static final int SPAN = 24;
 
     public final ItemStackHandler items = new ItemStackHandler(SLOTS) {
         @Override

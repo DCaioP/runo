@@ -56,19 +56,20 @@ public final class ToServer {
         }
     }
 
-    /** A stroke of the current rune. */
-    public record Stroke(Op op) implements Net.Packet {
+    /** A stroke of the current rune. Strokes of one gesture, made without letting go, are undone together. */
+    public record Stroke(Op op, int gesture) implements Net.Packet {
         @Override
         public void write(FriendlyByteBuf b) {
             op.write(b);
+            b.writeVarInt(gesture);
         }
 
         static Stroke read(FriendlyByteBuf b) {
-            return new Stroke(Op.read(b));
+            return new Stroke(Op.read(b), b.readVarInt());
         }
 
         void handle(ServerPlayer p) {
-            Grimoire.stroke(p, op);
+            Grimoire.stroke(p, op, gesture);
         }
     }
 

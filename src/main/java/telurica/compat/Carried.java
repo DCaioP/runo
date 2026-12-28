@@ -8,7 +8,7 @@ import top.theillusivec4.curios.api.CuriosApi;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Every place a player can carry a grimoire in: the inventory, the other hand, and Curios slots. */
+/** Every place a player can carry a grimoire in: the inventory, the other hand, the mouse pointer, and Curios slots. */
 public final class Carried {
     private static final boolean CURIOS = ModList.get().isLoaded("curios");
 
@@ -18,6 +18,7 @@ public final class Carried {
         var l = new ArrayList<ItemStack>(48);
         l.add(p.getOffhandItem());
         l.addAll(p.getInventory().items);
+        if (!p.containerMenu.getCarried().isEmpty()) l.add(p.containerMenu.getCarried()); // held by the pointer is still held
         if (CURIOS) InCurios.add(p, l);
         return l;
     }

@@ -51,6 +51,15 @@ public final class ModEvents {
         d.undo.clear();
     }
 
+    /** Understanding something writes a new chapter. */
+    @SubscribeEvent
+    public static void onAdvancement(net.minecraftforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent e) {
+        var id = e.getAdvancement().getId();
+        if (!id.getNamespace().equals(Telurica.ID) || !(e.getEntity() instanceof ServerPlayer p) || p.connection == null) return;
+        BookStore.of(p).stamp++;
+        if (Grimoire.CHAPTERS.contains(id.getPath())) Grimoire.say(p, telurica.net.ToClient.Tone.GOOD, "new_chapter", net.minecraft.network.chat.Component.translatable("advancement.telurica." + id.getPath()));
+    }
+
     @SubscribeEvent
     public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) BookStore.of(p).stamp++;

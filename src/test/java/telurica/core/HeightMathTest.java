@@ -68,6 +68,14 @@ class HeightMathTest {
     }
 
     @Test
+    void mountainDoesNotEndInANeedle() {
+        for (long seed = 0; seed < 20; seed++) for (int radius : new int[]{12, 20, 40}) {
+            double beside = Math.min(HeightMath.mountain(2, 0, radius, 20, seed), HeightMath.mountain(0, -2, radius, 20, seed));
+            assertTrue(beside > 20 * 0.7, radius + " " + seed + ": " + beside);
+        }
+    }
+
+    @Test
     void riverStartsAndEndsWhereItWasAsked() {
         assertEquals(0, HeightMath.meander(0, 60, 4, 9), 1e-6);
         assertEquals(0, HeightMath.meander(1, 60, 4, 9), 1e-6);

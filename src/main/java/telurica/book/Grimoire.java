@@ -134,7 +134,7 @@ public final class Grimoire {
         boolean settled = settled(p);
         boolean here = d.selection != null && p.level().dimension().location().toString().equals(d.selectionDim);
         Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.page, pages, tools, d.lock, d.link == null ? null : d.link.pos(),
-                d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, List.copyOf(d.palette), settled));
+                d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, List.copyOf(d.palette), cover(book), Config.SIDE[cover(book)].get(), chapters(p), settled));
         Net.watching(p, holder(p, d, book));
     }
 
@@ -147,6 +147,18 @@ public final class Grimoire {
     private static boolean settled(ServerPlayer p) {
         var a = p.server.getAdvancements().getAdvancement(telurica.Telurica.id("debt_settled"));
         return a != null && p.getAdvancements().getOrStartProgress(a).isDone();
+    }
+
+    /** What opens each chapter of the diary, in order. The same list is in {@code diary.json}, for the texts. */
+    public static final List<String> CHAPTERS = List.of("root", "listen", "first_rune", "first_work", "linked", "delivered");
+
+    private static int chapters(ServerPlayer p) {
+        int bits = 0;
+        for (int i = 0; i < CHAPTERS.size(); i++) {
+            var a = p.server.getAdvancements().getAdvancement(telurica.Telurica.id(CHAPTERS.get(i)));
+            if (a != null && p.getAdvancements().getOrStartProgress(a).isDone()) bits |= 1 << i;
+        }
+        return bits;
     }
 
     private static void sendDraft(ServerPlayer p, BookData d, int slot) {
@@ -337,7 +349,7 @@ public final class Grimoire {
 
     // ---- drawing
 
-    public static void stroke(ServerPlayer p, Op op) {
+    public static void stroke(ServerPlayer p, Op op, int gesture) {
         var d = BookStore.of(p);
         var page = d.current();
         if (!ready(p, d, null) || page == null || page.op != op.type() || op.radius() > page.max || !near(p, op.a()) || !near(p, op.b())) return;
@@ -351,7 +363,7 @@ public final class Grimoire {
         var draft = draftHere(p, d, op.a());
         if (draft == null) return;
         var got = op.apply(new View(p.level(), draft.map));
-        merge(p, d, draft, got, null, op.type() == Op.Type.MOUNTAIN);
+        merge(p, d, draft, got, null, op.type() == Op.Type.MOUNTAIN, gesture);
     }
 
     @Nullable
@@ -362,7 +374,7 @@ public final class Grimoire {
     }
 
     /** Adds changes to a draft, if they fit the cover, and remembers how to take them back. */
-    private static boolean merge(ServerPlayer p, BookData d, Draft draft, BlockMap got, @Nullable java.util.Map<Long, Draft.Move> moves, boolean mountain) {
+    private static boolean merge(ServerPlayer p, BookData d, Draft draft, BlockMap got, @Nullable java.util.Map<Long, Draft.Move> moves, boolean mountain, int gesture) {
         var level = p.serverLevel();
         var world = new View(level, null);
         var set = new BlockMap();
@@ -383,8 +395,9 @@ public final class Grimoire {
                 if (draft.map.cells.containsKey(k)) gone.add(k);
             } else if (e.getValue() != draft.map.get(k) || got.loose.contains(k) != draft.map.loose.contains(k)) set.put(k, e.getValue(), got.loose.contains(k));
         }
+        var last = gesture != 0 && d.undo.peek() instanceof BookData.Stroke s && s.draft() == draft && s.gesture() == gesture ? s : null;
         if (set.isEmpty() && gone.isEmpty()) {
-            say(p, Tone.PLAIN, owned > 0 ? "owned" : "nothing");
+            if (last == null) say(p, Tone.PLAIN, owned > 0 ? "owned" : "nothing");
             return false;
         }
         int cover = cover(find(p)), side = Config.SIDE[cover].get(), most = Config.BLOCKS[cover].get();
@@ -418,12 +431,19 @@ public final class Grimoire {
         draft.mountain += raised;
         if (moves != null) moves.forEach(draft::addMove);
         draft.version++;
-        d.remember(new BookData.Stroke(draft, had, added.stream().mapToLong(Long::longValue).toArray(), raised), Config.UNDO_STEPS.get());
+        if (last != null) { // still the same gesture: what was there before it began is what counts
+            d.undo.pop();
+            var first = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(last.added());
+            for (var e : had.cells.long2ObjectEntrySet())
+                if (!first.contains(e.getLongKey()) && !last.had().cells.containsKey(e.getLongKey())) last.had().put(e.getLongKey(), e.getValue(), had.loose.contains(e.getLongKey()));
+            for (long k : added) if (!last.had().cells.containsKey(k)) first.add(k);
+            d.remember(new BookData.Stroke(draft, last.had(), first.toLongArray(), last.mountain() + raised, gesture), Config.UNDO_STEPS.get());
+        } else d.remember(new BookData.Stroke(draft, had, added.stream().mapToLong(Long::longValue).toArray(), raised, gesture), Config.UNDO_STEPS.get());
         d.changed();
         d.billNow = true;
         sendChange(p, d, draft, set, gone.stream().mapToLong(Long::longValue).toArray());
-        sound(p, ModRegistry.SOUND_DRAW, 0.6f, 0.9f + p.getRandom().nextFloat() * 0.2f);
-        if (owned > 0) say(p, Tone.PLAIN, "some_owned", owned);
+        sound(p, ModRegistry.SOUND_DRAW, last == null ? 0.6f : 0.25f, 0.9f + p.getRandom().nextFloat() * 0.2f);
+        if (owned > 0 && last == null) say(p, Tone.PLAIN, "some_owned", owned);
         chapter(p, "first_draft");
         return true;
     }
@@ -575,7 +595,7 @@ public final class Grimoire {
             say(p, Tone.BAD, "one_move");
             return;
         }
-        if (merge(p, d, draft, got, moves, false)) say(p, Tone.GOOD, plan.move ? "will_move" : "pasted");
+        if (merge(p, d, draft, got, moves, false, 0)) say(p, Tone.GOOD, plan.move ? "will_move" : "pasted");
     }
 
     private static final HashMap<UUID, BlockMap> IMPORTING = new HashMap<>();
