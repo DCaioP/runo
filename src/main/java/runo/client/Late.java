@@ -148,9 +148,14 @@ final class Late {
 
     /** Where light with this texture goes. */
     static VertexConsumer light(MultiBufferSource buffers, ResourceLocation texture) {
-        if (!open || !Shaders.on()) return buffers.getBuffer(Kit.Shine.of(texture));
+        if (!shaders()) return buffers.getBuffer(Kit.Shine.of(texture));
         if (Shaders.shadow()) return NOWHERE;
         return (Shaders.hand() ? HAND : WORLD).of(texture);
+    }
+
+    /** A shader pack is drawing the world right now. */
+    static boolean shaders() {
+        return open && Shaders.on();
     }
 
     static void open() {

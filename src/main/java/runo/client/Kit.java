@@ -167,6 +167,8 @@ final class Kit {
     /** A flat glow facing whoever looks, at a point of the view. */
     static void halo(Matrix4f m, MultiBufferSource buffers, Vector3f at, float size, int cell, int rgb, float k) {
         if (k <= 0.004f) return;
+        // Shader packs cut faint pixels off, which leaves a wide glow with a hard edge; they put one of their own around what is bright.
+        if (cell == Light.DOT && size > 0.05f && Late.shaders()) return;
         var vc = Late.light(buffers, Light.SHEET);
         float u0 = Light.u(cell) + 0.002f, v0 = Light.v(cell) + 0.002f, u1 = u0 + 0.121f, v1 = v0 + 0.121f;
         int r = (int) ((rgb >> 16 & 255) * Math.min(1, k)), g = (int) ((rgb >> 8 & 255) * Math.min(1, k)), b = (int) ((rgb & 255) * Math.min(1, k));
