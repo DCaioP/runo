@@ -84,7 +84,8 @@ public final class Playtest {
     private static void run() {
         try {
             Files.createDirectories(OUT);
-            world();
+            if (Together.JOIN.isEmpty()) world();
+            else Together.join();
             var all = scenes();
             var want = WHAT.equals("all") ? new ArrayList<>(all.keySet()) : Arrays.asList(WHAT.split(","));
             for (var n : want) {
@@ -132,6 +133,12 @@ public final class Playtest {
             me().addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SATURATION, 1_000_000, 0, false, false));
         });
         rest(40);
+        // A big modpack stutters for a while after opening a world: play once it runs smoothly.
+        for (int smooth = 0, i = 0; smooth < 30 && i < 900; i++) {
+            long t = System.nanoTime();
+            rest(1);
+            smooth = System.nanoTime() - t < 90_000_000L ? smooth + 1 : 0;
+        }
     }
 
     static ServerLevel level() {
@@ -198,8 +205,13 @@ public final class Playtest {
         });
         rest(4);
         if (!data().open) tap(code("key.telurica.book"));
-        until(20, () -> data().open);
+        until(40, () -> data().open && telurica.client.ClientBook.open());
         rest(16);
+    }
+
+    /** Whatever key this player sneaks with. */
+    private static int sneak() {
+        return MC.options.keyShift.getKey().getValue();
     }
 
     static void page(Page p) {
@@ -242,6 +254,15 @@ public final class Playtest {
         m.put("plate", Playtest::plate);
         m.put("move", Playtest::move);
         m.put("link", Playtest::link);
+        if (net.minecraftforge.fml.ModList.get().isLoaded("jei")) m.put("jei", Playtest::jei);
+        if (!Together.JOIN.isEmpty()) return new LinkedHashMap<>(Map.of("reader", Together::reader, "watcher", () -> {
+            try {
+                Together.watcher();
+            } catch (Exception x) {
+                throw new IllegalStateException(x);
+            }
+        }));
+        if (net.minecraftforge.fml.ModList.get().isLoaded("ae2")) m.put("applied", () -> AppliedScene.run());
         m.put("monolith", Playtest::monolith);
         m.put("offhand", Playtest::offhand);
         m.put("others", Playtest::others);
@@ -272,10 +293,10 @@ public final class Playtest {
         check("the key closes it", until(20, () -> !data().open), "open");
         rest(14);
         shot("wake-4-closed");
-        down(GLFW.GLFW_KEY_LEFT_SHIFT);
+        down(sneak());
         rest(2);
         tap(code("key.telurica.book"));
-        up(GLFW.GLFW_KEY_LEFT_SHIFT);
+        up(sneak());
         check("sneaking and the key puts it away", until(20, () -> !data().floating), "floating");
         rest(16);
         shot("wake-5-away");
@@ -395,10 +416,10 @@ public final class Playtest {
         rest(6);
         var n = data().selection;
         check("hitting and dragging a face moves it", n != null && !n.equals(s), n);
-        down(GLFW.GLFW_KEY_LEFT_SHIFT);
+        down(sneak());
         rest(2);
         click(HIT);
-        up(GLFW.GLFW_KEY_LEFT_SHIFT);
+        up(sneak());
         check("sneaking and hitting removes it", until(10, () -> data().selection == null), data().selection);
     }
 
@@ -408,10 +429,10 @@ public final class Playtest {
         page(Page.PLAIN);
         rest(6);
         shot("plain-0-hover");
-        down(GLFW.GLFW_KEY_LEFT_SHIFT);
+        down(sneak());
         rest(1);
         wheel(1);
-        up(GLFW.GLFW_KEY_LEFT_SHIFT);
+        up(sneak());
         rest(3);
         shot("plain-1-bigger");
         button(USE, true);
@@ -661,10 +682,10 @@ public final class Playtest {
         stand(8, 4, 20, Land.height(20, 18) + 3, 18);
         telurica.net.Net.toServer(new telurica.net.ToServer.Select(new net.minecraft.world.level.levelgen.structure.BoundingBox(16, Land.height(20, 18) + 1, 14, 24, Land.height(20, 18) + 8, 21)));
         page(Page.PLATE);
-        down(GLFW.GLFW_KEY_LEFT_SHIFT);
+        down(sneak());
         rest(2);
         click(HIT);
-        up(GLFW.GLFW_KEY_LEFT_SHIFT);
+        up(sneak());
         check("sneaking and hitting takes the house", until(20, () -> data().plan != null && data().plan.move), data().plan);
         rest(20);
         look(-6.5, Land.height(-7, 14) + 1, 14.5, 8);
@@ -679,6 +700,26 @@ public final class Playtest {
         check("the move ends", finish(900), "still moving");
         rest(20);
         shot("move-2-there");
+    }
+
+    /** The recipe viewer, opened on our things the way a player does: pointing at them and pressing its keys. */
+    private static void jei() {
+        fresh();
+        give(book(1), new ItemStack(ModRegistry.SHARD.get(), 8), new ItemStack(ModRegistry.PAGES.get(Page.MOUNTAIN).get()));
+        for (var key : new String[]{"key.jei.showRecipe", "key.jei.showUses"}) for (int i = 0; i < 3; i++) {
+            int n = 36 + i;
+            game(() -> MC.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(MC.player)));
+            rest(6);
+            var s = (net.minecraft.client.gui.screens.inventory.InventoryScreen) MC.screen;
+            var at = s.getMenu().slots.get(n);
+            point(s.getGuiLeft() + at.x + 8, s.getGuiTop() + at.y + 8);
+            rest(4);
+            tap(code(key));
+            rest(8);
+            check(key + " opens on " + i, !(MC.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) && MC.screen != null, MC.screen);
+            shot("jei-" + key.substring(8) + "-" + i);
+            for (int k = 0; k < 3 && MC.screen != null; k++) tap(GLFW.GLFW_KEY_ESCAPE);
+        }
     }
 
     private static void link() {
@@ -754,10 +795,10 @@ public final class Playtest {
 
     private static void offhand() {
         fresh(BAR);
-        down(GLFW.GLFW_KEY_LEFT_SHIFT);
+        down(sneak());
         rest(2);
         tap(code("key.telurica.book"));
-        up(GLFW.GLFW_KEY_LEFT_SHIFT);
+        up(sneak());
         rest(16);
         server(() -> {
             var s = me().getInventory().getItem(0).copy();
@@ -770,6 +811,13 @@ public final class Playtest {
         rest(14);
         page(Page.PLAIN);
         film("offhand-1-open", 3, 4);
+        game(() -> MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+        rest(4);
+        shot("offhand-2-seen");
+        game(() -> MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+        rest(4);
+        shot("offhand-3-behind");
+        game(() -> MC.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         tap(code("key.telurica.book"));
         rest(14);
         check("the key closes it there too", !data().open && data().inHand, data().open);

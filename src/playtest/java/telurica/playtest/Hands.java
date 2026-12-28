@@ -36,9 +36,13 @@ final class Hands {
 
     @Mod.EventBusSubscriber(modid = "telurica_playtest", value = Dist.CLIENT)
     static final class Clock {
+        private static long frames, ticked;
+
+        /** After a hitch the game runs many ticks in a row; no hand is that fast, so only one tick per frame counts. */
         @SubscribeEvent
         public static void tick(TickEvent.ClientTickEvent e) {
-            if (e.phase != TickEvent.Phase.END) return;
+            if (e.phase != TickEvent.Phase.END || ticked == frames) return;
+            ticked = frames;
             synchronized (TICKS) {
                 while (!TICKS.isEmpty()) TICKS.poll().countDown();
             }
@@ -47,6 +51,7 @@ final class Hands {
         @SubscribeEvent
         public static void frame(TickEvent.RenderTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
+            frames++;
             Runnable r;
             synchronized (FRAMES) {
                 r = FRAMES.poll();

@@ -29,7 +29,7 @@ minecraft {
             mods { "${mod_id}" { source sourceSets.main } }
         }
         client { workingDirectory project.file('run') }
-        server { workingDirectory project.file('run-server'); args '--nogui' }
+        server { workingDirectory project.file('run-server'); jvmArgs '-Xmx1536M', '-XX:TieredStopAtLevel=1'; args '--nogui' }
         gameTestServer {
             workingDirectory project.file('run-gametest')
             jvmArgs '-Xmx2G', '-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC' // short lives: opening fast matters more than running fast
@@ -46,6 +46,9 @@ minecraft {
             property 'telurica.playtest', findProperty('scenario') ?: 'all'
             if (project.hasProperty('trace')) property 'telurica.playtest.trace', '1'
             property 'telurica.playtest.out', findProperty('shots') ?: 'playtest'
+            // -Pjoin=localhost:25599 -Pas=Reader plays on a server instead, under that name.
+            if (project.hasProperty('join')) property 'telurica.playtest.join', findProperty('join')
+            if (project.hasProperty('as')) args '--username', findProperty('as')
             mods {
                 "${mod_id}" { source sourceSets.main }
                 telurica_playtest { source sourceSets.playtest }
@@ -72,8 +75,6 @@ dependencies {
     compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
-    // -PwithAe2 puts AE2 in the development game, for the integration tests.
-    if (project.hasProperty('withAe2')) runtimeOnly fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -94,7 +95,8 @@ tasks.named('jar', Jar).configure {
     finalizedBy 'reobfJar'
 }
 
-// The playtest driver as its own jar, to drop next to the mod in a real modpack.
+// The playtest driver as its own jar, to drop next to the mod in a real modpack. With Applied Energistics 2 there it plays its scene too.
+// Start the game with -Dtelurica.playtest=applied,plain and the images land in the playtest folder.
 tasks.register('playtestJar', Jar) {
     archiveClassifier = 'playtest'
     from sourceSets.playtest.output
