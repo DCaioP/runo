@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""The words of the mod, side by side in English and Brazilian Portuguese. Writes assets/runo/lang."""
-import json, os
+"""The words of the mod, side by side in English and Brazilian Portuguese. Writes assets/runo/lang, diary.json and guide.json, and checks the other
+languages, which are kept by hand in the same folder: same keys, same %s and same {names}."""
+import json, os, re, sys
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'assets', 'runo', 'lang')
 W = {}
 
@@ -11,15 +12,15 @@ def w(key, en, pt): W[key] = (en, pt)
 # ---- things
 for k, en, pt in [
     ('item.runo.telurite_shard', 'Telurite Shard', 'Lasca de Telurita'),
-    ('item.runo.grimoire', 'Grimoire', 'Grimório'), ('item.runo.grimoire_diamond', 'Diamond Grimoire', 'Grimório de Diamante'), ('item.runo.grimoire_netherite', 'Netherite Grimoire', 'Grimório de Netherite'),
+    ('item.runo.apprentice_grimoire', "Apprentice's Grimoire", 'Grimório do Aprendiz'), ('item.runo.grimoire', 'Grimoire', 'Grimório'), ('item.runo.grimoire_diamond', 'Diamond Grimoire', 'Grimório de Diamante'), ('item.runo.grimoire_netherite', 'Netherite Grimoire', 'Grimório de Netherita'),
     ('item.runo.plumb', 'Plumb', 'Prumo'), ('item.runo.stake', 'Stake', 'Estaca'),
-    ('item.runo.rune_plain', 'Rune of the Plain', 'Runa Planície'), ('item.runo.rune_wind', 'Rune of the Wind', 'Runa Vento'), ('item.runo.rune_slope', 'Rune of the Slope', 'Runa Ladeira'),
-    ('item.runo.rune_sprout', 'Rune of the Sprout', 'Runa Broto'), ('item.runo.rune_well', 'Rune of the Well', 'Runa Poço'), ('item.runo.rune_moss', 'Rune of the Moss', 'Runa Musgo'),
-    ('item.runo.rune_river', 'Rune of the River', 'Runa Rio'), ('item.runo.rune_mountain', 'Rune of the Mountain', 'Runa Montanha'),
+    ('item.runo.rune_plain', 'Rune of the Plain', 'Runa da Planície'), ('item.runo.rune_wind', 'Rune of the Wind', 'Runa do Vento'), ('item.runo.rune_slope', 'Rune of the Slope', 'Runa da Ladeira'),
+    ('item.runo.rune_sprout', 'Rune of the Sprout', 'Runa do Broto'), ('item.runo.rune_well', 'Rune of the Well', 'Runa do Poço'), ('item.runo.rune_moss', 'Rune of the Moss', 'Runa do Musgo'),
+    ('item.runo.rune_river', 'Rune of the River', 'Runa do Rio'), ('item.runo.rune_mountain', 'Rune of the Mountain', 'Runa da Montanha'),
     ('item.runo.memory_plate', 'Memory Plate', 'Placa de Memória'), ('item.runo.link', 'Link', 'Elo'), ('item.runo.heart_of_the_mountain', 'Heart of the Mountain', 'Coração da Montanha'),
     ('block.runo.telurite_block', 'Block of Telurite', 'Bloco de Telurita'), ('block.runo.telurite_nest', 'Telurite Nest', 'Ninho de Telurita'),
-    ('block.runo.small_telurite_bud', 'Small Telurite Bud', 'Broto Pequeno de Telurita'), ('block.runo.medium_telurite_bud', 'Medium Telurite Bud', 'Broto Médio de Telurita'),
-    ('block.runo.large_telurite_bud', 'Large Telurite Bud', 'Broto Grande de Telurita'), ('block.runo.telurite_cluster', 'Telurite Cluster', 'Aglomerado de Telurita'),
+    ('block.runo.small_telurite_bud', 'Small Telurite Bud', 'Cristal de Telurita Pequeno'), ('block.runo.medium_telurite_bud', 'Medium Telurite Bud', 'Cristal de Telurita Médio'),
+    ('block.runo.large_telurite_bud', 'Large Telurite Bud', 'Cristal de Telurita Grande'), ('block.runo.telurite_cluster', 'Telurite Cluster', 'Agregado de Telurita'),
     ('block.runo.monolith', 'Monolith', 'Monólito'),
 ]: w(k, en, pt)
 
@@ -29,6 +30,9 @@ w('runo.tip.blank', 'Blank. It becomes yours the first time you hold it', 'Em br
 w('runo.tip.energy', '%s / %s FE', '%s / %s FE')
 w('runo.tip.float', 'Hit the air to let it float. Use it to open the pages', 'Bata no ar para ele flutuar. Use para abrir as páginas')
 w('runo.tip.shard', 'Use it to give %s FE to your grimoire', 'Use para dar %s FE ao seu grimório')
+w('runo.tip.shard.from', 'Found inside full grown amethyst clusters, about 1 in %s', 'Fica dentro dos agregados de ametista crescidos, mais ou menos 1 em cada %s')
+w('runo.tip.apprentice', 'Use it to read the guide, in the language you prefer', 'Use para ler o guia, no idioma que você preferir')
+w('runo.tip.apprentice.next', 'The first telurite shard you find wakes it up', 'A primeira lasca de telurita que você achar vai acordá-lo')
 
 # ---- keys
 w('key.categories.runo', 'Runo', 'Runo')
@@ -41,18 +45,18 @@ w('key.runo.clear', 'Erase the draft', 'Apagar o rascunho')
 
 # ---- pages: name on the bar and what the buttons do
 P = {
-    'plumb': (('Reads the land: contour lines and heights', 'Lê o terreno: curvas de nível e alturas'), ('Use: set the zero height', 'Usar: marcar a altura zero')),
-    'stake': (('Marks an area', 'Marca uma área'), ('Use and drag: area   Hit and drag a face: adjust   Sneak and hit: remove', 'Usar e arrastar: área   Bater e arrastar uma face: ajustar   Agachar e bater: tirar')),
-    'plain': (('Levels the land at the height you point at', 'Nivela na altura do bloco apontado'), ('Use: level   Scroll and sneak: brush size', 'Usar: nivelar   Roda e agachar: tamanho')),
-    'wind': (('Smooths the land', 'Suaviza o terreno'), ('Hold use: smooth   Scroll and sneak: brush size', 'Segurar usar: suavizar   Roda e agachar: tamanho')),
-    'slope': (('A ramp from one point to another', 'Rampa de um ponto a outro'), ('Use and drag: from here to there   Scroll and sneak: width', 'Usar e arrastar: daqui até lá   Roda e agachar: largura')),
-    'sprout': (('Pulls the face you grab outwards', 'Puxa para fora a face que você pegar'), ('Hold use and pull: raise   Scroll and sneak: size', 'Segurar usar e puxar: erguer   Roda e agachar: tamanho')),
-    'well': (('Pushes the face you grab inwards', 'Empurra para dentro a face que você pegar'), ('Hold use and push: sink   Scroll and sneak: size', 'Segurar usar e empurrar: afundar   Roda e agachar: tamanho')),
-    'moss': (('Repaints the surface with a mix of blocks', 'Repinta a superfície com uma mistura de blocos'), ('Hit: pick a block   Use: paint   Sneak and hit: forget all', 'Bater: escolher bloco   Usar: pintar   Agachar e bater: esquecer todos')),
-    'plate': (('Remembers a building', 'Guarda uma construção'), ('Hit: copy the area   Sneak and hit: take it to move   Use: place', 'Bater: copiar a área   Agachar e bater: levar embora   Usar: colocar')),
-    'link': (('Ties the book to a network or a chest', 'Liga o livro a uma rede ou a um baú'), ('Use on a wireless access point or a chest', 'Usar num ponto de acesso sem fio ou num baú')),
-    'river': (('Carves a river bed with natural banks', 'Cava um leito de rio com margem natural'), ('Use and drag: from here to there   Scroll and sneak: width', 'Usar e arrastar: daqui até lá   Roda e agachar: largura')),
-    'mountain': (('Raises a weathered hill', 'Ergue um morro com cara de natureza'), ('Hold use and pull: raise   Scroll and sneak: size', 'Segurar usar e puxar: erguer   Roda e agachar: tamanho')),
+    'plumb': (('Reads the land: contour lines and heights', 'Lê o terreno: curvas de nível e alturas'), ('{use}: set the zero height', '{use}: marcar a altura zero')),
+    'stake': (('Marks an area', 'Marca uma área'), ('{use} and drag: area   {hit} on a face and drag: adjust   {sneak} + {hit}: remove', '{use} e arrastar: área   {hit} numa face e arrastar: ajustar   {sneak} + {hit}: tirar')),
+    'plain': (('Levels the land at the height you point at', 'Nivela na altura do bloco apontado'), ('Hold {use}: level   {sneak} + wheel: brush size', 'Segurar {use}: nivelar   {sneak} + roda: tamanho')),
+    'wind': (('Smooths the land', 'Suaviza o terreno'), ('Hold {use}: smooth   {sneak} + wheel: brush size', 'Segurar {use}: suavizar   {sneak} + roda: tamanho')),
+    'slope': (('A ramp from one point to another', 'Rampa de um ponto a outro'), ('{use} and drag: from here to there   {sneak} + wheel: width', '{use} e arrastar: daqui até lá   {sneak} + roda: largura')),
+    'sprout': (('Pulls the face you grab outwards', 'Puxa para fora a face que você pegar'), ('Hold {use} and pull: raise   {sneak} + wheel: size', 'Segurar {use} e puxar: erguer   {sneak} + roda: tamanho')),
+    'well': (('Pushes the face you grab inwards', 'Empurra para dentro a face que você pegar'), ('Hold {use} and push: sink   {sneak} + wheel: size', 'Segurar {use} e empurrar: afundar   {sneak} + roda: tamanho')),
+    'moss': (('Repaints the surface with a mix of blocks', 'Repinta a superfície com uma mistura de blocos'), ('{hit}: pick a block   Hold {use}: paint   {sneak} + {hit}: forget all', '{hit}: escolher bloco   Segurar {use}: pintar   {sneak} + {hit}: esquecer todos')),
+    'plate': (('Remembers a building', 'Guarda uma construção'), ('{hit}: copy the area   {sneak} + {hit}: take it to move   {use}: place', '{hit}: copiar a área   {sneak} + {hit}: levar embora   {use}: colocar')),
+    'link': (('Ties the book to a network or a chest', 'Liga o livro a uma rede ou a um baú'), ('{use} on a wireless access point or a chest', '{use} num ponto de acesso sem fio ou num baú')),
+    'river': (('Carves a river bed with natural banks', 'Cava um leito de rio com margem natural'), ('{use} and drag: from here to there   {sneak} + wheel: width', '{use} e arrastar: daqui até lá   {sneak} + roda: largura')),
+    'mountain': (('Raises a weathered hill', 'Ergue um morro com cara de natureza'), ('Hold {use} and pull: raise   {sneak} + wheel: size', 'Segurar {use} e puxar: erguer   {sneak} + roda: tamanho')),
 }
 for k, (d, h) in P.items():
     w(f'runo.page.{k}', *d)
@@ -74,7 +78,7 @@ w('runo.hud.pages', '%s pages', '%s páginas')
 w('runo.hud.close', '%s close', '%s fechar')
 w('runo.hud.height', 'height %s', 'altura %s')
 w('runo.hud.area', '%s × %s × %s', '%s × %s × %s')
-w('runo.hud.depth', 'depth %s', 'fundura %s')
+w('runo.hud.depth', 'depth %s', 'profundidade %s')
 w('runo.hud.pull', '%s blocks', '%s blocos')
 w('runo.hud.working', 'Working: %s%%', 'Trabalhando: %s%%')
 w('runo.bill.loose', 'Any earth or rock, buried', 'Qualquer terra ou pedra, enterrada')
@@ -132,7 +136,9 @@ for k, en, pt in [('owned', '%s with an owner', '%s com dono'), ('protected', '%
 
 # ---- screens
 for k, en, pt in [
-    ('title', 'Grimoire', 'Grimório'), ('tab.pages', 'Pages', 'Páginas'), ('tab.draft', 'Drafts', 'Rascunhos'), ('tab.diary', 'Diary', 'Diário'), ('tab.plans', 'Plans', 'Plantas'),
+    ('title', 'Grimoire', 'Grimório'), ('tab.pages', 'Pages', 'Páginas'), ('tab.draft', 'Drafts', 'Rascunhos'), ('tab.diary', 'Diary', 'Diário'), ('tab.plans', 'Plans', 'Plantas'), ('tab.guide', 'Guide', 'Guia'), ('tab.language', 'Language', 'Idioma'),
+    ('guide.first', 'First steps', 'Primeiros passos'), ('guide.more', 'To look up', 'Para consultar'), ('guide.index', 'Contents', 'Índice'), ('guide.next', 'Next: %s', 'A seguir: %s'), ('guide.norecipe', 'This world has no recipe for it', 'Este mundo não tem receita para isso'),
+    ('language.note', 'Only for Runo. The rest of the game stays as it is.', 'Vale só para o Runo. O resto do jogo continua como está.'), ('language.game', 'Same as the game', 'Igual ao do jogo'),
     ('bar', 'Page bar', 'Barra de páginas'), ('margin', 'Margin', 'Margem'), ('margin.tip', 'Pages here work without being on the bar. A good place for the Link', 'Páginas aqui funcionam sem estar na barra. Bom lugar para o Elo'),
     ('tools', 'Tools', 'Ferramentas'), ('tools.auto', 'The book picks the right one', 'O livro escolhe a certa'), ('tools.locked', 'Always this one', 'Sempre esta'), ('tools.lock', 'Click the lock to always use this one', 'Clique no cadeado para usar sempre esta'),
     ('link.none', 'No link', 'Sem elo'), ('link.at', 'Tied to %s, %s, %s', 'Ligado em %s, %s, %s'), ('link.undo', 'Untie', 'Desligar'),
@@ -146,6 +152,9 @@ for k, en, pt in [
 ]: w('runo.screen.' + k, en, pt)
 for k, en, pt in [('working', 'Working', 'Trabalhando'), ('no_material', 'Waiting for blocks', 'Esperando blocos'), ('no_energy', 'Waiting for energy', 'Esperando energia'), ('no_room', 'No room for what is cut', 'Sem espaço para o que sai'), ('no_tool', 'No tool for this block', 'Sem ferramenta para esse bloco'), ('away', 'The place is not loaded', 'O lugar não está carregado')]: w('runo.status.' + k, en, pt)
 
+# ---- the mouse, by name, wherever the game would say "Button 1"
+for k, en, pt in [('left', 'left button', 'botão esquerdo'), ('right', 'right button', 'botão direito'), ('middle', 'middle button', 'botão do meio'), ('wheel', 'wheel', 'roda'), ('hold', 'hold %s', 'segurar %s')]: w('runo.button.' + k, en, pt)
+
 # ---- the diary: quote, story, and how things work
 CH = [
     ('hum', 'The Hum', 'O zumbido', 'root',
@@ -153,7 +162,7 @@ CH = [
      ['Long before you, a people lived here who did not build on top of the land. They came to terms with it. They were the Runo.', 'They found that the ground has memory. Every hill remembers the shape it had, and can be talked into another. What lets you hear it is telurite, a golden crystal hidden in amethyst.', 'Each Runo had a book. It woke up blank, and only wrote what its owner had already understood.'],
      ['Muito antes de você, viveu aqui um povo que não construía em cima da terra. Eles combinavam com ela. Eram os Runo.', 'Eles descobriram que o chão tem memória. Todo morro lembra a forma que já teve e pode ser convencido a ter outra. Quem deixa escutar é a telurita, um cristal dourado escondido na ametista.', 'Cada Runo tinha um livro. Ele acordava em branco e só escrevia o que o dono já tinha entendido.'],
      ['Full amethyst clusters hide a shard, once in eight.', 'Hit the air with the book in your hand and it floats beside you, open. Hold it in the other hand and it opens there.', 'While it is open, 1 to 9 and the wheel turn its pages instead of your hotbar.', 'It is a battery: any charger fills it, and so do shards.'],
-     ['Um aglomerado crescido de ametista esconde uma lasca, uma vez em oito.', 'Bata no ar com o livro na mão e ele flutua aberto ao seu lado. Na outra mão, ele abre ali mesmo.', 'Enquanto está aberto, 1 a 9 e a roda do mouse viram as páginas em vez da sua barra.', 'Ele é uma bateria: qualquer carregador enche, e lascas também.'], ['telurite_shard', 'grimoire']),
+     ['Um agregado de ametista crescido esconde uma lasca, uma vez em oito.', 'Bata no ar com o livro na mão e ele flutua aberto ao seu lado. Na outra mão, ele abre ali mesmo.', 'Enquanto está aberto, 1 a 9 e a roda do mouse viram as páginas em vez da sua barra.', 'Ele é uma bateria: qualquer carregador enche, e lascas também.'], ['telurite_shard', 'grimoire']),
     ('listen', 'Listen First', 'Escutar antes de mexer', 'listen',
      'My book stayed blank for a year. Ilara said it only writes what I have already understood.', 'Meu livro ficou em branco por um ano. Ilara disse que ele só escreve o que eu já entendi.',
      ['The four laws of the Runo. Earth is not born and does not vanish, it only changes place. Every shape asks for strength. What has an owner does not move. What the land gives, it gives again.'],
@@ -182,7 +191,7 @@ CH = [
      ['Only one book was left whole, the one of Tomé, her apprentice. It is the one in your hands. You have what the Runo never had: generators.'],
      ['Só um livro ficou inteiro, o de Tomé, o aprendiz dela. É o que está com você. Você tem uma coisa que os Runo nunca tiveram: geradores.'],
      ['Raise a mountain of %s blocks in a single draft of the Rune of the Mountain, paying for every one.', 'The Heart of the Mountain makes a Monolith four times wider and three times faster.'],
-     ['Erga uma montanha de %s blocos num só rascunho da Runa Montanha, pagando cada um.', 'O Coração da Montanha deixa o Monólito quatro vezes mais largo e três vezes mais rápido.'], ['rune_river', 'rune_mountain', 'heart_of_the_mountain']),
+     ['Erga uma montanha de %s blocos num só rascunho da Runa da Montanha, pagando cada um.', 'O Coração da Montanha deixa o Monólito quatro vezes mais largo e três vezes mais rápido.'], ['rune_river', 'rune_mountain', 'heart_of_the_mountain']),
 ]
 for key, en, pt, adv, qe, qp, se, sp, he, hp, items in CH:
     b = f'runo.diary.{key}'
@@ -192,6 +201,7 @@ for key, en, pt, adv, qe, qp, se, sp, he, hp, items in CH:
     for n, (x, y) in enumerate(zip(he, hp)): w(f'{b}.how.{n}', x, y)
 
 for k, en, pt, de, dp in [
+    ('apprentice', 'The First Page', 'A primeira página', "Make an Apprentice's Grimoire from a book and an amethyst shard", 'Faça um Grimório do Aprendiz com um livro e um fragmento de ametista'),
     ('root', 'The Hum', 'O zumbido', 'Find a telurite shard inside amethyst', 'Encontre uma lasca de telurita dentro da ametista'),
     ('book_awake', 'It Answered', 'Ele respondeu', 'Let the grimoire float beside you', 'Deixe o grimório flutuar ao seu lado'),
     ('listen', 'Listen First', 'Escutar antes de mexer', 'Make a Plumb or a Stake', 'Faça um Prumo ou uma Estaca'),
@@ -216,6 +226,182 @@ for k, en, pt in [
     ('work.let_down', 'Building lands', 'Construção pousa'), ('monolith.hum', 'Monolith hums', 'Monólito zumbe'), ('geode.hum', 'Geode hums', 'Geodo zumbe'), ('story.debt_settled', 'A debt is settled', 'Uma dívida é quitada'),
 ]: w('subtitles.runo.' + k, en, pt)
 
+# ---- the guide: how to do each thing, for whoever has just started. {names} are keys and settings, filled in by the game.
+# t: text, s: a numbered step, h: a small title, r: the recipe of an item, i: items side by side, k: the table of keys
+def t(en, pt): return 't', en, pt
+def s(en, pt): return 's', en, pt
+def h(en, pt): return 'h', en, pt
+def r(item): return 'r', item
+def i(*items): return 'i', list(items)
+
+
+GUIDE = [
+    # (id, icon, advancement that ticks it off, English, Portuguese, what is on it)
+    ('start', 'apprentice_grimoire', 'apprentice', 'Start here', 'Comece aqui', [
+        t('Runo lets you change the land by drawing. You point, you draw, you see how it will look, and only then tell the book to do it.',
+          'O Runo deixa você mudar a terra desenhando. Você aponta, desenha, vê como vai ficar e só então manda fazer.'),
+        t('The blocks come out of your stock, your tools wear down and your energy pays. Nothing comes from nowhere.',
+          'Os blocos saem do seu estoque, as suas ferramentas se gastam e a sua energia paga. Nada surge do nada.'),
+        r('apprentice_grimoire'),
+        t('This first book only teaches. The next one, the grimoire, moves the land, and the guide goes on inside it.',
+          'Este primeiro livro só ensina. O próximo, o grimório, é o que mexe na terra, e o guia continua dentro dele.'),
+        t('Follow the first list of the contents from top to bottom. Each step you finish gets a mark.',
+          'Siga a primeira lista do índice, de cima para baixo. Cada passo que você termina ganha uma marca.')]),
+    ('shard', 'telurite_shard', 'root', 'Find telurite', 'Achar telurita', [
+        t('Telurite has no ore of its own. It hides inside amethyst.', 'A telurita não tem um minério só dela. Ela se esconde na ametista.'),
+        i('minecraft:amethyst_cluster', 'telurite_shard'),
+        s('Look for an amethyst geode: a ball of smooth dark stone, white inside, and purple in the middle. It is underground, below height 30.',
+          'Procure um geodo de ametista: uma bola de pedra escura e lisa, branca por dentro e roxa no meio. Ele fica no subsolo, abaixo da altura 30.'),
+        s('Inside it, break the amethyst clusters: the crystals that are fully grown. The small buds do not count.',
+          'Dentro dele, quebre os agregados de ametista: os cristais que já cresceram por completo. Os pequenos não contam.'),
+        s('About 1 in {chance} drops a telurite shard. Do not use Silk Touch, it takes the crystal whole.',
+          'Mais ou menos 1 em cada {chance} solta uma lasca de telurita. Não use Toque Suave, ele leva o cristal inteiro.'),
+        t('The crystals grow back on the budding amethyst. Leave those blocks where they are and come back later.',
+          'Os cristais crescem de novo nas drusas de ametista. Deixe esses blocos no lugar e volte mais tarde.')]),
+    ('book', 'grimoire', 'book_awake', 'Wake the grimoire', 'Acordar o grimório', [
+        t('The first shard you pick up wakes the Apprentice\'s Grimoire you carry: it becomes a grimoire, and it is yours.',
+          'A primeira lasca que você pega acorda o Grimório do Aprendiz que estiver com você: ele vira um grimório, e é seu.'),
+        t('Need another one later? You can also make it:', 'Precisa de outro depois? Também dá para fazer:'),
+        r('grimoire'),
+        h('To open it', 'Para abrir'),
+        s('With the book in your hand, press the {hit} looking at the air. It floats beside you, open.', 'Com o livro na mão, aperte o {hit} olhando para o ar. Ele flutua ao seu lado, aberto.'),
+        s('Or press {book} with the book in your inventory.', 'Ou aperte {book} com o livro no inventário.'),
+        s('Or hold it in your other hand ({swap}). It opens right there.', 'Ou segure na outra mão ({swap}). Ele abre ali mesmo.'),
+        t('{book} again closes it. {sneak} + {book} puts it away.', '{book} de novo fecha. {sneak} + {book} guarda.'),
+        t('Hold {book} down to open this screen.', 'Segure {book} para abrir esta tela.'),
+        t('Lost it? Make another. What was written comes back with it; only the energy is gone.', 'Perdeu? Faça outro. O que estava escrito volta junto; só a energia se perde.')]),
+    ('rune', 'rune_plain', 'first_rune', 'Put runes in the book', 'Pôr runas no livro', [
+        t('Each rune is a tool, and it works from inside the book. The Rune of the Plain is the best one to begin with.', 'Cada runa é uma ferramenta, e funciona de dentro do livro. A Runa da Planície é a melhor para começar.'),
+        r('rune_plain'),
+        s('Hold {book} and go to the Pages bookmark.', 'Segure {book} e vá ao marcador Páginas.'),
+        s('Put the rune on the page bar.', 'Ponha a runa na barra de páginas.'),
+        s('Put a pickaxe, a shovel and an axe in Tools. They are what breaks the blocks.', 'Ponha uma picareta, uma pá e um machado em Ferramentas. São eles que quebram os blocos.'),
+        s('Close the screen. With the book open, 1 to 9 and the wheel choose the page.', 'Feche a tela. Com o livro aberto, 1 a 9 e a roda do mouse escolhem a página.'),
+        t('The rune you choose turns into a tool in your hand. Close the book and your hotbar is back.', 'A runa escolhida vira uma ferramenta na sua mão. Feche o livro e a sua barra de itens volta.')]),
+    ('energy', 'telurite_shard', None, 'Give it energy', 'Dar energia', [
+        t('Every block that is moved costs energy:', 'Cada bloco mexido custa energia:'),
+        t('cutting: {cut} FE\nplacing: {place} FE\npainting: {paint} FE\nmoving: {move} FE', 'cortar: {cut} FE\ncolocar: {place} FE\npintar: {paint} FE\nmudar de lugar: {move} FE'),
+        s('Hold a telurite shard and press the {use}: {shard} FE go into the book.', 'Segure uma lasca de telurita e aperte o {use}: {shard} FE vão para o livro.'),
+        s('Or put the book in any item charger of another mod. It charges like a battery.', 'Ou ponha o livro em qualquer carregador de itens de outro mod. Ele carrega como uma bateria.'),
+        t('The golden bar on the Pages leaf shows how much there is. Drawing costs nothing.', 'A barra dourada na folha Páginas mostra quanto tem. Desenhar não custa nada.')]),
+    ('draw', 'stake', 'first_draft', 'Draw', 'Desenhar', [
+        t('Let us level a piece of ground. Nothing changes in the world yet.', 'Vamos nivelar um pedaço de chão. Nada muda no mundo ainda.'),
+        s('Open the book ({book}) and choose the Rune of the Plain.', 'Abra o livro ({book}) e escolha a Runa da Planície.'),
+        s('Aim at a block that is at the height you want.', 'Mire num bloco que esteja na altura que você quer.'),
+        s('Hold the {use} and sweep over the land. Everything goes to the height of that first block.', 'Segure o {use} e passe a mira pelo terreno. Tudo vai para a altura daquele primeiro bloco.'),
+        s('Look at the drawing: red goes away, blue comes in.', 'Olhe o desenho: vermelho sai, azul entra.'),
+        s('{sneak} + wheel changes the size of the brush.', '{sneak} + roda muda o tamanho do pincel.'),
+        t('Made a mistake? {undo} takes back the last stroke and {clear} erases the whole draft. Both are free.', 'Errou? {undo} desfaz o último traço e {clear} apaga o rascunho inteiro. Os dois são de graça.')]),
+    ('work', 'minecraft:iron_shovel', 'first_work', 'Do the work', 'Executar a obra', [
+        s('Read the bill in the corner of the screen: how much is cut, how much is placed, the energy, and what is missing.', 'Leia a conta no canto da tela: quanto sai, quanto entra, a energia e o que falta.'),
+        s('Get what is missing and keep it in your inventory.', 'Junte o que falta e deixe no inventário.'),
+        s('Press {execute}. The book works by itself, block by block. {execute} again stops it.', 'Aperte {execute}. O livro trabalha sozinho, bloco por bloco. {execute} de novo para.'),
+        t('What is cut goes to your inventory, and is used to fill where it is needed.', 'O que é cortado vai para o seu inventário e já é usado para preencher onde falta.'),
+        t('Stay around. If you go too far, the work stops and the rest stays saved in the draft.', 'Fique por perto. Se você for longe demais, a obra para e o resto fica salvo no rascunho.'),
+        t('Did not like it? {undo} puts the land back as it was. The blocks come back, the energy does not.', 'Não gostou? {undo} devolve a terra como era. Os blocos voltam, a energia não.')]),
+    # ---- from here on, to look up
+    ('keys', 'minecraft:lever', None, 'Keys', 'Teclas', [
+        ('k', [('use', 'draw with the tool', 'desenhar com a ferramenta'), ('hit', 'choose, copy or adjust', 'escolher, copiar ou ajustar'), ('sneakwheel', 'size of the brush', 'tamanho do pincel'), ('numbers', 'choose the page', 'escolher a página'),
+               ('book', 'open or close the book', 'abrir ou fechar o livro'), ('holdbook', 'this screen', 'esta tela'), ('sneakbook', 'put the book away', 'guardar o livro'), ('execute', 'do the work, or stop', 'executar a obra, ou parar'),
+               ('undo', 'undo', 'desfazer'), ('clear', 'erase the draft', 'apagar o rascunho'), ('mode', 'mode of the rune', 'modo da runa')]),
+        t('You can change them in Options, Controls, Runo.', 'Dá para trocar em Opções, Controles, Runo.')]),
+    ('measure', 'plumb', None, 'Measure and mark', 'Medir e marcar', [
+        r('plumb'),
+        t('The Plumb lights up the shape of the land and shows the height of where you aim. The {use} marks height zero.', 'O Prumo acende a forma do terreno e mostra a altura de onde você mira. O {use} marca a altura zero.'),
+        r('stake'),
+        t('The Stake marks an area. Hold the {use} on one corner and let go on the other.', 'A Estaca marca uma área. Segure o {use} num canto e solte no outro.'),
+        t('Hold the {hit} on a face and drag to adjust it. {sneak} + {hit} takes the mark away.', 'Segure o {hit} numa face e arraste para ajustar. {sneak} + {hit} tira a marca.'),
+        t('Start to draw inside the marked area, and the rune works on all of it at once.', 'Comece a desenhar dentro da área marcada e a runa trabalha nela inteira de uma vez.')]),
+    ('level', 'rune_wind', None, 'Level and smooth', 'Nivelar e suavizar', [
+        r('rune_plain'),
+        t('Rune of the Plain: hold the {use} and sweep. Everything goes to the height of the first block.', 'Runa da Planície: segure o {use} e passe a mira. Tudo vai para a altura do primeiro bloco.'),
+        r('rune_wind'),
+        t('Rune of the Wind: hold the {use} over steps and edges. The longer you hold, the smoother it gets.', 'Runa do Vento: segure o {use} sobre degraus e quinas. Quanto mais tempo, mais liso fica.')]),
+    ('path', 'rune_slope', None, 'Ramps and rivers', 'Rampas e rios', [
+        r('rune_slope'),
+        t('Rune of the Slope: hold the {use} where the ramp begins and let go where it ends. It joins the two heights.', 'Runa da Ladeira: segure o {use} onde a rampa começa e solte onde ela termina. Ela liga as duas alturas.'),
+        r('rune_river'),
+        t('Rune of the River: hold the {use} where the river begins and let go where it ends. Before letting go, the wheel changes the depth.', 'Runa do Rio: segure o {use} onde o rio começa e solte onde ele termina. Antes de soltar, a roda muda a profundidade.'),
+        t('{mode} chooses between water and a dry bed.', '{mode} escolhe entre água e leito seco.')]),
+    ('pull', 'rune_sprout', None, 'Raise and dig', 'Erguer e cavar', [
+        r('rune_sprout'),
+        t('Rune of the Sprout: aim at a face, hold the {use} and look up or aside to pull it out. The wheel adjusts block by block.', 'Runa do Broto: mire numa face, segure o {use} e mova o olhar para puxar para fora. A roda acerta bloco por bloco.'),
+        r('rune_well'),
+        t('Rune of the Well: the same, inwards. Good for cellars, wells and tunnels.', 'Runa do Poço: igual, para dentro. Boa para porões, poços e túneis.')]),
+    ('paint', 'rune_moss', None, 'Paint the ground', 'Pintar o chão', [
+        r('rune_moss'),
+        s('With the Rune of the Moss, press the {hit} on each block you want in the mix.', 'Com a Runa do Musgo, aperte o {hit} em cada bloco que você quer na mistura.'),
+        s('Hold the {use} and sweep over the ground. Only the surface changes; the shape stays.', 'Segure o {use} e passe a mira no chão. Só a superfície muda; a forma fica.'),
+        s('{sneak} + {hit} forgets the mix.', '{sneak} + {hit} esquece a mistura.')]),
+    ('mountain', 'rune_mountain', None, 'Mountains', 'Montanhas', [
+        r('rune_mountain'),
+        t('Hold the {use} on the ground and look up: a hill rises, with slopes worn by the rain.', 'Segure o {use} no chão e olhe para cima: nasce um morro, com encostas gastas pela chuva.'),
+        t('{sneak} + wheel, before you begin, changes how wide it is.', '{sneak} + roda, antes de começar, muda a largura.'),
+        t('A mountain takes a lot of earth. Read the bill first.', 'Montanha pede muita terra. Leia a conta antes.')]),
+    ('copy', 'memory_plate', 'remembered', 'Copy and move', 'Copiar e mudar', [
+        r('memory_plate'),
+        s('Mark the building with the Stake, from the floor to the roof.', 'Marque a construção com a Estaca, do chão ao telhado.'),
+        s('With the Memory Plate, the {hit} copies it. {sneak} + {hit} takes it, to move it.', 'Com a Placa de Memória, o {hit} copia. {sneak} + {hit} pega a construção, para mudar de lugar.'),
+        s('Aim at the new place and press the {use}. {mode} turns it, {sneak} + {mode} mirrors it.', 'Mire no lugar novo e aperte o {use}. {mode} gira, {sneak} + {mode} espelha.'),
+        s('{execute} does the work.', '{execute} faz a obra.'),
+        t('A copy costs all of its blocks. A move costs only energy.', 'Copiar custa todos os blocos. Mudar custa só energia.'),
+        t('Chests, machines and anything that keeps things inside stay where they are.', 'Baús, máquinas e tudo que guarda coisas dentro ficam onde estão.'),
+        t('The Plans bookmark saves the building to a file, and opens the ones you download into the schematics folder.', 'O marcador Plantas salva a construção num arquivo e abre as que você baixar na pasta schematics.')]),
+    ('stock', 'link', 'linked', "Your base's stock", 'Estoque da base', [
+        r('link'),
+        t('The Link ties the book to a chest, or to an Applied Energistics 2 network.', 'O Elo liga o livro a um baú ou a uma rede do Applied Energistics 2.'),
+        s('Put the Link on the page bar and choose it.', 'Ponha o Elo na barra de páginas e escolha ele.'),
+        s('Press the {use} on the chest, or on a wireless access point.', 'Aperte o {use} no baú, ou num ponto de acesso sem fio.'),
+        s('Move it to the Margin if you like: it works there too, and leaves the bar free.', 'Se quiser, passe o Elo para a Margem: lá ele também funciona, e a barra fica livre.'),
+        t('Now the bill counts what is there, and what does not fit your inventory goes there.', 'Agora a conta soma o que tem lá, e o que não couber no seu inventário vai para lá.'),
+        t('With the network, Drafts can also order what is missing. You must be in reach of the access point.', 'Com a rede, a folha Rascunhos também manda fabricar o que falta. É preciso estar no alcance do ponto de acesso.')]),
+    ('farm', 'telurite_nest', 'nest', 'Grow telurite', 'Plantar telurita', [
+        r('telurite_nest'),
+        s('Place the Telurite Nest with air around it. Crystals grow on every side.', 'Coloque o Ninho de Telurita com ar em volta. Os cristais crescem de todos os lados.'),
+        s('Wait until they are clusters. Before that they give nothing.', 'Espere virarem agregados. Antes disso eles não dão nada.'),
+        s('Break them: 1 or 2 shards each, and more with Fortune.', 'Quebre: 1 ou 2 lascas em cada, e mais com Fortuna.'),
+        t('Any machine that breaks blocks can harvest it.', 'Qualquer máquina que quebra blocos pode colher.')]),
+    ('covers', 'grimoire_diamond', None, 'Better covers', 'Capas melhores', [
+        t('A new cover keeps everything the book already has.', 'A capa nova guarda tudo que o livro já tem.'),
+        r('grimoire_diamond'),
+        t('Diamond: drafts up to {side1} blocks wide, {speed1} blocks per second, {capacity1} FE.', 'Diamante: rascunhos de até {side1} blocos de largura, {speed1} blocos por segundo, {capacity1} FE.'),
+        r('grimoire_netherite'),
+        t('Netherite: {side2} blocks wide, {speed2} per second, {capacity2} FE.', 'Netherita: {side2} blocos de largura, {speed2} por segundo, {capacity2} FE.'),
+        t('The first one: {side0} blocks wide, {speed0} per second, {capacity0} FE.', 'O primeiro: {side0} blocos de largura, {speed0} por segundo, {capacity0} FE.')]),
+    ('monolith', 'monolith', 'delivered', 'The Monolith', 'O Monólito', [
+        r('monolith'),
+        t('The Monolith does the big works alone, even when you leave.', 'O Monólito faz as obras grandes sozinho, mesmo quando você sai.'),
+        s('Give it energy with any cable.', 'Dê energia com qualquer cabo.'),
+        s('Put chests touching its base. It takes blocks from them and puts there what it cuts.', 'Encoste baús na base dele. Ele pega os blocos de lá e guarda lá o que corta.'),
+        s('Draw up to {range} blocks away from it.', 'Desenhe a até {range} blocos dele.'),
+        s('With the book open, press the {use} on the Monolith to hand the draft over.', 'Com o livro aberto, aperte o {use} no Monólito para entregar o rascunho.'),
+        t('It has room for its own tools. Empty, it uses the ones in your book. If something is missing, it waits.', 'Ele tem lugar para as próprias ferramentas. Vazio, usa as do seu livro. Se faltar alguma coisa, ele espera.'),
+        r('heart_of_the_mountain'),
+        t('With the Heart of the Mountain it takes drafts {heartside} blocks wide instead of {monolithside}, and is much faster.', 'Com o Coração da Montanha ele aceita rascunhos de {heartside} blocos de largura em vez de {monolithside}, e fica bem mais rápido.')]),
+    ('trouble', 'minecraft:spyglass', None, 'When it goes wrong', 'Se algo der errado', [
+        h('Nothing happens', 'Nada acontece'), t('The book must be open ({book}), with a rune chosen on the bar.', 'O livro precisa estar aberto ({book}), com uma runa escolhida na barra.'),
+        h('Blocks are missing', 'Faltam blocos'), t('What ends up buried can be any earth or rock you have. What shows needs the right block.', 'O que fica enterrado pode ser qualquer terra ou pedra que você tenha. O que aparece precisa do bloco certo.'),
+        h('The work stopped', 'A obra parou'), t('The message says why: blocks, energy, tools or room. Solve it and press {execute} again. It goes on from there.', 'O aviso diz o motivo: blocos, energia, ferramentas ou espaço. Resolva e aperte {execute} de novo. Ela continua dali.'),
+        h('No tool can break it', 'Nenhuma ferramenta quebra'), t('Put a better one in Tools. The book does not use a tool that is about to break.', 'Ponha uma melhor em Ferramentas. O livro não usa ferramenta que está quase quebrando.'),
+        h('There are already two drafts', 'Já existem dois rascunhos'), t('The book keeps two. Close to one, you go on with it; farther than {near} blocks, another begins. Erase the old ones in Drafts.', 'O livro guarda dois. Perto de um, você continua nele; a mais de {near} blocos, começa outro. Apague os antigos em Rascunhos.'),
+        h('Some blocks did not move', 'Alguns blocos não mudaram'), t('Chests, machines and protected land have an owner. The land leaves them alone.', 'Baús, máquinas e terrenos protegidos têm dono. A terra não mexe neles.')]),
+]
+FIRST = 7  # how many of them are steps to be done in order
+leaves = []
+for key, icon, adv, en, pt, body in GUIDE:
+    b = f'runo.guide.{key}'
+    w(b, en, pt)
+    out = []
+    for n, x in enumerate(body):
+        if x[0] in 'tsh':
+            w(f'{b}.{n}', x[1], x[2])
+            out.append({x[0]: f'{b}.{n}'})
+        elif x[0] == 'k':
+            for name, a, c in x[1]: w(f'{b}.{name}', a, c)
+            out.append({'k': [name for name, _, _ in x[1]]})
+        else: out.append({x[0]: x[1]})
+    leaves.append({'id': key, 'icon': icon if ':' in icon else 'runo:' + icon, **({'done': 'runo:' + adv} if adv else {}), 'first': len(leaves) < FIRST, 'body': out})
+
 os.makedirs(OUT, exist_ok=True)
 for n, name in enumerate(('en_us', 'pt_br')):
     with open(os.path.join(OUT, name + '.json'), 'w', encoding='utf-8') as f:
@@ -223,4 +409,22 @@ for n, name in enumerate(('en_us', 'pt_br')):
         f.write('\n')
 with open(os.path.join(OUT, '..', 'diary.json'), 'w', encoding='utf-8') as f:
     json.dump([{'id': c[0], 'advancement': 'runo:' + c[3], 'story': len(c[6]), 'how': len(c[8]), 'items': ['runo:' + x for x in c[10]]} for c in CH], f, indent=2)
+with open(os.path.join(OUT, '..', 'guide.json'), 'w', encoding='utf-8') as f:
+    json.dump(leaves, f, indent=1)
+
+# ---- everybody else's words
+bad = 0
+marks = lambda v: sorted(re.findall(r'%(?:\d+\$)?s|%%|\{\w+\}', v))
+for name in sorted(os.listdir(OUT)):
+    if name in ('en_us.json', 'pt_br.json'): continue
+    with open(os.path.join(OUT, name), encoding='utf-8') as f: L = json.load(f)
+    wrong = [f'{k}: missing' for k in W if k not in L] + [f'{k}: nobody uses it' for k in L if k not in W]
+    wrong += [f'{k}: {marks(W[k][0])} became {marks(L[k])}' for k in W if k in L and marks(W[k][0]) != marks(L[k])]
+    bad += len(wrong)
+    print(name, 'ok' if not wrong else f'{len(wrong)} wrong', *wrong[:40], sep='\n  ' if wrong else ' ')
+for k, (en, pt) in W.items():
+    if marks(en) != marks(pt):
+        bad += 1
+        print(k, marks(en), marks(pt))
 print(len(W), 'words')
+sys.exit(1 if bad else 0)

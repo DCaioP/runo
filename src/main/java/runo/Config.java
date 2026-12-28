@@ -20,6 +20,8 @@ public final class Config {
 
     public static final IntValue EFFECTS, HAND_MOTION;
     public static final BooleanValue HINTS, SOUNDS, STEADY_LIGHT;
+    /** A language code; "game" to follow the game; empty while nobody chose, which is what makes the first book ask. */
+    public static final ForgeConfigSpec.ConfigValue<String> LANGUAGE;
     public static final ForgeConfigSpec CLIENT_SPEC;
 
     static {
@@ -64,6 +66,7 @@ public final class Config {
         HINTS = c.comment("Show the key hints beside the page bar.").define("hints", true);
         SOUNDS = c.comment("Play the sounds of the grimoire and of the land.").define("sounds", true);
         STEADY_LIGHT = c.comment("Replace pulsing and flashing light with a steady glow.").define("steadyLight", false);
+        LANGUAGE = c.comment("Language of the mod, such as en_us or pt_br, whatever the one of the game is. \"game\" follows the game. It is chosen in the book.").define("language", "");
         CLIENT_SPEC = c.build();
     }
 

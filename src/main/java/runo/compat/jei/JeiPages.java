@@ -15,6 +15,7 @@ import org.jetbrains.annotations.NotNull;
 import runo.Config;
 import runo.Runo;
 import runo.client.BookScreen;
+import runo.client.Words;
 import runo.registry.ModRegistry;
 
 import java.util.List;
@@ -32,13 +33,14 @@ public final class JeiPages implements IModPlugin {
     public void registerRecipes(@NotNull IRecipeRegistration r) {
         ModRegistry.PAGES.forEach((p, i) -> {
             var key = p.name().toLowerCase(Locale.ROOT);
-            info(r, i.get(), Component.translatable("runo.page." + key), Component.translatable("runo.hint." + key));
+            info(r, i.get(), Component.translatable("runo.page." + key), Component.literal(String.join("\n", Words.hints("runo.hint." + key))));
         });
+        info(r, ModRegistry.PRIMER.get(), Component.translatable("runo.tip.apprentice"), Component.translatable("runo.tip.apprentice.next"));
         info(r, ModRegistry.SHARD.get(), Component.translatable("runo.diary.hum.how.0"), Component.translatable("runo.diary.talk.how.3"));
         for (var b : List.of(ModRegistry.GRIMOIRE, ModRegistry.GRIMOIRE_DIAMOND, ModRegistry.GRIMOIRE_NETHERITE)) info(r, b.get(), Component.translatable("runo.diary.hum.how.1"), Component.translatable("runo.diary.hum.how.2"), Component.translatable("runo.diary.hum.how.3"));
         info(r, ModRegistry.NEST.get().asItem(), Component.translatable("runo.diary.talk.how.3"));
         info(r, ModRegistry.MONOLITH_ITEM.get(), Component.translatable("runo.diary.great.how.0"), Component.translatable("runo.diary.great.how.1"));
-        info(r, ModRegistry.HEART.get(), Component.translatable("runo.diary.mountain.how.0", String.format("%,d", Config.DEBT.get())), Component.translatable("runo.diary.mountain.how.1"));
+        info(r, ModRegistry.HEART.get(), Component.translatable("runo.diary.mountain.how.0", Words.number(Config.DEBT.get())), Component.translatable("runo.diary.mountain.how.1"));
     }
 
     private static void info(IRecipeRegistration r, Item item, Component... text) {

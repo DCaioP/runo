@@ -42,6 +42,11 @@ public final class BookItem extends Item {
         return s.getItem() instanceof BookItem b && Config.SERVER_SPEC.isLoaded() ? Config.CAPACITY[b.cover].get() : 100_000;
     }
 
+    /** The way it is written where it is read; a server has no language of its own. */
+    static String number(long n) {
+        return net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient() ? runo.client.Words.number(n) : String.format("%,d", n);
+    }
+
     public static int energy(ItemStack s) {
         return s.hasTag() ? s.getTag().getInt(ENERGY) : 0;
     }
@@ -97,7 +102,7 @@ public final class BookItem extends Item {
     public void appendHoverText(ItemStack s, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
         if (s.hasTag() && s.getTag().contains(OWNER)) tip.add(Component.translatable("runo.tip.owner", s.getTag().getString(OWNER)).withStyle(ChatFormatting.GOLD));
         else tip.add(Component.translatable("runo.tip.blank").withStyle(ChatFormatting.GRAY));
-        tip.add(Component.translatable("runo.tip.energy", String.format("%,d", energy(s)), String.format("%,d", capacity(s))).withStyle(ChatFormatting.GRAY));
+        tip.add(Component.translatable("runo.tip.energy", number(energy(s)), number(capacity(s))).withStyle(ChatFormatting.GRAY));
         tip.add(Component.translatable("runo.tip.float").withStyle(ChatFormatting.DARK_GRAY));
     }
 

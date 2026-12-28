@@ -1,0 +1,533 @@
+[
+ {
+  "id": "start",
+  "icon": "runo:apprentice_grimoire",
+  "done": "runo:apprentice",
+  "first": true,
+  "body": [
+   {
+    "t": "runo.guide.start.0"
+   },
+   {
+    "t": "runo.guide.start.1"
+   },
+   {
+    "r": "apprentice_grimoire"
+   },
+   {
+    "t": "runo.guide.start.3"
+   },
+   {
+    "t": "runo.guide.start.4"
+   }
+  ]
+ },
+ {
+  "id": "shard",
+  "icon": "runo:telurite_shard",
+  "done": "runo:root",
+  "first": true,
+  "body": [
+   {
+    "t": "runo.guide.shard.0"
+   },
+   {
+    "i": [
+     "minecraft:amethyst_cluster",
+     "telurite_shard"
+    ]
+   },
+   {
+    "s": "runo.guide.shard.2"
+   },
+   {
+    "s": "runo.guide.shard.3"
+   },
+   {
+    "s": "runo.guide.shard.4"
+   },
+   {
+    "t": "runo.guide.shard.5"
+   }
+  ]
+ },
+ {
+  "id": "book",
+  "icon": "runo:grimoire",
+  "done": "runo:book_awake",
+  "first": true,
+  "body": [
+   {
+    "t": "runo.guide.book.0"
+   },
+   {
+    "t": "runo.guide.book.1"
+   },
+   {
+    "r": "grimoire"
+   },
+   {
+    "h": "runo.guide.book.3"
+   },
+   {
+    "s": "runo.guide.book.4"
+   },
+   {
+    "s": "runo.guide.book.5"
+   },
+   {
+    "s": "runo.guide.book.6"
+   },
+   {
+    "t": "runo.guide.book.7"
+   },
+   {
+    "t": "runo.guide.book.8"
+   },
+   {
+    "t": "runo.guide.book.9"
+   }
+  ]
+ },
+ {
+  "id": "rune",
+  "icon": "runo:rune_plain",
+  "done": "runo:first_rune",
+  "first": true,
+  "body": [
+   {
+    "t": "runo.guide.rune.0"
+   },
+   {
+    "r": "rune_plain"
+   },
+   {
+    "s": "runo.guide.rune.2"
+   },
+   {
+    "s": "runo.guide.rune.3"
+   },
+   {
+    "s": "runo.guide.rune.4"
+   },
+   {
+    "s": "runo.guide.rune.5"
+   },
+   {
+    "t": "runo.guide.rune.6"
+   }
+  ]
+ },
+ {
+  "id": "energy",
+  "icon": "runo:telurite_shard",
+  "first": true,
+  "body": [
+   {
+    "t": "runo.guide.energy.0"
+   },
+   {
+    "t": "runo.guide.energy.1"
+   },
+   {
+    "s": "runo.guide.energy.2"
+   },
+   {
+    "s": "runo.guide.energy.3"
+   },
+   {
+    "t": "runo.guide.energy.4"
+   }
+  ]
+ },
+ {
+  "id": "draw",
+  "icon": "runo:stake",
+  "done": "runo:first_draft",
+  "first": true,
+  "body": [
+   {
+    "t": "runo.guide.draw.0"
+   },
+   {
+    "s": "runo.guide.draw.1"
+   },
+   {
+    "s": "runo.guide.draw.2"
+   },
+   {
+    "s": "runo.guide.draw.3"
+   },
+   {
+    "s": "runo.guide.draw.4"
+   },
+   {
+    "s": "runo.guide.draw.5"
+   },
+   {
+    "t": "runo.guide.draw.6"
+   }
+  ]
+ },
+ {
+  "id": "work",
+  "icon": "minecraft:iron_shovel",
+  "done": "runo:first_work",
+  "first": true,
+  "body": [
+   {
+    "s": "runo.guide.work.0"
+   },
+   {
+    "s": "runo.guide.work.1"
+   },
+   {
+    "s": "runo.guide.work.2"
+   },
+   {
+    "t": "runo.guide.work.3"
+   },
+   {
+    "t": "runo.guide.work.4"
+   },
+   {
+    "t": "runo.guide.work.5"
+   }
+  ]
+ },
+ {
+  "id": "keys",
+  "icon": "minecraft:lever",
+  "first": false,
+  "body": [
+   {
+    "k": [
+     "use",
+     "hit",
+     "sneakwheel",
+     "numbers",
+     "book",
+     "holdbook",
+     "sneakbook",
+     "execute",
+     "undo",
+     "clear",
+     "mode"
+    ]
+   },
+   {
+    "t": "runo.guide.keys.1"
+   }
+  ]
+ },
+ {
+  "id": "measure",
+  "icon": "runo:plumb",
+  "first": false,
+  "body": [
+   {
+    "r": "plumb"
+   },
+   {
+    "t": "runo.guide.measure.1"
+   },
+   {
+    "r": "stake"
+   },
+   {
+    "t": "runo.guide.measure.3"
+   },
+   {
+    "t": "runo.guide.measure.4"
+   },
+   {
+    "t": "runo.guide.measure.5"
+   }
+  ]
+ },
+ {
+  "id": "level",
+  "icon": "runo:rune_wind",
+  "first": false,
+  "body": [
+   {
+    "r": "rune_plain"
+   },
+   {
+    "t": "runo.guide.level.1"
+   },
+   {
+    "r": "rune_wind"
+   },
+   {
+    "t": "runo.guide.level.3"
+   }
+  ]
+ },
+ {
+  "id": "path",
+  "icon": "runo:rune_slope",
+  "first": false,
+  "body": [
+   {
+    "r": "rune_slope"
+   },
+   {
+    "t": "runo.guide.path.1"
+   },
+   {
+    "r": "rune_river"
+   },
+   {
+    "t": "runo.guide.path.3"
+   },
+   {
+    "t": "runo.guide.path.4"
+   }
+  ]
+ },
+ {
+  "id": "pull",
+  "icon": "runo:rune_sprout",
+  "first": false,
+  "body": [
+   {
+    "r": "rune_sprout"
+   },
+   {
+    "t": "runo.guide.pull.1"
+   },
+   {
+    "r": "rune_well"
+   },
+   {
+    "t": "runo.guide.pull.3"
+   }
+  ]
+ },
+ {
+  "id": "paint",
+  "icon": "runo:rune_moss",
+  "first": false,
+  "body": [
+   {
+    "r": "rune_moss"
+   },
+   {
+    "s": "runo.guide.paint.1"
+   },
+   {
+    "s": "runo.guide.paint.2"
+   },
+   {
+    "s": "runo.guide.paint.3"
+   }
+  ]
+ },
+ {
+  "id": "mountain",
+  "icon": "runo:rune_mountain",
+  "first": false,
+  "body": [
+   {
+    "r": "rune_mountain"
+   },
+   {
+    "t": "runo.guide.mountain.1"
+   },
+   {
+    "t": "runo.guide.mountain.2"
+   },
+   {
+    "t": "runo.guide.mountain.3"
+   }
+  ]
+ },
+ {
+  "id": "copy",
+  "icon": "runo:memory_plate",
+  "done": "runo:remembered",
+  "first": false,
+  "body": [
+   {
+    "r": "memory_plate"
+   },
+   {
+    "s": "runo.guide.copy.1"
+   },
+   {
+    "s": "runo.guide.copy.2"
+   },
+   {
+    "s": "runo.guide.copy.3"
+   },
+   {
+    "s": "runo.guide.copy.4"
+   },
+   {
+    "t": "runo.guide.copy.5"
+   },
+   {
+    "t": "runo.guide.copy.6"
+   },
+   {
+    "t": "runo.guide.copy.7"
+   }
+  ]
+ },
+ {
+  "id": "stock",
+  "icon": "runo:link",
+  "done": "runo:linked",
+  "first": false,
+  "body": [
+   {
+    "r": "link"
+   },
+   {
+    "t": "runo.guide.stock.1"
+   },
+   {
+    "s": "runo.guide.stock.2"
+   },
+   {
+    "s": "runo.guide.stock.3"
+   },
+   {
+    "s": "runo.guide.stock.4"
+   },
+   {
+    "t": "runo.guide.stock.5"
+   },
+   {
+    "t": "runo.guide.stock.6"
+   }
+  ]
+ },
+ {
+  "id": "farm",
+  "icon": "runo:telurite_nest",
+  "done": "runo:nest",
+  "first": false,
+  "body": [
+   {
+    "r": "telurite_nest"
+   },
+   {
+    "s": "runo.guide.farm.1"
+   },
+   {
+    "s": "runo.guide.farm.2"
+   },
+   {
+    "s": "runo.guide.farm.3"
+   },
+   {
+    "t": "runo.guide.farm.4"
+   }
+  ]
+ },
+ {
+  "id": "covers",
+  "icon": "runo:grimoire_diamond",
+  "first": false,
+  "body": [
+   {
+    "t": "runo.guide.covers.0"
+   },
+   {
+    "r": "grimoire_diamond"
+   },
+   {
+    "t": "runo.guide.covers.2"
+   },
+   {
+    "r": "grimoire_netherite"
+   },
+   {
+    "t": "runo.guide.covers.4"
+   },
+   {
+    "t": "runo.guide.covers.5"
+   }
+  ]
+ },
+ {
+  "id": "monolith",
+  "icon": "runo:monolith",
+  "done": "runo:delivered",
+  "first": false,
+  "body": [
+   {
+    "r": "monolith"
+   },
+   {
+    "t": "runo.guide.monolith.1"
+   },
+   {
+    "s": "runo.guide.monolith.2"
+   },
+   {
+    "s": "runo.guide.monolith.3"
+   },
+   {
+    "s": "runo.guide.monolith.4"
+   },
+   {
+    "s": "runo.guide.monolith.5"
+   },
+   {
+    "t": "runo.guide.monolith.6"
+   },
+   {
+    "r": "heart_of_the_mountain"
+   },
+   {
+    "t": "runo.guide.monolith.8"
+   }
+  ]
+ },
+ {
+  "id": "trouble",
+  "icon": "minecraft:spyglass",
+  "first": false,
+  "body": [
+   {
+    "h": "runo.guide.trouble.0"
+   },
+   {
+    "t": "runo.guide.trouble.1"
+   },
+   {
+    "h": "runo.guide.trouble.2"
+   },
+   {
+    "t": "runo.guide.trouble.3"
+   },
+   {
+    "h": "runo.guide.trouble.4"
+   },
+   {
+    "t": "runo.guide.trouble.5"
+   },
+   {
+    "h": "runo.guide.trouble.6"
+   },
+   {
+    "t": "runo.guide.trouble.7"
+   },
+   {
+    "h": "runo.guide.trouble.8"
+   },
+   {
+    "t": "runo.guide.trouble.9"
+   },
+   {
+    "h": "runo.guide.trouble.10"
+   },
+   {
+    "t": "runo.guide.trouble.11"
+   }
+  ]
+ }
+]

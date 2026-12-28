@@ -236,7 +236,7 @@ final class Hud {
     // ---- what the buttons do
 
     private static String key(KeyMapping k) {
-        return k.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+        return Words.key(k).getString();
     }
 
     /** Xaero's minimap lives in the upper left corner: the hints go to the other side, above the bill. */
@@ -256,7 +256,7 @@ final class Hud {
         if (p == null || a < 0.05f) return;
         int room = Math.min(170, w / 4);
         var rows = new ArrayList<net.minecraft.util.FormattedCharSequence>();
-        for (var part : Component.translatable("runo.hint." + p.name().toLowerCase(Locale.ROOT)).getString().split("  +")) rows.addAll(f.split(Component.literal(part), room));
+        for (var part : Words.hints("runo.hint." + p.name().toLowerCase(Locale.ROOT))) rows.addAll(f.split(Component.literal(part), room));
         if (p == Page.RIVER || p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.mode", key(Keys.MODE)), room));
         rows.addAll(f.split(Component.translatable("runo.hud.undo", key(Keys.UNDO)).append("  ").append(Component.translatable("runo.hud.close", key(Keys.BOOK))), room));
         int wide = rows.stream().mapToInt(f::width).max().orElse(0), y = h * 2 / 5 - rows.size() * 10, o = (int) (a * 255) << 24;

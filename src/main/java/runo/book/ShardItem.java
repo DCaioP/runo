@@ -38,6 +38,8 @@ public final class ShardItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack s, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
-        if (Config.SERVER_SPEC.isLoaded()) tip.add(Component.translatable("runo.tip.shard", String.format("%,d", Config.SHARD_ENERGY.get())).withStyle(ChatFormatting.GRAY));
+        if (!Config.SERVER_SPEC.isLoaded()) return;
+        if (Config.SHARD_CHANCE.get() > 0) tip.add(Component.translatable("runo.tip.shard.from", Math.round(1 / Config.SHARD_CHANCE.get())).withStyle(ChatFormatting.GRAY));
+        tip.add(Component.translatable("runo.tip.shard", BookItem.number(Config.SHARD_ENERGY.get())).withStyle(ChatFormatting.GRAY));
     }
 }

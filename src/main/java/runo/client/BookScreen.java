@@ -1,17 +1,14 @@
 package runo.client;
 
-import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -20,7 +17,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import runo.Config;
-import runo.Runo;
 import runo.book.BookData;
 import runo.book.BookMenu;
 import runo.book.Page;
@@ -28,21 +24,20 @@ import runo.core.Rack;
 import runo.net.ToServer.Action;
 import runo.registry.ModRegistry;
 
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-/** The grimoire open on the table: its pages, the two drafts, the remembered buildings and the diary. */
+/** The grimoire open on the table: its pages, the two drafts, the remembered buildings, and everything there is to read in it. */
 public final class BookScreen extends AbstractContainerScreen<BookMenu> {
-    static final ResourceLocation TEX = Runo.id("textures/gui/grimoire.png");
-    static final int SHEET = 512, INK = 0xFF3A2417, FAINT = 0xFF8A6A45, RUST = 0xFF8E2A22, LEAF = 0xFF3F6B2A;
-    private static final int LEFT = 14, RIGHT = 157, WIDE = 117, TALL = 226, TURN = 8;
+    static final ResourceLocation TEX = Paper.TEX;
+    static final int SHEET = Paper.SHEET, INK = Reading.INK, FAINT = Reading.FAINT, RUST = Reading.RUST, LEAF = Reading.LEAF;
+    private static final int LEFT = Reading.LEFT, RIGHT = Reading.RIGHT, WIDE = Reading.WIDE, TALL = Paper.TALL;
 
     private enum Tab {
-        PAGES("pages"), DRAFTS("draft"), PLANS("plans"), DIARY("diary");
+        PAGES("pages"), DRAFTS("draft"), PLANS("plans"), GUIDE("guide"), DIARY("diary"), LANGUAGE("language");
 
         final String key;
 
@@ -50,13 +45,16 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             this.key = key;
         }
 
+        @Nullable
         ItemStack icon() {
-            return new ItemStack(switch (this) {
-                case PAGES -> ModRegistry.PAGES.get(Page.PLAIN).get();
-                case DRAFTS -> ModRegistry.PAGES.get(Page.STAKE).get();
-                case PLANS -> ModRegistry.PAGES.get(Page.PLATE).get();
-                case DIARY -> Items.FEATHER;
-            });
+            return switch (this) {
+                case PAGES -> new ItemStack(ModRegistry.PAGES.get(Page.PLAIN).get());
+                case DRAFTS -> new ItemStack(ModRegistry.PAGES.get(Page.STAKE).get());
+                case PLANS -> new ItemStack(ModRegistry.PAGES.get(Page.PLATE).get());
+                case GUIDE -> GuideScreen.ICON;
+                case DIARY -> new ItemStack(Items.FEATHER);
+                case LANGUAGE -> null;
+            };
         }
     }
 
@@ -64,12 +62,13 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     private record Word(int x, int y, int w, Component text, BooleanSupplier on, Runnable go) {}
 
     /** The last leaf read, kept while the game is open. */
-    private static Tab tab = Tab.PAGES;
-    private static int spread;
+    @Nullable private static Tab last;
+    private static int diaryAt;
 
+    private Tab tab;
+    private final Paper paper = new Paper();
+    private final EnumMap<Tab, Reading> readings = new EnumMap<>(Tab.class);
     private final List<Word> words = new ArrayList<>();
-    private int turned = TURN;
-    private boolean back;
     private int scroll, rows;
     private EditBox name;
     private List<Path> files = List.of();
@@ -88,12 +87,25 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         name.setHint(Component.translatable("runo.screen.plans.name"));
         addRenderableWidget(name);
         write();
+        // A book with nothing in it yet belongs to somebody who has to be told what to do with it.
+        if (last == null) last = ClientBook.book != null && ClientBook.book.pages().stream().allMatch(ItemStack::isEmpty) ? Words.chosen().equals(Words.UNSET) ? Tab.LANGUAGE : Tab.GUIDE : Tab.PAGES;
+        tab = last;
         show(tab, false);
     }
 
+    private void write() {
+        readings.put(Tab.GUIDE, Guide.guide(GuideScreen.at));
+        readings.put(Tab.DIARY, Guide.diary(diaryAt));
+        readings.put(Tab.LANGUAGE, Guide.languages(() -> {
+            write();
+            name.setHint(Component.translatable("runo.screen.plans.name"));
+            show(Tab.GUIDE, true);
+        }));
+    }
+
     private void show(Tab to, boolean animate) {
-        if (animate && to != tab) turn(to.ordinal() < tab.ordinal());
-        tab = to;
+        if (animate && to != tab) paper.turn(to.ordinal() < tab.ordinal());
+        tab = last = to;
         scroll = 0;
         menu.slotsShown = to == Tab.PAGES;
         name.visible = to == Tab.PLANS;
@@ -101,21 +113,15 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         if (to == Tab.PLANS) files = Plans.files();
     }
 
-    private void turn(boolean backwards) {
-        turned = 0;
-        back = backwards;
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(ModRegistry.SOUND_PAGE.get(), 0.95f + (float) Math.random() * 0.15f, 0.6f));
-    }
-
     @Override
     protected void containerTick() {
-        turned++;
+        paper.tick();
         name.tick();
     }
 
     /** Where the bookmarks are, so nothing else is drawn over them. */
     public List<Rect2i> outside() {
-        return List.of(new Rect2i(leftPos - 24, topPos + 8, 26, 24 * Tab.values().length));
+        return List.of(new Rect2i(leftPos - 24, topPos + 8, 26, Paper.STEP * Tab.values().length));
     }
 
     // ---- drawing
@@ -133,48 +139,27 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     @Override
     protected void renderBg(@NotNull GuiGraphics g, float partial, int mx, int my) {
         words.clear();
-        for (var t : Tab.values()) {
-            int x = leftPos - (t == tab ? 21 : 17), y = topPos + 10 + t.ordinal() * 24;
-            g.blit(TEX, x, y, t == tab ? 328 : 300, 112, 24, 20, SHEET, SHEET);
-            g.renderItem(t.icon(), x + 5, y + 2);
-            if (mx >= x && mx < leftPos && my >= y && my < y + 20) setTooltipForNextRenderPass(Component.translatable("runo.screen.tab." + t.key));
-        }
+        for (var t : Tab.values())
+            Paper.mark(g, this, leftPos, topPos, t.ordinal(), t == tab, t.icon(), Component.translatable("runo.screen.tab." + t.key), mx, my);
         boolean low = tab == Tab.PAGES;
-        g.blit(TEX, leftPos, topPos, 0, low ? 0 : 150, BookMenu.WIDTH, low ? 148 : TALL, SHEET, SHEET);
+        Paper.book(g, leftPos, topPos, low);
         switch (tab) {
             case PAGES -> pages(g, mx, my);
             case DRAFTS -> drafts(g, mx, my);
             case PLANS -> plans(g, mx, my, partial);
-            case DIARY -> diary(g, mx, my);
+            default -> readings.get(tab).draw(g, this, leftPos, topPos, mx, my, tab == Tab.GUIDE);
         }
         for (var w : words) {
             boolean on = w.on.getAsBoolean(), over = on && inside(w, mx, my);
             text(g, over ? w.text.copy().withStyle(Style.EMPTY.withUnderlined(true)) : w.text, w.x, w.y, on ? over ? RUST : 0xFF7D3A22 : 0xFFB8A27A);
         }
-        sheet(g, partial, low ? 148 : TALL);
+        GuideScreen.at = readings.get(Tab.GUIDE).spread;
+        diaryAt = readings.get(Tab.DIARY).spread;
+        paper.sheet(g, leftPos, topPos, partial, low ? Paper.LOW : TALL);
     }
 
     private boolean inside(Word w, double mx, double my) {
         return mx >= leftPos + w.x - 2 && mx < leftPos + w.x + w.w + 2 && my >= topPos + w.y - 2 && my < topPos + w.y + 10;
-    }
-
-    /** A leaf on its way from one side to the other. */
-    private void sheet(GuiGraphics g, float partial, int high) {
-        float t = (turned + partial) / TURN;
-        if (t >= 1) return;
-        t = t * t * (3 - 2 * t);
-        if (back) t = 1 - t;
-        float k = Mth.cos(t * Mth.PI); // 1 on the right, -1 on the left
-        int mid = leftPos + BookMenu.WIDTH / 2, v = high == TALL ? 150 : 0;
-        g.pose().pushPose();
-        g.pose().translate(mid, topPos + 6 - Mth.sin(t * Mth.PI) * 5, 200);
-        g.pose().scale(Math.max(0.01f, Math.abs(k)), 1, 1);
-        float shade = 0.75f + 0.25f * Math.abs(k);
-        g.setColor(shade, shade, shade, 1);
-        if (k > 0) g.blit(TEX, 0, 0, BookMenu.WIDTH / 2f, v + 6, 138, high - 12, SHEET, SHEET);
-        else g.blit(TEX, -138, 0, 6, v + 6, 138, high - 12, SHEET, SHEET);
-        g.setColor(1, 1, 1, 1);
-        g.pose().popPose();
     }
 
     private void text(GuiGraphics g, Component c, int x, int y, int color) {
@@ -322,7 +307,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     }
 
     private static Component row(String key, long n) {
-        return tr(key).copy().append(": " + String.format("%,d", n)).withStyle(net.minecraft.ChatFormatting.GRAY);
+        return tr(key).copy().append(": " + Words.number(n)).withStyle(net.minecraft.ChatFormatting.GRAY);
     }
 
     private void more(GuiGraphics g, boolean below) {
@@ -363,120 +348,15 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         more(g, files.size() > scroll + rows);
     }
 
-    // ---- the diary
-
-    private record Row(@Nullable FormattedCharSequence text, int color, int high, List<ItemStack> items, int chapter) {}
-
-    private final List<List<Row>> leaves = new ArrayList<>();
-    private final int[] first = new int[8];
-
-    /** Lays the whole diary out in leaves, the way it is known so far. */
-    private void write() {
-        leaves.clear();
-        var mc = Minecraft.getInstance();
-        int known = ClientBook.book == null ? 0 : ClientBook.book.chapters(), i = 0;
-        var index = new ArrayList<Row>();
-        leaves.add(index);
-        index.add(new Row(tr("screen.tab.diary").getVisualOrderText(), RUST, 18, List.of(), -1));
-        try (var in = mc.getResourceManager().open(Runo.id("diary.json")); var r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-            for (var e : JsonParser.parseReader(r).getAsJsonArray()) {
-                var o = e.getAsJsonObject();
-                String id = o.get("id").getAsString();
-                boolean open = (known >> i & 1) == 1;
-                index.add(new Row((open ? tr("diary." + id) : tr("screen.locked")).getVisualOrderText(), open ? INK : 0xFFB8A27A, 14, List.of(), open ? i : -1));
-                first[i] = leaves.size();
-                if (open) {
-                    var page = new Leaf();
-                    page.add(tr("diary." + id), RUST, 6);
-                    page.add(tr("diary." + id + ".quote").copy().withStyle(net.minecraft.ChatFormatting.ITALIC), 0xFF7D3A22, 7);
-                    for (int k = 0; k < o.get("story").getAsInt(); k++) page.add(tr("diary." + id + ".story." + k), INK, 6);
-                    page.next();
-                    var items = new ArrayList<ItemStack>();
-                    for (var it : o.getAsJsonArray("items")) items.add(new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation(it.getAsString()))));
-                    page.items(items);
-                    for (int k = 0; k < o.get("how").getAsInt(); k++) page.add(tr("diary." + id + ".how." + k, String.format("%,d", Config.DEBT.get())), INK, 6);
-                }
-                i++;
-            }
-        } catch (Exception x) {
-            Runo.LOG.error("The diary could not be read", x);
-        }
-        if (known != (1 << i) - 1) index.add(new Row(tr("screen.locked.hint").getVisualOrderText(), FAINT, 0, List.of(), -2));
-        spread = Mth.clamp(spread, 0, Math.max(0, (leaves.size() - 1) / 2));
-    }
-
-    private final class Leaf {
-        private List<Row> rows = new ArrayList<>();
-        private int used;
-
-        Leaf() {
-            leaves.add(rows);
-        }
-
-        void next() {
-            if (rows.isEmpty()) return;
-            leaves.add(rows = new ArrayList<>());
-            used = 0;
-        }
-
-        void add(Component c, int color, int gap) {
-            var lines = font.split(c, WIDE);
-            for (int k = 0; k < lines.size(); k++) {
-                if (used + 10 > TALL - 42) next();
-                int high = k == lines.size() - 1 ? 10 + gap : 10;
-                rows.add(new Row(lines.get(k), color, high, List.of(), -1));
-                used += high;
-            }
-        }
-
-        void items(List<ItemStack> l) {
-            for (int k = 0; k < l.size(); k += 6) {
-                rows.add(new Row(null, 0, 20, l.subList(k, Math.min(l.size(), k + 6)), -1));
-                used += 20;
-            }
-        }
-    }
-
-    private void diary(GuiGraphics g, int mx, int my) {
-        for (int side = 0; side < 2; side++) {
-            int n = spread * 2 + side;
-            if (n >= leaves.size()) break;
-            int x = side == 0 ? LEFT : RIGHT, y = 14;
-            for (var r : leaves.get(n)) {
-                if (r.chapter == -2) wrapped(g, tr("screen.locked.hint"), x, y + 6, WIDE, FAINT);
-                else if (r.text != null) {
-                    boolean over = r.chapter >= 0 && hovering(x, y - 1, WIDE, 11, mx, my);
-                    g.drawString(font, r.text, leftPos + x, topPos + y, over ? RUST : r.color, false);
-                } else for (int k = 0; k < r.items.size(); k++) {
-                    g.renderItem(r.items.get(k), leftPos + x + k * 19, topPos + y);
-                    if (hovering(x + k * 19, y, 16, 16, mx, my)) setTooltipForNextRenderPass(r.items.get(k).getHoverName());
-                }
-                y += r.high;
-            }
-            var no = Component.literal(String.valueOf(n + 1));
-            text(g, no, x + WIDE / 2 - font.width(no) / 2, TALL - 18, FAINT);
-        }
-        if (spread > 0) g.blit(TEX, leftPos + LEFT, topPos + TALL - 19, 390, 112, 12, 10, SHEET, SHEET);
-        if (spread * 2 + 2 < leaves.size()) g.blit(TEX, leftPos + RIGHT + WIDE - 12, topPos + TALL - 19, 403, 112, 12, 10, SHEET, SHEET);
-    }
-
-    private void leaf(int by) {
-        int to = Mth.clamp(spread + by, 0, (leaves.size() - 1) / 2);
-        if (to == spread) return;
-        turn(to < spread);
-        spread = to;
-    }
-
     // ---- input
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         for (var t : Tab.values()) {
-            int y = topPos + 10 + t.ordinal() * 24;
-            if (mx >= leftPos - 21 && mx < leftPos && my >= y && my < y + 20) {
-                show(t, true);
-                return true;
-            }
+            if (!Paper.over(leftPos, topPos, t.ordinal(), mx, my)) continue;
+            if (t == tab && readings.containsKey(t)) turned(readings.get(t).go(0));
+            show(t, true);
+            return true;
         }
         for (var w : words)
             if (w.on.getAsBoolean() && inside(w, mx, my)) {
@@ -498,19 +378,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 return true;
             }
         }
-        if (tab == Tab.DIARY) {
-            if (hovering(LEFT - 4, TALL - 23, 24, 18, mx, my)) leaf(-1);
-            else if (hovering(RIGHT + WIDE - 20, TALL - 23, 24, 18, mx, my)) leaf(1);
-            else if (spread == 0) {
-                int y = 14;
-                for (var r : leaves.get(0)) {
-                    if (r.chapter >= 0 && hovering(LEFT, y - 1, WIDE, 11, mx, my)) {
-                        leaf(first[r.chapter] / 2);
-                        break;
-                    }
-                    y += r.high;
-                }
-            }
+        if (readings.containsKey(tab)) {
+            turned(readings.get(tab).click(leftPos, topPos, mx, my, tab == Tab.GUIDE));
             return true;
         }
         if (tab != Tab.PAGES) {
@@ -528,13 +397,18 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         return super.hasClickedOutside(mx, my, left, top, button) && mx > leftPos - 24;
     }
 
+    private void turned(int by) {
+        if (Math.abs(by) == 1) paper.turn(by < 0);
+        else if (by != 0) click();
+    }
+
     private static void click() {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(ModRegistry.SOUND_STAKE.get(), 1.4f, 0.4f));
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double by) {
-        if (tab == Tab.DIARY) leaf(by > 0 ? -1 : 1);
+        if (readings.containsKey(tab)) turned(readings.get(tab).turn(by > 0 ? -1 : 1));
         else if (tab != Tab.PAGES) scroll = Math.max(0, scroll - (int) Math.signum(by));
         else return super.mouseScrolled(mx, my, by);
         return true;
@@ -550,8 +424,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             onClose();
             return true;
         }
-        if (tab == Tab.DIARY && (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT)) {
-            leaf(key == GLFW.GLFW_KEY_LEFT ? -1 : 1);
+        if (readings.containsKey(tab) && (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT)) {
+            turned(readings.get(tab).turn(key == GLFW.GLFW_KEY_LEFT ? -1 : 1));
             return true;
         }
         return super.keyPressed(key, scan, mods);
