@@ -78,9 +78,21 @@ final class Keys {
             }
         }
         while (PAGES.consumeClick()) ClientBook.act(Action.SCREEN);
-        while (EXECUTE.consumeClick()) ClientBook.act(Action.EXECUTE);
-        while (UNDO.consumeClick()) ClientBook.act(Action.UNDO);
-        while (CLEAR.consumeClick()) ClientBook.act(Action.CLEAR);
-        while (MODE.consumeClick()) Gesture.mode(mc.player.isShiftKeyDown());
+        while (EXECUTE.consumeClick()) {
+            ClientBook.act(Action.EXECUTE);
+            Motion.did(Motion.Act.EXECUTE);
+        }
+        while (UNDO.consumeClick()) {
+            ClientBook.act(Action.UNDO);
+            Motion.did(Motion.Act.UNDO);
+        }
+        while (CLEAR.consumeClick()) {
+            ClientBook.act(Action.CLEAR);
+            Motion.did(Motion.Act.CLEAR);
+        }
+        while (MODE.consumeClick()) {
+            Gesture.mode(mc.player.isShiftKeyDown());
+            Motion.did(Motion.Act.MODE);
+        }
     }
 }

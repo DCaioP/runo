@@ -2,7 +2,6 @@ package runo.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.api.distmarker.Dist;
@@ -42,7 +41,6 @@ public final class ClientEvents {
             e.enqueueWork(() -> {
                 MenuScreens.register(ModRegistry.BOOK_MENU.get(), BookScreen::new);
                 MenuScreens.register(ModRegistry.MONOLITH_MENU.get(), MonolithScreen::new);
-                for (var i : ModRegistry.PAGES.values()) ItemProperties.register(i.get(), Runo.id("light"), (s, level, entity, seed) -> s.hasTag() && s.getTag().contains(HandTool.LIGHT) ? 1 : 0);
             });
         }
 
@@ -103,6 +101,8 @@ public final class ClientEvents {
             if (stage == RenderLevelStageEvent.Stage.AFTER_SKY) {
                 ClientBook.seconds = (ClientBook.ticks + mc.getFrameTime()) / 20.0;
                 Light.look(e.getCamera());
+                HandTool.frame();
+                Late.open();
             } else if (stage == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
                 var cam = e.getCamera().getPosition();
                 var buffers = mc.renderBuffers().bufferSource();
@@ -111,10 +111,14 @@ public final class ClientEvents {
                 Lifted.draw(e.getPartialTick(), cam, e.getPoseStack(), buffers);
                 Scenes.drawSolid(e.getPartialTick(), cam, e.getPoseStack(), buffers);
                 buffers.endBatch();
-            } else if (stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES) WorldView.draw(e);
+            } else if (stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+                WorldView.draw(e);
+                Late.close();
+            }
         }
 
-        @SubscribeEvent
+        /** Early, so that whoever animates the hands of the game does not move what is not there. */
+        @SubscribeEvent(priority = EventPriority.HIGH)
         public static void hand(RenderHandEvent e) {
             HandTool.render(e);
         }

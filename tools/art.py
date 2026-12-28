@@ -21,14 +21,6 @@ def save(im, path):
 def art(n): return Image.open(os.path.join(ART, n + '.png')).convert('RGBA')
 
 
-# ---- items, from the hand drawn icons
-NAMES = {'telurite_shard': 'lasca', 'heart_of_the_mountain': 'coracao', 'plumb': 'prumo', 'stake': 'estaca', 'memory_plate': 'placa', 'link': 'elo', 'grimoire': 'grimorio', 'grimoire_diamond': 'grimorio_diamante',
-         'grimoire_netherite': 'grimorio_netherite', 'rune_plain': 'runa_planicie', 'rune_wind': 'runa_vento', 'rune_slope': 'runa_ladeira', 'rune_sprout': 'runa_broto', 'rune_well': 'runa_poco', 'rune_moss': 'runa_musgo',
-         'rune_river': 'runa_rio', 'rune_mountain': 'runa_montanha'}
-for k, v in NAMES.items(): save(art(v), 'item/' + k)
-
-
-# ---- tools made of light
 def outline(im, dark):
     a = np.array(im)
     solid = a[..., 3] > 0
@@ -39,35 +31,81 @@ def outline(im, dark):
     return Image.fromarray(a)
 
 
-def light(name, draw):
+# ---- items, from the hand drawn icons
+NAMES = {'telurite_shard': 'lasca', 'heart_of_the_mountain': 'coracao', 'plumb': 'prumo', 'stake': 'estaca', 'memory_plate': 'placa', 'link': 'elo', 'grimoire': 'grimorio', 'grimoire_diamond': 'grimorio_diamante',
+         'grimoire_netherite': 'grimorio_netherite', 'rune_plain': 'runa_planicie', 'rune_wind': 'runa_vento', 'rune_slope': 'runa_ladeira', 'rune_sprout': 'runa_broto', 'rune_well': 'runa_poco', 'rune_moss': 'runa_musgo',
+         'rune_river': 'runa_rio', 'rune_mountain': 'runa_montanha'}
+for k, v in NAMES.items(): save(art(v), 'item/' + k)
+
+
+# ---- what the tools and the miniatures on the pages are made of: 8 x 4 tiles of 16 pixels, in the order of runo.client.Kit
+def tile(base, spread, seed, *marks):
+    """A noisy square of one material; each mark is a function (x, y) -> colour or None, painted over it."""
+    r = random.Random(seed)
     im = Image.new('RGBA', (16, 16))
-    d = ImageDraw.Draw(im)
-    draw(d)
-    save(outline(im, C['o']), 'item/light/' + name)
+    for y in range(16):
+        for x in range(16):
+            v = r.choice((-1, 0, 0, 1)) * spread
+            c = tuple(max(0, min(255, q + v)) for q in base)
+            for f in marks:
+                got = f(x, y)
+                if got: c = tuple(got)
+            im.putpixel((x, y), c[:3] + (255,))
+    return im
 
 
-def handle(d, a=(2, 13), b=(9, 6)):
-    d.line([a, b], fill=C['m'])
-    d.point([(a[0] + 2, a[1] - 2), (a[0] + 5, a[1] - 5)], fill=C['M'])
+def shade(c, k): return tuple(max(0, min(255, int(v * k))) for v in c[:3])
 
 
-def poly(d, pts, f='M', w='W'):
-    d.polygon(pts, fill=C[f])
-    d.line(pts[:2], fill=C[w])
+def rows(every, c, at=0): return lambda x, y: c if (y + at) % every == 0 else None
+def cols(every, c, at=0): return lambda x, y: c if (x + at) % every == 0 else None
+def spots(points, c): return lambda x, y: c if (x, y) in points else None
 
 
-light('ruler', lambda d: (d.polygon([(2, 11), (11, 2), (13, 4), (4, 13)], fill=C['M']), d.line([(2, 11), (11, 2)], fill=C['W']), d.point([(5, 10), (7, 8), (9, 6), (11, 4)], fill=C['o'])))
-light('rake', lambda d: (handle(d), d.line([(6, 3), (12, 9)], fill=C['M']), d.point([(8, 2), (10, 4), (12, 6), (14, 8), (7, 3), (9, 5), (11, 7), (13, 9)], fill=C['W'])))
-light('wedge', lambda d: (poly(d, [(3, 12), (13, 2), (13, 12)]), d.polygon([(8, 10), (11, 7), (11, 10)], fill=C['m'])))
-light('sprout', lambda d: (handle(d, (2, 13), (8, 7)), d.ellipse([7, 2, 11, 6], fill=C['M']), d.ellipse([9, 6, 13, 10], fill=C['W']), d.point([(9, 6), (8, 7)], fill=C['M'])))
-light('pick', lambda d: (handle(d), d.line([(5, 3), (8, 3), (12, 7), (12, 10)], fill=C['M']), d.line([(6, 2), (9, 3), (13, 7)], fill=C['W'])))
-light('brush', lambda d: (handle(d, (2, 13), (8, 7)), d.polygon([(8, 5), (10, 7), (13, 4), (12, 2)], fill=C['W']), d.line([(8, 5), (10, 7)], fill=C['m'])))
-light('lantern', lambda d: (d.rectangle([5, 5, 10, 12], fill=C['m']), d.rectangle([6, 6, 9, 11], fill=C['W']), d.line([(6, 3), (9, 3)], fill=C['M']), d.point([(5, 4), (10, 4)], fill=C['M']), d.line([(4, 13), (11, 13)], fill=C['M'])))
-light('plumb', lambda d: (d.line([(8, 1), (8, 7)], fill=C['W']), d.polygon([(5, 8), (11, 8), (8, 14)], fill=C['M']), d.line([(6, 8), (8, 13)], fill=C['W'])))
-light('frame', lambda d: (d.rectangle([3, 3, 12, 12], outline=C['M']), d.line([(3, 3), (12, 3)], fill=C['W']), d.polygon([(5, 8), (7, 5), (8, 5), (10, 8)], fill=C['W']), d.rectangle([6, 8, 9, 10], fill=C['m'])))
-light('chain', lambda d: (d.ellipse([2, 8, 8, 14], outline=C['M']), d.ellipse([7, 2, 13, 8], outline=C['W']), d.line([(6, 9), (9, 6)], fill=C['m'])))
-light('oar', lambda d: (handle(d), d.polygon([(8, 5), (10, 7), (14, 4), (14, 2), (11, 2)], fill=C['M']), d.line([(9, 5), (13, 2)], fill=C['W'])))
-light('horn', lambda d: (d.line([(3, 12), (6, 12), (9, 9)], fill=C['m'], width=2), d.polygon([(8, 9), (10, 11), (14, 5), (11, 2)], fill=C['M']), d.line([(11, 2), (14, 5)], fill=C['W'])))
+def grain(c, seed):
+    """Long lines of wood, broken here and there."""
+    r = random.Random(seed)
+    lines = {x: (r.randrange(16), r.randrange(6, 14)) for x in (1, 4, 6, 9, 12, 14)}
+    return lambda x, y: c if x in lines and (y - lines[x][0]) % 16 < lines[x][1] else None
+
+
+def facets(light, dark): return lambda x, y: light if (x + y) % 8 in (0, 1) and x % 8 < 5 else dark if (x - y) % 8 == 6 else None
+
+
+HOUSE = {(7, 3), (8, 3), (6, 4), (9, 4), (5, 5), (10, 5), (4, 6), (11, 6), (4, 7), (11, 7)} | {(x, 12) for x in range(4, 12)} | {(4, y) for y in range(7, 13)} | {(11, y) for y in range(7, 13)} | {(7, 10), (8, 10), (7, 11), (8, 11), (7, 9), (8, 9)}
+SCREWS = {(1, 1), (14, 1), (1, 14), (14, 14)}
+MATERIALS = [
+    tile((104, 68, 42), 4, 1, grain((82, 52, 31), 1)),                                                     # wood
+    tile((158, 116, 74), 4, 2, grain((134, 95, 58), 2)),                                                   # pale wood
+    tile((92, 48, 34), 5, 3, rows(4, (58, 28, 20)), rows(4, (122, 68, 48), 1)),                            # leather, wrapped
+    tile((201, 104, 63), 5, 4, rows(16, (240, 154, 107)), spots(SCREWS, (125, 58, 34))),                   # copper
+    tile((79, 150, 132), 7, 5, spots({(3, 2), (4, 2), (9, 6), (10, 7), (5, 11), (12, 12), (2, 9)}, (201, 104, 63))),  # copper gone green
+    tile((240, 165, 42), 6, 6, facets((255, 243, 196), (199, 120, 28))),                                   # telurite
+    tile((255, 226, 140), 5, 7, facets((255, 252, 232), (240, 180, 70))),                                  # its bright heart
+    tile((150, 150, 160), 5, 8, rows(16, (205, 205, 214)), cols(16, (112, 112, 124))),                     # iron
+    tile((176, 52, 44), 6, 9, cols(4, (143, 38, 34)), rows(8, (205, 84, 68))),                             # cloth
+    tile((206, 184, 138), 6, 10, lambda x, y: (160, 134, 90) if (x + y) % 4 == 0 else None),               # rope
+    tile((236, 230, 214), 8, 11, cols(3, (196, 188, 168))),                                                # bristles
+    tile((228, 208, 166), 5, 12, rows(5, (190, 160, 112)), cols(8, (244, 230, 196))),                      # horn
+    tile((126, 126, 134), 7, 13, spots({(2, 3), (3, 3), (9, 8), (10, 8), (10, 9), (5, 12), (13, 4), (13, 5)}, (98, 98, 108))),  # stone
+    tile((104, 168, 74), 11, 14, spots({(3, 4), (11, 9), (6, 13), (13, 2)}, (134, 194, 94))),              # grass
+    tile((122, 86, 58), 8, 15, lambda x, y: (104, 168, 74) if y < 5 or y == 5 and x % 3 else None),        # its side
+    tile((122, 86, 58), 9, 16, spots({(4, 5), (11, 3), (8, 11), (2, 13)}, (92, 64, 44))),                  # earth
+    tile((66, 146, 226), 8, 17, lambda x, y: (170, 220, 255) if (x + 2 * y) % 11 == 0 else None),          # water
+    tile((238, 246, 252), 5, 18),                                                                          # snow
+    tile((66, 128, 62), 14, 19, lambda x, y: (98, 164, 84) if (x * 7 + y * 5) % 9 == 0 else None),         # leaves
+    tile((176, 134, 84), 4, 20, rows(4, (132, 96, 58)), spots({(3, 1), (11, 5), (6, 9), (13, 13)}, (132, 96, 58))),   # planks
+    tile((164, 66, 52), 6, 21, rows(4, (122, 44, 38)), lambda x, y: (122, 44, 38) if (x + (y // 4 % 2) * 4) % 8 == 0 else None),  # roof
+    tile((178, 232, 176), 5, 22, rows(16, (232, 255, 226))),                                               # the glass of the level
+    tile((214, 178, 118), 4, 23, lambda x, y: (84, 52, 30) if y < (7 if x % 8 == 0 else 5 if x % 4 == 0 else 3) and x % 2 == 0 else None),   # a ruler
+    tile((112, 114, 124), 6, 24, lambda x, y: (84, 86, 96) if (x + 1, y + 1) in HOUSE else None, spots(HOUSE, (178, 180, 190))),             # a carved slab
+    tile((120, 206, 150), 7, 25, cols(5, (84, 166, 118)), rows(16, (206, 246, 214))),                      # petals
+    tile((86, 122, 56), 10, 26, lambda x, y: (122, 156, 78) if (x * 3 + y * 5) % 7 == 0 else None),        # moss
+    tile((250, 250, 250), 2, 27),                                                                          # white, to be tinted
+]
+sheet = Image.new('RGBA', (128, 64))
+for i, m in enumerate(MATERIALS): sheet.paste(m, (i % 8 * 16, i // 8 * 16))
+save(sheet, 'entity/tools')
 
 # ---- blocks
 random.seed(7)
@@ -302,6 +340,14 @@ def book(name, leather, dark, trim, shine):
 book('grimoire', 'r', C['q'], C['c'], C['R'])
 book('grimoire_diamond', 'r', C['q'], C['v'], C['R'])
 book('grimoire_netherite', (62, 50, 78, 255), (36, 28, 48, 255), (110, 100, 118, 255), (92, 76, 112, 255))
+# What lights up in it, whatever the cover: the emblem, and the ink.
+lit = Image.new('RGBA', (128, 64))
+seen = Image.open(os.path.join(OUT, 'entity', 'grimoire.png')).convert('RGBA')
+for x in range(98):
+    for y in range(26):
+        c = seen.getpixel((x, y))
+        if x < 44 and c in (C['m'], C['M']) or x >= 44 and c == (150, 112, 78, 255): lit.putpixel((x, y), C['M'] if x < 44 else C['m'])
+save(lit, 'entity/grimoire_glow')
 
 # ---- screens
 def parchment(w, h, seed):

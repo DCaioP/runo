@@ -32,7 +32,10 @@ final class Floating {
         /** Since the page turned: the rune climbs out of the paper. */
         float rise = 1, riseBefore = 1;
         @Nullable Page page;
-        int age, nextFlip;
+        int age, nextFlip = 90;
+        /** When what the page does was last shown from the start, and how far the pages have closed over it because there is work to do. */
+        double shownAt;
+        float folded, foldedBefore;
         /** Offset from the eyes, following a little late. */
         @Nullable Vec3 off;
         float yaw, tilt;
@@ -42,6 +45,12 @@ final class Floating {
 
         Held(ToClient.Holder h) {
             this.h = h;
+        }
+
+        /** How far the land on its pages stands up. */
+        float standing(float partial) {
+            float up = Mth.clamp(Mth.lerp(partial, riseBefore, rise) * 1.5f - 0.5f, 0, 1);
+            return Motion.ease(Mth.lerp(partial, openBefore, open) * 1.6f - 0.6f) * ease(up) * (1 - Motion.ease(Mth.lerp(partial, foldedBefore, folded)));
         }
 
         void turn(int pages) {
@@ -77,6 +86,7 @@ final class Floating {
             o.turn(h.open() && !o.h.open() ? 4 : 2);
             o.rise = o.riseBefore = 0;
             o.page = p;
+            o.shownAt = Light.time() + 0.6;
         }
         o.h = h;
     }
@@ -100,9 +110,12 @@ final class Floating {
                 if (o.flip[i] != 0 && o.flip[i] < 1) o.flip[i] = Math.min(1, o.flip[i] + 0.1f);
             }
             // While it works, the book reads itself.
-            if (o.h.working() && o.h.open() && --o.nextFlip <= 0) {
+            o.foldedBefore = o.folded;
+            o.folded = Mth.clamp(o.folded + (o.h.working() ? 0.09f : -0.06f), 0, 1);
+            if (o.h.working()) o.nextFlip = Math.min(o.nextFlip, 5);
+            if (o.h.open() && --o.nextFlip <= 0) { // and now and then on its own
                 o.turn(1);
-                o.nextFlip = 5;
+                o.nextFlip = o.h.working() ? 5 : 130 + level.random.nextInt(120);
             }
             boolean near = e == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
             if (!near && o.out > 0.4f && o.h.open() && e != null && o.age % 14 == 0 && Flight.wanted(1)) level.addParticle(runo.registry.ModRegistry.SPARK.get(), o.at.x + (level.random.nextFloat() - 0.5) * 0.5, o.at.y, o.at.z + (level.random.nextFloat() - 0.5) * 0.5, 0, 0.012, 0);
@@ -175,8 +188,31 @@ final class Floating {
             float open = Mth.lerp(partial, o.openBefore, o.open);
             float[] flips = new float[o.flip.length];
             for (int i = 0; i < flips.length; i++) flips[i] = Mth.lerp(partial, o.flipBefore[i], o.flip[i]);
-            BookModel.draw(ps, buffers.getBuffer(BookModel.type(o.h.cover())), light, open, flips);
+            float lies = BookModel.breathe(open, o.h.entity());
+            flips = BookModel.pages(flips, open, o.h.entity());
+            BookModel.draw(ps, buffers.getBuffer(BookModel.type(o.h.cover())), light, lies, flips);
+            BookModel.shine(ps, buffers, lies, flips, 0.3f + 0.12f * Light.pulse(2.2, o.h.entity()));
+            if (o.page != null) Diorama.draw(ps, buffers, light, o.page, o.shownAt, o.standing(partial));
             tools(o, partial, cam, base, buffers, light);
+        }
+    }
+
+    /** Each tool plays at its own work while it waits: the pickaxe chops, the shovel digs, the axe goes round. */
+    static void dance(PoseStack ps, int tool, double t) {
+        float c = (float) ((t * 0.42 + tool * 0.37) % 1), face = (float) Math.sin(t * 0.8 + tool) * 25;
+        switch (tool) {
+            case 0 -> {
+                ps.mulPose(Axis.YP.rotationDegrees(face));
+                ps.mulPose(Axis.ZP.rotationDegrees(Motion.beat(c, 0, 0, 0.5f, 0, 0.62f, 42, 0.7f, -48, 0.76f, -40, 0.95f, 0)));
+            }
+            case 1 -> {
+                float dig = Motion.beat(c, 0.4f, 0, 0.55f, 1, 0.68f, 1, 0.9f, 0);
+                ps.translate(0, -0.05 * dig, 0);
+                ps.mulPose(Axis.YP.rotationDegrees(face));
+                ps.mulPose(Axis.ZP.rotationDegrees(-135 * Motion.beat(c, 0.3f, 0, 0.45f, 1, 0.75f, 1, 0.95f, 0)));
+                ps.mulPose(Axis.XP.rotationDegrees(Motion.beat(c, 0.55f, 0, 0.68f, 38, 0.85f, 0)));
+            }
+            default -> ps.mulPose(Axis.YP.rotationDegrees(face + Motion.beat(c, 0.35f, 0, 0.45f, -40, 0.72f, 360, 1, 360)));
         }
     }
 
@@ -201,6 +237,7 @@ final class Floating {
             ps.last().normal().set(base.last().normal());
             ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
             ps.mulPose(Axis.YP.rotation((float) -g + (float) (down * t * 9)));
+            if (down < 0.05f) dance(ps, i, t);
             ps.mulPose(Axis.ZP.rotationDegrees(down * (float) (Math.sin(t * 16 + i) * 50) + 10));
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, down > 0.5f ? LightTexture.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
@@ -219,7 +256,7 @@ final class Floating {
             float size = mine ? 0.5f : 0.75f;
             Light.billboard(o.at, size * (0.9f + 0.1f * Light.pulse(2, 0)), 0, Light.DOT, Light.fade(rgb, 0.28f * k));
             if (o.page != null) {
-                var up = o.at.add(0, 0.12 + 0.2 * rise + 0.015 * Math.sin(Light.time() * 2), 0);
+                var up = o.at.add(0, 0.12 + 0.24 * rise + 0.015 * Math.sin(Light.time() * 2), 0);
                 float flash = (1 - rise) * 0.8f;
                 Light.billboard(up, (mine ? 0.085f : 0.15f) * (0.4f + 0.6f * rise), 0, Light.GLYPH + o.page.ordinal(), Light.fade(Light.PALE, k * Math.min(1, rise * 2)));
                 Light.billboard(up, (mine ? 0.2f + flash * 0.12f : 0.34f + flash * 0.3f), 0, Light.DOT, Light.fade(rgb, k * (0.35f + flash)));

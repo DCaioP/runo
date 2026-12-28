@@ -2,13 +2,5 @@
   "parent": "item/generated",
   "textures": {
     "layer0": "runo:item/rune_plain"
-  },
-  "overrides": [
-    {
-      "predicate": {
-        "runo:light": 1
-      },
-      "model": "runo:item/light/ruler"
-    }
-  ]
+  }
 }

@@ -40,6 +40,8 @@ final class Scenes {
     }
 
     static void receive(ToClient.Moment m) {
+        var me = Minecraft.getInstance().player;
+        if (me != null && m.entity() == me.getId() && m.scene() == ToClient.Scene.FINISH) Motion.did(Motion.Act.DONE);
         PLAYING.add(new Playing(m, switch (m.scene()) {
             case AWAKEN -> 110;
             case COPY -> 34;

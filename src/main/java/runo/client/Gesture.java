@@ -174,6 +174,8 @@ final class Gesture {
             start = null;
         }
         mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        Motion.did(Motion.Act.USE);
+        ClientBook.shown();
         return true;
     }
 
@@ -184,6 +186,7 @@ final class Gesture {
         if (p != Page.STAKE && p != Page.MOSS && p != Page.PLATE || mc.player == null) return false;
         if (hitting) return true;
         hitting = true;
+        Motion.did(Motion.Act.HIT);
         boolean sneak = mc.player.isShiftKeyDown();
         if (p == Page.STAKE) {
             if (sneak) Net.toServer(new ToServer.Select(null));
@@ -202,7 +205,11 @@ final class Gesture {
         if (pressing && p != null && (p.pulls() || p == Page.RIVER)) wheel += by;
         else if (sneak && p != null && p != Page.PLATE && p.max > 0) SIZE.put(p, Mth.clamp(size(p) + by, p.min, p.max));
         else if (sneak && p == Page.PLATE) turn = turn + by & 3;
-        else ClientBook.turnTo(Math.floorMod(ClientBook.book.page() - by, runo.book.BookData.BAR));
+        else {
+            ClientBook.turnTo(Math.floorMod(ClientBook.book.page() - by, runo.book.BookData.BAR));
+            return true;
+        }
+        Motion.did(Motion.Act.WHEEL, by);
         return true;
     }
 
@@ -345,6 +352,7 @@ final class Gesture {
         if (p == Page.PLAIN) at = at.atY(start.getY()); // the height is the one of the first block touched
         wait = 5;
         lastDab = aim.getBlockPos();
+        Motion.did(Motion.Act.STROKE);
         Net.toServer(new ToServer.Stroke(make(p, whole ? start : at, at, aim.getDirection()), id));
     }
 
@@ -359,6 +367,7 @@ final class Gesture {
 
     private static void release(@Nullable Page p) {
         pressing = false;
+        Motion.did(Motion.Act.LET_GO);
         if (p == null || start == null) return;
         if (p == Page.STAKE) {
             if (box != null) Net.toServer(new ToServer.Select(box));

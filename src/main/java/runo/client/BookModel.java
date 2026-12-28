@@ -16,13 +16,43 @@ import runo.Runo;
  */
 final class BookModel {
     static final ResourceLocation[] TEXTURE = {Runo.id("textures/entity/grimoire.png"), Runo.id("textures/entity/grimoire_diamond.png"), Runo.id("textures/entity/grimoire_netherite.png")};
+    private static final ResourceLocation GLOW = Runo.id("textures/entity/grimoire_glow.png");
     private static final float PX = 0.02f, TW = 128, TH = 64, SPINE = 4 * PX, THICK = 0.055f, LEATHER = 0.018f;
     private static final int BENDS = 7;
+
+    /** Zero while the book itself is drawn; while its light is, how strong it is on the covers and where the wave over the ink has got to. */
+    private static float glow, wave;
 
     private BookModel() {}
 
     static RenderType type(int cover) {
         return RenderType.entityCutoutNoCull(TEXTURE[Mth.clamp(cover, 0, 2)]);
+    }
+
+    /** The emblem and the ink, lit: a slow pulse on the covers and a wave of light that runs through the writing. */
+    static void shine(PoseStack ps, net.minecraft.client.renderer.MultiBufferSource buffers, float open, float[] flips, float strength) {
+        glow = strength;
+        wave = (float) (Light.time() * 0.42 % 1.6) - 0.3f;
+        draw(ps, Late.light(buffers, GLOW), 0xF000F0, open, flips);
+        glow = 0;
+    }
+
+    /** It is never quite still: the covers rise and fall like wings, and a page stirs on each side. */
+    static float breathe(float open, float phase) {
+        double t = Light.time() + phase;
+        float much = Motion.much();
+        return Mth.clamp(open * (1 - (0.05f + 0.035f * (float) Math.sin(t * 1.35)) * much) + (1 - open) * much * 0.055f * (float) Math.max(0, Math.sin(t * 1.1)), 0, 1);
+    }
+
+    /** The pages that are turning, and two more that only stir. */
+    static float[] pages(float[] flips, float open, float phase) {
+        double t = Light.time() + phase;
+        var all = java.util.Arrays.copyOf(flips, flips.length + 2);
+        float k = open * open * Motion.much();
+        all[flips.length] = k * (0.05f + 0.045f * (float) (Math.sin(t * 1.7) + 0.6 * Math.sin(t * 4.1)));
+        float left = k * (0.05f + 0.045f * (float) (Math.sin(t * 1.45 + 2) + 0.6 * Math.sin(t * 3.7 + 1)));
+        all[flips.length + 1] = left > 0 ? 1 - left : 0;
+        return all;
     }
 
     /**
@@ -100,7 +130,7 @@ final class BookModel {
         float x = Mth.lerp(k, SPINE / 4, -SPINE / 4), y = THICK * 0.7f, step = 18 * PX / BENDS, z = 12 * PX;
         for (int i = 0; i < BENDS; i++) {
             float g = base + curl * (0.35f - (float) i / BENDS), x1 = x + Mth.cos(g) * step, y1 = y + Mth.sin(g) * step;
-            float nx = -Mth.sin(g), ny = Mth.cos(g), u0 = 80 + 18f * i / BENDS, u1 = 80 + 18f * (i + 1) / BENDS;
+            float up = Mth.cos(g) < 0 ? -1 : 1, nx = -Mth.sin(g) * up, ny = Mth.cos(g) * up, u0 = 80 + 18f * i / BENDS, u1 = 80 + 18f * (i + 1) / BENDS;
             put(m, n, vc, light, x, y, -z, u0, 0, nx, ny, 0);
             put(m, n, vc, light, x1, y1, -z, u1, 0, nx, ny, 0);
             put(m, n, vc, light, x1, y1, z, u1, 24, nx, ny, 0);
@@ -118,20 +148,12 @@ final class BookModel {
     }
 
     private static void put(Matrix4f m, Matrix3f n, VertexConsumer vc, int light, float x, float y, float z, float u, float v, float nx, float ny, float nz) {
-        vc.vertex(m, x, y, z).color(255, 255, 255, 255).uv(u / TW, v / TH).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
-    }
-
-    /** A rune lit on a page, or over it: {@code lift} blocks above the paper. */
-    static void rune(PoseStack ps, VertexConsumer vc, int cell, int argb, float size, float lift, float turn) {
-        ps.pushPose();
-        ps.translate(SPINE / 2 + 9 * PX, 0.075f + lift, 0);
-        ps.mulPose(com.mojang.math.Axis.YP.rotation(turn));
-        var m = ps.last().pose();
-        var n = ps.last().normal();
-        float u0 = Light.u(cell) + 0.002f, v0 = Light.v(cell) + 0.002f, u1 = u0 + 0.121f, v1 = v0 + 0.121f;
-        int r = argb >> 16 & 255, g = argb >> 8 & 255, b = argb & 255, a = argb >>> 24;
-        float[][] c = {{-size, -size, u0, v0}, {size, -size, u1, v0}, {size, size, u1, v1}, {-size, size, u0, v1}};
-        for (var q : c) vc.vertex(m, q[0], 0, q[1]).color(r, g, b, a).uv(q[2], q[3]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(n, 0, 1, 0).endVertex();
-        ps.popPose();
+        int c = 255;
+        if (glow > 0) {
+            // Ink on the pages, whose columns start at 44: brightest where the wave is.
+            float k = u < 44 ? 1 : 0.12f + 1.5f * Math.max(0, 1 - 5 * Math.abs((u - 44) % 18 / 18 - wave));
+            c = (int) (255 * Mth.clamp(glow * k, 0, 1));
+        }
+        vc.vertex(m, x, y, z).color(c, c, c, 255).uv(u / TW, v / TH).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
     }
 }

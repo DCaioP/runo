@@ -60,7 +60,7 @@ Tudo opcional: **Applied Energistics 2** (estoque, e fabricação do que falta),
 **JEI**, **Curios**. As construções são salvas em `.nbt` comum na pasta `schematics`, a mesma do Create. Terreno protegido é respeitado pelos
 eventos de quebrar e colocar do próprio Forge.
 
-O mod precisa estar no servidor e no cliente. Preços, tamanhos e velocidades ficam na configuração do servidor; quantidade de efeitos, sons e luz
+O mod precisa estar no servidor e no cliente. Preços, tamanhos e velocidades ficam na configuração do servidor; quantidade de efeitos, movimento das mãos, sons e luz
 constante (sem piscar) ficam na do cliente.
 
 ## Compilar

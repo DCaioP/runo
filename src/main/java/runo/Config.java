@@ -18,7 +18,7 @@ public final class Config {
     public static final DoubleValue SHARD_CHANCE;
     public static final ForgeConfigSpec SERVER_SPEC;
 
-    public static final IntValue EFFECTS;
+    public static final IntValue EFFECTS, HAND_MOTION;
     public static final BooleanValue HINTS, SOUNDS, STEADY_LIGHT;
     public static final ForgeConfigSpec CLIENT_SPEC;
 
@@ -60,6 +60,7 @@ public final class Config {
 
         var c = new ForgeConfigSpec.Builder();
         EFFECTS = c.comment("Amount of flying blocks, sparks and dust, in percent.").defineInRange("effects", 100, 0, 200);
+        HAND_MOTION = c.comment("How much the hands breathe, sway and lag behind the head in first person, in percent. 0 keeps them steady.").defineInRange("handMotion", 100, 0, 200);
         HINTS = c.comment("Show the key hints beside the page bar.").define("hints", true);
         SOUNDS = c.comment("Play the sounds of the grimoire and of the land.").define("sounds", true);
         STEADY_LIGHT = c.comment("Replace pulsing and flashing light with a steady glow.").define("steadyLight", false);

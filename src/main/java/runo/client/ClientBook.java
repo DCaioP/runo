@@ -72,6 +72,7 @@ public final class ClientBook {
     }
 
     static void say(Component text, ToClient.Tone tone) {
+        if (tone == ToClient.Tone.BAD) Motion.did(Motion.Act.REFUSED);
         said.removeIf(s -> s.text.getString().equals(text.getString()));
         said.add(new Said(text, tone, seconds));
         while (said.size() > 3) said.remove(0);
@@ -157,6 +158,13 @@ public final class ClientBook {
         return bills != null && bills.jobTotal() > 0;
     }
 
+    /** Something was done with the page: the book shows it from the start again. */
+    static void shown() {
+        var p = Minecraft.getInstance().player;
+        var mine = p == null ? null : Floating.HOLDERS.get(p.getId());
+        if (mine != null) mine.shownAt = Light.time();
+    }
+
     static int side() {
         return book == null ? 32 : book.side();
     }
@@ -196,6 +204,7 @@ public final class ClientBook {
         var b = book;
         book = new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), page, b.pages(), b.tools(), b.lock(), b.link(), b.linkDim(), b.selection(), b.palette(), b.cover(), b.side(), b.chapters(), b.settled());
         Gesture.settle();
+        Motion.did(Motion.Act.TURN, page - b.page());
         act(ToServer.Action.PAGE, page);
     }
 

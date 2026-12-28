@@ -1,0 +1,166 @@
+package runo.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
+import runo.book.Page;
+
+import static runo.client.Kit.*;
+
+/** A piece of land that stands up from the open pages and shows, over and over, what the chosen page does. */
+final class Diorama {
+    private static final int W = 11, D = 7;
+    /** One column of land, and one step of height, in blocks. */
+    private static final float CELL = 0.05f, STEP = 0.026f;
+    /** Seconds for each showing. */
+    private static final float ROUND = 4.2f;
+
+    private Diorama() {}
+
+    /** @param start when the page was opened or last used, @param up 0 folded into the book, 1 standing */
+    static void draw(PoseStack ps, MultiBufferSource buffers, int light, Page p, double start, float up) {
+        if (up <= 0.02f) return;
+        float t = (float) Math.max(0, Light.time() - start), u = t % ROUND / ROUND;
+        // Up, a while to look at it, and back to how it was.
+        float k = Motion.beat(u, 0.06f, 0, 0.52f, 1, 0.86f, 1, 1, 0);
+        var at = new Matrix4f().translate(0, 0.075f, 0).scale(1, Math.max(0.02f, up), 1);
+        Kit.draw(ps, at, buffers, light, 0.55f + 0.25f * Light.pulse(2.4, 0), kit -> {
+            kit.fine(160);
+            land(kit, p, k, t);
+            extra(kit, p, k, t, u);
+        });
+    }
+
+    private static float bumps(int x, int z) {
+        return 2.2f + 1.3f * Mth.sin(x * 1.25f + z * 0.7f) + 0.9f * Mth.cos(z * 1.7f - x * 0.45f);
+    }
+
+    /** Height of a column, in steps. */
+    private static float height(Page p, int x, int z, float k, float t) {
+        float b = Math.round(bumps(x, z)), cx = x - (W - 1) / 2f, cz = z - (D - 1) / 2f, r = Mth.sqrt(cx * cx + cz * cz);
+        return switch (p) {
+            case PLUMB, MOSS -> b;
+            case STAKE, LINK, PLATE -> 1.6f;
+            // Levelled from one side to the other, as the board passes.
+            case PLAIN -> Mth.lerp(Mth.clamp((k * (W + 3) - x) / 3, 0, 1), b, 2);
+            case WIND -> Mth.lerp(k, b + (x * 7 + z * 5) % 3 * 0.9f, 2.2f + 0.9f * Mth.sin(x * 0.55f + 1) + 0.3f * Mth.sin(z * 0.8f));
+            case SLOPE -> Mth.lerp(k, x < 4 ? 1 : 6, 1 + 5 * Mth.clamp((x - 0.5f) / 9.5f, 0, 1));
+            case SPROUT -> 1.5f + (Math.abs(cx) <= 1 && Math.abs(cz) <= 1 ? 5 * k : 0);
+            case WELL -> 4 - (Math.abs(cx) <= 1.1f && Math.abs(cz) <= 1.1f ? 3.7f * k : 0);
+            case RIVER -> {
+                float bank = Math.abs(cz - 1.4f * Mth.sin(x * 0.62f));
+                yield 3.2f - (bank < 1.1f ? 2.4f * k * Mth.clamp((k * (W + 4) - x) / 4, 0, 1) : 0);
+            }
+            case MOUNTAIN -> 1 + k * Math.max(0, 9.5f - r * 2.1f + 0.9f * Mth.sin(x * 2.3f + z * 1.7f)) * (r > 4.4f ? 0 : 1);
+        };
+    }
+
+    private static int top(Page p, int x, int z, float h, float k) {
+        float cx = x - (W - 1) / 2f, cz = z - (D - 1) / 2f, r = Mth.sqrt(cx * cx + cz * cz);
+        return switch (p) {
+            case MOSS -> r < k * 7.2f ? new int[]{Kit.MOSS, STONE, Kit.MOSS, GRASS, LEAF}[(x * 5 + z * 3) % 5] : EARTH;
+            case MOUNTAIN -> h > 6.6f ? SNOW : h > 3.4f ? STONE : GRASS;
+            case WELL -> Math.abs(cx) <= 1.1f && Math.abs(cz) <= 1.1f && k > 0.1f ? STONE : GRASS;
+            default -> GRASS;
+        };
+    }
+
+    private static void land(Kit kit, Page p, float k, float t) {
+        var h = new float[W][D];
+        for (int x = 0; x < W; x++) for (int z = 0; z < D; z++) h[x][z] = Math.max(0.3f, height(p, x, z, k, t));
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < D; z++) {
+                float a = h[x][z], low = Math.min(x > 0 ? h[x - 1][z] : 0, Math.min(x < W - 1 ? h[x + 1][z] : 0, Math.min(z > 0 ? h[x][z - 1] : 0, z < D - 1 ? h[x][z + 1] : 0)));
+                int faces = 2; // only the sides that can be seen
+                if (z == 0 || h[x][z - 1] < a) faces |= 4;
+                if (z == D - 1 || h[x][z + 1] < a) faces |= 8;
+                if (x == 0 || h[x - 1][z] < a) faces |= 16;
+                if (x == W - 1 || h[x + 1][z] < a) faces |= 32;
+                double x0 = (x - W / 2.0) * CELL, z0 = (z - D / 2.0) * CELL, y1 = a * STEP, y0 = Math.min(low, a - 1) * STEP;
+                int top = top(p, x, z, a, k), side = top == GRASS && a - low < 1.6f ? GRASS_SIDE : top == GRASS ? EARTH : top == SNOW ? STONE : top;
+                kit.box(side, top, x0, Math.max(0, y0), z0, x0 + CELL, y1, z0 + CELL, faces, 0);
+                if (side == EARTH && top == GRASS) kit.box(GRASS, GRASS, x0 - 0.0006, y1 - 0.012, z0 - 0.0006, x0 + CELL + 0.0006, y1 + 0.0004, z0 + CELL + 0.0006, faces & ~2, 0);
+                if (p == Page.RIVER && a < 2.9f && k > 0.05f) { // water follows the cut
+                    double w = (1.5 + 0.22 * Math.sin(t * 4 - x * 0.9)) * STEP;
+                    if (w > y1) kit.box(WATER, WATER, x0, y1, z0, x0 + CELL, w, z0 + CELL, 2 | faces & 0x30, 0.55f);
+                }
+                // Contour lines, lit one height after another.
+                if (p == Page.PLUMB && (int) (t * 1.6f % 6) == (int) a) kit.lit(HEART, 0.8, x0, y1, z0, x0 + CELL, y1 + 0.003, z0 + CELL);
+            }
+    }
+
+    /** What is not land: the weight on its cord, the stakes, the board, the house that moves. */
+    private static void extra(Kit kit, Page p, float k, float t, float u) {
+        double w = W * CELL / 2, d = D * CELL / 2;
+        switch (p) {
+            case PLUMB -> {
+                kit.push().move(0, 0.3, 0).turnZ(Math.sin(t * 2.1) * 13);
+                kit.box(ROPE, -0.003, -0.13, -0.003, 0.003, 0, 0.003).box(COPPER, -0.016, -0.15, -0.016, 0.016, -0.13, 0.016).box(TELURITE, -0.011, -0.172, -0.011, 0.011, -0.15, 0.011).box(HEART, -0.005, -0.19, -0.005, 0.005, -0.172, 0.005).pop();
+            }
+            case STAKE -> {
+                double x0 = -w * 0.72, z0 = -d * 0.68, x1 = Mth.lerp(k, x0 + 0.02, w * 0.72), z1 = Mth.lerp(k, z0 + 0.02, d * 0.68), y = 1.6 * STEP, top = y + 0.03 + 0.1 * Mth.clamp((u - 0.4f) * 5, 0, 1) * k;
+                for (double x : new double[]{x0, x1}) for (double z : new double[]{z0, z1}) {
+                    kit.box(PALE_WOOD, x - 0.007, y - 0.01, z - 0.007, x + 0.007, top + 0.012, z + 0.007).box(HEART, x - 0.009, top + 0.012, z - 0.009, x + 0.009, top + 0.028, z + 0.009);
+                }
+                for (double h : new double[]{y + 0.012, top}) {
+                    for (double z : new double[]{z0, z1}) kit.box(HEART, x0, h, z - 0.002, x1, h + 0.004, z + 0.002);
+                    for (double x : new double[]{x0, x1}) kit.box(HEART, x - 0.002, h, z0, x + 0.002, h + 0.004, z1);
+                }
+            }
+            case PLAIN -> {
+                double x = -w + (k * (W + 3) - 1.2) * CELL;
+                if (u < 0.56f && x < w) kit.box(PLANK, x - 0.012, 2 * STEP + 0.002, -d, x + 0.012, 2 * STEP + 0.03, d).box(HEART, x - 0.014, 2 * STEP, -d, x + 0.014, 2 * STEP + 0.006, d);
+            }
+            case WIND -> {
+                for (int i = 0; i < 5; i++) {
+                    double c = (t * 0.55 + i * 0.2) % 1, z = (i - 2) * 0.06 + 0.02 * Math.sin(c * 9 + i), y = 0.14 + 0.025 * Math.sin(c * 12 + i * 2), x = -w + c * 2 * w, l = 0.045 * Math.sin(c * Math.PI);
+                    kit.lit(SNOW, 0.9, x - l, y, z - 0.003, x + l, y + 0.005, z + 0.003);
+                }
+            }
+            case SLOPE -> {
+                kit.push().move(-w + 0.02, STEP + 0.012, d + 0.004).turnZ(Math.toDegrees(Math.atan2(5 * STEP, 9.5 * CELL)) * k);
+                kit.lit(HEART, 0.9 * k, 0, 0, 0, 0.5, 0.005, 0.005).pop();
+            }
+            case SPROUT -> {
+                double y = (1.5 + 5 * k) * STEP;
+                for (int i = 0; i < 4; i++) kit.push().move(0, y, 0).turnY(i * 90 + t * 20).move(0.02, 0, 0).turnZ(40 - 15 * k).box(LEAF, 0, 0, -0.014, 0.05 * k + 0.001, 0.006, 0.014).pop();
+                kit.box(TELURITE, -0.009, y, -0.009, 0.009, y + 0.035 * k + 0.001, 0.009).box(HEART, -0.012, y + 0.035 * k, -0.012, 0.012, y + 0.035 * k + 0.02, 0.012);
+            }
+            case WELL -> {
+                for (int i = 0; i < 3; i++) { // rings of light that go down
+                    double c = (t * 0.5 + i / 3.0) % 1, y = Mth.lerp(c, 5.4, 0.6) * STEP, r = 0.075 - 0.01 * c;
+                    if (y < (4 - 3.7 * k) * STEP) continue;
+                    for (int s = -1; s <= 1; s += 2) kit.lit(HEART, 0.9 * (1 - c), -r, y, s * r - 0.002, r, y + 0.004, s * r + 0.002).lit(HEART, 0.9 * (1 - c), s * r - 0.002, y, -r, s * r + 0.002, y + 0.004, r);
+                }
+            }
+            case PLATE -> {
+                double arc = Math.sin(Math.PI * k) * 0.12, x = Mth.lerp(k, -0.15, 0.15);
+                for (int i = 0; i < 2; i++) { // where it stood and where it goes
+                    double q = i == 0 ? -0.15 : 0.15;
+                    kit.lit(HEART, i == 0 ? 0.25 : 0.25 + 0.5 * k, q - 0.07, 1.6 * STEP + 0.001, -0.06, q + 0.07, 1.6 * STEP + 0.003, 0.06);
+                }
+                kit.push().move(x, 1.6 * STEP + arc, 0).turnY(k * 90).turnZ(Math.sin(Math.PI * k) * 8);
+                kit.box(PLANK, -0.05, 0, -0.04, 0.05, 0.05, 0.04).box(WOOD, -0.055, 0, -0.045, -0.045, 0.055, -0.035).box(WOOD, 0.045, 0, 0.035, 0.055, 0.055, 0.045).box(WOOD, -0.055, 0, 0.035, -0.045, 0.055, 0.045).box(WOOD, 0.045, 0, -0.045, 0.055, 0.055, -0.035);
+                for (int i = 0; i < 4; i++) kit.box(ROOF, -0.062, 0.05 + i * 0.011, -0.054 + i * 0.013, 0.062, 0.062 + i * 0.011, 0.054 - i * 0.013);
+                kit.lit(HEART, 0.7, -0.051, 0.018, -0.012, 0.051, 0.036, 0.012).box(WOOD, -0.01, 0, 0.0395, 0.01, 0.028, 0.0415).pop();
+            }
+            case LINK -> {
+                for (int s = -1; s <= 1; s += 2) kit.box(s < 0 ? PLANK : COPPER, s * 0.2 - 0.035, 1.6 * STEP, -0.03, s * 0.2 + 0.035, 1.6 * STEP + 0.05, 0.03).box(s < 0 ? IRON : TELURITE, s * 0.2 - 0.008, 1.6 * STEP + 0.02, 0.029, s * 0.2 + 0.008, 1.6 * STEP + 0.036, 0.034);
+                for (int i = 0; i < 9; i++) { // the thread between them, and what travels on it
+                    double c = i / 8.0;
+                    if (c > k * 1.1) break;
+                    double x = Mth.lerp(c, -0.18, 0.18), y = 1.6 * STEP + 0.055 + Math.sin(Math.PI * c) * 0.075, big = 0.006 + 0.006 * Math.max(0, 1 - 5 * Math.abs(c - t * 0.7 % 1));
+                    kit.box(i % 2 == 0 ? HEART : TELURITE, x - big, y - big, -big, x + big, y + big, big);
+                }
+            }
+            case MOUNTAIN -> {
+                for (int i = 0; i < 4; i++) { // clouds, when it is tall enough to have them
+                    double g = t * 0.5 + i * Math.PI / 2, x = Math.cos(g) * 0.15, z = Math.sin(g) * 0.11;
+                    if (k > 0.6f) kit.box(SNOW, x - 0.026 * k, 0.16 + 0.006 * Math.sin(t + i), z - 0.012, x + 0.026 * k, 0.172 + 0.006 * Math.sin(t + i), z + 0.012);
+                }
+            }
+            default -> { }
+        }
+    }
+}

@@ -1,0 +1,538 @@
+package runo.client;
+
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.jetbrains.annotations.Nullable;
+import runo.book.Page;
+import runo.client.Arm.Grip;
+import runo.client.Motion.Act;
+import runo.client.Motion.Spring;
+
+import static runo.client.Kit.*;
+import static runo.client.Motion.beat;
+import static runo.client.Motion.since;
+
+/**
+ * The twelve tools the pages turn into: how each is made, how it is held, and what it does when its owner does something.
+ * <p>
+ * Each is built around the place where it is held, handle along +y, away from the player towards -z. One unit is a pixel, 1/24 of a block.
+ */
+final class Tools {
+    static final float SIZE = 0.041f;
+    /** What the free parts hang from and swing with. */
+    private static final Spring SWING_X = new Spring(), SWING_Z = new Spring();
+    /** The part that gives its tool its character: cord let out, legs apart, petals open, bristles bent, plate turned. */
+    private static final Spring PART = new Spring(), SECOND = new Spring();
+    /** Degrees something has gone round, and how fast it is going. */
+    private static float spin, speed;
+    /** 0 to 1: the button is down; and how much has been pulled, raised or dug. */
+    private static float hold, amount;
+    /** Where the head of the tool ended up, in the space it was drawn in, for the light around it. */
+    static final Vector3f HEAD = new Vector3f();
+
+    private Tools() {}
+
+    static void clear() {
+        for (var s : new Spring[]{SWING_X, SWING_Z, PART, SECOND}) s.set(0);
+        spin = speed = hold = amount = 0;
+    }
+
+    // ---- how it is held
+
+    /** From the hand to the tool, in blocks. */
+    static Matrix4f held(Page p) {
+        float u = Arm.PX;
+        return switch (p) {
+            // Over a bar, palm down.
+            case PLAIN -> new Matrix4f(-1, 0, 0, 0, 0, 0, -1, 0, 0, -1, 0, 0, 0, 0.8f * u, 0.1f * u, 1);
+            // Behind the corner of a plate, thumb in front.
+            case PLATE -> new Matrix4f().translate(-0.005f, -0.02f, -0.78f * SIZE).rotateZ(rad(38)).translate(0, -0.4f * u, 0);
+            // Around a handle, thumb up.
+            default -> new Matrix4f().rotateY(rad(-26)).mul(new Matrix4f(0, 1, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0, 0.8f * u, 0, 0.1f * u, 1)).rotateZ(rad(-9));
+        };
+    }
+
+    static Grip grip(Page p) {
+        var g = switch (p) {
+            case PLATE -> Grip.PLATE;
+            case WELL, MOUNTAIN -> Grip.HOLD;
+            default -> Grip.FIST;
+        };
+        float squeeze = Math.max(hold, beat(since(Act.EXECUTE), 0, 1, 0.5f, 0)) * 5;
+        if (p != Page.PLATE) for (int i = 0; i < 4; i++) g = g.lift(i, squeeze, squeeze * 0.5f); // there is no room between those and the plate
+        // The wheel is turned with the index finger, and a mode is a tap of it.
+        g = g.lift(0, -beat(since(Act.WHEEL), 0, 1, 0.22f, 0) * 26 - beat(since(Act.MODE), 0, 1, 0.3f, 0) * 34, 0);
+        return g.alive(Light.time(), (p == Page.PLATE ? 0.1f : 0.35f) * (1 - hold) * Motion.much());
+    }
+
+    // ---- how it moves
+
+    /** Where the tool wants to be: x, y, z in blocks from the eye, then how much it leans forward, turns left and falls to the left. */
+    static float[] pose(Page p) {
+        float t = (float) (Light.time() % 1000), use = since(Act.USE), hit = since(Act.HIT), off = since(Act.LET_GO), stroke = since(Act.STROKE);
+        float h = hold;
+        float[] a = switch (p) {
+            case PLUMB -> new float[]{0.60f, -0.24f + beat(use, 0, 0, 0.09f, 0.05f, 0.22f, -0.05f, 0.6f, 0), -0.95f, 2, 0, -5};
+            case STAKE -> new float[]{0.53f - 0.05f * h, -0.30f + beat(use, 0, 0, 0.09f, 0.13f, 0.2f, -0.12f, 0.3f, -0.08f) * Math.max(h, use < 0.3f ? 1 : 0) + beat(off, 0, 0, 0.12f, 0.11f, 0.4f, 0), -0.92f - 0.12f * h,
+                    14 - 24 * h + beat(hit, 0, 0, 0.08f, 34, 0.17f, -30, 0.4f, 0), 4, 9 + 6 * h};
+            case PLAIN -> new float[]{0.44f - (0.14f * Mth.sin(t * 5.2f) + 0.03f) * h, -0.33f - 0.03f * h - beat(use, 0, 0, 0.12f, 0.05f, 0.3f, 0), -0.98f - 0.12f * h - 0.04f * h * Mth.cos(t * 5.2f), 30 - 6 * h, -12 + 9 * Mth.cos(t * 5.2f) * h, 5 * Mth.sin(t * 5.2f) * h};
+            case WIND -> {
+                float c = t * 1.15f % 1, reach = beat(c, 0, 0, 0.35f, 1, 0.45f, 1, 0.95f, 0) * h; // out in the air, back along the ground
+                yield new float[]{0.55f - 0.10f * h, -0.44f + 0.05f * reach - 0.05f * h, -0.90f - 0.22f * reach + 0.05f * h, -14 - 44 * reach - 12 * h, 6 + 8 * h, 12 + 6 * h};
+            }
+            case SLOPE -> new float[]{0.60f - 0.06f * h, -0.44f + 0.09f * h, -0.95f, -6, 10, 2 + beat(use, 0, 0, 0.1f, 12, 0.3f, 0)};
+            case SPROUT -> new float[]{0.55f - 0.04f * h, -0.45f + (-0.03f + 0.2f * amount) * h + beat(use, 0, 0, 0.12f, -0.07f, 0.35f, 0), -0.92f - 0.06f * h, -16 + 10 * h, 6, 12 - 4 * h};
+            case WELL -> {
+                float shake = 0.004f * h * (0.4f + amount);
+                yield new float[]{0.57f - 0.08f * h + Mth.sin(t * 71) * shake, -0.46f - 0.07f * amount * h + Mth.sin(t * 57) * shake, -0.86f - 0.14f * h + beat(use, 0, 0, 0.08f, 0.07f, 0.2f, 0), -2 - 14 * h, 24, 6 + Mth.sin(t * 43) * h * 1.5f};
+            }
+            case MOSS -> {
+                float s = Mth.sin(t * 9.5f) * h, dip = beat(hit, 0, 0, 0.14f, 1, 0.3f, 1, 0.6f, 0);
+                yield new float[]{0.54f - 0.10f * h + 0.10f * s, -0.44f + 0.03f * h - 0.04f * dip, -0.92f - 0.12f * h - 0.18f * dip, -14 - 26 * h - 46 * dip, 6 + 22 * s, 10 - 14 * s + 40 * dip * Mth.sin(hit * 14)};
+            }
+            case PLATE -> {
+                float out = beat(use, 0, 0, 0.08f, -0.3f, 0.22f, 1, 0.42f, 0.7f, 0.8f, 0), in = beat(hit, 0, 0, 0.12f, 1, 0.3f, 1, 0.6f, 0);
+                yield new float[]{0.72f - 0.10f * out - 0.14f * in, -0.40f + 0.07f * out + 0.08f * in, -0.98f - 0.18f * out - 0.10f * in, -10 - 16 * out + 6 * in, 16 - 8 * in, -3 + beat(since(Act.MODE), 0, 0, 0.12f, 9, 0.4f, 0)};
+            }
+            case LINK -> new float[]{0.62f - beat(use, 0, 0, 0.09f, -0.05f, 0.22f, 0.12f, 0.6f, 0), -0.19f + beat(use, 0, 0, 0.12f, 0.08f, 0.24f, -0.04f, 0.6f, 0), -0.95f - beat(use, 0, 0, 0.24f, 0.14f, 0.6f, 0), 0, 12, beat(use, 0, 0, 0.1f, -18, 0.24f, 22, 0.6f, 0)};
+            case RIVER -> {
+                float c = t * 4.4f;
+                yield new float[]{0.55f - 0.08f * h + 0.05f * h * Mth.sin(c), -0.45f + 0.05f * h * Mth.cos(c), -0.92f - 0.08f * h - 0.10f * h * Mth.sin(c), -14 - (16 - 26 * Mth.cos(c)) * h, 6 + 10 * h, 12 + (8 + 12 * Mth.sin(c)) * h};
+            }
+            case MOUNTAIN -> {
+                float blow = h * (0.35f + 0.65f * amount);
+                yield new float[]{0.56f - 0.24f * h + Mth.sin(t * 61) * 0.003f * blow, -0.42f + 0.05f * h + Mth.sin(t * 53) * 0.003f * blow, -0.90f + 0.10f * h - beat(use, 0, 0, 0.1f, 0.06f, 0.3f, 0), -4 - 28 * h, 8 + 6 * h, 8 - 4 * h};
+            }
+        };
+        // What every tool answers the same way.
+        float go = beat(since(Act.EXECUTE), 0, 0, 0.1f, -0.45f, 0.24f, 1, 0.45f, 0.85f, 0.85f, 0);
+        a[1] += 0.11f * go;
+        a[2] -= 0.17f * go;
+        a[3] -= 30 * go;
+        float back = beat(since(Act.UNDO), 0, 0, 0.13f, 1, 0.45f, 0);
+        a[2] += 0.07f * back;
+        a[4] += 28 * back;
+        a[5] += 46 * back;
+        float wipe = since(Act.CLEAR);
+        a[0] += beat(wipe, 0, 0, 0.1f, 0.08f, 0.26f, -0.16f, 0.42f, 0.05f, 0.6f, 0);
+        a[5] += beat(wipe, 0, 0, 0.1f, -16, 0.26f, 26, 0.42f, -8, 0.6f, 0);
+        float no = since(Act.REFUSED);
+        a[0] += Mth.sin(no * 40) * 0.022f * (float) Math.exp(-no * 5.5f);
+        a[3] += beat(no, 0, 0, 0.15f, 15, 0.5f, 10, 0.9f, 0);
+        a[1] += beat(since(Act.DONE), 0, 0, 0.14f, 0.07f, 0.34f, -0.01f, 0.5f, 0);
+        a[5] += Motion.way * beat(since(Act.WHEEL), 0, 0, 0.05f, 9, 0.2f, 0);
+        a[1] += beat(stroke, 0, 0, 0.06f, -0.012f, 0.18f, 0);
+        return a;
+    }
+
+    /** The parts, once a frame. {@code vx} is how fast the hand is going sideways. */
+    static void frame(Page p, float vx, float vz) {
+        float dt = Motion.dt;
+        if (dt <= 0) return;
+        float soft = 1 - (float) Math.exp(-dt * 13);
+        hold += ((Gesture.dragging() ? 1 : 0) - hold) * soft;
+        amount += (Mth.clamp(Gesture.amount() / 14f, 0, 1) - amount) * soft;
+        SWING_Z.to(Mth.clamp(Motion.turning * 0.14f + vx * 60, -55, 55), 7.5f, 0.13f, dt);
+        SWING_X.to(Mth.clamp(-Motion.nodding * 0.10f - vz * 60, -45, 45), 7.5f, 0.13f, dt);
+        float t = (float) (Light.time() % 1000), idle = 0.5f + 0.5f * Mth.sin(t * 1.4f), go = beat(since(Act.EXECUTE), 0, 1, 1.1f, 0), use = since(Act.USE);
+        switch (p) {
+            case PLUMB -> PART.to(beat(use, 0, 0, 0.1f, 0, 0.26f, 5.5f, 0.7f, 5.5f, 1.2f, 0), 15, 0.5f, dt);
+            case PLAIN -> PART.to(Mth.clamp(-SWING_Z.x * 0.05f, -1.6f, 1.6f), 9, 0.3f, dt); // the bubble
+            case SLOPE -> PART.to(hold > 0.3f ? angle() : 24 + 7 * idle + 30 * go, 11, 0.42f, dt);
+            case SPROUT -> PART.to(hold > 0.3f ? 14 + 62 * amount : 7 + 6 * idle + 50 * go, 12, 0.35f, dt);
+            case MOSS -> PART.to(Mth.clamp(-vx * 75 * hold, -48, 48), 20, 0.3f, dt);
+            case PLATE -> {
+                float want = Gesture.turn * -90;
+                PART.x += Math.round((want - PART.x) / 360) * 360; // the short way round
+                PART.to(want, 13, 0.4f, dt);
+                SECOND.to(beat(use, 0, 1, 0.16f, 1, 0.24f, 0, 0.6f, 0, 0.95f, 1) * beat(since(Act.HIT), 0, 1, 0.12f, 0, 0.35f, 0, 0.7f, 1), 18, 0.55f, dt);
+            }
+            case LINK -> PART.to(beat(use, 0, 0, 0.12f, -0.5f, 0.24f, 1, 0.5f, 1, 0.9f, 0), 18, 0.35f, dt);
+            case RIVER -> PART.to(Gesture.dry ? 180 : 0, 11, 0.45f, dt);
+            default -> PART.to(hold, 14, 0.5f, dt);
+        }
+        float want = switch (p) {
+            case WIND -> 130 + 1500 * hold + 900 * go;
+            case WELL -> 40 + 1300 * hold + 700 * go;
+            case STAKE -> 720 * hold;
+            case PLUMB -> PART.v * 30;
+            default -> 60 + 200 * go;
+        };
+        speed += (want - speed) * (1 - (float) Math.exp(-dt * 4));
+        spin = (spin + speed * dt) % 36000;
+    }
+
+    /** How steep the ramp being drawn is. */
+    private static float angle() {
+        BlockPos a = Gesture.start(), b = Gesture.aim == null ? null : Gesture.aim.getBlockPos();
+        if (a == null || b == null || a.equals(b)) return 4;
+        double run = Math.max(0.5, Math.hypot(b.getX() - a.getX(), b.getZ() - a.getZ()));
+        return (float) Mth.clamp(Math.toDegrees(Math.atan2(Math.abs(b.getY() - a.getY()), run)), 2, 85);
+    }
+
+    /** How bright its light is. */
+    static float glow() {
+        float flash = beat(since(Act.EXECUTE), 0, 0, 0.2f, 1, 1.1f, 0) + 0.8f * beat(since(Act.USE), 0, 0, 0.12f, 1, 0.5f, 0) + 0.5f * beat(since(Act.STROKE), 0, 1, 0.3f, 0) + 0.6f * beat(since(Act.DONE), 0, 1, 0.8f, 0);
+        return Mth.clamp(0.34f + 0.16f * Light.pulse(2.6, 0) + 0.2f * hold + (runo.Config.STEADY_LIGHT.get() ? 0 : flash) * 0.5f, 0, 1);
+    }
+
+    // ---- how it is made
+
+    private static void handle(Kit k, double from, double to) {
+        k.rod(WOOD, 1.3, from, to).rod(LEATHER, 1.66, -2.4, 2.4).rod(COPPER, 1.95, 2.4, 2.9).rod(COPPER, 1.95, -2.9, -2.4);
+    }
+
+    /** A telurite crystal in a copper claw, pointing down. */
+    private static void pommel(Kit k, double y) {
+        k.push().move(0, y, 0);
+        k.rod(COPPER, 1.8, -0.5, 0);
+        for (int i = 0; i < 4; i++) {
+            k.push().turnY(i * 90).box(COPPER, 0.62, -1.4, -0.25, 0.92, -0.5, 0.25).pop();
+        }
+        k.turnY(45 + spin * 0.4).rod(TELURITE, 1.05, -1.9, -0.4).rod(HEART, 0.6, -2.4, -1.9).pop();
+    }
+
+    private static void ring(Kit k, int tile, int other, double r, double w, double lit) {
+        for (int i = 0; i < 8; i++) {
+            double half = r * 0.44;
+            int m = i % 2 == 0 ? tile : other;
+            k.push().turnZ(i * 45).move(r, 0, 0);
+            if (m == TELURITE) k.lit(m, lit, -w / 2, -half, -w / 2, w / 2, half, w / 2);
+            else k.box(m, -w / 2, -half, -w / 2, w / 2, half, w / 2);
+            k.pop();
+        }
+    }
+
+    static void build(Page p, Kit k) {
+        float t = (float) (Light.time() % 1000);
+        switch (p) {
+            case PLUMB -> plumb(k);
+            case STAKE -> stake(k, t);
+            case PLAIN -> trowel(k);
+            case WIND -> rake(k);
+            case SLOPE -> square(k);
+            case SPROUT -> sprout(k, t);
+            case WELL -> drill(k);
+            case MOSS -> brush(k);
+            case PLATE -> plate(k, t);
+            case LINK -> rings(k);
+            case RIVER -> oar(k, t);
+            case MOUNTAIN -> horn(k);
+        }
+    }
+
+    /** A small gallows with a pulley. The weight itself is hung afterwards, because it always points to the real ground. */
+    private static void plumb(Kit k) {
+        handle(k, -4, 5);
+        pommel(k, -4);
+        k.box(COPPER, -0.9, 4.6, -0.9, 0.9, 6.2, 0.9);
+        k.box(WOOD, -5.2, 5, -0.55, 0.7, 6, 0.55).box(COPPER, -5.6, 4.8, -0.75, -4.6, 6.2, 0.75);
+        k.push().move(-2.4, 3.4, 0).turnZ(45).box(WOOD, -0.4, -2.2, -0.4, 0.4, 2.2, 0.4).pop(); // the brace
+        k.push().move(-5.8, 5.4, 0).turnZ(spin);
+        ring(k, IRON, COPPER, 0.95, 0.55, 0);
+        k.box(TELURITE, -0.3, -0.3, -0.45, 0.3, 0.3, 0.45).pop();
+        HEAD.set(k.where(-6.7f, 5.3f, 0));
+    }
+
+    /** The cord and the brass weight, in the space of the view: {@code down} is where the ground is. */
+    static void weight(Kit k) {
+        float l = 5.5f + PART.x;
+        k.turnZ(SWING_Z.x * 0.6).turnX(SWING_X.x * 0.5);
+        k.rod(ROPE, 0.22, -l, 0);
+        k.move(0, -l, 0).turnY(spin * 0.3 + SWING_Z.x);
+        k.rod(COPPER, 0.9, -0.5, 0.1).rod(IRON, 1.9, -1.1, -0.5).rod(TELURITE, 2.5, -2.2, -1.1).rod(COPPER, 2.1, -2.9, -2.2).rod(COPPER, 1.5, -3.6, -2.9).rod(IRON, 0.95, -4.3, -3.6).rod(HEART, 0.45, -5.2, -4.3);
+        HEAD.set(k.where(0, -2, 0));
+    }
+
+    private static void stake(Kit k, float t) {
+        k.rod(PALE_WOOD, 1.5, -6.4, 4.6).rod(LEATHER, 1.75, -2, 2.2).rod(COPPER, 2, 2.2, 2.7).rod(COPPER, 2, -2.5, -2);
+        k.rod(IRON, 1.8, -7, -6.2).rod(IRON, 1.3, -8.1, -7).rod(IRON, 0.85, -9.1, -8.1).rod(IRON, 0.4, -10, -9.1);
+        // The line that is let out while an area is being marked.
+        k.push().turnY(spin);
+        for (int i = 0; i < 4; i++) k.push().turnZ(7).move(0, -3 - i * 0.62, 0).rod(ROPE, 2.1 + 0.15 * (i & 1), -0.28, 0.28).pop();
+        k.pop();
+        k.rod(COPPER, 2.1, 4.4, 5.3);
+        for (int i = 0; i < 4; i++) k.push().turnY(i * 90).box(COPPER, 0.7, 5.3, -0.28, 1.05, 6.6, 0.28).pop();
+        k.push().move(0, 5.2, 0).turnY(45 + Light.time() * 40 % 360).rod(TELURITE, 1.25, 0, 2).rod(HEART, 0.75, 2, 3).pop();
+        // A flag, blown by the hand's own speed.
+        k.push().move(-0.7, 3.4, 0);
+        for (int i = 0; i < 5; i++) {
+            k.turnY(Math.sin(t * (4.5 + 5 * hold) - i * 1.1) * (9 + 9 * hold) + SWING_Z.x * 0.16).turnZ(3.5 - Mth.clamp(SWING_Z.x * 0.12f, -8, 8));
+            double tail = i == 4 ? 0.35 : 0;
+            k.box(CLOTH, -1.15, -1 + tail, -0.1, 0.03, 1 - tail, 0.1).move(-1.12, 0, 0);
+        }
+        k.pop();
+        HEAD.set(k.where(0, 6.6f, 0));
+    }
+
+    /** A plasterer's float with a level on its back. */
+    private static void trowel(Kit k) {
+        k.push().turnZ(90).rod(WOOD, 1.3, -3.4, 3.4).rod(LEATHER, 1.66, -2.4, 2.4).rod(COPPER, 1.95, 2.4, 2.9).rod(COPPER, 1.95, -2.9, -2.4).pop();
+        for (int i = -1; i <= 1; i += 2) {
+            k.box(COPPER, i * 3.5 - 0.45, -2.6, -0.6, i * 3.5 + 0.45, 0.8, 0.6).box(COPPER, i * 3.5 - 0.9, -3, -1.1, i * 3.5 + 0.9, -2.5, 1.1);
+            k.box(COPPER, i > 0 ? 6.6 : -7.4, -4, -3.2, i > 0 ? 7.4 : -6.6, -2.8, 3.2);
+            for (int j = -1; j <= 1; j += 2) k.box(TELURITE, i * 7 - 0.35, -2.9, j * 2.3 - 0.35, i * 7 + 0.35, -2.5, j * 2.3 + 0.35);
+        }
+        k.box(PLANK, -6.8, -3.8, -3, 6.8, -3, 3).box(IRON, -7.1, -4.3, -3.3, 7.1, -3.8, 3.3).box(RULER, -6.6, -3.75, 2.95, 6.6, -3.05, 3.12);
+        // The level: its bubble goes where the hand comes from.
+        k.box(IRON, -2.9, -3, 1.3, -2.3, -2, 2.6).box(IRON, 2.3, -3, 1.3, 2.9, -2, 2.6).box(IRON, -2.4, -3, 1.4, 2.4, -2.75, 2.5);
+        k.lit(GLASS, 0.45, -2.3, -2.75, 1.5, 2.3, -2.15, 2.4).box(HEART, PART.x - 0.4, -2.5, 1.7, PART.x + 0.4, -1.98, 2.3);
+        k.box(IRON, -0.72, -2.8, 1.45, -0.6, -2.08, 2.45).box(IRON, 0.6, -2.8, 1.45, 0.72, -2.08, 2.45);
+        HEAD.set(k.where(0, -3.5f, 0));
+    }
+
+    /** A fan of long tines with a pinwheel at its heart. */
+    private static void rake(Kit k) {
+        handle(k, -5, 5);
+        pommel(k, -5);
+        k.rod(COPPER, 2, 4.6, 5.8).rod(GREEN_COPPER, 2.2, 5, 5.4);
+        for (int i = -3; i <= 3; i++) {
+            float bend = Mth.clamp(SWING_X.x * 0.25f, -14, 14) + (float) Math.sin(Light.time() * 3 + i) * 1.2f;
+            k.push().move(0, 5.4, 0).turnZ(-i * 13).turnX(bend * 0.4);
+            k.box(IRON, -0.22, 0, -0.16, 0.22, 4.4, 0.16).move(0, 4.4, 0).turnX(-14 + bend);
+            k.box(IRON, -0.2, 0, -0.14, 0.2, 2.2, 0.14).move(0, 2.2, 0).turnX(-62);
+            k.box(TELURITE, -0.24, 0, -0.18, 0.24, 1.3, 0.18).pop();
+        }
+        for (int i = -3; i < 3; i++) k.push().move(0, 5.4, 0).turnZ(-(i + 0.5) * 13).box(ROPE, -0.52, 3.1, -0.28, 0.52, 3.55, 0.28).pop(); // what ties them together
+        k.push().move(0, 5.6, 1).turnZ(-spin);
+        for (int i = 0; i < 4; i++) k.push().turnZ(i * 90).turnY(28).box(i % 2 == 0 ? CLOTH : SNOW, 0.2, 0.05, -0.08, 2.3, 1.15, 0.08).pop();
+        k.box(HEART, -0.42, -0.42, -0.2, 0.42, 0.42, 0.5).pop();
+        HEAD.set(k.where(0, 9, 0));
+    }
+
+    /** Two rulers on a hinge: they open to the slope being drawn. */
+    private static void square(Kit k) {
+        handle(k, -4, 4.2);
+        pommel(k, -4);
+        k.box(COPPER, -0.95, 3.8, -0.95, 0.95, 5, 0.95);
+        k.push().move(0, 6, 0);
+        for (int i = 0; i < 2; i++) {
+            k.push().turnZ(i == 0 ? 0 : -PART.x).move(0, 0, i == 0 ? -0.45 : 0.45);
+            k.box(RULER, -9, -0.65, -0.3, 0, 0.65, 0.3).box(COPPER, -9.9, -0.8, -0.42, -8.8, 0.8, 0.42).box(i == 0 ? GREEN_COPPER : COPPER, -1.4, -0.8, -0.42, 1, 0.8, 0.42);
+            if (i == 1) HEAD.set(k.where(-9, 0, 0));
+            k.pop();
+        }
+        for (int i = 0; i < 2; i++) k.push().turnZ(i * 45).box(IRON, -0.95, -0.95, -1, 0.95, 0.95, 1).pop();
+        k.push().turnZ(spin).box(HEART, -0.5, -0.5, -1.25, 0.5, 0.5, 1.25).pop();
+        // The angle itself, as an arc of light.
+        for (int i = 0; i * 7 < PART.x; i++) k.push().turnZ(-i * 7).lit(HEART, 0.8, -5.6, -0.14, -0.1, -5.3, 0.3, 0.1).pop();
+        k.pop();
+    }
+
+    /** A living branch; its bud opens as the ground is pulled up. */
+    private static void sprout(Kit k, float t) {
+        k.rod(WOOD, 1.4, -4.6, 1).rod(LEATHER, 1.66, -2.2, 2).rod(ROPE, 1.8, 2, 2.4).rod(ROPE, 1.8, -2.6, -2.2);
+        k.push().move(0, -4.6, 0);
+        for (int i = 0; i < 3; i++) k.push().turnY(i * 120 + 20).turnZ(24 + Math.sin(t * 1.7 + i) * 4).rod(WOOD, 0.5, -1.7, 0.2).pop(); // roots
+        k.pop();
+        k.push().move(0, 1, 0).turnZ(-7).rod(WOOD, 1.25, 0, 3.2);
+        leaf(k, 1.6, 70, t, 0);
+        k.move(0, 3.1, 0).turnZ(13).rod(WOOD, 1.05, 0, 2.6);
+        leaf(k, 0.7, 200, t, 1.3);
+        leaf(k, 1.9, 320, t, 2.1);
+        k.move(0, 2.5, 0).turnZ(-6);
+        k.rod(GREEN_COPPER, 1.5, -0.3, 0.5);
+        float open = PART.x;
+        k.push().move(0, 0.4 + open * 0.018, 0).turnY(spin);
+        k.rod(TELURITE, 0.95, 0, 1.5).rod(HEART, 0.6, 1.5, 2.3 + open * 0.012).pop();
+        for (int ring = 0; ring < 2; ring++)
+            for (int i = 0; i < 4; i++) {
+                k.push().move(0, 0.3, 0).turnY(i * 90 + ring * 45 + spin * 0.12).move(0.55 - ring * 0.12, 0, 0).turnZ(-open * (ring == 0 ? 1.15 : 0.8) + 4);
+                k.box(PETAL, -0.12, 0, -0.75, 0.14, 2, 0.75).move(0, 1.95, 0).turnZ(12 + open * 0.55);
+                k.box(PETAL, -0.1, 0, -0.5, 0.12, 1.1, 0.5).pop();
+            }
+        HEAD.set(k.where(0, 2, 0));
+        k.pop();
+    }
+
+    private static void leaf(Kit k, double y, double round, float t, double phase) {
+        k.push().move(0, y, 0).turnY(round).move(0.5, 0, 0).turnZ(28 + Math.sin(t * 2.1 + phase) * 7 + SWING_Z.x * 0.2).turnX(Math.sin(t * 1.6 + phase) * 8);
+        k.box(LEAF, 0, -0.1, -0.55, 1.5, 0.1, 0.55).move(1.45, 0, 0).turnZ(-22).box(LEAF, 0, -0.08, -0.38, 1.1, 0.08, 0.38).pop();
+    }
+
+    /** A hand drill whose bit goes round for as long as the well goes down. */
+    private static void drill(Kit k) {
+        handle(k, -4, 3.4);
+        pommel(k, -4);
+        k.box(COPPER, -1.5, 3, -2.6, 1.5, 6, 2.2).box(GREEN_COPPER, -1.7, 3.5, -1.9, 1.7, 5.5, -1.1).box(GREEN_COPPER, -1.7, 3.5, 0.8, 1.7, 5.5, 1.5).box(IRON, -0.7, 5.9, -1.6, 0.7, 6.5, 1.2);
+        k.lit(TELURITE, 0.9, -0.9, 3.8, 2.1, 0.9, 5.2, 2.5);
+        for (int i = -1; i <= 1; i += 2) { // cogs on both sides
+            k.push().move(i * 1.9, 4.5, 0).turnY(90).turnZ(spin * 0.5 * i);
+            for (int j = 0; j < 4; j++) k.push().turnZ(j * 45).box(IRON, -1.5, -0.32, -0.25, 1.5, 0.32, 0.25).pop();
+            k.box(COPPER, -0.6, -0.6, -0.4, 0.6, 0.6, 0.4).pop();
+        }
+        k.push().move(0, 4.5, -2.6).turnZ(spin);
+        k.box(IRON, -1.1, -1.1, -0.9, 1.1, 1.1, 0).box(COPPER, -0.8, -0.8, -1.5, 0.8, 0.8, -0.9).box(IRON, -0.35, -0.35, -9, 0.35, 0.35, -1.4);
+        for (int i = 0; i < 12; i++) {
+            double r = 1.85 - i * 0.09;
+            k.push().move(0, 0, -1.9 - i * 0.6).turnZ(i * 30).box(i % 3 == 0 ? TELURITE : IRON, -r, -0.42, -0.18, r, 0.42, 0.18).pop();
+        }
+        k.push().turnZ(45).box(HEART, -0.45, -0.45, -10.2, 0.45, 0.45, -9).pop();
+        HEAD.set(k.where(0, 0, -9));
+        k.pop();
+    }
+
+    /** A wide brush; its bristles bend with the stroke and carry the colours of the palette. */
+    private static void brush(Kit k) {
+        handle(k, -5, 4.2);
+        pommel(k, -5);
+        k.box(COPPER, -1.9, 4, -0.95, 1.9, 6, 0.95).box(GREEN_COPPER, -2.05, 4.5, -1.1, 2.05, 5, 1.1).box(ROPE, -2, 5.4, -1.05, 2, 5.75, 1.05);
+        k.box(TELURITE, -0.45, 4.35, 0.9, 0.45, 5.15, 1.3);
+        var palette = ClientBook.book == null ? java.util.List.<net.minecraft.world.level.block.state.BlockState>of() : ClientBook.book.palette();
+        var level = Minecraft.getInstance().level;
+        for (int i = 0; i < 6; i++)
+            for (int j = 0; j < 2; j++) {
+                double wide = (i - 2.5) * 0.66, late = Math.sin(Light.time() * 2.2 + i * 0.9 + j) * 1.5;
+                int c = palette.isEmpty() || level == null ? 0x86B75A : palette.get((i + j * 3) % palette.size()).getMapColor(level, BlockPos.ZERO).col;
+                k.push().move(wide * 0.86, 5.9, (j - 0.5) * 0.85).turnZ(-wide * 2 - PART.x * 0.35 + late);
+                k.box(BRISTLE, -0.32, 0, -0.38, 0.32, 1.9, 0.38).move(0, 1.85, 0).turnZ(-PART.x * 0.6).turnX((j - 0.5) * -10);
+                k.box(BRISTLE, -0.3, 0, -0.34, 0.3, 1, 0.34).tint(Light.mix(0xFFFFFF, c, 0.55f)).box(BRISTLE, -0.29, 1, -0.32, 0.29, 1.7, 0.32).tint(c == 0 ? 0x86B75A : c).box(WHITE, -0.25, 1.7, -0.27, 0.25, 2.3 + 0.2 * (i % 2), 0.27).tint(0xFFFFFF).pop();
+            }
+        HEAD.set(k.where(0, 8, 0));
+    }
+
+    // ---- the plate and what it remembers
+
+    @Nullable private static runo.core.BlockMap remembered;
+    private static int known = -1;
+    private static int[] small = new int[0];
+    private static final int GRID = 9;
+
+    /** The remembered building, made of a few hundred little cubes at most: its size, then a place and a colour for each. */
+    private static void remember() {
+        var plan = ClientBook.plan;
+        if (remembered == plan && known == plan.cells.size()) return;
+        remembered = plan;
+        known = plan.cells.size();
+        small = new int[0];
+        var level = Minecraft.getInstance().level;
+        if (plan.isEmpty() || level == null) return;
+        var b = plan.bounds();
+        float k = Math.min(1, (float) GRID / Math.max(b.getXSpan(), Math.max(b.getYSpan(), b.getZSpan())));
+        var found = new java.util.HashMap<Integer, Integer>();
+        for (var e : plan.cells.long2ObjectEntrySet()) {
+            int c = e.getValue().getMapColor(level, BlockPos.ZERO).col;
+            if (c == 0) continue; // air, glass and the like
+            var at = BlockPos.of(e.getLongKey());
+            found.put((int) ((at.getX() - b.minX()) * k) | (int) ((at.getY() - b.minY()) * k) << 5 | (int) ((at.getZ() - b.minZ()) * k) << 10, c);
+        }
+        if (found.isEmpty()) return;
+        small = new int[found.size() * 2 + 3];
+        small[0] = (int) Math.ceil(b.getXSpan() * k);
+        small[1] = (int) Math.ceil(b.getYSpan() * k);
+        small[2] = (int) Math.ceil(b.getZSpan() * k);
+        int i = 3;
+        for (var e : found.entrySet()) {
+            small[i++] = e.getKey();
+            small[i++] = e.getValue();
+        }
+    }
+
+    private static void plate(Kit k, float t) {
+        remember();
+        float shut = 1 - Mth.clamp(beat(since(Act.HIT), 0, 1, 0.12f, 0, 0.22f, 0, 0.45f, 1), 0, 1);
+        k.move(-4.6, 4.2, 0);
+        k.box(CARVED, -4.2, -4.2, -0.4, 4.2, 4.2, 0.35).box(WOOD, -4.6, -4.6, -0.75, 4.6, 4.6, -0.4);
+        for (int i = 0; i < 4; i++) {
+            k.push().turnZ(i * 90);
+            k.box(COPPER, -4.4, 4.1, -0.8, 4.4, 5.1, 0.65);
+            k.box(GREEN_COPPER, 3.9, 3.9, -0.95, 5.3, 5.3, 0.85).box(TELURITE, 4.3, 4.3, 0.8, 4.9, 4.9, 1.1);
+            // Four leaves that close over it to take a building.
+            if (shut > 0.02f) k.box(COPPER, -4.1 * shut, 4.1 - 4.1 * shut, 0.4 + i * 0.03, 4.1 * shut, 4.1, 0.62 + i * 0.03);
+            k.pop();
+        }
+        // A needle that shows which way it will face.
+        k.push().turnZ(PART.x).box(HEART, -0.3, 4.4, 0.6, 0.3, 5.6, 1).pop();
+        float out = SECOND.x, use = since(Act.USE);
+        k.push().move(0, 0, 0.4 + (use < 0.6f ? 5 * Motion.ease(use / 0.35f) : 0) * (1 - out));
+        if (small.length > 3 && out > 0.03f) {
+            k.move(0, 0, 2.1 + Math.sin(t * 1.5) * 0.25).turnX(26).turnY(PART.x + Math.sin(t * 0.7) * 14 + 28).scale(0.62 * out).scale(9.0 / Math.max(6, Math.max(small[0], Math.max(small[1], small[2]))));
+            if (Gesture.mirror) k.turnY(180);
+            for (int i = 3; i + 1 < small.length; i += 2) {
+                double x = (small[i] & 31) - small[0] / 2.0, y = (small[i] >> 5 & 31) - small[1] / 2.0, z = (small[i] >> 10 & 31) - small[2] / 2.0;
+                k.tint(small[i + 1]).box(WHITE, WHITE, x, y, z, x + 1, y + 1, z + 1, 0x3E, 0.3f);
+            }
+            k.tint(0xFFFFFF);
+        } else k.lit(HEART, 0.5 + 0.3 * Math.sin(t * 2), -0.5, -2.2, 0, 0.5, -1, 0.25); // light behind the door of the carved house
+        HEAD.set(k.where(0, 0, 1));
+        k.pop();
+    }
+
+    /** Two rings, one through the other. They ring together when a link is made. */
+    private static void rings(Kit k) {
+        boolean tied = ClientBook.book != null && ClientBook.book.link() != null;
+        double lit = tied ? 1 : 0.35, snap = PART.x;
+        k.push().move(-3.1, 0, 0);
+        ring(k, COPPER, TELURITE, 3.1, 1.15, lit);
+        k.push().move(3.1, 0, 0).rod(LEATHER, 1.5, -1.3, 1.3).pop();
+        k.move(-1.1 + snap * 0.9, -2.7 + snap * 0.9, 0).turnZ(-24 + SWING_Z.x * 0.8 + snap * 30).turnX(SWING_X.x * 0.6).turnY(78 - snap * 34).move(0, -2.6, 0);
+        ring(k, GREEN_COPPER, TELURITE, 2.9, 1.05, lit);
+        HEAD.set(k.where(0, 2, 0));
+        k.push().move(0, -2.9, 0).turnZ(SWING_Z.x * 0.5).rod(IRON, 0.5, -1.2, 0).move(0, -1.2, 0).turnY(spin).rod(TELURITE, 1, -1.5, 0).rod(HEART, 0.6, -2.1, -1.5).pop();
+        k.pop();
+    }
+
+    /** Wet on one side, dry on the other; the mode turns it over. */
+    private static void oar(Kit k, float t) {
+        handle(k, -5.5, 5.6);
+        pommel(k, -5.5);
+        k.rod(COPPER, 1.8, 5.2, 5.9).push().turnY(PART.x);
+        k.box(PLANK, -1.3, 5.8, -0.35, 1.3, 7, 0.35).box(PLANK, -1.9, 7, -0.35, 1.9, 11.4, 0.35).box(PLANK, -1.4, 11.4, -0.32, 1.4, 12.2, 0.32);
+        for (int i = -1; i <= 1; i += 2) k.box(COPPER, i > 0 ? 1.8 : -2.2, 7, -0.45, i > 0 ? 2.2 : -1.8, 11.4, 0.45);
+        k.box(COPPER, -1.5, 12.1, -0.42, 1.5, 12.5, 0.42);
+        // Water runs down its face for as long as there is water to draw.
+        float wet = 1 - Mth.clamp(PART.x / 180, 0, 1);
+        if (wet > 0.05f) for (int i = 0; i < 5; i++) {
+            double c = (t * (0.5 + 0.9 * hold) + i * 0.2) % 1, x = Math.sin(i * 2.4) * 1.05, y = 11.2 - c * 4;
+            k.lit(WATER, 0.7 * wet, x - 0.35, y - 0.75, 0.34, x + 0.35, y + 0.45, 0.5);
+        }
+        for (int i = 0; i < 3; i++) k.box(TELURITE, -0.95 + i * 0.7, 9 + Math.sin(t * 3 + i * 1.4) * 0.4, -0.5, -0.45 + i * 0.7, 9.5 + Math.sin(t * 3 + i * 1.4) * 0.4, -0.3);
+        HEAD.set(k.where(0, 10, 0));
+        k.pop();
+        if (wet > 0.5f) for (int i = 0; i < 3; i++) { // and drips
+            double c = (t * 1.3 + i / 3.0) % 1;
+            k.push().move(Math.sin(i * 5) * 1.6, 7 - c * c * 7, 0.6).lit(WATER, 0.6, -0.18, -0.3, -0.18, 0.18, 0.3, 0.18).pop();
+        }
+    }
+
+    /** It is blown to raise a mountain, and the bell lights up with it. */
+    private static void horn(Kit k) {
+        k.push().move(0, -4.2, 1.4).turnX(16);
+        k.rod(COPPER, 1.1, -1.2, 0).rod(IRON, 1.5, -1.6, -1.1);
+        for (int i = 0; i < 9; i++) {
+            double w = 1 + i * 0.36, l = 1.55;
+            k.rod(HORN, w, 0, l + 0.12);
+            if (i == 1 || i == 4 || i == 7) k.rod(i == 4 ? GREEN_COPPER : COPPER, w + 0.4, 0.45, 1.1);
+            if (i == 4) k.box(TELURITE, -w / 2 - 0.4, 0.5, -0.35, -w / 2, 1.05, 0.35).box(TELURITE, w / 2, 0.5, -0.35, w / 2 + 0.4, 1.05, 0.35);
+            k.move(0, l, 0).turnX(-9).turnZ(4.5);
+        }
+        double r = 2.15 + 0.12 * Math.sin(Light.time() * 30) * hold;
+        for (int i = 0; i < 4; i++) k.push().turnY(i * 90).box(COPPER, -r - 0.2, 0, r - 0.35, r + 0.2, 0.7, r + 0.25).pop();
+        k.lit(TELURITE, 0.45 + 0.55 * hold, -r + 0.3, 0.05, -r + 0.3, r - 0.3, 0.3, r - 0.3).lit(HEART, 0.4 + 0.6 * hold, -r * 0.5, 0.25, -r * 0.5, r * 0.5, 0.45, r * 0.5);
+        HEAD.set(k.where(0, 1, 0));
+        k.pop();
+        // A tassel that swings.
+        k.push().move(0.2, -2.6, 1.6).turnZ(SWING_Z.x * 0.8).turnX(SWING_X.x * 0.6 + 6).rod(ROPE, 0.3, -2, 0).rod(COPPER, 0.8, -2.5, -2).rod(CLOTH, 0.95, -4.2, -2.5).rod(TELURITE, 0.5, -4.8, -4.2).pop();
+    }
+
+    private static float rad(float degrees) {
+        return degrees * Mth.DEG_TO_RAD;
+    }
+
+    /** From the tool to the view, for a pose. */
+    static Matrix4f at(float[] a) {
+        return new Matrix4f().translate(a[0], a[1], a[2]).rotate(Axis.YP.rotationDegrees(a[4])).rotate(Axis.XP.rotationDegrees(a[3])).rotate(Axis.ZP.rotationDegrees(a[5]));
+    }
+
+    static float hold() {
+        return hold;
+    }
+
+    static float amount() {
+        return amount;
+    }
+}

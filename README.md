@@ -60,7 +60,7 @@ All optional: **Applied Energistics 2** (stock, and autocrafting of what is miss
 network), **JEI**, **Curios**. Buildings are saved as ordinary `.nbt` structures in the `schematics` folder, the one Create uses. Land claims are
 respected through Forge's own break and place events.
 
-The mod has to be installed on both the server and the client. Prices, sizes and speeds are in the server config; the amount of effects, the sounds
+The mod has to be installed on both the server and the client. Prices, sizes and speeds are in the server config; the amount of effects, how much the hands move, the sounds
 and a steady light option (no flashing) are in the client config.
 
 ## Building
