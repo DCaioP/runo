@@ -281,6 +281,7 @@ public final class Playtest {
         m.put("fields_a", LessonScene::fieldsA);
         m.put("fields_b", LessonScene::fieldsB);
         m.put("leak", LeakScene::run);
+        if (WHAT.contains("studio")) m.put("studio", StudioScene::run); // pictures for the README, not a test
         return m;
     }
 
