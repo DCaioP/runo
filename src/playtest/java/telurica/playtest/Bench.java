@@ -51,6 +51,7 @@ final class Bench {
     Bench(GameTestHelper t, int cover) {
         this.t = t;
         level = t.getLevel();
+        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_RANDOMTICKING).set(0, level.getServer()); // grass that spreads by itself would change the bill
         player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "runo" + Math.abs(t.absolutePos(BlockPos.ZERO).hashCode() % 100000)));
         var c = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(c);
@@ -150,7 +151,7 @@ final class Bench {
 
     void op(Page p, BlockPos a, BlockPos b, Direction face, int amount, int radius) {
         page(p);
-        Grimoire.stroke(player, new Op(p.op, a, b, face, amount, radius, false, data.selection, List.of()));
+        Grimoire.stroke(player, new Op(p.op, a, b, face, amount, radius, false, data.selection, List.of()), 0);
     }
 
     void select(int x0, int y0, int z0, int x1, int y1, int z1) {
@@ -173,6 +174,16 @@ final class Bench {
         int n = 0;
         for (var d : data.drafts) if (d != null) n += d.map.size();
         return n;
+    }
+
+    /** What a finished work left undone, for the messages of a failed test. */
+    String leftovers() {
+        var n = new java.util.TreeMap<String, Integer>();
+        for (var d : data.drafts) if (d != null) d.map.cells.forEach((p, st) -> {
+            var at = BlockPos.of(p);
+            n.merge(t.getLevel().getBlockState(at).getBlock() + " to " + st.getBlock(), 1, Integer::sum);
+        });
+        return n + ", dirt " + has(Items.DIRT) + ", buckets " + has(Items.WATER_BUCKET);
     }
 
     /** Runs {@code then} once the book has nothing left to do. */

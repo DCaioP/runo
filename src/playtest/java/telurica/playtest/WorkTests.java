@@ -49,7 +49,7 @@ public final class WorkTests {
             b.same(b.litter(), 0, "blocks on the floor");
             b.same((long) energy - b.energy(), bill.energy, "energy spent");
             b.check(b.at(20, 9, 20).is(Blocks.GRASS_BLOCK), "grass stays on top");
-            b.same(b.draftSize(), 0, "draft left");
+            b.check(b.draftSize() == 0, "draft left: " + b.leftovers());
             b.done();
         });
     }
@@ -292,7 +292,7 @@ public final class WorkTests {
         var b = new Bench(t);
         b.goodTools();
         b.land((x, z) -> 9 + Bench.bump(x, z, 12, 12, 24, 6) + Math.sin(x * 0.7) * 0.9);
-        b.give(Items.DIRT, 1280);
+        b.give(Items.DIRT, 832); // enough for the mountain, with room for what the river digs
         b.give(Items.WATER_BUCKET, 1);
         int before = b.matter();
         b.op(Page.WIND, b.abs(12, b.top(12, 12), 12), b.abs(12, 9, 12), Direction.UP, 2, 8);
@@ -312,7 +312,7 @@ public final class WorkTests {
             for (int z = 26; z < 35; z++) for (int y = 0; y < 14; y++) water |= b.at(20, y, z).is(Blocks.WATER);
             b.check(water, "there is water in the river");
             b.check(b.top(28, 18) >= 14, "the mountain is there: " + b.top(28, 18));
-            b.same(b.draftSize(), 0, "draft left");
+            b.check(b.draftSize() == 0, "draft left: " + b.leftovers());
             b.done();
         });
     }
@@ -361,6 +361,25 @@ public final class WorkTests {
                 b.same(b.has(Items.BRICKS), 45, "all of it back in the bag");
                 b.done();
             });
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void rising_ground_buries_nobody(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(4);
+        b.give(Items.DIRT, 600);
+        b.give(Items.COBBLESTONE, 128);
+        var cow = t.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.COW, new BlockPos(20, 5, 20));
+        b.op(Page.SPROUT, b.abs(20, 4, 20), b.abs(20, 4, 20), Direction.UP, 6, 3);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.check(b.draftSize() == 0, "draft left: " + b.leftovers());
+            b.check(cow.isAlive() && cow.getHealth() == cow.getMaxHealth(), "the cow was hurt");
+            b.check(cow.blockPosition().getY() == b.abs(20, 11, 20).getY(), "the cow is at " + cow.blockPosition() + ", not on the new ground");
+            cow.discard();
+            b.done();
         });
     }
 

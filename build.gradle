@@ -32,6 +32,7 @@ minecraft {
         server { workingDirectory project.file('run-server'); args '--nogui' }
         gameTestServer {
             workingDirectory project.file('run-gametest')
+            jvmArgs '-Xmx2G', '-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC' // short lives: opening fast matters more than running fast
             mods {
                 "${mod_id}" { source sourceSets.main }
                 telurica_playtest { source sourceSets.playtest }
@@ -40,8 +41,11 @@ minecraft {
         playtest {
             parent minecraft.runs.client
             workingDirectory project.file(findProperty('playDir') ?: 'run-playtest')
-            jvmArgs '-Xmx3G'
+            jvmArgs '-Xmx2G', '-XX:TieredStopAtLevel=1'
+            args '--width', '1600', '--height', '900'
             property 'telurica.playtest', findProperty('scenario') ?: 'all'
+            if (project.hasProperty('trace')) property 'telurica.playtest.trace', '1'
+            property 'telurica.playtest.out', findProperty('shots') ?: 'playtest'
             mods {
                 "${mod_id}" { source sourceSets.main }
                 telurica_playtest { source sourceSets.playtest }

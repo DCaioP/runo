@@ -1,0 +1,793 @@
+package telurica.playtest;
+
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
+import telurica.book.BookData;
+import telurica.book.BookItem;
+import telurica.book.BookStore;
+import telurica.book.Page;
+import telurica.book.Works;
+import telurica.registry.ModRegistry;
+
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+import static telurica.playtest.Hands.*;
+
+/** Plays the mod from the title screen on, one scene after the other, and says what did not go as it should. */
+@Mod.EventBusSubscriber(modid = "telurica_playtest", value = Dist.CLIENT)
+public final class Playtest {
+    private static final String WHAT = System.getProperty("telurica.playtest", "");
+    private static final List<String> REPORT = new ArrayList<>();
+    private static boolean started;
+    private static int bad;
+    private static String scene = "";
+
+    private Playtest() {}
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent e) {
+        if (WHAT.isEmpty() || started || !(MC.screen instanceof TitleScreen) || MC.getOverlay() != null) return;
+        started = true;
+        var t = new Thread(Playtest::run, "playtest");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** Who closed a screen, when a scene did not expect it. */
+    @SubscribeEvent
+    public static void closed(net.minecraftforge.client.event.ScreenEvent.Closing e) {
+        if (!WHAT.isEmpty() && System.getProperty("telurica.playtest.trace") != null) new Throwable("closed " + e.getScreen()).printStackTrace();
+    }
+
+    @SubscribeEvent
+    public static void closed(net.minecraftforge.event.entity.player.PlayerContainerEvent.Close e) {
+        if (!WHAT.isEmpty() && System.getProperty("telurica.playtest.trace") != null) new Throwable("server closed " + e.getContainer()).printStackTrace();
+    }
+
+    static void check(String what, boolean ok, Object found) {
+        if (!ok) bad++;
+        var line = (ok ? "ok   " : "BAD  ") + scene + ": " + what + (ok ? "" : " (" + found + ")");
+        REPORT.add(line);
+        System.out.println("[playtest] " + line);
+    }
+
+    static boolean until(int ticks, BooleanSupplier c) {
+        for (int i = 0; i < ticks; i++) {
+            if (c.getAsBoolean()) return true;
+            rest(1);
+        }
+        return c.getAsBoolean();
+    }
+
+    private static void run() {
+        try {
+            Files.createDirectories(OUT);
+            world();
+            var all = scenes();
+            var want = WHAT.equals("all") ? new ArrayList<>(all.keySet()) : Arrays.asList(WHAT.split(","));
+            for (var n : want) {
+                scene = n;
+                if (!all.containsKey(n)) {
+                    check("exists", false, all.keySet());
+                    continue;
+                }
+                long t = System.currentTimeMillis();
+                try {
+                    all.get(n).run();
+                } catch (Throwable x) {
+                    x.printStackTrace();
+                    check("ran to the end", false, x);
+                    shot(n + "-error");
+                }
+                System.out.println("[playtest] " + n + " took " + (System.currentTimeMillis() - t) / 1000 + " s");
+            }
+        } catch (Throwable x) {
+            x.printStackTrace();
+            check("ran", false, x);
+        }
+        REPORT.add(bad == 0 ? "ALL GOOD" : bad + " BAD");
+        try {
+            Files.write(OUT.resolve("report.txt"), REPORT);
+        } catch (Exception x) {
+            x.printStackTrace();
+        }
+        System.out.println("[playtest] " + REPORT.get(REPORT.size() - 1));
+        MC.execute(MC::stop);
+    }
+
+    private static void world() {
+        game(() -> {
+            MC.setWindowActive(true);
+            var rules = new GameRules();
+            for (var r : List.of(GameRules.RULE_DOMOBSPAWNING, GameRules.RULE_DAYLIGHT, GameRules.RULE_WEATHER_CYCLE, GameRules.RULE_RANDOMTICKING)) if (rules.getRule(r) instanceof GameRules.BooleanValue b) b.set(false, null);
+            MC.createWorldOpenFlows().createFreshLevel("playtest " + System.currentTimeMillis(), new LevelSettings("playtest", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT), new WorldOptions(7, false, false),
+                    a -> a.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+        });
+        if (!until(1200, () -> MC.level != null && MC.player != null && MC.screen == null)) throw new IllegalStateException("no world: " + MC.screen);
+        server(() -> {
+            level().setDayTime(4000);
+            Land.build(level());
+            me().addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SATURATION, 1_000_000, 0, false, false));
+        });
+        rest(40);
+    }
+
+    static ServerLevel level() {
+        return me().serverLevel();
+    }
+
+    static BookData data() {
+        return BookStore.of(me());
+    }
+
+    /** Stands on the ground there and looks at a point. */
+    static void stand(double x, double z, double lx, double ly, double lz) {
+        server(() -> me().teleportTo(level(), x, Land.height((int) Math.floor(x), (int) Math.floor(z)) + 1, z, 0, 0));
+        rest(6);
+        look(lx, ly, lz);
+        rest(2);
+    }
+
+    static void give(ItemStack... all) {
+        server(() -> {
+            me().getInventory().clearContent();
+            for (var s : all) me().getInventory().add(s);
+        });
+        rest(3);
+    }
+
+    static ItemStack book(int cover) {
+        var s = new ItemStack((cover == 0 ? ModRegistry.GRIMOIRE : cover == 1 ? ModRegistry.GRIMOIRE_DIAMOND : ModRegistry.GRIMOIRE_NETHERITE).get());
+        BookItem.setEnergy(s, BookItem.capacity(s));
+        return s;
+    }
+
+    private static final Page[] BAR = {Page.PLUMB, Page.STAKE, Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.PLATE};
+
+    /** A new hand: fresh land, a full diamond book with everything in it, tools, some dirt. */
+    static void fresh(Page... bar) {
+        server(() -> {
+            var w = Works.of(level().getServer());
+            var j = w.byBook(me().getUUID());
+            if (j != null) w.stop(level().getServer(), j, false);
+            Land.build(level());
+            me().teleportTo(level(), -10, Land.height(-10, -14) + 1, -14, 0, 0);
+            me().setHealth(20);
+            var d = data();
+            for (int i = 0; i < BookData.DRAFTS; i++) if (d.drafts[i] != null) telurica.book.Grimoire.act(me(), telurica.net.ToServer.Action.FORGET, i);
+            d.undo.clear();
+            d.selection = null;
+            d.palette.clear();
+            d.link = null;
+        });
+        var bag = new ItemStack[17];
+        bag[0] = book(1);
+        for (int i = 1; i < bag.length; i++) bag[i] = new ItemStack(i % 4 == 0 ? Items.COBBLESTONE : Items.DIRT, 64);
+        give(bag);
+        server(() -> {
+            var d = data();
+            for (int i = 0; i < BookData.PAGES; i++) d.pages.setStackInSlot(i, i < bar.length ? new ItemStack(ModRegistry.PAGES.get(bar[i]).get()) : ItemStack.EMPTY);
+            d.tools.setStackInSlot(0, new ItemStack(Items.DIAMOND_PICKAXE));
+            d.tools.setStackInSlot(1, new ItemStack(Items.DIAMOND_SHOVEL));
+            d.tools.setStackInSlot(2, new ItemStack(Items.DIAMOND_AXE));
+            d.changed();
+            me().getInventory().selected = 4;
+            me().connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(4));
+        });
+        rest(4);
+        if (!data().open) tap(code("key.telurica.book"));
+        until(20, () -> data().open);
+        rest(16);
+    }
+
+    static void page(Page p) {
+        for (int i = 0; i < BookData.BAR; i++) if (Page.of(data().pages.getStackInSlot(i)) == p) tap(GLFW.GLFW_KEY_1 + i);
+        rest(3);
+    }
+
+    /** The ground under the crosshair, by the game's own reckoning. Grass in front does not count, as for the book. */
+    static BlockPos aim() {
+        var from = MC.player.getEyePosition();
+        return MC.level.clip(new net.minecraft.world.level.ClipContext(from, from.add(MC.player.getViewVector(1).scale(64)), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, MC.player)).getBlockPos();
+    }
+
+    static int drawn() {
+        return server(() -> {
+            int n = 0;
+            for (var d : data().drafts) if (d != null) n += d.map.size();
+            return n;
+        });
+    }
+
+    static boolean finish(int ticks) {
+        return until(ticks, () -> server(() -> Works.of(level().getServer()).byBook(me().getUUID()) == null));
+    }
+
+    private static Map<String, Runnable> scenes() {
+        var m = new LinkedHashMap<String, Runnable>();
+        m.put("wake", Playtest::wake);
+        m.put("screen", Playtest::screen);
+        m.put("plumb", Playtest::plumb);
+        m.put("stake", Playtest::stake);
+        m.put("plain", Playtest::plain);
+        m.put("wind", Playtest::wind);
+        m.put("slope", Playtest::slope);
+        m.put("sprout", Playtest::sprout);
+        m.put("well", Playtest::well);
+        m.put("moss", Playtest::moss);
+        m.put("river", Playtest::river);
+        m.put("mountain", Playtest::mountain);
+        m.put("plate", Playtest::plate);
+        m.put("move", Playtest::move);
+        m.put("link", Playtest::link);
+        m.put("monolith", Playtest::monolith);
+        m.put("offhand", Playtest::offhand);
+        m.put("others", Playtest::others);
+        return m;
+    }
+
+    // ---- scenes
+
+    /** The very first minutes: a blank book in the hand, a blow in the air. */
+    private static void wake() {
+        give(book(0));
+        server(() -> me().getInventory().selected = 0);
+        stand(0, -20, 0, Land.GROUND + 40, 30);
+        shot("wake-0-hand");
+        game(() -> MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+        rest(2);
+        shot("wake-1-hand-front");
+        game(() -> MC.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        look(0, Land.GROUND + 14, 30);
+        look(0, Land.GROUND + 60, 60);
+        click(HIT);
+        check("a blow in the air lets the book go", until(20, () -> data().floating && data().open), data().floating + " " + data().open);
+        film("wake-2-float", 6, 4);
+        look(0, Land.height(0, 0) + 1, 0);
+        rest(10);
+        shot("wake-3-empty-bar");
+        tap(code("key.telurica.book"));
+        check("the key closes it", until(20, () -> !data().open), "open");
+        rest(14);
+        shot("wake-4-closed");
+        down(GLFW.GLFW_KEY_LEFT_SHIFT);
+        rest(2);
+        tap(code("key.telurica.book"));
+        up(GLFW.GLFW_KEY_LEFT_SHIFT);
+        check("sneaking and the key puts it away", until(20, () -> !data().floating), "floating");
+        rest(16);
+        shot("wake-5-away");
+    }
+
+    private static void screen() {
+        fresh();
+        var items = new ArrayList<ItemStack>(List.of(book(1)));
+        for (var p : Page.values()) items.add(new ItemStack(ModRegistry.PAGES.get(p).get()));
+        items.add(new ItemStack(Items.NETHERITE_PICKAXE));
+        server(() -> {
+            for (int i = 0; i < 3; i++) data().tools.setStackInSlot(i, ItemStack.EMPTY);
+        });
+        give(items.toArray(ItemStack[]::new));
+        int k = code("key.telurica.book");
+        down(k);
+        check("holding the key opens the pages", until(30, () -> MC.screen instanceof telurica.client.BookScreen), MC.screen);
+        up(k);
+        rest(4);
+        shot("screen-0-empty");
+        slot(telurica.book.BookMenu.OWN + 27, false);
+        rest(6);
+        check("the book may be picked up with the pointer", MC.screen instanceof telurica.client.BookScreen, MC.screen);
+        slot(telurica.book.BookMenu.OWN + 27, false);
+        // Shift-click everything that fits.
+        for (int i = telurica.book.BookMenu.OWN; i < telurica.book.BookMenu.OWN + 36; i++) {
+            int n = i;
+            if (!game(() -> ((telurica.client.BookScreen) MC.screen).getMenu().slots.get(n).getItem().isEmpty())) slot(i, true);
+        }
+        rest(4);
+        int in = server(() -> {
+            int n = 0;
+            for (int i = 0; i < BookData.PAGES; i++) if (!data().pages.getStackInSlot(i).isEmpty()) n++;
+            return n;
+        });
+        check("shift-click puts every page in the book", in == Page.values().length, in);
+        check("the link goes to the margin", server(() -> Page.of(data().pages.getStackInSlot(BookData.BAR)) == Page.LINK), "no");
+        check("the pickaxe goes to the tools", server(() -> data().tools.getStackInSlot(0).is(Items.NETHERITE_PICKAXE)), "no");
+        shot("screen-1-pages");
+        press(166 + 8, 74 + 24);
+        check("the padlock keeps a tool", until(10, () -> data().lock == 0), data().lock);
+        point(5, 5);
+        shot("screen-2-locked");
+        press(166 + 8, 74 + 24);
+        press(-10, 44);
+        rest(3);
+        shot("screen-3-turning");
+        rest(8);
+        shot("screen-4-drafts");
+        press(-10, 68);
+        rest(12);
+        shot("screen-5-plans");
+        press(-10, 92);
+        rest(12);
+        shot("screen-6-diary");
+        server(() -> {
+            for (var n : telurica.book.Grimoire.CHAPTERS) {
+                var a = me().server.getAdvancements().getAdvancement(telurica.Telurica.id(n));
+                for (var c : a.getCriteria().keySet()) me().getAdvancements().award(a, c);
+            }
+        });
+        rest(6);
+        tap(GLFW.GLFW_KEY_ESCAPE);
+        rest(4);
+        down(k);
+        until(30, () -> MC.screen instanceof telurica.client.BookScreen);
+        up(k);
+        rest(6);
+        for (int i = 0; i < 9; i++) {
+            shot("screen-7-diary-" + i);
+            press(157 + 117 - 6, 226 - 14);
+            rest(10);
+        }
+        press(-10, 20);
+        rest(10);
+        tap(k);
+        check("the key closes the screen", until(10, () -> MC.screen == null), MC.screen);
+    }
+
+    private static void plumb() {
+        fresh(BAR);
+        stand(-8, -14, 2, Land.height(2, 4), 4);
+        page(Page.PLUMB);
+        rest(8);
+        shot("plumb-0");
+        click(USE);
+        look(12, Land.height(12, -2), -2);
+        rest(6);
+        shot("plumb-1-zero");
+    }
+
+    private static void stake() {
+        fresh(BAR);
+        stand(-8, -14, -4, Land.height(-4, -6), -6);
+        page(Page.STAKE);
+        var from = aim().immutable();
+        button(USE, true);
+        rest(3); // a press is read on the next tick, and the head must not have moved by then
+        look(6.5, Land.height(6, 4) + 1, 4.5, 12);
+        var to = aim().immutable();
+        shot("stake-0-drag");
+        button(USE, false);
+        check("dragging marks an area", until(20, () -> data().selection != null), "none");
+        rest(6);
+        shot("stake-1-set");
+        var s = data().selection;
+        check("the area is the one drawn", s != null && s.minX() == from.getX() && s.minZ() == from.getZ() && s.maxX() == to.getX() && s.maxZ() == to.getZ(), s + " aimed " + from + " " + to);
+        // Raise the top by pulling its face.
+        look(1, s.maxY() + 1, -1, 5);
+        rest(2);
+        shot("stake-2-face");
+        button(HIT, true);
+        rest(1);
+        look(1, s.maxY() + 7, -1, 10);
+        shot("stake-3-stretch");
+        button(HIT, false);
+        rest(6);
+        var n = data().selection;
+        check("hitting and dragging a face moves it", n != null && !n.equals(s), n);
+        down(GLFW.GLFW_KEY_LEFT_SHIFT);
+        rest(2);
+        click(HIT);
+        up(GLFW.GLFW_KEY_LEFT_SHIFT);
+        check("sneaking and hitting removes it", until(10, () -> data().selection == null), data().selection);
+    }
+
+    private static void plain() {
+        fresh(BAR);
+        stand(-10, -14, 0.5, Land.height(0, 0) + 1, 0.5);
+        page(Page.PLAIN);
+        rest(6);
+        shot("plain-0-hover");
+        down(GLFW.GLFW_KEY_LEFT_SHIFT);
+        rest(1);
+        wheel(1);
+        up(GLFW.GLFW_KEY_LEFT_SHIFT);
+        rest(3);
+        shot("plain-1-bigger");
+        button(USE, true);
+        rest(3);
+        look(8.5, Land.height(8, 3) + 1, 3.5, 12);
+        button(USE, false);
+        rest(10);
+        int n = drawn();
+        check("leveling draws", n > 40, n);
+        check("one gesture is one step of undo", data().undo.size() == 1, data().undo.size());
+        shot("plain-2-drawn");
+        tap(code("key.telurica.undo"));
+        rest(4);
+        check("undo takes the stroke back", drawn() == 0, drawn());
+        var goal = aim();
+        button(USE, true);
+        rest(3);
+        button(USE, false);
+        rest(10);
+        int cells = drawn();
+        server(() -> me().getInventory().setItem(0, book(2))); // the fast book: this scene is about the work, not about waiting
+        rest(4);
+        long dirt = server(() -> me().getInventory().countItem(Items.DIRT) + (long) me().getInventory().countItem(Items.COBBLESTONE));
+        shot("plain-3-again");
+        tap(code("key.telurica.execute"));
+        rest(4);
+        film("plain-4-work", 8, 4);
+        check("the work ends", finish(600), "still working");
+        rest(20);
+        shot("plain-5-done");
+        check("nothing is left of the draft", drawn() == 0, drawn() + " of " + cells);
+        check("the ground is level", server(() -> {
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+                var at = goal.offset(x, 0, z);
+                if (level().isEmptyBlock(at) || level().getBlockState(at.above()).canOcclude()) return false;
+            }
+            return true;
+        }), "not at " + goal);
+        long after = server(() -> me().getInventory().countItem(Items.DIRT) + (long) me().getInventory().countItem(Items.COBBLESTONE));
+        check("the bag paid for it", after < dirt, dirt + " to " + after);
+        tap(code("key.telurica.undo"));
+        check("the work can be undone", finish(600), "still undoing");
+        rest(10);
+        shot("plain-6-undone");
+        check("the hill is back", server(() -> {
+            for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) if (level().getBlockState(new BlockPos(x, Land.height(x, z), z)).isAir()) return false;
+            return true;
+        }), "no");
+    }
+
+    private static void wind() {
+        fresh(BAR);
+        server(() -> {
+            for (int i = 0; i < 9; i++) for (int k = 1; k < 4; k++) level().setBlock(new BlockPos(-9 + i * 5 % 9, Land.height(-9 + i * 5 % 9, -8 + i % 5) + k, -8 + i % 5), Blocks.DIRT.defaultBlockState(), 3);
+        });
+        stand(-10, -14, -5.5, Land.height(-6, -7) + 2, -6.5);
+        page(Page.WIND);
+        rest(4);
+        shot("wind-0-hover");
+        button(USE, true);
+        rest(24);
+        look(6.5, Land.height(6, 2) + 1, 2.5, 10);
+        rest(8);
+        button(USE, false);
+        rest(8);
+        check("smoothing draws", drawn() > 5, drawn());
+        shot("wind-1-drawn");
+    }
+
+    private static void slope() {
+        fresh(BAR);
+        stand(-10, -14, -6.5, Land.height(-7, -6) + 1, -5.5);
+        page(Page.SLOPE);
+        button(USE, true);
+        look(10.5, Land.height(10, 6) + 1, 6.5, 14);
+        rest(3);
+        shot("slope-0-drag");
+        button(USE, false);
+        rest(10);
+        check("the ramp is drawn", drawn() > 20, drawn());
+        shot("slope-1-drawn");
+    }
+
+    private static void sprout() {
+        fresh(BAR);
+        stand(-10, -14, -7.5, Land.height(-8, -9) + 1, -8.5);
+        page(Page.SPROUT);
+        rest(3);
+        shot("sprout-0-hover");
+        button(USE, true);
+        rest(2);
+        look(-7.5, Land.height(-8, -9) + 6, -8.5, 12);
+        shot("sprout-1-pull");
+        wheel(2);
+        rest(3);
+        shot("sprout-2-wheel");
+        button(USE, false);
+        rest(10);
+        check("pulling up draws", drawn() > 20, drawn());
+        shot("sprout-3-drawn");
+    }
+
+    private static void well() {
+        fresh(BAR);
+        stand(-10, -14, -7.5, Land.height(-8, -9) + 1, -8.5);
+        page(Page.WELL);
+        button(USE, true);
+        rest(2);
+        look(-7.5, Land.height(-8, -9) - 4, -8.5, 12);
+        shot("well-0-push");
+        button(USE, false);
+        rest(10);
+        check("pushing down draws", drawn() > 20, drawn());
+        shot("well-1-drawn");
+        // A wall of the house, pulled inwards from the outside.
+        stand(20.5, 6, 18.5, Land.height(20, 18) + 1.5, 15);
+        shot("well-2-house");
+    }
+
+    private static void moss() {
+        fresh(BAR);
+        server(() -> {
+            level().setBlock(new BlockPos(-4, Land.height(-4, -8) + 1, -8), Blocks.MOSS_BLOCK.defaultBlockState(), 3);
+            level().setBlock(new BlockPos(-8, Land.height(-8, -5) + 1, -5), Blocks.MOSSY_COBBLESTONE.defaultBlockState(), 3);
+            me().getInventory().add(new ItemStack(Items.MOSS_BLOCK, 64));
+            me().getInventory().add(new ItemStack(Items.MOSSY_COBBLESTONE, 64));
+        });
+        stand(-10, -14, -3.5, Land.height(-4, -8) + 1.5, -7.5);
+        page(Page.MOSS);
+        click(HIT);
+        rest(3);
+        look(-7.5, Land.height(-8, -5) + 1.5, -4.5);
+        click(HIT);
+        rest(4);
+        check("hitting picks blocks", data().palette.size() == 2, data().palette);
+        look(2.5, Land.height(2, 0) + 1, 0.5);
+        rest(4);
+        shot("moss-0-hover");
+        button(USE, true);
+        look(6.5, Land.height(6, 4) + 1, 4.5, 8);
+        button(USE, false);
+        rest(8);
+        check("painting draws", drawn() > 10, drawn());
+        shot("moss-1-drawn");
+        tap(code("key.telurica.execute"));
+        check("it gets painted", finish(400), "working");
+        rest(16);
+        shot("moss-2-done");
+    }
+
+    private static void river() {
+        fresh(Page.RIVER, Page.MOUNTAIN);
+        server(() -> {
+            me().getInventory().setItem(0, book(2));
+            for (int i = 1; i < 12; i++) me().getInventory().setItem(i, ItemStack.EMPTY); // room for what is dug
+            me().getInventory().add(new ItemStack(Items.WATER_BUCKET));
+        });
+        rest(25);
+        stand(-16, -20, -12.5, Land.height(-13, -10) + 1, -9.5);
+        page(Page.RIVER);
+        rest(3);
+        shot("river-0-hover");
+        button(USE, true);
+        look(-4.5, Land.height(-5, -3) + 1, -2.5, 14);
+        rest(4);
+        shot("river-1-drag");
+        button(USE, false);
+        rest(10);
+        check("the river is drawn", drawn() > 100, drawn());
+        shot("river-2-drawn");
+        tap(code("key.telurica.execute"));
+        rest(30);
+        shot("river-3-work");
+        check("the river ends", finish(900), "still working");
+        check("nothing is left of the river", drawn() == 0, drawn());
+        rest(10);
+        shot("river-4-done");
+    }
+
+    private static void mountain() {
+        fresh(Page.RIVER, Page.MOUNTAIN);
+        stand(-26, -30, 0.5, Land.height(0, 0) + 1, 0.5);
+        page(Page.MOUNTAIN);
+        rest(4);
+        shot("mountain-0-hover");
+        button(USE, true);
+        rest(2);
+        look(0.5, Land.height(0, 0) + 16, 0.5, 14);
+        rest(4);
+        shot("mountain-1-pull");
+        button(USE, false);
+        rest(12);
+        check("the mountain is drawn", drawn() > 300, drawn());
+        shot("mountain-2-drawn");
+    }
+
+    private static void plate() {
+        fresh(BAR);
+        stand(8, 6, 20, Land.height(20, 18) + 3, 18);
+        telurica.net.Net.toServer(new telurica.net.ToServer.Select(new net.minecraft.world.level.levelgen.structure.BoundingBox(16, Land.height(20, 18), 14, 24, Land.height(20, 18) + 8, 21)));
+        page(Page.PLATE);
+        rest(4);
+        click(HIT);
+        film("plate-0-copy", 5, 5);
+        check("hitting copies the area", until(20, () -> data().plan != null && data().plan.blocks.size() > 60), data().plan);
+        look(0.5, Land.height(0, 12) + 1, 12.5, 8);
+        rest(6);
+        shot("plate-1-aim");
+        tap(code("key.telurica.mode"));
+        rest(4);
+        shot("plate-2-turned");
+        click(USE);
+        rest(8);
+        check("using draws the copy", drawn() > 60, drawn());
+        shot("plate-3-drawn");
+        // The plans leaf: save to a file, read it again.
+        int k = code("key.telurica.book");
+        down(k);
+        until(30, () -> MC.screen instanceof telurica.client.BookScreen);
+        up(k);
+        press(-10, 68);
+        rest(12);
+        press(60, 192);
+        type("casa de teste");
+        rest(2);
+        shot("plate-4-plans");
+        press(30, 208);
+        rest(4);
+        check("saving writes a file", Files.exists(MC.gameDirectory.toPath().resolve("schematics/casa de teste.nbt")), "no file");
+        shot("plate-5-saved");
+        server(() -> {
+            data().plan = null;
+            data().changed();
+        });
+        press(170, 34);
+        check("clicking a file reads it", until(30, () -> data().plan != null && data().plan.blocks.size() > 60), data().plan);
+        rest(4);
+        press(-10, 44);
+        rest(12);
+        shot("plate-6-bill");
+        tap(GLFW.GLFW_KEY_ESCAPE);
+        rest(4);
+    }
+
+    private static void move() {
+        fresh(BAR);
+        stand(8, 4, 20, Land.height(20, 18) + 3, 18);
+        telurica.net.Net.toServer(new telurica.net.ToServer.Select(new net.minecraft.world.level.levelgen.structure.BoundingBox(16, Land.height(20, 18) + 1, 14, 24, Land.height(20, 18) + 8, 21)));
+        page(Page.PLATE);
+        down(GLFW.GLFW_KEY_LEFT_SHIFT);
+        rest(2);
+        click(HIT);
+        up(GLFW.GLFW_KEY_LEFT_SHIFT);
+        check("sneaking and hitting takes the house", until(20, () -> data().plan != null && data().plan.move), data().plan);
+        rest(20);
+        look(-6.5, Land.height(-7, 14) + 1, 14.5, 8);
+        rest(4);
+        click(USE);
+        rest(8);
+        check("the move is drawn", server(() -> data().drafts[0] != null && !data().drafts[0].moves.isEmpty()), "no");
+        shot("move-0-drawn");
+        tap(code("key.telurica.execute"));
+        look(6, Land.height(6, 16) + 8, 16, 6);
+        film("move-1-flying", 10, 7);
+        check("the move ends", finish(900), "still moving");
+        rest(20);
+        shot("move-2-there");
+    }
+
+    private static void link() {
+        fresh(Page.LINK, Page.PLAIN);
+        var c = new BlockPos(-6, Land.height(-6, -8) + 1, -8);
+        server(() -> {
+            level().setBlock(c, Blocks.CHEST.defaultBlockState(), 3);
+            if (level().getBlockEntity(c) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity b) for (int i = 0; i < 27; i++) b.setItem(i, new ItemStack(Items.DIRT, 64));
+        });
+        stand(-10, -14, -5.5, c.getY() + 0.5, -7.5);
+        page(Page.LINK);
+        rest(4);
+        shot("link-0-aim");
+        click(USE);
+        check("using a chest links it", until(10, () -> data().link != null && c.equals(data().link.pos())), data().link);
+        rest(8);
+        shot("link-1-linked");
+    }
+
+    private static void monolith() {
+        fresh(BAR);
+        var c = new BlockPos(-4, Land.height(-4, -6) + 1, -6);
+        server(() -> {
+            for (int i = 0; i < 3; i++) level().setBlock(c.above(i), ModRegistry.MONOLITH.get().defaultBlockState().setValue(telurica.block.MonolithBlock.PART, i), 3);
+            level().setBlock(c.east(), Blocks.CHEST.defaultBlockState(), 3);
+            if (level().getBlockEntity(c.east()) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity b) for (int i = 0; i < 14; i++) b.setItem(i, new ItemStack(i % 2 == 0 ? Items.DIRT : Items.COBBLESTONE, 64));
+            level().getBlockEntity(c).getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY).ifPresent(e -> {
+                for (int i = 0; i < 400; i++) e.receiveEnergy(1_000_000, false);
+            });
+        });
+        stand(-9, -12, -3.5, c.getY() + 2, -5.5);
+        shot("monolith-0-idle");
+        tap(code("key.telurica.book")); // closed: it opens like any machine
+        rest(6);
+        stand(-6.5, -8, -3.5, c.getY() + 1.4, -5.5);
+        click(USE);
+        check("it opens", until(20, () -> MC.screen instanceof telurica.client.MonolithScreen), MC.screen);
+        rest(4);
+        shot("monolith-1-screen");
+        tap(GLFW.GLFW_KEY_ESCAPE);
+        rest(3);
+        tap(code("key.telurica.book"));
+        rest(10);
+        stand(-9, -12, 4.5, Land.height(4, -9) + 1, -8.5);
+        page(Page.PLAIN);
+        button(USE, true);
+        rest(3);
+        look(7.5, Land.height(7, -8) + 1, -7.5, 10);
+        button(USE, false);
+        rest(8);
+        int n = drawn();
+        check("there is a draft", n > 30, n);
+        stand(-6.5, -8, -3.5, c.getY() + 1.4, -5.5);
+        click(USE);
+        check("touching it with the open book hands the draft over", until(20, () -> server(() -> Works.of(level().getServer()).byMonolith(level(), c) != null)), "no work");
+        stand(-9, -12, -3.5, c.getY() + 2.4, -5.5);
+        film("monolith-2-work", 5, 6);
+        var stuck = new int[1]; // a work that waits for something says so at once, instead of after a minute
+        until(900, () -> server(() -> {
+            var j = Works.of(level().getServer()).byMonolith(level(), c);
+            stuck[0] = j == null || j.status == telurica.core.Job.Status.WORKING ? 0 : stuck[0] + 1;
+            return j == null || stuck[0] > 40;
+        }));
+        String left = server(() -> {
+            var j = Works.of(level().getServer()).byMonolith(level(), c);
+            return j == null ? "" : j.status + ", missing " + j.missing + ", " + j.todo.map.size() + " of " + n + " left";
+        });
+        check("it finishes alone", left.isEmpty(), left);
+        rest(10);
+        shot("monolith-3-done");
+        server(() -> level().destroyBlock(c, false));
+    }
+
+    private static void offhand() {
+        fresh(BAR);
+        down(GLFW.GLFW_KEY_LEFT_SHIFT);
+        rest(2);
+        tap(code("key.telurica.book"));
+        up(GLFW.GLFW_KEY_LEFT_SHIFT);
+        rest(16);
+        server(() -> {
+            var s = me().getInventory().getItem(0).copy();
+            me().getInventory().setItem(0, ItemStack.EMPTY);
+            me().setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, s);
+        });
+        rest(6);
+        stand(-10, -14, 0.5, Land.height(0, 0) + 1, 0.5);
+        check("in the other hand it opens there", until(20, () -> data().open && data().inHand && !data().floating), data().open + " " + data().inHand + " " + data().floating);
+        rest(14);
+        page(Page.PLAIN);
+        film("offhand-1-open", 3, 4);
+        tap(code("key.telurica.book"));
+        rest(14);
+        check("the key closes it there too", !data().open && data().inHand, data().open);
+        shot("offhand-0-closed");
+    }
+
+    /** How it looks to the others. */
+    private static void others() {
+        fresh(BAR);
+        stand(-10, -14, 0.5, Land.height(0, 0) + 1, 0.5);
+        page(Page.PLAIN);
+        game(() -> MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+        rest(20);
+        shot("others-0-back");
+        game(() -> MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+        rest(20);
+        film("others-1-front", 3, 8);
+        game(() -> MC.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        rest(4);
+    }
+}
