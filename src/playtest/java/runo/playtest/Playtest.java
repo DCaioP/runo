@@ -269,6 +269,9 @@ public final class Playtest {
         m.put("book", HandsScene::book);
         m.put("hands", HandsScene::run);
         m.put("both", HandsScene::both);
+        m.put("seen", SeenScene::run);
+        m.put("guide", GuideScene::run);
+        m.put("tongues", GuideScene::tongues);
         m.put("leak", LeakScene::run);
         return m;
     }
@@ -320,6 +323,8 @@ public final class Playtest {
         check("holding the key opens the pages", until(30, () -> MC.screen instanceof runo.client.BookScreen), MC.screen);
         up(k);
         rest(4);
+        press(-10, 20);
+        rest(10);
         shot("screen-0-empty");
         slot(runo.book.BookMenu.OWN + 27, false);
         rest(6);
@@ -353,7 +358,7 @@ public final class Playtest {
         press(-10, 68);
         rest(12);
         shot("screen-5-plans");
-        press(-10, 92);
+        press(-10, 116);
         rest(12);
         shot("screen-6-diary");
         server(() -> {

@@ -11,10 +11,10 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Every text the code asks for exists, in both languages, with the same blanks to fill. */
+/** Every text the code asks for exists, in every language, with the same blanks to fill. */
 class TextsTest {
     private static final Path LANG = Path.of("src/main/resources/assets/runo/lang");
-    private static final Pattern WHOLE = Pattern.compile("\"((?:runo|key|item|block|advancement)\\.(?:runo\\.)?[a-z0-9_.]*[a-z0-9_])\""), BLANK = Pattern.compile("%(?:\\d\\$)?s");
+    private static final Pattern WHOLE = Pattern.compile("\"((?:runo|key|item|block|advancement)\\.(?:runo\\.)?[a-z0-9_.]*[a-z0-9_])\""), BLANK = Pattern.compile("%(?:\\d\\$)?s"), NAMED = Pattern.compile("\\{\\w+}");
 
     private static JsonObject read(String lang) throws Exception {
         return JsonParser.parseString(Files.readString(LANG.resolve(lang + ".json"))).getAsJsonObject();
@@ -38,11 +38,26 @@ class TextsTest {
         assertEquals("[]", missing.toString());
     }
 
+    private static TreeSet<String> names(String text) {
+        var all = new TreeSet<String>();
+        NAMED.matcher(text).results().forEach(m -> all.add(m.group()));
+        return all;
+    }
+
     @Test
     void theLanguagesMatch() throws Exception {
         var en = read("en_us");
-        var pt = read("pt_br");
-        assertEquals(en.keySet(), pt.keySet());
-        for (var k : en.keySet()) assertEquals(BLANK.matcher(en.get(k).getAsString()).results().count(), BLANK.matcher(pt.get(k).getAsString()).results().count(), k);
+        try (var files = Files.list(LANG)) {
+            for (var f : files.toList()) {
+                var name = f.getFileName().toString().replace(".json", "");
+                var other = read(name);
+                assertEquals(en.keySet(), other.keySet(), name);
+                for (var k : en.keySet()) {
+                    String a = en.get(k).getAsString(), b = other.get(k).getAsString();
+                    assertEquals(BLANK.matcher(a).results().count(), BLANK.matcher(b).results().count(), name + " " + k);
+                    assertEquals(names(a), names(b), name + " " + k);
+                }
+            }
+        }
     }
 }

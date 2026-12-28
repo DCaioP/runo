@@ -445,6 +445,25 @@ public final class WorkTests {
     }
 
     @GameTest(template = T, timeoutTicks = 100)
+    public static void the_apprentices_book_wakes_up(GameTestHelper t) {
+        var b = new Bench(t);
+        var bag = b.player.getInventory();
+        bag.clearContent();
+        b.data.awakened = false;
+        bag.setItem(5, new ItemStack(ModRegistry.PRIMER.get()));
+        b.check(Grimoire.find(b.player).isEmpty(), "it is no grimoire yet");
+        Grimoire.awaken(b.player);
+        b.check(bag.getItem(5).is(ModRegistry.GRIMOIRE.get()) && Grimoire.find(b.player) == bag.getItem(5), "the first shard turns it into one, where it was");
+        Grimoire.awaken(b.player);
+        b.same(bag.countItem(ModRegistry.GRIMOIRE.get()), 1, "grimoires");
+        bag.clearContent();
+        b.data.awakened = false;
+        Grimoire.awaken(b.player);
+        b.same(bag.countItem(ModRegistry.GRIMOIRE.get()), 1, "grimoires without an apprentice's book");
+        b.done();
+    }
+
+    @GameTest(template = T, timeoutTicks = 100)
     public static void data_survives_the_disk(GameTestHelper t) {
         var b = new Bench(t);
         b.goodTools();
@@ -543,7 +562,7 @@ public final class WorkTests {
             boolean made = level.getRecipeManager().getRecipes().stream().anyMatch(r -> r.getResultItem(level.registryAccess()).is(i.getValue()));
             if (!made) throw new net.minecraft.gametest.framework.GameTestAssertException("no recipe for " + i.getKey().location());
         }
-        for (var name : new String[]{"root", "book_awake", "listen", "first_rune", "first_draft", "first_work", "nest", "remembered", "linked", "monolith", "delivered", "heart", "debt_settled"})
+        for (var name : new String[]{"apprentice", "root", "book_awake", "listen", "first_rune", "first_draft", "first_work", "nest", "remembered", "linked", "monolith", "delivered", "heart", "debt_settled"})
             if (level.getServer().getAdvancements().getAdvancement(runo.Runo.id(name)) == null) throw new net.minecraft.gametest.framework.GameTestAssertException("no advancement " + name);
         t.succeed();
     }

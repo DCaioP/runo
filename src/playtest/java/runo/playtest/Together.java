@@ -71,6 +71,8 @@ final class Together {
         check("holding the key opens the pages", until(40, () -> MC.screen instanceof BookScreen), MC.screen);
         up(k);
         rest(4);
+        press(-10, 20); // a book without pages opens on what there is to read
+        rest(10);
         for (int i = 0; i < 5; i++) {
             int n = BookMenu.OWN + 27 + i;
             if (i > 0) slot(n, true);
@@ -115,8 +117,27 @@ final class Together {
         check("the other player's book is seen", until(1200, () -> game(() -> holders.keySet().stream().anyMatch(id -> !id.equals(MC.player.getId())))), "not seen");
         rest(16);
         shot("watcher-0-book");
-        film("watcher-1-draws", 3, 20);
-        check("and the ground rising", until(900, Together::raised), MC.level.getBlockState(RAISED));
+        var reader = MC.level.players().stream().filter(p -> p != MC.player).findFirst().orElseThrow();
+        int fov = game(() -> MC.options.fov().get());
+        game(() -> MC.options.fov().set(40));
+        look(reader.getX(), reader.getEyeY() - 0.4, reader.getZ());
+        check("and the tool in their hand", until(600, () -> game(() -> runo.client.Seen.arm(reader, true, 0, 0, 0) != null)), "not seen");
+        rest(10);
+        shot("watcher-1-holds");
+        float[] still = game(() -> runo.client.Seen.arm(reader, true, 0, 0, 0));
+        float most = 0;
+        boolean rose = false;
+        for (int i = 0; i < 160 && !rose; i++) {
+            float[] a = game(() -> runo.client.Seen.arm(reader, true, 0, 0, 0));
+            for (int j = 0; a != null && still != null && j < 3; j++) most = Math.max(most, Math.abs(a[j] - still[j]) * 57.3f);
+            rose = raised();
+            if (i % 12 == 0) shot(String.format("watcher-1-uses-%03d", i));
+            rest(1);
+        }
+        check("which moves when they use it", most > 12, most);
+        game(() -> MC.options.fov().set(fov));
+        look(1.5, -58.8, 1.5);
+        check("and the ground rising", rose || until(900, Together::raised), MC.level.getBlockState(RAISED));
         look(5.5, -58.5, 5.5);
         film("watcher-2-work", 4, 8);
         check("and going back", until(1000, () -> !raised()), "still there");

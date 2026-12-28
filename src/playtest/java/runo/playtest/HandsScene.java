@@ -11,16 +11,18 @@ import static runo.playtest.Playtest.*;
 
 /** What is seen of the player's own hands: the book over either palm, each of the twelve tools, and that every action moves them. */
 final class HandsScene {
-    private static final Page[][] BARS = {{Page.PLUMB, Page.STAKE, Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.PLATE}, {Page.LINK, Page.RIVER, Page.MOUNTAIN}};
+    static final Page[][] BARS = {{Page.PLUMB, Page.STAKE, Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.PLATE}, {Page.LINK, Page.RIVER, Page.MOUNTAIN}};
 
     private HandsScene() {}
 
     /** Where the hand is right now, in blocks and degrees. */
     private static float[] pose() {
         return game(() -> {
-            var f = Class.forName("runo.client.HandTool").getDeclaredField("POSE");
+            var mine = Class.forName("runo.client.Tools").getDeclaredField("MINE");
+            mine.setAccessible(true);
+            var f = mine.getType().getDeclaredField("place");
             f.setAccessible(true);
-            var all = (Object[]) f.get(null);
+            var all = (Object[]) f.get(mine.get(null));
             var r = new float[all.length];
             for (int i = 0; i < r.length; i++) {
                 var x = all[i].getClass().getDeclaredField("x");
