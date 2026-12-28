@@ -7,6 +7,7 @@ import net.minecraftforge.client.settings.IKeyConflictContext;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.client.settings.KeyModifier;
 import org.lwjgl.glfw.GLFW;
+import runo.book.BookData;
 import runo.net.ToServer.Action;
 
 final class Keys {
@@ -25,16 +26,16 @@ final class Keys {
     private static final String GROUP = "key.categories.runo";
 
     static final KeyMapping BOOK = new KeyMapping("key.runo.book", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, GROUP),
-            PAGES = new KeyMapping("key.runo.pages", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), GROUP),
-            EXECUTE = reading("execute", GLFW.GLFW_KEY_X), UNDO = reading("undo", GLFW.GLFW_KEY_Z), MODE = reading("mode", GLFW.GLFW_KEY_R), CLEAR = reading("clear", GLFW.GLFW_KEY_C);
-    static final KeyMapping[] ALL = {BOOK, PAGES, EXECUTE, UNDO, MODE, CLEAR};
-    private static final KeyMapping[] OWN = {EXECUTE, UNDO, MODE, CLEAR};
+            // Not "pages", its name when it had no button: what was saved then would leave it without one.
+            PAGES = new KeyMapping("key.runo.screen", READING, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE, GROUP),
+            EXECUTE = reading("execute", GLFW.GLFW_KEY_X), UNDO = reading("undo", GLFW.GLFW_KEY_Z), REDO = reading("redo", InputConstants.UNKNOWN.getValue()), MODE = reading("mode", GLFW.GLFW_KEY_R), CLEAR = reading("clear", GLFW.GLFW_KEY_C), BAR = reading("bar", GLFW.GLFW_KEY_V);
+    static final KeyMapping[] ALL = {BOOK, PAGES, BAR, EXECUTE, UNDO, REDO, MODE, CLEAR};
+    private static final KeyMapping[] OWN = {PAGES, BAR, EXECUTE, UNDO, REDO, MODE, CLEAR};
 
-    /** Ticks the book key has been down; holding it opens the pages. */
-    private static final int HOLD = 8;
-    private static int held;
-    private static double seen;
-    private static boolean spent;
+    /** The key of the book has not been let go since it was used. */
+    private static boolean held;
+    /** Steps asked for as in any editor, with Ctrl held: back, and forward again when Shift is held too. */
+    private static final java.util.ArrayDeque<Boolean> STEPS = new java.util.ArrayDeque<>();
 
     private Keys() {}
 
@@ -42,50 +43,64 @@ final class Keys {
         return new KeyMapping("key.runo." + name, READING, InputConstants.Type.KEYSYM, key, GROUP);
     }
 
-    /** Before anyone looks at the keys: with the book open, 1 to 9 turn pages, and its other keys are its own. */
+    /** Before anyone looks at the keys: with the book open, 1 to 9 turn the pages of the bar in use, and its other keys are its own. */
     static void early() {
         var mc = Minecraft.getInstance();
         if (!ClientBook.open() || mc.screen != null) return;
         // R reloads the shaders for everybody who has Iris or Oculus, and a big modpack has something on every letter.
         for (var other : mc.options.keyMappings)
             for (var mine : OWN) if (other != mine && other.getKeyModifier() == KeyModifier.NONE && other.getKey().equals(mine.getKey()) && !other.isUnbound()) while (other.consumeClick()) { }
-        for (int i = 0; i < 9; i++) while (mc.options.keyHotbarSlots[i].consumeClick()) ClientBook.turnTo(i);
+        for (int i = 0; i < 9; i++) while (mc.options.keyHotbarSlots[i].consumeClick()) ClientBook.turnTo(ClientBook.bar() * BookData.BAR + i);
+    }
+
+    /** A key went down, with what was held at that very moment: by the next tick it could be up again. */
+    static void pressed(int key, int scan, int mods) {
+        if (!ClientBook.open() || Minecraft.getInstance().screen != null || !UNDO.matches(key, scan) || (mods & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) == 0) return;
+        while (UNDO.consumeClick()) { }
+        STEPS.add((mods & GLFW.GLFW_MOD_SHIFT) == 0);
+    }
+
+    /** Whether the finger is on the key to sprint. Where one press is enough to go on sprinting, the game says yes long after it was let go. */
+    static boolean sprint() {
+        var o = Minecraft.getInstance().options;
+        var k = o.keySprint;
+        if (!o.toggleSprint().get()) return k.isDown();
+        var key = k.getKey();
+        long w = Minecraft.getInstance().getWindow().getWindow();
+        return switch (key.getType()) {
+            case MOUSE -> GLFW.glfwGetMouseButton(w, key.getValue()) == GLFW.GLFW_PRESS;
+            case KEYSYM -> key.getValue() != InputConstants.UNKNOWN.getValue() && InputConstants.isKeyDown(w, key.getValue());
+            case SCANCODE -> false;
+        };
+    }
+
+    private static void step(boolean back) {
+        ClientBook.act(back ? Action.UNDO : Action.REDO);
+        Motion.did(back ? Motion.Act.UNDO : Motion.Act.REDO);
     }
 
     static void tick() {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) {
-            held = 0;
+            held = true; // a key that closed a screen is still down
+            STEPS.clear();
             for (var k : ALL) while (k.consumeClick()) { }
             return;
         }
-        while (BOOK.consumeClick()) if (held == 0) {
-            held = 1;
-            spent = false;
-        }
-        // After a hitch several ticks run in a row and nobody could have let go in between: only ticks of different frames count.
-        boolean fresh = seen != ClientBook.seconds;
-        seen = ClientBook.seconds;
-        if (held > 0) {
-            if (BOOK.isDown()) {
-                if (fresh && ++held > HOLD && !spent) {
-                    spent = true;
-                    ClientBook.act(Action.SCREEN);
-                }
-            } else {
-                if (!spent) ClientBook.act(mc.player.isShiftKeyDown() ? Action.RECALL : Action.TOGGLE);
-                held = 0;
-            }
-        }
+        // A key that stays down is pressed again and again, as when writing: one press is one time.
+        boolean press = false;
+        while (BOOK.consumeClick()) press = true;
+        if (press && !held) ClientBook.act(mc.player.isShiftKeyDown() ? Action.RECALL : Action.TOGGLE);
+        held = BOOK.isDown();
         while (PAGES.consumeClick()) ClientBook.act(Action.SCREEN);
+        while (BAR.consumeClick()) ClientBook.swapBar();
         while (EXECUTE.consumeClick()) {
             ClientBook.act(Action.EXECUTE);
             Motion.did(Motion.Act.EXECUTE);
         }
-        while (UNDO.consumeClick()) {
-            ClientBook.act(Action.UNDO);
-            Motion.did(Motion.Act.UNDO);
-        }
+        while (!STEPS.isEmpty()) step(STEPS.poll());
+        while (UNDO.consumeClick()) step(true);
+        while (REDO.consumeClick()) step(false);
         while (CLEAR.consumeClick()) {
             ClientBook.act(Action.CLEAR);
             Motion.did(Motion.Act.CLEAR);

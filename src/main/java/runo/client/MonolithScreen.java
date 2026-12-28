@@ -15,6 +15,7 @@ import java.util.Locale;
 
 /** The stone: its tools, its heart, its charge, and how the work is going. */
 public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
+    private static final int LINK_X = 100, LINK_Y = 36;
     private static final int GOLD = 0xFFFFE6A0, GRAY = 0xFFB9B6C2;
 
     public MonolithScreen(MonolithMenu menu, Inventory inv, Component title) {
@@ -36,7 +37,7 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
     /** The ways to the guide: what the stone does, and how to have it do more. */
     private java.util.List<Seal> seals() {
         var about = Seal.title(leftPos + 8, topPos + 5, title, "monolith.1");
-        return working() ? java.util.List.of(about) : java.util.List.of(about, Seal.after(leftPos + 8, topPos + 18, side(), "monolith.8"));
+        return working() ? java.util.List.of(about) : java.util.List.of(about, Seal.after(leftPos + 8, topPos + 18, side(), "monolith.10"));
     }
 
     private Component side() {
@@ -82,7 +83,9 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
             boolean ok = status == Job.Status.WORKING.ordinal();
             g.drawString(font, ok ? Component.translatable("runo.screen.monolith.working", menu.data.get(2) / 10) : Component.translatable("runo.status." + Job.Status.values()[status].name().toLowerCase(Locale.ROOT)), x + 8, y + 58, ok ? GOLD : 0xFFFF9A80, false);
             Hud.meter(g, x + 8, y + 69, 160, menu.data.get(2) / 1000f, ok ? 0xFFFFC94A : 0xFFFF6A4A);
+            if (menu.data.get(6) > 0) g.drawString(font, Component.translatable("runo.screen.monolith.queue", menu.data.get(6)), x + 8, y + 77, GRAY, false);
         }
+        supply(g, mx, my);
         if (working()) {
             var s = stop();
             boolean over = overStop(mx, my);
@@ -96,6 +99,19 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
         int have = menu.data.get(0), most = Math.max(1, menu.data.get(1));
         Hud.meter(g, x + 8, y + 88, 160, (float) have / most, 0xFFFFC94A);
         if (isHovering(8, 86, 160, 8, mx, my)) setTooltipForNextRenderPass(Component.literal(Hud.number(have * 1000L) + " / " + Hud.number(most * 1000L) + " FE"));
+    }
+
+    /** What feeds the stone, besides the chests beside it: lit when there is a network, red when it is tied to one that does not reach it. */
+    private void supply(GuiGraphics g, int mx, int my) {
+        int how = Mth.clamp(menu.data.get(5), 0, 4), x = leftPos + LINK_X, y = topPos + LINK_Y;
+        boolean far = how == 3;
+        if (how == 0) g.setColor(0.35f, 0.33f, 0.4f, 1);
+        else if (far) g.setColor(1, 0.45f, 0.4f, 1);
+        g.renderItem(new net.minecraft.world.item.ItemStack(runo.registry.ModRegistry.PAGES.get(runo.book.Page.LINK).get()), x, y);
+        g.flush();
+        g.setColor(1, 1, 1, 1);
+        g.fill(x + 3, y + 18, x + 13, y + 19, how == 0 ? 0xFF4A4654 : far ? 0xFFFF6A4A : 0xFF8AE07A);
+        if (isHovering(LINK_X, LINK_Y, 16, 19, mx, my)) setTooltipForNextRenderPass(font.split(Component.translatable("runo.screen.monolith.supply." + how), 180));
     }
 
     @Override

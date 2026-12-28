@@ -177,7 +177,7 @@ final class Tools {
         a[1] += 0.11f * go;
         a[2] -= 0.17f * go;
         a[3] -= 30 * go;
-        float back = beat(since(Act.UNDO), 0, 0, 0.13f, 1, 0.45f, 0);
+        float back = beat(since(Act.UNDO), 0, 0, 0.13f, 1, 0.45f, 0) - beat(since(Act.REDO), 0, 0, 0.13f, 1, 0.45f, 0);
         a[2] += 0.07f * back;
         a[4] += 28 * back;
         a[5] += 46 * back;

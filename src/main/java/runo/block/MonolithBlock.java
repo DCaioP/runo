@@ -103,7 +103,8 @@ public final class MonolithBlock extends Block implements EntityBlock {
     public InteractionResult use(BlockState s, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer p) || !(level.getBlockEntity(pos.below(s.getValue(PART))) instanceof MonolithBlockEntity m)) return InteractionResult.PASS;
-        // With the book open, touching it hands over the draft; otherwise its own screen opens.
+        // With the book open, touching it hands over the draft, or ties it when the Link is the page; otherwise its own screen opens.
+        if (BookStore.of(p).open && Grimoire.tie(p, m)) return InteractionResult.CONSUME;
         if (BookStore.of(p).open && Grimoire.deliver(p, m)) return InteractionResult.CONSUME;
         NetworkHooks.openScreen(p, m, m.getBlockPos());
         return InteractionResult.CONSUME;

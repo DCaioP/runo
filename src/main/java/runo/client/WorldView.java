@@ -98,15 +98,64 @@ final class WorldView {
         if (p != Page.STAKE || Gesture.dragging()) return;
         var d = Gesture.boxFace != null ? Gesture.boxFace : Gesture.facing(b, partial);
         if (d == null) return;
-        Light.side(box.inflate(0.016), d, Light.FACE, Light.fade(Light.PALE, Gesture.boxFace != null ? 0.6f : 0.32f));
-        var c = box.getCenter().add(d.getStepX() * box.getXsize() / 2, d.getStepY() * box.getYsize() / 2, d.getStepZ() * box.getZsize() / 2);
-        Light.line(c, c.add(Vec3.atLowerCornerOf(d.getNormal()).scale(1.4)), 0.05f, Light.fade(Light.PALE, 0.9f));
+        var at = Gesture.touch(b, d, partial);
+        Light.through(() -> face(box.inflate(0.02), d, at, Gesture.boxFace != null, shown));
+    }
+
+    /** The side that would move, in a colour of its own, ruled block by block and framed, with arrows for the way it goes: there must be no doubt which one it is. */
+    private static void face(AABB b, Direction d, Vec3 at, boolean held, float shown) {
+        int rgb = Light.AMETHYST;
+        double t = Light.time(), far = Light.far(at);
+        Light.side(b, d, Light.SOLID, Light.fade(rgb, (held ? 0.42f : 0.24f + 0.1f * Light.pulse(3, 0)) * shown));
+        boolean x = d.getAxis() == Direction.Axis.X, y = d.getAxis() == Direction.Axis.Y;
+        int wide = (int) Math.round(x ? b.getZsize() : b.getXsize()), high = (int) Math.round(y ? b.getZsize() : b.getYsize());
+        for (int i = step(wide); i < wide; i += step(wide)) Light.line(on(b, d, (double) i / wide, 0), on(b, d, (double) i / wide, 1), 0.02f, Light.fade(Light.PALE, 0.45f * shown));
+        for (int i = step(high); i < high; i += step(high)) Light.line(on(b, d, 0, (double) i / high), on(b, d, 1, (double) i / high), 0.02f, Light.fade(Light.PALE, 0.45f * shown));
+        // A light goes over it, from one end to the other.
+        double go = t * 0.6 % 1;
+        Light.line(on(b, d, go, 0), on(b, d, go, 1), 0.12f, Light.fade(Light.PALE, (float) Math.sin(go * Math.PI) * 0.8f * shown));
+        Vec3[] corner = {on(b, d, 0, 0), on(b, d, 1, 0), on(b, d, 1, 1), on(b, d, 0, 1)};
+        float thick = (float) Mth.clamp(far * 0.008, 0.08, 0.5);
+        for (int i = 0; i < 4; i++) {
+            Light.line(corner[i], corner[(i + 1) % 4], thick * 2.4f, Light.fade(rgb, 0.7f * shown));
+            Light.line(corner[i], corner[(i + 1) % 4], thick, Light.fade(Light.PALE, shown));
+            Light.billboard(corner[i], thick * 4, (float) t, Light.GEM, Light.fade(Light.PALE, shown));
+        }
+        var out = Vec3.atLowerCornerOf(d.getNormal());
+        double size = Mth.clamp(far * 0.1, 0.7, 5), slide = size * (held ? 0.1 : 0.12 + 0.2 * Light.pulse(4, 0));
+        Light.billboard(at, (float) size * 0.4f, 0, Light.DOT, Light.fade(Light.PALE, 0.9f * shown));
+        Light.arrow(at.add(out.scale(slide)), out, size, size, Light.fade(held ? Light.GOLD : Light.PALE, shown));
+        Light.arrow(at.subtract(out.scale(slide)), out.reverse(), size * 0.8, size * 0.8, Light.fade(held ? Light.GOLD : Light.PALE, 0.75f * shown));
+    }
+
+    /** Lines of a face: one for each block, or fewer when they would run into each other. */
+    private static int step(int blocks) {
+        int s = 1;
+        while (blocks / s > 24) s *= 2;
+        return s;
+    }
+
+    /** A point of a side of a box, from 0 to 1 each way. */
+    private static Vec3 on(AABB b, Direction d, double u, double w) {
+        double x = Mth.lerp(u, b.minX, b.maxX), y = Mth.lerp(w, b.minY, b.maxY), z = Mth.lerp(d.getAxis() == Direction.Axis.X ? u : w, b.minZ, b.maxZ);
+        return switch (d) {
+            case UP -> new Vec3(x, b.maxY, z);
+            case DOWN -> new Vec3(x, b.minY, z);
+            case NORTH -> new Vec3(x, y, b.minZ);
+            case SOUTH -> new Vec3(x, y, b.maxZ);
+            case WEST -> new Vec3(b.minX, y, z);
+            case EAST -> new Vec3(b.maxX, y, z);
+        };
     }
 
     // ---- what each page draws around the pointer
 
     private static void page(Page p, float shown, Matrix4f pose, RenderLevelStageEvent e, Vec3 cam) {
         if (p == Page.PLUMB) contours(shown);
+        if (Gesture.rub() != null) {
+            rub(Gesture.rub(), Gesture.size(p), p, shown);
+            return;
+        }
         var aim = Gesture.aim;
         if (aim == null && !Gesture.dragging()) return;
         switch (p) {
@@ -144,6 +193,20 @@ final class WorldView {
         Light.flat(new Vec3(c.getX() + 0.5, c.getY() + 1.03, c.getZ() + 0.5), 0.6f, (float) Light.time() * 0.7f, Light.GLYPH + p.ordinal(), Light.fade(Light.PALE, 0.8f * shown));
     }
 
+    /** The eraser: the same brush in red, on the ground or on the wall it goes along. */
+    private static void rub(BlockPos c, int radius, Page p, float shown) {
+        var f = Gesture.rubFace();
+        if (f == Direction.UP) {
+            ring(c, radius + 0.5, Light.RED, 0.95f * shown);
+            Light.flat(new Vec3(c.getX() + 0.5, c.getY() + 1.03, c.getZ() + 0.5), 0.6f, (float) Light.time() * -1.4f, Light.GLYPH + p.ordinal(), Light.fade(Light.RED, 0.9f * shown));
+            return;
+        }
+        boolean x = f.getAxis() == Direction.Axis.X;
+        var box = new AABB(c).inflate(x ? 0.02 : radius + 0.02, radius + 0.02, x ? radius + 0.02 : 0.02);
+        Light.box(box, 0.04f, Light.fade(Light.RED, 0.9f * shown));
+        Light.side(box, f, Light.FACE, Light.fade(Light.RED, 0.35f * shown));
+    }
+
     private static void ring(BlockPos c, double radius, int rgb, float alpha) {
         var view = view(c);
         int n = Mth.clamp((int) (radius * 6), 16, 160);
@@ -175,7 +238,8 @@ final class WorldView {
         var face = on ? Gesture.face() : p == Page.MOUNTAIN ? Direction.UP : aim.getDirection();
         int rgb = color(p);
         var state = view(at).get(at);
-        if (face == Direction.UP && state.is(Terrain.NATURAL) || p == Page.MOUNTAIN) brush(at, Gesture.size(p), p, shown);
+        if (Gesture.side != null && p != Page.MOUNTAIN) Gesture.side.draw(!on ? 0 : p == Page.WELL ? -Gesture.amount() : Gesture.amount(), on, shown);
+        else if (face == Direction.UP && state.is(Terrain.NATURAL) || p == Page.MOUNTAIN) brush(at, Gesture.size(p), p, shown);
         else {
             var one = new AABB(at).inflate(0.012);
             Light.box(one, 0.03f, Light.fade(rgb, 0.8f * shown));

@@ -8,6 +8,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import runo.Runo;
+import runo.book.Page;
 import runo.book.BookStore;
 import runo.book.Grimoire;
 import runo.book.Works;
@@ -87,6 +88,7 @@ public final class ModEvents {
                 tickets.getBlockTickets().keySet().forEach(tickets::removeAllTickets);
                 tickets.getEntityTickets().keySet().forEach(tickets::removeAllTickets);
             }));
+            e.enqueueWork(() -> Networks.linkable(ModRegistry.GRIMOIRE.get(), ModRegistry.GRIMOIRE_DIAMOND.get(), ModRegistry.GRIMOIRE_NETHERITE.get(), ModRegistry.PAGES.get(Page.LINK).get()));
         }
     }
 }

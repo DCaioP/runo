@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
+import runo.compat.Networks;
 import runo.core.BlockMap;
 import runo.core.Op;
 
@@ -76,17 +77,22 @@ public final class ToClient {
     }
 
     /** The bill of one draft, and how the running job is doing when there is one. */
-    public record Bills(int slot, int cuts, int fills, int moves, int blocked, long energy, long power, boolean network, List<Line> lines,
+    public record Bills(int slot, int cuts, int fills, int moves, int blocked, long energy, long power, Networks.Reach link, List<Line> lines,
                         int jobDone, int jobTotal, int jobStatus) implements Net.Packet {
+        /** Whether what is tied to the book counts here. */
+        public boolean network() {
+            return link == Networks.Reach.NETWORK || link == Networks.Reach.CHEST;
+        }
+
         @Override
         public void write(FriendlyByteBuf b) {
-            b.writeVarInt(slot + 1).writeVarInt(cuts).writeVarInt(fills).writeVarInt(moves).writeVarInt(blocked).writeVarLong(energy).writeVarLong(power).writeBoolean(network);
+            b.writeVarInt(slot + 1).writeVarInt(cuts).writeVarInt(fills).writeVarInt(moves).writeVarInt(blocked).writeVarLong(energy).writeVarLong(power).writeEnum(link);
             b.writeCollection(lines, (f, l) -> l.write(f));
             b.writeVarInt(jobDone).writeVarInt(jobTotal).writeVarInt(jobStatus);
         }
 
         static Bills read(FriendlyByteBuf b) {
-            return new Bills(b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarLong(), b.readVarLong(), b.readBoolean(),
+            return new Bills(b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarLong(), b.readVarLong(), b.readEnum(Networks.Reach.class),
                     b.readList(Line::read), b.readVarInt(), b.readVarInt(), b.readVarInt());
         }
 

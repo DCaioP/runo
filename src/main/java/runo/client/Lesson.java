@@ -33,7 +33,7 @@ abstract class Lesson {
     static final int WIDE = Reading.WIDE, HIGH = 100, HEAD = 13, ROOM = 72;
     /** Where the middle of the ground is, from the top of the scene. */
     static final float MID = 68;
-    static final int NONE = -1, HIT = 0, USE = 1, WHEEL = 2;
+    static final int NONE = -1, HIT = 0, USE = 1, WHEEL = 2, PAGES = 3;
     private static final Style KEY = Style.EMPTY.withColor(0xA0440F);
     private static final Quaternionf CLOSED = new Quaternionf().setFromNormalized(new Matrix3f(0, 0, -1, 1, 0, 0, 0, -1, 0)), OPEN = new Quaternionf().rotationX(62 * Mth.DEG_TO_RAD);
 
@@ -315,7 +315,7 @@ abstract class Lesson {
         }
         touched();
         var o = Minecraft.getInstance().options;
-        down = press(o.keyAttack.matchesMouse(button) || !o.keyUse.matchesMouse(button) && button == 0 ? HIT : USE);
+        down = press(Keys.PAGES.matchesMouse(button) ? PAGES : o.keyAttack.matchesMouse(button) || !o.keyUse.matchesMouse(button) && button == 0 ? HIT : USE);
         return true;
     }
 
@@ -376,13 +376,15 @@ abstract class Lesson {
             case "sneakwheel" -> sneak ? Math.max(0.4f, wheel) : 0;
             case "numbers" -> {
                 for (var k : o.keyHotbarSlots) if (held(k) >= 0) yield 1;
-                yield sneak ? 0 : wheel;
+                yield sneak || held(o.keySprint) >= 0 ? 0 : wheel;
             }
-            case "book" -> book >= 0 && book < 0.4f && !sneak ? 1 : 0;
-            case "holdbook" -> book >= 0.4f && !sneak ? 1 : 0;
+            case "book" -> book >= 0 && !sneak ? 1 : 0;
+            case "bar" -> held(Keys.BAR) >= 0 ? 1 : held(o.keySprint) >= 0 && !sneak ? Math.max(0.4f, wheel) : 0;
+            case "pages" -> held(Keys.PAGES) >= 0 ? 1 : 0;
             case "sneakbook" -> book >= 0 && sneak ? 1 : 0;
             case "execute" -> held(Keys.EXECUTE) >= 0 ? 1 : 0;
-            case "undo" -> held(Keys.UNDO) >= 0 ? 1 : 0;
+            case "undo" -> held(Keys.UNDO) >= 0 && !net.minecraft.client.gui.screens.Screen.hasControlDown() ? 1 : 0;
+            case "redo" -> held(Keys.REDO) >= 0 || held(Keys.UNDO) >= 0 && net.minecraft.client.gui.screens.Screen.hasControlDown() && net.minecraft.client.gui.screens.Screen.hasShiftDown() ? 1 : 0;
             case "clear" -> held(Keys.CLEAR) >= 0 ? 1 : 0;
             case "mode" -> held(Keys.MODE) >= 0 ? 1 : 0;
             default -> 0;
@@ -553,6 +555,13 @@ abstract class Lesson {
         if (button == WHEEL) g.fill(-1, -4, 2, -1, lit);
         g.flush();
         g.pose().popPose();
+    }
+
+    /** Whatever a key is on: a button of the mouse, or a cap. */
+    static void pressing(GuiGraphics g, KeyMapping k, float x, float y, float t) {
+        int b = k.matchesMouse(0) ? HIT : k.matchesMouse(1) ? USE : k.matchesMouse(2) ? WHEEL : NONE;
+        if (b == NONE) cap(g, Words.key(k), x, y, t, false);
+        else mouse(g, x, y, b, t % 0.5f > 0.25f, 1);
     }
 
     /** A gesture with it: comes in, presses, goes from one place to the other, lets go. */

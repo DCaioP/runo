@@ -103,6 +103,7 @@ public final class BookItem extends Item {
         if (s.hasTag() && s.getTag().contains(OWNER)) tip.add(Component.translatable("runo.tip.owner", s.getTag().getString(OWNER)).withStyle(ChatFormatting.GOLD));
         else tip.add(Component.translatable("runo.tip.blank").withStyle(ChatFormatting.GRAY));
         tip.add(Component.translatable("runo.tip.energy", number(energy(s)), number(capacity(s))).withStyle(ChatFormatting.GRAY));
+        tip.add(Component.translatable("runo.tip.pages", Component.keybind("key.runo.screen").withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.GRAY));
         tip.add(Component.translatable("runo.tip.float").withStyle(ChatFormatting.DARK_GRAY));
     }
 

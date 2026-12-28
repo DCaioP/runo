@@ -34,7 +34,9 @@ public final class ToServer {
         FORGET,
         /** Forget the blocks of the moss palette. */
         PALETTE_CLEAR,
-        UNLINK
+        UNLINK,
+        /** Do again what was undone. */
+        REDO
     }
 
     public record Act(Action action, int arg) implements Net.Packet {

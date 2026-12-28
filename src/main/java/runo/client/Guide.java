@@ -201,7 +201,7 @@ final class Guide {
         var c = switch (name) {
             case "sneakwheel" -> Words.key(sneak).copy().append(" + ").append(tr("button.wheel"));
             case "numbers" -> Component.literal("1-9, ").append(tr("button.wheel"));
-            case "holdbook" -> tr("button.hold", Words.key(Keys.BOOK));
+            case "bar" -> Words.key(Keys.BAR).copy().append(", ").append(Words.key(Minecraft.getInstance().options.keySprint)).append(" + ").append(tr("button.wheel"));
             case "sneakbook" -> Words.key(sneak).copy().append(" + ").append(Words.key(Keys.BOOK));
             default -> Words.named(name);
         };

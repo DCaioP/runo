@@ -57,9 +57,9 @@ public final class BookMenu extends AbstractContainerMenu {
         super(ModRegistry.BOOK_MENU.get(), id);
         data = real;
         IItemHandler pages = d.pages, tools = d.tools;
-        for (int i = 0; i < BookData.BAR; i++) addSlot(new LeafSlot(pages, i, 29 + i % 3 * 36, 28 + i / 3 * 36));
-        for (int i = BookData.BAR; i < BookData.PAGES; i++) addSlot(new LeafSlot(pages, i, 157 + (i - BookData.BAR) * 23, 28));
-        for (int i = 0; i < Rack.SLOTS; i++) addSlot(new LeafSlot(tools, i, 166 + i * 36, 74));
+        // Each bar in two rows, five pages and four, with its number where the tenth would be.
+        for (int i = 0; i < BookData.PAGES; i++) addSlot(new LeafSlot(pages, i, 16 + i % BookData.BAR % 5 * 24, 33 + i % BookData.BAR / 5 * 26 + i / BookData.BAR * 56));
+        for (int i = 0; i < Rack.SLOTS; i++) addSlot(new LeafSlot(tools, i, 166 + i * 36, 28));
         for (int y = 0; y < 3; y++) for (int x = 0; x < 9; x++) addSlot(new BagSlot(inv, 9 + y * 9 + x, INV_X + x * 18, INV_Y + y * 18));
         for (int x = 0; x < 9; x++) addSlot(new BagSlot(inv, x, INV_X + x * 18, INV_Y + 58));
     }
@@ -72,8 +72,7 @@ public final class BookMenu extends AbstractContainerMenu {
         var was = s.copy();
         if (index < OWN) {
             if (!moveItemStackTo(s, OWN, slots.size(), true)) return ItemStack.EMPTY;
-        } else if (Page.of(s) == Page.LINK ? !moveItemStackTo(s, BookData.BAR, BookData.PAGES, false) && !moveItemStackTo(s, 0, BookData.BAR, false)
-                : !moveItemStackTo(s, 0, OWN, false)) return ItemStack.EMPTY;
+        } else if (!moveItemStackTo(s, 0, OWN, false)) return ItemStack.EMPTY;
         if (s.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();
         return was;

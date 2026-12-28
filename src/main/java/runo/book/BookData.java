@@ -29,8 +29,10 @@ import java.util.UUID;
 
 /** Everything written in one player's grimoire. */
 public final class BookData {
-    /** The first nine pages are the bar; the rest is the margin, for pages that work without being held open. */
-    public static final int BAR = 9, PAGES = 14, DRAFTS = 2;
+    /** Two bars of nine: there is room for one page of each kind, and any of them can be held without opening the book. */
+    public static final int BAR = 9, PAGES = 2 * BAR, DRAFTS = 2;
+    /** What an access point writes on an item put in it. */
+    private static final String LINKED = "runoLink";
 
     public final UUID owner;
     /** The one book that answers to this player. */
@@ -61,6 +63,7 @@ public final class BookData {
 
         @Override
         protected void onContentsChanged(int slot) {
+            read(getStackInSlot(slot));
             changed();
         }
     };
@@ -76,6 +79,9 @@ public final class BookData {
         }
     };
 
+    /** Drafts that came back from a Monolith and found both places taken. They wait for one. */
+    public final ArrayDeque<Draft> spare = new ArrayDeque<>();
+
     // ---- only while the game runs
     public boolean open, floating, inHand;
     public int page;
@@ -87,10 +93,43 @@ public final class BookData {
     @Nullable public Draft billOf;
     public int billVersion, billAt;
     public boolean billNow;
-    public final ArrayDeque<Object> undo = new ArrayDeque<>();
+    /** What was done, and what was taken back and can still be done again. */
+    public final ArrayDeque<Object> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
+    /** The work that is taking a finished one back, while nothing new was drawn. */
+    @Nullable public UUID returning;
 
     /** One stroke, kept so it can be taken back. A null state means the cell was not part of the draft. */
-    public record Stroke(Draft draft, BlockMap had, long[] added, int mountain, int gesture) {}
+    public record Stroke(Draft draft, BlockMap had, long[] added, java.util.Map<Long, Draft.Move> moves, int mountain, int gesture) {
+        /** Puts the draft as it was before, and gives the stroke that does the opposite. */
+        public Stroke swap() {
+            var map = draft.map;
+            var was = new BlockMap();
+            var none = new it.unimi.dsi.fastutil.longs.LongArrayList();
+            boolean pinned = false;
+            for (long k : added) {
+                pinned |= draft.isPinned(k);
+                if (map.get(k) != null) was.put(k, map.get(k), map.loose.contains(k));
+                map.remove(k);
+            }
+            for (var e : had.cells.long2ObjectEntrySet()) {
+                long k = e.getLongKey();
+                pinned |= draft.isPinned(k);
+                if (map.get(k) == null) none.add(k);
+                else was.put(k, map.get(k), map.loose.contains(k));
+                map.put(k, e.getValue(), had.loose.contains(k));
+            }
+            // There is one move in a draft at most, and it comes and goes whole.
+            java.util.Map<Long, Draft.Move> moved = pinned ? java.util.Map.copyOf(draft.moves) : java.util.Map.of();
+            if (pinned) {
+                draft.moves.clear();
+                draft.sources.clear();
+            }
+            moves.forEach(draft::addMove);
+            draft.mountain = Math.max(0, draft.mountain - mountain);
+            draft.version++;
+            return new Stroke(draft, was, none.toLongArray(), moved, -mountain, 0);
+        }
+    }
 
     public record Work(Journal journal) {}
 
@@ -109,6 +148,12 @@ public final class BookData {
         while (undo.size() > max) undo.removeLast();
     }
 
+    /** Something new was drawn or begun: from here there is no going forward any more. */
+    public void fresh() {
+        redo.clear();
+        returning = null;
+    }
+
     public boolean has(Page p) {
         for (int i = 0; i < PAGES; i++) if (Page.of(pages.getStackInSlot(i)) == p) return true;
         return false;
@@ -121,6 +166,20 @@ public final class BookData {
 
     public Rack rack() {
         return new Rack(tools, lock);
+    }
+
+    public static void write(ItemStack s, @Nullable GlobalPos pos) {
+        s.removeTagKey(LINKED);
+        if (pos != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, pos).result().ifPresent(x -> s.getOrCreateTag().put(LINKED, x));
+    }
+
+    /** Takes over what an access point wrote on the book, or on its Link. */
+    public boolean read(ItemStack s) {
+        if (!s.hasTag() || !s.getTag().contains(LINKED)) return false;
+        link = GlobalPos.CODEC.parse(NbtOps.INSTANCE, s.getTag().get(LINKED)).result().orElse(link);
+        s.removeTagKey(LINKED);
+        billNow = true;
+        return true;
     }
 
     public CompoundTag save() {
@@ -141,6 +200,9 @@ public final class BookData {
         palette.forEach(s -> pal.add(NbtUtils.writeBlockState(s)));
         t.put("palette", pal);
         for (int i = 0; i < DRAFTS; i++) if (drafts[i] != null && !drafts[i].isEmpty()) t.put("draft" + i, drafts[i].save());
+        var more = new ListTag();
+        spare.forEach(x -> more.add(x.save()));
+        if (!more.isEmpty()) t.put("spare", more);
         return t;
     }
 
@@ -149,9 +211,10 @@ public final class BookData {
         if (t.hasUUID("book")) d.book = t.getUUID("book");
         d.awakened = t.getBoolean("awakened");
         d.lock = t.getInt("lock");
-        d.pages.deserializeNBT(t.getCompound("pages"));
+        var pages = t.getCompound("pages").copy();
+        pages.putInt("Size", PAGES); // a book from when there was less room keeps every page where it was
+        d.pages.deserializeNBT(pages);
         d.tools.deserializeNBT(t.getCompound("tools"));
-        if (d.pages.getSlots() != PAGES) d.pages.setSize(PAGES);
         if (d.tools.getSlots() != Rack.SLOTS) d.tools.setSize(Rack.SLOTS);
         if (t.contains("link")) d.link = GlobalPos.CODEC.parse(NbtOps.INSTANCE, t.get("link")).result().orElse(null);
         if (t.contains("plan")) d.plan = Plan.load(blocks, t.getCompound("plan"));
@@ -162,6 +225,10 @@ public final class BookData {
         }
         for (Tag x : t.getList("palette", Tag.TAG_COMPOUND)) if (d.palette.size() < Op.MAX_PALETTE) d.palette.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
         for (int i = 0; i < DRAFTS; i++) if (t.contains("draft" + i)) d.drafts[i] = Draft.load(blocks, t.getCompound("draft" + i));
+        for (Tag x : t.getList("spare", Tag.TAG_COMPOUND)) {
+            var draft = Draft.load(blocks, (CompoundTag) x);
+            if (draft != null) d.spare.add(draft);
+        }
         return d;
     }
 
@@ -187,6 +254,13 @@ public final class BookData {
             }
         }
         return best;
+    }
+
+    /** Where a draft is; one that was emptied and lost its place gets a free one. -1 when there is none. */
+    public int slotFor(Draft d) {
+        int i = slotOf(d);
+        for (int k = 0; k < DRAFTS && i < 0; k++) if (drafts[k] == null || drafts[k].isEmpty()) drafts[i = k] = d;
+        return i;
     }
 
     public int slotOf(Draft d) {

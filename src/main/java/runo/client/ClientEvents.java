@@ -169,6 +169,11 @@ public final class ClientEvents {
             if (Hud.instead() && (e.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id()) || e.getOverlay().id().equals(VanillaGuiOverlay.ITEM_NAME.id()))) e.setCanceled(true);
         }
 
+        @SubscribeEvent
+        public static void key(InputEvent.Key e) {
+            if (e.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS) Keys.pressed(e.getKey(), e.getScanCode(), e.getModifiers());
+        }
+
         /** The open page takes the mouse buttons it uses and leaves the others alone. */
         @SubscribeEvent(priority = EventPriority.HIGH)
         public static void click(InputEvent.InteractionKeyMappingTriggered e) {
@@ -187,7 +192,7 @@ public final class ClientEvents {
         public static void scroll(InputEvent.MouseScrollingEvent e) {
             var mc = Minecraft.getInstance();
             if (mc.screen != null || mc.player == null || mc.player.isSpectator() || e.getScrollDelta() == 0) return;
-            if (Gesture.scroll(e.getScrollDelta() > 0 ? 1 : -1, mc.player.isShiftKeyDown())) e.setCanceled(true);
+            if (Gesture.scroll(e.getScrollDelta() > 0 ? 1 : -1, mc.player.isShiftKeyDown(), Keys.sprint())) e.setCanceled(true);
         }
 
         @SubscribeEvent

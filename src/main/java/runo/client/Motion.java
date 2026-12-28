@@ -6,7 +6,7 @@ import runo.Config;
 
 /** What the body is doing, for whatever is in its hands: breathing, turning, falling, and when it last did each thing. */
 final class Motion {
-    enum Act { USE, LET_GO, STROKE, HIT, WHEEL, TURN, MODE, EXECUTE, UNDO, CLEAR, REFUSED, DONE }
+    enum Act { USE, LET_GO, STROKE, HIT, WHEEL, TURN, MODE, EXECUTE, UNDO, CLEAR, REFUSED, DONE, REDO }
 
     /** Goes to where it is told, overshooting a little, like anything with weight. */
     static final class Spring {
@@ -77,7 +77,7 @@ final class Motion {
         // Running leaves one out of breath, and it takes a while to get it back.
         effort = Mth.clamp(effort + dt * (p.isSprinting() ? 0.16f : p.swinging ? 0.05f : -0.09f), 0, 1);
         // Drawing is done with the breath held.
-        held += ((Gesture.dragging() ? 1 : 0) - held) * (1 - (float) Math.exp(-dt * 5));
+        held += ((Gesture.busy() ? 1 : 0) - held) * (1 - (float) Math.exp(-dt * 5));
         phase += dt * Mth.lerp(effort, 0.24f, 0.72f);
         phase -= Mth.floor(phase);
         LAG_X.to(Mth.clamp(turning * 0.00022f, -0.09f, 0.09f), 15, 0.6f, dt);

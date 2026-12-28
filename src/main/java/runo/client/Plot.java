@@ -113,6 +113,11 @@ final class Plot {
         around(cx, cz, r, (x, z) -> want[x][z] = to);
     }
 
+    /** What was drawn there is given up. */
+    void rub(int cx, int cz, float r) {
+        around(cx, cz, r, (x, z) -> want[x][z] = high[x][z]);
+    }
+
     /** Each goes to the middle of its neighbours. */
     void smooth(int cx, int cz, float r) {
         var was = copy(want);

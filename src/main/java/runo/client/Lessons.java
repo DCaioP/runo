@@ -363,7 +363,6 @@ final class Lessons {
     // ---- 4: runes and tools go into the book, and a tool comes out
 
     private static final class Runes extends Lesson {
-        private static final float HOLD = 0.35f;
         private final Thing rune = new Thing(new ItemStack(ModRegistry.PAGES.get(Page.PLAIN).get()), 34, 88, 17, 22), pick = new Thing(new ItemStack(Items.IRON_PICKAXE), 82, 88, 17, 57);
         private final Tools tool = new Tools();
         private float spread, out, clock;
@@ -388,18 +387,12 @@ final class Lessons {
 
         @Override
         void scene(GuiGraphics g) {
-            float now = (float) (Light.time() % 1000), book = step == 0 ? held(Keys.BOOK) : -1;
-            if (book >= HOLD) {
-                Paper.play(ModRegistry.SOUND_PAGE.get(), 1.1f, 0.8f);
-                next();
-            }
+            float now = (float) (Light.time() % 1000);
             float k = 1 - (float) Math.exp(-dt * 8);
             spread += ((step > 0 && !done ? 1 : 0) - spread) * k;
             out += ((done ? 1 : 0) - out) * k * 0.7f;
             if (spread < 0.98f && out < 0.02f) {
-                book(g, 0, 58, 50, 92 * Math.max(0, 1 - spread * 1.8f) * up + 0.01f, 0.6f * Math.max(0, book / HOLD) + spread, 0.4f + 0.5f * Math.max(0, book / HOLD));
-                if (book > 0) for (int i = 0; i < 16; i++) if (i / 16f < book / HOLD) Pen.mark(g, 58 + 42 * Mth.sin(i * Mth.TWO_PI / 16), 50 - 42 * Mth.cos(i * Mth.TWO_PI / 16), 4, 0, Light.GEM, Light.fade(Pen.AMBER, 1));
-                Pen.flush(g);
+                book(g, 0, 58, 50, 92 * Math.max(0, 1 - spread * 1.8f) * up + 0.01f, spread, 0.4f + 0.5f * Math.min(1, spread * 3));
             }
             if (spread > 0.4f) slots(g, (spread - 0.4f) / 0.6f);
             if (out > 0.02f) {
@@ -458,6 +451,7 @@ final class Lessons {
 
         @Override
         boolean press(int button) {
+            if (step == 0 && button == PAGES) unfold();
             if (step == 1) return take(rune);
             if (step == 2) return take(pick);
             return false;
@@ -468,19 +462,28 @@ final class Lessons {
             put();
         }
 
+        private void unfold() {
+            Paper.play(ModRegistry.SOUND_PAGE.get(), 1.1f, 0.8f);
+            next();
+        }
+
         @Override
         boolean key(int key, int scan) {
+            if (step == 0 && is(Keys.PAGES, key, scan)) {
+                unfold();
+                return true;
+            }
             if (step == 3 && is(Minecraft.getInstance().options.keyHotbarSlots[0], key, scan)) {
                 Chime.stroke(Page.PLAIN, 0.8f);
                 finish();
                 return true;
             }
-            return !done && is(Keys.BOOK, key, scan);
+            return !done && (is(Keys.BOOK, key, scan) || is(Keys.PAGES, key, scan));
         }
 
         @Override
         void hint(GuiGraphics g, float t) {
-            if (step == 0) cap(g, Words.key(Keys.BOOK), WIDE / 2f, 90, t, true);
+            if (step == 0) pressing(g, Keys.PAGES, WIDE / 2f, 88, t);
             else if (step == 3) cap(g, Words.key(Minecraft.getInstance().options.keyHotbarSlots[0]), 60, 62, t, false);
             else showTaking(g, step == 1 ? rune : pick, t);
         }
@@ -585,10 +588,10 @@ final class Lessons {
         private Plot land;
         private float size = 1;
         private int level;
-        private boolean drawn;
+        private boolean drawn, rubs;
 
         Draw() {
-            super("draw", 3);
+            super("draw", 4);
             reset();
         }
 
@@ -605,11 +608,12 @@ final class Lessons {
             enter(g, Plot.SIZE, Plot.W, Plot.W);
             int c = inside && !done && up > 0.95f ? land.at(this) : -1;
             if (c >= 0 && down) {
-                land.level(c / Plot.W, c % Plot.W, size, level);
+                if (rubs) land.rub(c / Plot.W, c % Plot.W, size);
+                else land.level(c / Plot.W, c % Plot.W, size, level);
                 touched();
             }
             land.draw(g);
-            if (c >= 0) land.brush(g, c / Plot.W, c % Plot.W, size, Light.GOLD);
+            if (c >= 0) land.brush(g, c / Plot.W, c % Plot.W, size, down && rubs ? Light.RED : Light.GOLD);
             leave(g);
             bill(g, land, 1);
         }
@@ -617,7 +621,8 @@ final class Lessons {
         @Override
         boolean press(int button) {
             int c = land.at(this);
-            if (c < 0 || button != USE || done) return false;
+            if (c < 0 || button != USE && (button != HIT || step < 2) || done) return false;
+            rubs = button == HIT;
             // The height of the block that was pointed at: from a hill, the way to go down is to begin at its foot.
             level = land.high[c / Plot.W][c % Plot.W];
             Chime.stroke(Page.PLAIN, 0.6f);
@@ -628,6 +633,7 @@ final class Lessons {
         void release() {
             var b = land.bill();
             drawn = b[0] + b[1] > 0;
+            if (step == 2 && rubs) next();
             if (step == 0 && b[0] + b[1] >= 12) next();
         }
 
@@ -646,7 +652,7 @@ final class Lessons {
 
         @Override
         boolean key(int key, int scan) {
-            if (step != 2 || !is(Keys.UNDO, key, scan)) return false;
+            if (step != 3 || !is(Keys.UNDO, key, scan)) return false;
             land.forget();
             Paper.play(ModRegistry.SOUND_PAGE.get(), 0.8f, 0.7f);
             finish();
@@ -659,7 +665,8 @@ final class Lessons {
             else if (step == 1) {
                 cap(g, Words.key(Minecraft.getInstance().options.keyShift), 40, 90, 0.5f, true);
                 mouse(g, 78, 88, WHEEL, t % 0.5f > 0.25f, 1);
-            } else cap(g, Words.key(Keys.UNDO), WIDE / 2f, 90, t, false);
+            } else if (step == 2) sweep(g, t, HIT, 74, 74, 46, 60);
+            else cap(g, Words.key(Keys.UNDO), WIDE / 2f, 90, t, false);
         }
     }
 

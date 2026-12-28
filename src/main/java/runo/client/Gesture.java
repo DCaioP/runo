@@ -31,6 +31,12 @@ final class Gesture {
     private static final Map<Page, Integer> SIZE = new EnumMap<>(Page.class);
     /** River without water, plate mirrored. */
     static boolean dry, mirror;
+    /** Sprout and well move the whole face, and not only what the brush covers. */
+    private static boolean whole;
+    /** The face that would move, or null: what it was worked out from, and when. */
+    @Nullable static Side side;
+    @Nullable private static Op sideOf;
+    private static long sideWhen;
     static int turn;
     /** Height that counts as zero for the Plumb: under the feet, until another one is marked. */
     static int zero;
@@ -46,10 +52,18 @@ final class Gesture {
     private static int wheel, id, wait;
     @Nullable private static BlockPos lastDab;
 
+    /** The attack button is taking back what was drawn; or it was let through and is mining, until it is let go. */
+    private static boolean rubbing, mining;
+    @Nullable private static BlockPos rub;
+    private static Direction rubFace = Direction.UP;
+    private static Vec3 rubFrom = Vec3.ZERO;
+
     /** The selection while it is being changed here, before the server knows. */
     @Nullable static BoundingBox box;
     @Nullable static Direction boxFace;
     private static double boxGrab;
+    /** Where on the face it was taken. */
+    private static Vec3 boxAt = Vec3.ZERO;
     @Nullable private static BoundingBox boxFrom;
 
     // ---- the preview
@@ -71,7 +85,7 @@ final class Gesture {
 
     /** Whatever was being dragged is given up. */
     static void settle() {
-        pressing = false;
+        pressing = rubbing = false;
         boxFace = null;
         start = null;
     }
@@ -81,8 +95,27 @@ final class Gesture {
         return Mth.clamp(SIZE.getOrDefault(p, p.size), p.min, Math.max(p.min, max));
     }
 
+    static boolean whole(@Nullable Page p) {
+        return whole && (p == Page.SPROUT || p == Page.WELL);
+    }
+
     static boolean dragging() {
         return pressing;
+    }
+
+    /** Whether the tool is at work, one way or the other. */
+    static boolean busy() {
+        return pressing || rubbing;
+    }
+
+    /** Where the drawing is being taken back, or null. */
+    @Nullable
+    static BlockPos rub() {
+        return rubbing ? rub : null;
+    }
+
+    static Direction rubFace() {
+        return rubFace;
     }
 
     @Nullable
@@ -191,8 +224,13 @@ final class Gesture {
     static boolean hit() {
         var mc = Minecraft.getInstance();
         var p = ClientBook.page();
-        if (p != Page.STAKE && p != Page.MOSS && p != Page.PLATE || mc.player == null) return false;
-        if (hitting) return true;
+        if (p == null || mc.player == null) return false;
+        if (rubbing || hitting) return true;
+        if (!mining && rub(p)) return true;
+        if (p != Page.STAKE && p != Page.MOSS && p != Page.PLATE) {
+            mining = true;
+            return false;
+        }
         hitting = true;
         Motion.did(Motion.Act.HIT);
         boolean sneak = mc.player.isShiftKeyDown();
@@ -206,15 +244,71 @@ final class Gesture {
         return true;
     }
 
+    // ---- the eraser: the attack button over what is drawn
+
+    /** True when there was something under the brush to take back. Anywhere else the button does what it always did. */
+    private static boolean rub(Page p) {
+        var mc = Minecraft.getInstance();
+        if (p.op == null || aim == null || pressing || mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) return false;
+        var at = aim.getBlockPos();
+        var d = ClientBook.draftAt(at);
+        if (d == null || p == Page.MOSS && !d.map.cells.containsKey(at.asLong())) return false; // beside the paint, the button picks a block
+        boolean wall = (p == Page.SPROUT || p == Page.WELL) && aim.getDirection().getAxis() != Direction.Axis.Y && !view(at).get(at).is(Terrain.NATURAL);
+        rubFace = wall ? aim.getDirection() : Direction.UP;
+        rubFrom = aim.getLocation();
+        rub = under(p);
+        if (rub == null || eraser(p).apply(view(rub)).isEmpty()) return false;
+        rubbing = true;
+        lastDab = null;
+        id++;
+        Motion.did(Motion.Act.HIT, -1);
+        wipe(p);
+        return true;
+    }
+
+    private static Op eraser(Page p) {
+        return Op.eraser(p.op, rub, rubFace, size(p));
+    }
+
+    /** Where the brush is. The land rises and sinks as it comes back, so it goes along the plane the gesture began on, not over the land. */
+    @Nullable
+    private static BlockPos under(Page p) {
+        if (p == Page.MOSS) return aim == null ? null : aim.getBlockPos();
+        var mc = Minecraft.getInstance();
+        var e = mc.player.getEyePosition(1);
+        var look = mc.player.getViewVector(1);
+        var n = Vec3.atLowerCornerOf(rubFace.getNormal());
+        double k = n.dot(look), t = n.dot(rubFrom.subtract(e)) / k;
+        return Math.abs(k) < 1e-4 || t <= 0 || t > Config.REACH.get() ? null : BlockPos.containing(e.add(look.scale(t)).subtract(n.scale(0.01)));
+    }
+
+    private static void wipe(Page p) {
+        var at = under(p);
+        if (at == null) return;
+        rub = at;
+        double step = Math.max(1, size(p) * 0.5);
+        if (lastDab != null && lastDab.distSqr(at) < step * step) return;
+        lastDab = at;
+        var op = eraser(p);
+        if (op.apply(view(at)).isEmpty()) return;
+        Motion.did(Motion.Act.STROKE);
+        Net.toServer(new ToServer.Stroke(op, id));
+    }
+
     /** The mouse wheel. True when it did something here. */
-    static boolean scroll(int by, boolean sneak) {
+    static boolean scroll(int by, boolean sneak, boolean sprint) {
         var p = ClientBook.page();
         if (!ClientBook.open()) return false;
         if (pressing && p != null && (p.pulls() || p == Page.RIVER)) wheel += by;
-        else if (sneak && p != null && p != Page.PLATE && p.max > 0) SIZE.put(p, Mth.clamp(size(p) + by, p.min, p.max));
+        else if (sneak && p != null && p != Page.PLATE && p.max > 0) {
+            if (whole(p)) whole = false; // whoever asks for a size wants the brush
+            else SIZE.put(p, Mth.clamp(size(p) + by, p.min, p.max));
+        }
         else if (sneak && p == Page.PLATE) turn = turn + by & 3;
         else {
-            ClientBook.turnTo(Math.floorMod(ClientBook.book.page() - by, runo.book.BookData.BAR));
+            int bar = runo.book.BookData.BAR, page = ClientBook.book.page();
+            if (sprint && !sneak && ClientBook.otherBar()) ClientBook.swapBar();
+            else ClientBook.turnTo(page / bar * bar + Math.floorMod(page - by, bar));
             return true;
         }
         Motion.did(Motion.Act.WHEEL, by);
@@ -225,6 +319,7 @@ final class Gesture {
     static void mode(boolean sneak) {
         var p = ClientBook.page();
         if (p == Page.RIVER) dry = !dry;
+        else if (p == Page.SPROUT || p == Page.WELL) whole = !whole;
         else if (p == Page.PLATE) {
             if (sneak) mirror = !mirror;
             else turn = turn + 1 & 3;
@@ -269,11 +364,33 @@ final class Gesture {
         return best;
     }
 
+    /** The point of a side that is being looked at, or the one it was taken by. */
+    static Vec3 touch(BoundingBox b, Direction d, float partial) {
+        var a = bounds(b);
+        var axis = d.getAxis();
+        double plane = d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? a.max(axis) : a.min(axis);
+        var at = boxAt;
+        if (boxFace == null) {
+            var mc = Minecraft.getInstance();
+            var from = mc.player.getEyePosition(partial);
+            var dir = mc.player.getViewVector(partial);
+            at = from.add(dir.scale((plane - from.get(axis)) / dir.get(axis)));
+        }
+        return new Vec3(Mth.clamp(at.x, a.minX, a.maxX), Mth.clamp(at.y, a.minY, a.maxY), Mth.clamp(at.z, a.minZ, a.maxZ)).with(axis, plane);
+    }
+
+    /** Blocks a side was pulled out so far, or pushed in, below zero. */
+    static int stretched() {
+        if (boxFace == null || box == null || boxFrom == null) return 0;
+        return box.getXSpan() + box.getYSpan() + box.getZSpan() - boxFrom.getXSpan() - boxFrom.getYSpan() - boxFrom.getZSpan();
+    }
+
     private static void grabFace() {
         var sel = ClientBook.selection();
         if (sel == null) return;
         var d = facing(sel, 1);
         if (d == null) return;
+        boxAt = touch(sel, d, 1);
         boxFace = d;
         boxFrom = sel;
         box = sel;
@@ -305,9 +422,11 @@ final class Gesture {
         if (mc.player == null || mc.level == null) return;
         var p = ClientBook.page();
         if (!ClientBook.open() || mc.screen != null) {
-            pressing = hitting = false;
+            pressing = hitting = rubbing = mining = false;
             boxFace = null;
             box = null;
+            side = null;
+            sideOf = null;
             dropGhost();
             op = null;
             return;
@@ -315,9 +434,11 @@ final class Gesture {
         look(1);
         if (!mc.options.keyAttack.isDown()) {
             if (hitting && boxFace != null && box != null) Net.toServer(new ToServer.Select(box));
-            hitting = false;
+            if (rubbing) Motion.did(Motion.Act.LET_GO);
+            hitting = rubbing = mining = false;
             boxFace = null;
         } else if (boxFace != null) stretch();
+        if (rubbing && p != null && p.op != null) wipe(p);
         if (pressing && !mc.options.keyUse.isDown()) release(p);
         if (pressing && start != null && p != null && p.pulls()) pull = along(grab, face);
         if (p == Page.STAKE && pressing && start != null && aim != null) {
@@ -328,6 +449,26 @@ final class Gesture {
         if (boxFace == null && !pressing && box != null && ClientBook.ticks - letGo > 10) box = null;
         dab(p);
         preview(p);
+        light(p);
+    }
+
+    /** Works out which face would move, when it is another one or the land may have changed. */
+    private static void light(@Nullable Page p) {
+        var at = pressing && start != null ? start : aim == null ? null : aim.getBlockPos();
+        if (p != Page.SPROUT && p != Page.WELL || at == null || rubbing || ClientBook.working()) {
+            side = null;
+            sideOf = null;
+            return;
+        }
+        var f = pressing && start != null ? face : aim.getDirection();
+        var now = new Op(p.op, at, at, f, 0, whole(p) ? (ClientBook.side() - 1) / 2 : size(p), whole(p), ClientBook.selection(), List.of());
+        if (now.equals(sideOf) && ClientBook.ticks - sideWhen < 10) return;
+        sideOf = now;
+        sideWhen = ClientBook.ticks;
+        var land = view(at);
+        // On open ground the brush is a ring, and it is shown as one.
+        var all = !now.whole() && f == Direction.UP && land.get(at).is(Terrain.NATURAL) ? List.<BlockPos>of() : now.wall(land);
+        side = all.isEmpty() ? null : new Side(all, f);
     }
 
     /** Keeps a selection inside what the cover allows, growing from where it started. */
@@ -370,7 +511,7 @@ final class Gesture {
     }
 
     private static Op make(Page p, BlockPos a, BlockPos b, Direction f) {
-        return new Op(p.op, a, b, f, amount(), size(p), p == Page.RIVER && dry, ClientBook.selection(), ClientBook.book == null ? List.of() : ClientBook.book.palette());
+        return new Op(p.op, a, b, f, amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.RIVER && dry || whole(p), ClientBook.selection(), ClientBook.book == null ? List.of() : ClientBook.book.palette());
     }
 
     private static void release(@Nullable Page p) {
@@ -394,7 +535,7 @@ final class Gesture {
 
     private static void preview(@Nullable Page p) {
         Op now = null;
-        if (p != null && p.op != null && !ClientBook.working()) {
+        if (p != null && p.op != null && !ClientBook.working() && !rubbing) {
             if (p.dragsAlong()) now = pressing && start != null && aim != null && !aim.getBlockPos().equals(start) ? make(p, start, aim.getBlockPos(), face) : null;
             else if (p.pulls()) now = pressing && start != null && amount() > 0 ? make(p, start, start, face) : null;
             else if (aim != null && !(p == Page.MOSS && ClientBook.book.palette().isEmpty())) {

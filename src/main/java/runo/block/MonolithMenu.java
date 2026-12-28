@@ -2,6 +2,7 @@ package runo.block;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -19,7 +20,7 @@ import runo.registry.ModRegistry;
 
 public final class MonolithMenu extends AbstractContainerMenu {
     @Nullable private final MonolithBlockEntity monolith;
-    /** Energy in thousands, capacity in thousands, progress in thousandths or -1, status, side of the largest draft. */
+    /** Energy in thousands, capacity in thousands, progress in thousandths or -1, status, side of the largest draft, what it is tied to, drafts waiting, and how far a draft may be. */
     public final ContainerData data;
 
     public MonolithMenu(int id, Inventory inv, FriendlyByteBuf buf) {
@@ -28,12 +29,14 @@ public final class MonolithMenu extends AbstractContainerMenu {
             public int getSlotLimit(int slot) {
                 return 1;
             }
-        }, null, new SimpleContainerData(5));
+        }, null, new SimpleContainerData(8));
         buf.readBlockPos();
     }
 
     public MonolithMenu(int id, Inventory inv, MonolithBlockEntity m) {
         this(id, inv, m.items, m, new ContainerData() {
+            private int supply, askedAt = -1;
+
             @Override
             public int get(int i) {
                 return switch (i) {
@@ -41,8 +44,20 @@ public final class MonolithMenu extends AbstractContainerMenu {
                     case 1 -> Config.MONOLITH_CAPACITY.get() / 1000;
                     case 2 -> m.working ? (int) (m.progress * 1000) : -1;
                     case 3 -> m.status;
-                    default -> m.side();
+                    case 4 -> m.side();
+                    case 5 -> supply();
+                    case 6 -> m.waiting();
+                    default -> m.range();
                 };
+            }
+
+            /** Asked for at every tick, and it does not change that often. */
+            private int supply() {
+                if (askedAt < 0 || inv.player.tickCount - askedAt >= 10) {
+                    supply = inv.player instanceof ServerPlayer p ? m.supply(p) : 0;
+                    askedAt = inv.player.tickCount;
+                }
+                return supply;
             }
 
             @Override
@@ -50,7 +65,7 @@ public final class MonolithMenu extends AbstractContainerMenu {
 
             @Override
             public int getCount() {
-                return 5;
+                return 8;
             }
         });
     }

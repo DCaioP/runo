@@ -23,11 +23,15 @@ final class Light {
     static final ResourceLocation SHEET = Runo.id("textures/misc/light.png");
     /** Cells of the sheet. The runes start at GLYPH, in the order of the pages. */
     static final int SOLID = 0, BEAM = 1, DOT = 2, RING = 3, CUT = 4, FILL = 5, CRACK = 6, FACE = 10, GEM = 11, PUFF = 12, CURTAIN = 13, ARROW = 14, GLYPH = 16;
-    static final int GOLD = 0xFFC94A, PALE = 0xFFF0C0, RED = 0xFF4B3A, BLUE = 0x6FC3FF, GREEN = 0x8FE88A, VIOLET = 0xB893DC;
+    static final int GOLD = 0xFFC94A, PALE = 0xFFF0C0, RED = 0xFF4B3A, BLUE = 0x6FC3FF, GREEN = 0x8FE88A, VIOLET = 0xB893DC, AMETHYST = 0xC45CFF;
 
     private static final int PER = 9;
     private static float[] v = new float[PER * 4 * 256];
     private static int n;
+    /** What has to be found even behind the land. */
+    private static float[] bold = new float[PER * 4 * 64];
+    private static int m;
+    private static boolean through;
     private static Vec3 cam = Vec3.ZERO;
     private static final Vector3f LEFT = new Vector3f(), UP = new Vector3f(), LOOK = new Vector3f();
 
@@ -35,7 +39,7 @@ final class Light {
 
     static void look(Camera c) {
         cam = c.getPosition();
-        n = 0; // with shaders the world is also drawn for the shadows, and that light must not count twice
+        n = m = 0; // with shaders the world is also drawn for the shadows, and that light must not count twice
         LEFT.set(c.getLeftVector());
         UP.set(c.getUpVector());
         LOOK.set(c.getLookVector());
@@ -69,8 +73,27 @@ final class Light {
         return ClientBook.seconds;
     }
 
+    /** Everything drawn in there shows through whatever covers it. */
+    static void through(Runnable r) {
+        through = true;
+        try {
+            r.run();
+        } finally {
+            through = false;
+        }
+    }
+
     private static void vertex(double x, double y, double z, float u, float w, int argb) {
-        if (n + PER > v.length) v = Arrays.copyOf(v, v.length * 2);
+        if (through) {
+            if (m + PER > bold.length) bold = Arrays.copyOf(bold, bold.length * 2);
+            m = put(bold, m, x, y, z, u, w, argb);
+        } else {
+            if (n + PER > v.length) v = Arrays.copyOf(v, v.length * 2);
+            n = put(v, n, x, y, z, u, w, argb);
+        }
+    }
+
+    private static int put(float[] v, int n, double x, double y, double z, float u, float w, int argb) {
         v[n++] = (float) (x - cam.x);
         v[n++] = (float) (y - cam.y);
         v[n++] = (float) (z - cam.z);
@@ -80,6 +103,7 @@ final class Light {
         v[n++] = (argb >> 8 & 255) / 255f;
         v[n++] = (argb & 255) / 255f;
         v[n++] = (argb >>> 24) / 255f;
+        return n;
     }
 
     /** Corners in order around the quad; the first is the top left of the cell. */
@@ -105,6 +129,21 @@ final class Light {
         // Far threads keep a minimum width on the screen, or they would flicker.
         side = side.scale(Math.max(width, mid.length() * 0.0035) / l);
         quad(BEAM, a.add(side), b.add(side), b.subtract(side), a.subtract(side), argb);
+    }
+
+    /** An arrow that lies along a direction and turns its wide side to the viewer. */
+    static void arrow(Vec3 foot, Vec3 dir, double length, double width, int argb) {
+        var tip = foot.add(dir.scale(length));
+        var side = dir.cross(foot.add(tip).scale(0.5).subtract(cam));
+        double l = side.length();
+        if (l < 1e-6) return;
+        side = side.scale(width / 2 / l);
+        quad(ARROW, tip.subtract(side), tip.add(side), foot.add(side), foot.subtract(side), argb);
+    }
+
+    /** How far a place is from the eye. */
+    static double far(Vec3 at) {
+        return at.distanceTo(cam);
     }
 
     static void billboard(Vec3 c, float size, float roll, int cell, int argb) {
@@ -154,7 +193,7 @@ final class Light {
 
     /** Draws everything collected in this frame: full where it can be seen, a hint of it where something covers it. */
     static void flush(Matrix4f view) {
-        if (n == 0) return;
+        if (n == 0 && m == 0) return;
         var stack = RenderSystem.getModelViewStack();
         stack.pushPose();
         stack.mulPoseMatrix(view);
@@ -167,14 +206,16 @@ final class Light {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, SHEET);
         RenderSystem.depthFunc(GL11.GL_GREATER);
-        Late.upload(v, n, 0.16f);
+        if (n > 0) Late.upload(v, n, 0.16f);
+        if (m > 0) Late.upload(bold, m, 0.55f);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        Late.upload(v, n, 1);
+        if (n > 0) Late.upload(v, n, 1);
+        if (m > 0) Late.upload(bold, m, 1);
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
         stack.popPose();
         RenderSystem.applyModelViewMatrix();
-        n = 0;
+        n = m = 0;
     }
 }

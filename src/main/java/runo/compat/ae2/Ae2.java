@@ -1,7 +1,10 @@
 package runo.compat.ae2;
 
 import appeng.api.config.Actionable;
+import appeng.api.features.GridLinkables;
+import appeng.api.features.IGridLinkableHandler;
 import appeng.api.implementations.blockentities.IWirelessAccessPoint;
+import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.crafting.CalculationStrategy;
 import appeng.api.networking.crafting.ICraftingPlan;
@@ -11,13 +14,18 @@ import appeng.api.stacks.AEKey;
 import appeng.api.storage.StorageHelper;
 import appeng.blockentity.networking.WirelessAccessPointBlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.Nullable;
+import runo.book.BookData;
 import runo.core.Stock;
 import runo.net.Net;
 import runo.net.ToClient;
@@ -31,21 +39,62 @@ public final class Ae2 {
     private record Pending(ServerPlayer player, IGrid grid, IActionSource source, Item item, Future<ICraftingPlan> plan) {}
 
     private static final List<Pending> PENDING = new ArrayList<>();
+    private static final boolean FLUX = ModList.get().isLoaded("appflux");
+    @Nullable private static AEKey flux;
 
     private Ae2() {}
 
-    public static boolean isAccessPoint(Level level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof IWirelessAccessPoint;
+    /** Whether a block belongs to a network: a cable, a terminal, a drive, an access point, anything with a place in it. */
+    public static boolean isNetwork(Level level, BlockPos pos) {
+        return GridHelper.getNodeHost(level, pos) != null;
+    }
+
+    @Nullable
+    private static IGrid grid(Level level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof IWirelessAccessPoint p) return p.getGrid();
+        var host = GridHelper.getNodeHost(level, pos);
+        if (host != null) for (var side : Direction.values()) {
+            var node = host.getGridNode(side);
+            if (node != null && node.getGrid() != null) return node.getGrid();
+        }
+        return null;
     }
 
     /** Same rule as a wireless terminal: some access point of the network has to reach that place. */
     @Nullable
     public static Stock stock(ServerPlayer actor, BlockPos from, Level where, BlockPos link, Level at) {
-        if (!(at.getBlockEntity(link) instanceof IWirelessAccessPoint linked) || linked.getGrid() == null) return null;
-        var grid = linked.getGrid();
+        var grid = grid(at, link);
+        if (grid == null) return null;
         for (var p : grid.getMachines(WirelessAccessPointBlockEntity.class))
             if (p.isActive() && reaches(p, from, where)) return new NetworkStock(grid, IActionSource.ofPlayer(actor, p));
         return null;
+    }
+
+    /** The network a block belongs to, for what touches that block: no access point needed, only power. */
+    @Nullable
+    public static Stock beside(ServerPlayer actor, Level level, BlockPos pos) {
+        var grid = grid(level, pos);
+        return grid == null || !grid.getEnergyService().isNetworkPowered() ? null : new NetworkStock(grid, IActionSource.ofPlayer(actor));
+    }
+
+    /** In the slot of an access point, where a wireless terminal is linked, these items are linked as well. */
+    public static void linkable(ItemLike item) {
+        GridLinkables.register(item, new IGridLinkableHandler() {
+            @Override
+            public boolean canLink(ItemStack s) {
+                return true;
+            }
+
+            @Override
+            public void link(ItemStack s, GlobalPos pos) {
+                BookData.write(s, pos);
+            }
+
+            @Override
+            public void unlink(ItemStack s) {
+                BookData.write(s, null);
+            }
+        });
     }
 
     private static boolean reaches(WirelessAccessPointBlockEntity p, BlockPos from, Level where) {
@@ -75,12 +124,13 @@ public final class Ae2 {
                     simulate ? Actionable.SIMULATE : Actionable.MODULATE);
         }
 
-        /** Applied Flux keeps Forge Energy as one more thing in the storage; found by name, so it is not a dependency. */
+        /** Applied Flux keeps Forge Energy as one more thing in the storage; found by name, so it is not a dependency. It is always the same one. */
         @Nullable
         private AEKey flux() {
+            if (flux != null || !FLUX) return flux;
             for (var e : grid.getStorageService().getCachedInventory()) {
                 var k = e.getKey();
-                if (k.getType().getId().getNamespace().equals("appflux") && k.getId().getPath().equals("fe")) return k;
+                if (k.getType().getId().getNamespace().equals("appflux") && k.getId().getPath().equals("fe")) return flux = k;
             }
             return null;
         }

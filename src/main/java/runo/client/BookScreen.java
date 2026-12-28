@@ -16,6 +16,7 @@ import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
+import runo.compat.Networks;
 import runo.Config;
 import runo.book.BookData;
 import runo.book.BookMenu;
@@ -277,13 +278,24 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         g.blit(TEX, leftPos + BookMenu.INV_X - 8, topPos + BookMenu.INV_Y - 5, 300, 20, 176, 88, SHEET, SHEET);
         var b = ClientBook.book;
         head(g, tr("screen.bar"), LEFT, 12, "rune.3", null, mx, my);
-        head(g, tr("screen.margin"), RIGHT, 12, "stock.4", tr("screen.margin.tip"), mx, my);
-        head(g, tr("screen.tools"), RIGHT, 56, "rune.4", b != null && b.lock() < 0 ? tr("screen.tools.auto") : null, mx, my);
+        head(g, tr("screen.tools"), RIGHT, 12, "rune.4", b != null && b.lock() < 0 ? tr("screen.tools.auto") : null, mx, my);
         for (int i = 0; i < BookMenu.OWN; i++) {
             var s = menu.slots.get(i);
             g.blit(TEX, leftPos + s.x - 1, topPos + s.y - 1, 300, 0, 18, 18, SHEET, SHEET);
-            if (i < BookData.BAR) text(g, Component.literal(String.valueOf(i + 1)), s.x - 9, s.y + 5, ClientBook.book != null && ClientBook.book.page() == i ? RUST : FAINT);
+            if (i >= BookData.PAGES) continue;
+            var n = String.valueOf(i % BookData.BAR + 1);
+            text(g, Component.literal(n), s.x + 8 - font.width(n) / 2, s.y - 9, b != null && b.page() == i ? RUST : FAINT);
         }
+        for (int i = 0; i < 2; i++) { // the number of each bar, the one in use in red
+            var s = menu.slots.get(i * BookData.BAR + 4);
+            var n = i == 0 ? "I" : "II";
+            g.pose().pushPose();
+            g.pose().translate(leftPos + s.x + 9 - font.width(n), topPos + s.y + 28, 0);
+            g.pose().scale(2, 2, 1);
+            g.drawString(font, n, 0, 0, b != null && ClientBook.bar() == i ? RUST : 0x608A6A45, false);
+            g.pose().popPose();
+        }
+        g.fill(leftPos + LEFT, topPos + 78, leftPos + LEFT + WIDE, topPos + 79, 0x308E2A22);
         if (b == null) return;
         for (int i = 0; i < Rack.SLOTS; i++) {
             var s = menu.slots.get(BookData.PAGES + i);
@@ -293,17 +305,22 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         }
         long have = ClientBook.bills == null ? 0 : ClientBook.bills.power();
         int most = Config.CAPACITY[Mth.clamp(b.cover(), 0, 2)].get();
-        text(g, tr("screen.energy"), RIGHT, 109, INK);
-        seal(tr("screen.energy"), RIGHT, 109, "energy.2", mx, my);
+        text(g, tr("screen.energy"), RIGHT, 65, INK);
+        seal(tr("screen.energy"), RIGHT, 65, "energy.2", mx, my);
         var n = Component.literal(Hud.number(have) + " FE");
-        text(g, n, RIGHT + WIDE - font.width(n), 109, FAINT);
-        Hud.meter(g, leftPos + RIGHT, topPos + 119, WIDE, (float) Math.min(1, (double) have / most), 0xFFFFC94A);
-        if (b.link() == null) {
-            text(g, tr("screen.link.none"), RIGHT, 127, FAINT);
-            seal(tr("screen.link.none"), RIGHT, 127, "stock.1", mx, my);
-        } else {
-            text(g, tr("screen.link.at", b.link().getX(), b.link().getY(), b.link().getZ()), RIGHT, 125, LEAF);
-            if (hovering(RIGHT, 125, WIDE, 9, mx, my)) setTooltipForNextRenderPass(tr("screen.link.undo"));
+        text(g, n, RIGHT + WIDE - font.width(n), 65, FAINT);
+        Hud.meter(g, leftPos + RIGHT, topPos + 75, WIDE, (float) Math.min(1, (double) have / most), 0xFFFFC94A);
+        var link = new ItemStack(ModRegistry.PAGES.get(Page.LINK).get()).getHoverName();
+        head(g, link, RIGHT, 88, "stock.1", null, mx, my);
+        boolean has = b.pages().stream().anyMatch(x -> Page.of(x) == Page.LINK);
+        var reach = ClientBook.bills == null ? Networks.Reach.NONE : ClientBook.bills.link();
+        if (b.link() == null) wrapped(g, tr(has ? "screen.link.how" : "screen.link.none"), RIGHT, 102, WIDE, FAINT);
+        else {
+            boolean good = has && reach != Networks.Reach.FAR;
+            text(g, tr("screen.link.at", b.link().getX(), b.link().getY(), b.link().getZ()), RIGHT, 102, good ? LEAF : INK);
+            if (hovering(RIGHT, 102, WIDE, 9, mx, my)) setTooltipForNextRenderPass(tr("screen.link.undo"));
+            if (!has) wrapped(g, tr("screen.link.page"), RIGHT, 113, WIDE, RUST);
+            else if (reach != Networks.Reach.NONE) wrapped(g, tr("screen.link." + reach.name().toLowerCase(java.util.Locale.ROOT)), RIGHT, 113, WIDE, good ? FAINT : RUST);
         }
     }
 
@@ -349,6 +366,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         seal(tr("screen.undo"), LEFT, by + 32, "work.5", mx, my);
         word(LEFT, by + 18, tr("screen.order"), () -> any && b.network() && b.lines().stream().anyMatch(l -> l.missing() > 0 && l.craftable()), () -> ClientBook.act(Action.ORDER));
         word(LEFT, by + 32, tr("screen.undo"), () -> !busy, () -> ClientBook.act(Action.UNDO));
+        word(LEFT + WIDE - font.width(tr("screen.redo")), by + 32, tr("screen.redo"), () -> !busy, () -> ClientBook.act(Action.REDO));
 
         if (!any) {
             wrapped(g, tr("screen.draft.none"), RIGHT, 30, WIDE, FAINT);
@@ -463,6 +481,11 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 w.go.run();
                 return true;
             }
+        // The button that opened it closes it, but where it has something else to do: over an item, in a lesson, on the table of keys.
+        if (Keys.PAGES.matchesMouse(button) && (hoveredSlot == null || !hoveredSlot.hasItem()) && menu.getCarried().isEmpty() && !(readings.containsKey(tab) && readings.get(tab).wants())) {
+            onClose();
+            return true;
+        }
         if (tab == Tab.PAGES && ClientBook.book != null) {
             for (int i = 0; i < Rack.SLOTS; i++) {
                 var s = menu.slots.get(BookData.PAGES + i);
@@ -471,7 +494,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 ClientBook.act(Action.LOCK, i);
                 return true;
             }
-            if (ClientBook.book.link() != null && hovering(RIGHT, 125, WIDE, 9, mx, my)) {
+            if (ClientBook.book.link() != null && hovering(RIGHT, 102, WIDE, 9, mx, my)) {
                 click();
                 ClientBook.act(Action.UNLINK);
                 return true;

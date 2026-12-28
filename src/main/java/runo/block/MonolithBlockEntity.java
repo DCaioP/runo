@@ -41,6 +41,8 @@ import runo.core.Worker;
 import runo.registry.ModRegistry;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 public final class MonolithBlockEntity extends BlockEntity implements MenuProvider {
     public static final int HEART = Rack.SLOTS, SLOTS = Rack.SLOTS + 1;
@@ -74,6 +76,8 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
     public int[] dots = {};
     public int status;
     private int lastSent = -1;
+    /** The work the model is of. */
+    @Nullable private UUID drawn;
 
     private final IEnergyStorage battery = new IEnergyStorage() {
         @Override
@@ -130,6 +134,10 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         return !items.getStackInSlot(HEART).isEmpty();
     }
 
+    public int range() {
+        return hasHeart() ? Config.HEART_RANGE.get() : Config.MONOLITH_RANGE.get();
+    }
+
     public int side() {
         return hasHeart() ? Config.HEART_SIDE.get() : Config.MONOLITH_SIDE.get();
     }
@@ -139,10 +147,51 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         lastSent = -1;
     }
 
-    /** Takes over the owner's link, so it keeps working after they leave. */
-    public void adopt(ServerPlayer p, BookData d) {
-        if (d.link != null && d.has(Page.LINK)) link = d.link;
+    @Nullable
+    public GlobalPos link() {
+        return link;
+    }
+
+    public void tie(@Nullable GlobalPos to) {
+        link = to;
         changed();
+    }
+
+    /** With no link of its own, or one that is gone, it takes over the owner's, and keeps working after they leave. */
+    public void adopt(ServerPlayer p, BookData d) {
+        if (d.link != null && d.has(Page.LINK) && (link == null || Networks.stock(p, worldPosition, p.level(), link) == null)) link = d.link;
+        changed();
+    }
+
+    /** What it takes from and gives to: whatever touches the stone, at any of its three blocks, and what it is tied to. */
+    private List<Stock> stocks(ServerPlayer actor, ServerLevel level) {
+        var all = new ArrayList<Stock>();
+        for (int up = 0; up < 3; up++) for (var d : Direction.values()) {
+            var at = worldPosition.above(up).relative(d);
+            var be = level.getBlockEntity(at);
+            if (be == null || be instanceof MonolithBlockEntity || at.getX() == worldPosition.getX() && at.getZ() == worldPosition.getZ() && at.getY() >= worldPosition.getY()) continue;
+            if (Networks.isNetwork(level, at)) add(all, Networks.beside(actor, level, at));
+            else if (link == null || !link.pos().equals(at) || link.dimension() != level.dimension()) be.getCapability(ForgeCapabilities.ITEM_HANDLER, d.getOpposite()).ifPresent(h -> all.add(new Stock.OfHandler(h)));
+        }
+        if (link != null) add(all, Networks.stock(actor, worldPosition, level, link));
+        return all;
+    }
+
+    /** A network counts once, however many of its blocks are in touch. */
+    private static void add(List<Stock> all, @Nullable Stock s) {
+        if (s != null && all.stream().noneMatch(x -> Networks.same(x, s))) all.add(s);
+    }
+
+    /** For its screen: 0 nothing, 1 a chest it is tied to, 2 a network, 3 a tie that reaches nothing from here, 4 a network that touches it. */
+    public int supply(ServerPlayer p) {
+        if (!(level instanceof ServerLevel here)) return 0;
+        for (int up = 0; up < 3; up++) for (var d : Direction.values()) if (Networks.beside(p, here, worldPosition.above(up).relative(d)) != null) return 4;
+        return Networks.reach(p, worldPosition, here, link).ordinal();
+    }
+
+    /** Drafts it holds after the one it is working on. */
+    public int waiting() {
+        return level instanceof ServerLevel here ? Math.max(0, Works.of(here.getServer()).waiting(here, worldPosition) - 1) : 0;
     }
 
     // ---- working
@@ -151,38 +200,32 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         var online = level.getServer().getPlayerList().getPlayer(job.owner);
         ServerPlayer actor = online != null && online.level() == level ? online : FakePlayerFactory.get(level, new GameProfile(job.owner, job.ownerName));
         if (actor != online) actor.setPos(worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5);
-        var stocks = new ArrayList<Stock>();
-        for (var d : Direction.values()) {
-            var be = level.getBlockEntity(worldPosition.relative(d));
-            if (be != null && !(be instanceof MonolithBlockEntity)) be.getCapability(ForgeCapabilities.ITEM_HANDLER, d.getOpposite()).ifPresent(h -> stocks.add(new Stock.OfHandler(h)));
-        }
-        if (link != null) {
-            var net = Networks.stock(actor, worldPosition, level, link);
-            if (net != null) stocks.add(net);
-        }
+        var stocks = stocks(actor, level);
         boolean own = false;
         for (int i = 0; i < Rack.SLOTS; i++) own |= !items.getStackInSlot(i).isEmpty();
         var book = BookStore.of(level.getServer()).get(job.owner);
         var rack = own ? new Rack(new net.minecraftforge.items.wrapper.RangedWrapper(items, 0, Rack.SLOTS), -1) : book.rack();
-        return new Worker(level, actor, new Stock.Of(stocks), new MonolithPower(actor), rack, worldPosition.above(2), hasHeart() ? Config.HEART_SPEED.get() : Config.MONOLITH_SPEED.get());
+        return new Worker(level, actor, new Stock.Of(stocks), new MonolithPower(stocks), rack, worldPosition.above(2), hasHeart() ? Config.HEART_SPEED.get() : Config.MONOLITH_SPEED.get());
     }
 
     private final class MonolithPower implements Power {
-        private final ServerPlayer actor;
+        private final List<Stock> stocks;
 
-        MonolithPower(ServerPlayer actor) {
-            this.actor = actor;
+        MonolithPower(List<Stock> stocks) {
+            this.stocks = stocks;
         }
 
         @Override
         public long stored() {
-            return energy + (link == null ? 0 : Networks.energy(actor, worldPosition, level, link));
+            long all = energy;
+            for (var s : stocks) all += Networks.energy(s);
+            return all;
         }
 
         @Override
         public boolean pay(int amount) {
             int own = Math.min(amount, energy), rest = amount - own;
-            if (rest > 0 && (link == null || !Networks.drain(actor, worldPosition, level, link, rest))) return false;
+            if (rest > 0 && stocks.stream().noneMatch(s -> Networks.drain(s, rest))) return false;
             energy -= own;
             setChanged();
             return true;
@@ -198,7 +241,10 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         status = job == null ? 0 : job.status.ordinal();
         progress = job == null ? 0 : 1 - (float) job.remaining() / job.total;
         charge = (float) energy / battery.getMaxEnergyStored();
-        if (working && !was || working && dots.length == 0) dots = model(job);
+        if (working && (!was || dots.length == 0 || !job.id.equals(drawn))) {
+            dots = model(job);
+            drawn = job.id;
+        }
         if (!working) dots = new int[0];
         int now = (working ? 1 : 0) | (heart ? 2 : 0) | status << 2 | (int) (progress * 200) << 6 | (int) (charge * 60) << 16;
         if (now != lastSent) {
@@ -230,8 +276,8 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         if (level == null) return;
         for (int i = 0; i < SLOTS; i++) Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), items.getStackInSlot(i));
         if (level instanceof ServerLevel s) {
-            var job = Works.of(s.getServer()).byMonolith(s, worldPosition);
-            if (job != null) Works.of(s.getServer()).stop(s.getServer(), job, true);
+            var works = Works.of(s.getServer());
+            for (var job = works.byMonolith(s, worldPosition); job != null; job = works.byMonolith(s, worldPosition)) works.stop(s.getServer(), job, true);
         }
     }
 

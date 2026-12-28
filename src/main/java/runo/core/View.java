@@ -19,6 +19,12 @@ public final class View {
         this.over = over;
     }
 
+    /** The drawing itself, without the world under it. */
+    @Nullable
+    public BlockMap over() {
+        return over;
+    }
+
     @Nullable
     private LevelChunk chunk(int x, int z) {
         int cx = x >> 4, cz = z >> 4;

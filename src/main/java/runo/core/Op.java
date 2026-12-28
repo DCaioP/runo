@@ -1,5 +1,6 @@
 package runo.core;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
@@ -24,9 +25,10 @@ import java.util.List;
  * @param amount blocks to pull or push, passes of smoothing, height of a mountain, depth of a river
  * @param radius brush radius, when there is no selection around {@code a}
  * @param alt    the rune's second mode
+ * @param erase  takes back what is drawn under the brush, instead of drawing
  */
 public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, boolean alt,
-                 @Nullable BoundingBox selection, List<BlockState> palette) {
+                 @Nullable BoundingBox selection, List<BlockState> palette, boolean erase) {
     public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN }
 
     public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PALETTE = 6;
@@ -37,17 +39,27 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         palette = List.copyOf(palette.subList(0, Math.min(palette.size(), MAX_PALETTE)));
     }
 
+    public Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, boolean alt, @Nullable BoundingBox selection, List<BlockState> palette) {
+        this(type, a, b, face, amount, radius, alt, selection, palette, false);
+    }
+
+    /** The other side of a rune: its brush, and only the brush, gives back what was there before the drawing. */
+    public static Op eraser(Type type, BlockPos at, Direction face, int radius) {
+        return new Op(type, at, at, face, 0, radius, false, null, List.of(), true);
+    }
+
     public void write(FriendlyByteBuf buf) {
         buf.writeEnum(type).writeBlockPos(a).writeBlockPos(b).writeEnum(face);
         buf.writeVarInt(amount).writeVarInt(radius).writeBoolean(alt);
         writeBox(buf, selection);
         buf.writeCollection(palette, (f, s) -> f.writeVarInt(Block.getId(s)));
+        buf.writeBoolean(erase);
     }
 
     public static Op read(FriendlyByteBuf buf) {
         return new Op(buf.readEnum(Type.class), buf.readBlockPos(), buf.readBlockPos(), buf.readEnum(Direction.class),
                 buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), readBox(buf),
-                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PALETTE)), f -> Block.stateById(f.readVarInt())));
+                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PALETTE)), f -> Block.stateById(f.readVarInt())), buf.readBoolean());
     }
 
     public static void writeBox(FriendlyByteBuf buf, @Nullable BoundingBox b) {
@@ -60,10 +72,48 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         return buf.readBoolean() ? BoundingBox.fromCorners(buf.readBlockPos(), buf.readBlockPos()) : null;
     }
 
+    /** The second mode of sprout and well: not what the brush covers, but the whole face, everything flush with the block that was grabbed. */
+    public boolean whole() {
+        return alt && (type == Type.SPROUT || type == Type.WELL);
+    }
+
     /** Inside the selection the whole selection is worked; anywhere else, the brush. */
     public boolean usesSelection() {
         return selection != null && a.getX() >= selection.minX() && a.getX() <= selection.maxX()
                 && a.getZ() >= selection.minZ() && a.getZ() <= selection.maxZ();
+    }
+
+    // ---- taking back
+
+    private void rub(View v, BlockMap out) {
+        var drawn = v.over();
+        if (drawn == null || drawn.isEmpty()) return;
+        var gone = new LongOpenHashSet();
+        if ((type == Type.SPROUT || type == Type.WELL) && face.getAxis() != Direction.Axis.Y) {
+            // What was pulled out of a wall, or pushed into it, goes along the way it came.
+            for (int i = -radius; i <= radius; i++)
+                for (int y = -radius; y <= radius; y++) {
+                    var p = a.relative(face.getClockWise(), i).above(y);
+                    for (var q = p; drawn.cells.containsKey(q.asLong()); q = q.relative(face.getOpposite())) gone.add(q.asLong());
+                    for (var q = p.relative(face); drawn.cells.containsKey(q.asLong()); q = q.relative(face)) gone.add(q.asLong());
+                }
+        } else for (var it = drawn.cells.keySet().iterator(); it.hasNext(); ) {
+            long k = it.nextLong();
+            int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
+            // Paint is on the surface; everything else shapes whole columns, and half a column would be left hanging.
+            if (type == Type.MOSS ? a.distToCenterSqr(x + 0.5, y + 0.5, z + 0.5) <= (radius + 0.5) * (radius + 0.5) : inBrush(x, z)) gone.add(k);
+        }
+        for (var it = gone.iterator(); it.hasNext(); ) {
+            long k = it.nextLong();
+            var was = v.real(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k));
+            out.put(k, was, false);
+            if (was.canOcclude()) continue;
+            // What was buried beside it will be seen now, and can no longer be just any block.
+            for (var d : Direction.values()) {
+                long n = BlockPos.offset(k, d);
+                if (drawn.loose.contains(n) && !gone.contains(n)) out.put(n, drawn.get(n), false);
+            }
+        }
     }
 
     // ---- shaping
@@ -96,6 +146,10 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     public BlockMap apply(View v) {
         var out = new BlockMap();
+        if (erase) {
+            rub(v, out);
+            return out;
+        }
         switch (type) {
             case MOSS -> paint(v, out);
             case SPROUT, WELL -> pull(v, out);
@@ -197,12 +251,19 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         if (n == 0) return;
         var start = v.get(a);
         if (face == Direction.UP && start.is(Terrain.NATURAL)) {
+            LongOpenHashSet level = null;
             var r = reach();
+            if (whole()) {
+                var flat = wall(v);
+                if (flat.isEmpty()) return;
+                level = new LongOpenHashSet(flat.stream().mapToLong(BlockPos::asLong).toArray());
+                r = BoundingBox.encapsulatingPositions(flat).orElseThrow();
+            }
             var p = new Patch(v, r.minX(), r.minZ(), r.maxX(), r.maxZ(), 1, a.getY());
             for (int i = 0; i < p.now.length; i++) {
                 int x = p.x(i), z = p.z(i);
                 if (p.old[i] == Terrain.NONE || x < r.minX() || x > r.maxX() || z < r.minZ() || z > r.maxZ()) continue;
-                if (!usesSelection() && !inBrush(x, z)) continue;
+                if (level != null ? !level.contains(BlockPos.asLong(x, a.getY(), z)) : !usesSelection() && !inBrush(x, z)) continue;
                 p.now[i] = p.old[i] + (type == Type.SPROUT ? n : -n);
                 p.in[i] = true;
             }
@@ -220,18 +281,19 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         }
     }
 
-    /** The flat patch of exposed blocks around the grabbed one, on the plane of its face. */
-    private List<BlockPos> wall(View v) {
+    /** The flat patch of exposed blocks around the grabbed one, on the plane of its face: what sprout and well move. */
+    public List<BlockPos> wall(View v) {
         var found = new ArrayList<BlockPos>();
         var seen = new java.util.HashSet<BlockPos>();
         var queue = new ArrayDeque<BlockPos>();
         queue.add(a);
         seen.add(a);
-        boolean sel = selection != null && selection.isInside(a);
+        boolean sel = selection != null && selection.isInside(a), wild = v.get(a).is(Terrain.NATURAL);
         while (!queue.isEmpty() && found.size() < 16_384) {
             var p = queue.poll();
             var s = v.get(p);
             if (!Terrain.isGround(s) || !Terrain.isOpen(v.get(p.relative(face)))) continue;
+            if (whole() && s.is(Terrain.NATURAL) != wild) continue; // the face of a house ends where the hill beside it begins
             found.add(p);
             for (var d : Direction.values()) {
                 if (d.getAxis() == face.getAxis()) continue;

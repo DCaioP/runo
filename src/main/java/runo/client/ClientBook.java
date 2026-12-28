@@ -201,12 +201,32 @@ public final class ClientBook {
 
     /** Turns the page right away here; the server hears about it at the same time. */
     static void turnTo(int page) {
-        if (!open() || page < 0 || page >= BookData.BAR || page == book.page()) return;
+        if (!open() || page < 0 || page >= BookData.PAGES || page == book.page()) return;
         var b = book;
         book = new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), page, b.pages(), b.tools(), b.lock(), b.link(), b.linkDim(), b.selection(), b.palette(), b.cover(), b.side(), b.chapters(), b.settled());
         Gesture.settle();
         Motion.did(Motion.Act.TURN, page - b.page());
         act(ToServer.Action.PAGE, page);
+    }
+
+    /** Which of the two bars is in use. */
+    static int bar() {
+        return book == null ? 0 : book.page() / BookData.BAR;
+    }
+
+    /** Whether there is anything on the bar that is not in use. */
+    static boolean otherBar() {
+        if (book == null) return false;
+        for (int i = 0; i < BookData.BAR; i++) if (!stackOf((1 - bar()) * BookData.BAR + i).isEmpty()) return true;
+        return false;
+    }
+
+    /** The other bar, at the page in the same place; or at the first one there is, when that place is empty. */
+    static void swapBar() {
+        if (!open()) return;
+        int from = (1 - bar()) * BookData.BAR, to = from + book.page() % BookData.BAR;
+        for (int i = 0; i < BookData.BAR && stackOf(to).isEmpty(); i++) if (!stackOf(from + i).isEmpty()) to = from + i;
+        turnTo(to);
     }
 
     static ItemStack stackOf(int page) {

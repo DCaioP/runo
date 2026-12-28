@@ -13,7 +13,7 @@ public final class Config {
 
     public static final IntValue CUT, PLACE, PAINT, MOVE, SHARD_ENERGY, DRAFT_DISTANCE, REACH, UNDO_STEPS;
     public static final IntValue[] CAPACITY = new IntValue[3], SIDE = new IntValue[3], BLOCKS = new IntValue[3], SPEED = new IntValue[3];
-    public static final IntValue MONOLITH_CAPACITY, MONOLITH_SIDE, MONOLITH_SPEED, MONOLITH_RANGE, HEART_SIDE, HEART_SPEED, DEBT;
+    public static final IntValue MONOLITH_CAPACITY, MONOLITH_SIDE, MONOLITH_SPEED, MONOLITH_RANGE, MONOLITH_QUEUE, HEART_SIDE, HEART_RANGE, HEART_SPEED, DEBT;
     public static final BooleanValue TOOL_WEAR, MONOLITH_LOADS_CHUNKS;
     public static final DoubleValue SHARD_CHANCE, SHARD_FORTUNE, NEST_CHANCE;
     public static final ForgeConfigSpec SERVER_SPEC;
@@ -52,7 +52,9 @@ public final class Config {
         MONOLITH_SPEED = b.defineInRange("blocksPerSecond", 100, 1, 10_000);
         MONOLITH_RANGE = b.comment("How far from it the work may be.").defineInRange("range", 256, 16, 4096);
         HEART_SIDE = b.comment("The same, with a Heart of the Mountain.").defineInRange("heartDraftSide", 128, 4, 512);
+        HEART_RANGE = b.comment("How far the work may be with a Heart of the Mountain.").defineInRange("heartRange", 512, 16, 4096);
         HEART_SPEED = b.defineInRange("heartBlocksPerSecond", 300, 1, 10_000);
+        MONOLITH_QUEUE = b.comment("How many drafts it holds: the one it is working on, and those that wait for their turn.").defineInRange("drafts", 8, 1, 64);
         MONOLITH_LOADS_CHUNKS = b.comment("Keep the area it is working on loaded while it works.").define("loadsChunks", true);
         b.pop().push("story");
         SHARD_CHANCE = b.comment("Chance of a telurite shard when a full amethyst cluster breaks.").defineInRange("shardChance", 0.125, 0, 1);

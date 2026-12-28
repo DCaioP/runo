@@ -57,6 +57,13 @@ public final class Works extends SavedData {
         return null;
     }
 
+    /** How many drafts a monolith has, with the one it is working on. */
+    public int waiting(ServerLevel level, BlockPos pos) {
+        int n = 0;
+        for (var j : jobs) if (pos.equals(j.monolith) && j.todo.dim == level.dimension()) n++;
+        return n;
+    }
+
     public void tick(MinecraftServer server) {
         if (jobs.isEmpty()) return;
         setDirty();
@@ -66,6 +73,7 @@ public final class Works extends SavedData {
                 jobs.remove(job);
                 continue;
             }
+            if (job.monolith != null && byMonolith(level, job.monolith) != job) continue; // one at a time, in the order they came
             var w = worker(server, level, job);
             if (w == null) {
                 job.status = Job.Status.AWAY;

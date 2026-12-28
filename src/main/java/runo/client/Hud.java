@@ -17,6 +17,7 @@ import runo.Runo;
 import runo.book.BookData;
 import runo.book.Page;
 import runo.core.Job;
+import runo.registry.ModRegistry;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,10 +27,14 @@ import java.util.Locale;
 final class Hud {
     static final ResourceLocation TEX = Runo.id("textures/gui/hud.png");
     private static final int STEP = 21, PANEL = 0xC0201512, EDGE = 0xFF7D3A22;
-    private static int namedPage = -1, namedSize = -1;
-    private static double namedAt;
+    private static final List<net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item>> COVERS = List.of(ModRegistry.GRIMOIRE, ModRegistry.GRIMOIRE_DIAMOND, ModRegistry.GRIMOIRE_NETHERITE);
+    /** One page of the bar that is not in use. */
+    private static final int SMALL = 10;
+    private static int namedPage = -1, namedSize = -1, barred;
+    private static double namedAt, barredAt;
     @Nullable private static Page hinted;
     private static double hintedAt;
+    private static boolean drawn;
 
     private Hud() {}
 
@@ -52,6 +57,8 @@ final class Hud {
         if (shown > 0.01f && ClientBook.book != null) {
             RenderSystem.enableBlend();
             bar(g, mc, shown, w, h);
+            other(g, mc.font, shown, w, h);
+            way(g, mc.font, shown, w, h);
             if (shown > 0.6f) {
                 name(g, mc.font, w, h);
                 pointer(g, mc, w, h);
@@ -66,26 +73,80 @@ final class Hud {
     // ---- the bar
 
     private static void bar(GuiGraphics g, Minecraft mc, float shown, int w, int h) {
+        int from = ClientBook.bar() * BookData.BAR;
+        if (barred != from) {
+            barred = from;
+            barredAt = ClientBook.seconds;
+        }
+        float risen = Mth.clamp((float) (ClientBook.seconds - barredAt) / 0.22f, 0, 1);
         int x0 = w / 2 - (STEP * 9 + 12) / 2, y = h - 22 + (int) ((1 - shown) * 26);
         g.blit(TEX, x0, y, 50, 0, 6, 22, 128, 64);
         g.blit(TEX, x0 + 6 + STEP * 9, y, 58, 0, 6, 22, 128, 64);
         for (int i = 0; i < BookData.BAR; i++) {
             // The pages open one after the other, from the middle.
-            float k = Mth.clamp(shown * 2.2f - Math.abs(i - 4) * 0.28f, 0, 1);
+            float k = Mth.clamp(shown * 2.2f - Math.abs(i - 4) * 0.28f, 0, 1) * Mth.clamp(risen * 2.2f - Math.abs(i - 4) * 0.28f, 0, 1);
             if (k <= 0) continue;
-            boolean on = i == ClientBook.book.page();
+            boolean on = from + i == ClientBook.book.page();
             int x = x0 + 6 + i * STEP, py = y - (on ? 3 : 0) + (int) ((1 - k) * 12);
             g.blit(TEX, x, py, on ? 24 : 0, 0, 22, 22, 128, 64);
-            var s = ClientBook.stackOf(i);
+            var s = ClientBook.stackOf(from + i);
             if (!s.isEmpty()) g.renderItem(s, x + 3, py + 3);
             else g.drawString(mc.font, String.valueOf(i + 1), x + 11 - mc.font.width(String.valueOf(i + 1)) / 2, py + 7, 0x9A7A5232, false);
         }
     }
 
+    /** Before the bar, small: the pages of the other one, and the key that brings them. */
+    private static void other(GuiGraphics g, Font f, float shown, int w, int h) {
+        if (!ClientBook.otherBar()) return;
+        int from = (1 - ClientBook.bar()) * BookData.BAR, x = w / 2 - (STEP * 9 + 12) / 2 - 5 - 9 * SMALL, y = h - 1 - SMALL + (int) ((1 - shown) * 26);
+        g.fill(x - 1, y - 1, x + 9 * SMALL, y + SMALL, 0x90140C0A);
+        for (int i = 0; i < BookData.BAR; i++) {
+            g.fill(x + i * SMALL, y, x + i * SMALL + SMALL - 1, y + SMALL - 1, 0x60E6D8B4);
+            var s = ClientBook.stackOf(from + i);
+            if (s.isEmpty()) continue;
+            g.pose().pushPose();
+            g.pose().translate(x + i * SMALL + 0.5f, y + 0.5f, 0);
+            g.pose().scale(0.5f, 0.5f, 1);
+            g.renderItem(s, 0, 0);
+            g.pose().popPose();
+        }
+        var k = Keys.BAR.isUnbound() ? Words.key(Minecraft.getInstance().options.keySprint).copy().append(" + ").append(Component.translatable("runo.button.wheel")).getString() : key(Keys.BAR);
+        var says = Component.literal(capital(k)).append(": ").append(Component.translatable("runo.guide.keys.bar"));
+        int end = x + 9 * SMALL - 1;
+        if (Config.HINTS.get() && end - f.width(says) > 4) {
+            g.fill(end - f.width(says) - 3, y - 14, end + 1, y - 2, 0x70140C0A);
+            g.drawString(f, says, end - f.width(says), y - 12, 0xE6D8B4, true);
+        } else g.drawString(f, capital(k), x, y - 11, 0xFFE6A0, true);
+    }
+
+    /** At the end of the bar, always: how to get into the book. With a rune on every page the mouse belongs to the tools, and nobody would guess. */
+    private static void way(GuiGraphics g, Font f, float shown, int w, int h) {
+        if (Keys.PAGES.isUnbound()) return;
+        int x = w / 2 + (STEP * 9 + 12) / 2 + 5, y = h - 22 + (int) ((1 - shown) * 26);
+        g.blit(TEX, x, y, 0, 0, 22, 22, 128, 64);
+        g.renderItem(new ItemStack(COVERS.get(Mth.clamp(ClientBook.book.cover(), 0, 2)).get()), x + 3, y + 3);
+        boolean wheel = Keys.PAGES.matchesMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200);
+        if (wheel) {
+            g.pose().translate(x + 20, y + 14, 0);
+            g.pose().scale(0.75f, 0.75f, 1);
+            Lesson.mouse(g, 0, 0, Lesson.WHEEL, false, 1);
+        } else g.drawString(f, key(Keys.PAGES), x + 21 - f.width(key(Keys.PAGES)), y + 13, 0xFFE6A0, true);
+        g.pose().popPose();
+        int room = Math.min(84, w - x - 36);
+        if (!Config.HINTS.get() || room <= 40) return;
+        var rows = f.split(Component.translatable("runo.hud.open", capital(key(Keys.PAGES))), room);
+        int wide = rows.stream().mapToInt(f::width).max().orElse(0), top = Math.min(y + 11 - rows.size() * 5, h - 1 - rows.size() * 10);
+        g.fill(x + 28, top - 2, x + 34 + wide, top + rows.size() * 10, 0x70140C0A);
+        for (int i = 0; i < rows.size(); i++) g.drawString(f, rows.get(i), x + 31, top + i * 10, 0xE6D8B4, true);
+    }
+
     private static void name(GuiGraphics g, Font f, int w, int h) {
         var b = ClientBook.book;
         var p = ClientBook.page();
-        int size = p == null || p.max == 0 ? -1 : Gesture.size(p);
+        boolean whole = Gesture.whole(p);
+        int size = p == null || p.max == 0 ? -1 : whole ? 1000 : Gesture.size(p);
         if (namedPage != b.page() || namedSize != size) {
             namedPage = b.page();
             namedSize = size;
@@ -94,7 +155,7 @@ final class Hud {
         double t = ClientBook.seconds - namedAt;
         boolean empty = b.pages().stream().allMatch(ItemStack::isEmpty);
         if (empty) {
-            center(g, f, Component.translatable("runo.hud.no_pages", key(Keys.BOOK)), w / 2, h - 58, 0xFFF0C0, 1);
+            center(g, f, Component.translatable("runo.hud.no_pages", key(Keys.PAGES)), w / 2, h - 58, 0xFFF0C0, 1);
             return;
         }
         if (t > 2.4) return;
@@ -102,6 +163,7 @@ final class Hud {
         var c = p == null ? Component.translatable("runo.hud.empty_page").withStyle(ChatFormatting.GRAY) : ClientBook.stackOf(b.page()).getHoverName().copy();
         if (p != null) {
             if (p == Page.SLOPE || p == Page.RIVER) c.append(" · ").append(Component.translatable("runo.width", size * 2 + 1));
+            else if (whole) c.append(" · ").append(Component.translatable("runo.mode.whole"));
             else if (size >= 0 && p != Page.PLATE) c.append(" · ").append(Component.translatable("runo.size", size * 2 + 1));
         }
         center(g, f, c, w / 2, h - 58, 0xFFE6A0, a);
@@ -116,7 +178,10 @@ final class Hud {
         var aim = Gesture.aim;
         if (p == Page.STAKE) {
             var b = Gesture.box != null ? Gesture.box : ClientBook.selection();
-            if (b != null) c = Component.translatable("runo.hud.area", b.getXSpan(), b.getZSpan(), b.getYSpan());
+            if (b == null) return;
+            c = Component.translatable("runo.hud.area", b.getXSpan(), b.getZSpan(), b.getYSpan());
+            int by = Gesture.stretched();
+            if (by != 0) c = c.copy().append(Component.literal("  " + (by > 0 ? "+" : "") + by).withStyle(ChatFormatting.LIGHT_PURPLE));
         } else if (p.pulls() && Gesture.dragging()) c = Component.translatable("runo.hud.pull", (p == Page.WELL ? "-" : "+") + Gesture.amount());
         else if (p == Page.PLUMB && aim != null) {
             int d = aim.getBlockPos().getY() - Gesture.zero;
@@ -235,6 +300,10 @@ final class Hud {
 
     // ---- what the buttons do
 
+    private static String capital(String s) {
+        return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(Locale.ROOT) + s.substring(1);
+    }
+
     private static String key(KeyMapping k) {
         return Words.key(k).getString();
     }
@@ -247,18 +316,24 @@ final class Hud {
     private static void hints(GuiGraphics g, Font f, int w, int h) {
         var p = ClientBook.page();
         double t = ClientBook.seconds - hintedAt;
-        if (p != hinted) {
+        boolean some = Minecraft.getInstance().player != null && ClientBook.draftAt(Minecraft.getInstance().player.blockPosition()) != null;
+        if (p != hinted || some && !drawn) { // with the first thing drawn there is something new to tell
             hinted = p;
+            drawn = some;
             hintedAt = ClientBook.seconds;
             return;
         }
+        drawn = some;
         float a = (float) Math.min(1, Math.min(t * 5, (14 - t) * 1.5));
         if (p == null || a < 0.05f) return;
         int room = Math.min(170, w / 4);
         var rows = new ArrayList<net.minecraft.util.FormattedCharSequence>();
         for (var part : Words.hints("runo.hint." + p.name().toLowerCase(Locale.ROOT))) rows.addAll(f.split(Component.literal(part), room));
         if (p == Page.RIVER || p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.mode", key(Keys.MODE)), room));
-        rows.addAll(f.split(Component.translatable("runo.hud.undo", key(Keys.UNDO)).append("  ").append(Component.translatable("runo.hud.close", key(Keys.BOOK))), room));
+        if (p == Page.SPROUT || p == Page.WELL) rows.addAll(f.split(Component.translatable(Gesture.whole(p) ? "runo.hud.brush" : "runo.hud.whole", key(Keys.MODE)), room));
+        if (p.op != null && some) rows.addAll(f.split(Component.translatable("runo.hud.rub", capital(key(Minecraft.getInstance().options.keyAttack))), room));
+        rows.addAll(f.split(Component.translatable("runo.hud.undo", key(Keys.UNDO)).append("  ").append(Component.translatable("runo.hud.redo", Words.redo())), room));
+        rows.addAll(f.split(Component.translatable("runo.hud.close", key(Keys.BOOK)), room));
         int wide = rows.stream().mapToInt(f::width).max().orElse(0), y = h * 2 / 5 - rows.size() * 10, o = (int) (a * 255) << 24;
         int x = MINIMAP ? w - wide - 18 : 4;
         if (MINIMAP && (y = billTop - 6 - rows.size() * 10) < 18) return; // a long bill has more to say

@@ -547,7 +547,16 @@ final class Reading {
     boolean typed(int key, int scan) {
         var l = lesson();
         if (l != null && l.typed(key, scan)) return true;
-        if (!Keys.BOOK.matches(key, scan)) return false;
+        return Keys.BOOK.matches(key, scan) && table();
+    }
+
+    /** Whether what is being read asks for keys and buttons to be tried on it: a lesson with the pointer on it, or the table of keys. */
+    boolean wants() {
+        var l = lesson();
+        return l != null && l.inside || table();
+    }
+
+    private boolean table() {
         for (int n = spread * 2; n < Math.min(leaves.size(), spread * 2 + 2); n++) for (var r : leaves.get(n)) if (r.mark != null && !r.goes) return true;
         return false;
     }

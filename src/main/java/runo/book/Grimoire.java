@@ -100,6 +100,18 @@ public final class Grimoire {
             setOpen(p, d, false);
             d.stamp++;
         }
+        if (d.read(book)) {
+            say(p, d.has(Page.LINK) ? Tone.GOOD : Tone.PLAIN, d.has(Page.LINK) ? "linked_network" : "linked_page");
+            sound(p, ModRegistry.SOUND_LINK, 0.8f, 1);
+            d.changed();
+        }
+        if (!d.spare.isEmpty()) for (int i = 0; i < BookData.DRAFTS; i++) if (d.drafts[i] == null || d.drafts[i].isEmpty()) {
+            d.drafts[i] = d.spare.poll();
+            d.changed();
+            d.billNow = true;
+            sendDraft(p, d, i);
+            break;
+        }
         if (d.stamp != d.sent) {
             d.sent = d.stamp;
             sendBook(p, d, book);
@@ -198,6 +210,10 @@ public final class Grimoire {
         return d.link == null || !d.has(Page.LINK) ? null : Networks.stock(p, d.link);
     }
 
+    private static Networks.Reach reach(ServerPlayer p, BookData d) {
+        return d.has(Page.LINK) ? Networks.reach(p, p.blockPosition(), p.level(), d.link) : Networks.Reach.NONE;
+    }
+
     private record BookPower(ServerPlayer player, BookData data, ItemStack book) implements Power {
         @Override
         public long stored() {
@@ -232,7 +248,7 @@ public final class Grimoire {
         int done = job == null ? 0 : Math.max(0, job.total - job.remaining()), total = job == null ? 0 : job.total, status = job == null ? 0 : job.status.ordinal();
         var power = new BookPower(p, d, book).stored();
         if (slot < 0) {
-            Net.to(p, new ToClient.Bills(-1, 0, 0, 0, 0, 0, power, network(p, d) != null, List.of(), done, total, status));
+            Net.to(p, new ToClient.Bills(-1, 0, 0, 0, 0, 0, power, reach(p, d), List.of(), done, total, status));
             return;
         }
         var draft = d.drafts[slot];
@@ -273,7 +289,7 @@ public final class Grimoire {
             lines.add(new ToClient.Line(ItemStack.EMPTY, b.loose, Math.min(b.loose, fromCut), inBag, inNet, false));
         }
         lines.sort((x, y) -> x.missing() != y.missing() ? Long.compare(y.missing(), x.missing()) : Integer.compare(y.need(), x.need()));
-        Net.to(p, new ToClient.Bills(slot, b.cuts, b.fills, b.moves, b.blocked, b.energy, power, net != null, lines.size() > 64 ? lines.subList(0, 64) : lines, done, total, status));
+        Net.to(p, new ToClient.Bills(slot, b.cuts, b.fills, b.moves, b.blocked, b.energy, power, reach(p, d), lines.size() > 64 ? lines.subList(0, 64) : lines, done, total, status));
     }
 
     /** Shows everybody around what a player is doing with the tool in their hand. */
@@ -310,13 +326,14 @@ public final class Grimoire {
             }
             case SCREEN -> openPages(p, book);
             case PAGE -> {
-                if (arg < 0 || arg >= BookData.BAR || arg == d.page) return;
+                if (arg < 0 || arg >= BookData.PAGES || arg == d.page) return;
                 d.page = arg;
                 d.stamp++;
                 sound(p, ModRegistry.SOUND_PAGE, 0.5f, 0.95f + p.getRandom().nextFloat() * 0.15f);
             }
             case EXECUTE -> execute(p, d);
-            case UNDO -> undo(p, d);
+            case UNDO -> step(p, d, true);
+            case REDO -> step(p, d, false);
             case CLEAR -> {
                 int slot = d.slotNear(p.level().dimension(), p.blockPosition(), Config.DRAFT_DISTANCE.get());
                 if (slot >= 0) forget(p, d, slot);
@@ -360,10 +377,15 @@ public final class Grimoire {
     public static void stroke(ServerPlayer p, Op op, int gesture) {
         var d = BookStore.of(p);
         var page = d.current();
-        if (!ready(p, d, null) || page == null || page.op != op.type() || op.radius() > page.max || !near(p, op.a()) || !near(p, op.b())) return;
+        if (!ready(p, d, null) || page == null || page.op != op.type() || op.radius() > page.max && !op.whole() || !near(p, op.a()) || !near(p, op.b())) return;
         var sel = op.selection() == null ? null : selectionHere(p, d);
         // The selection and the palette are the server's own, never the ones sent.
-        op = new Op(op.type(), op.a(), op.b(), op.face(), op.amount(), op.radius(), op.alt(), sel, d.palette);
+        if (op.erase()) {
+            erase(p, d, Op.eraser(op.type(), op.a(), op.face(), op.radius()), gesture);
+            return;
+        }
+        int radius = op.whole() ? (Config.SIDE[cover(find(p))].get() - 1) / 2 : op.radius(); // a whole face is as wide as the cover allows
+        op = new Op(op.type(), op.a(), op.b(), op.face(), op.amount(), radius, op.alt(), sel, d.palette);
         if (op.type() == Op.Type.MOSS && d.palette.isEmpty()) {
             say(p, Tone.BAD, "no_palette");
             return;
@@ -371,7 +393,23 @@ public final class Grimoire {
         var draft = draftHere(p, d, op.a());
         if (draft == null) return;
         var got = op.apply(new View(p.level(), draft.map));
-        merge(p, d, draft, got, null, op.type() == Op.Type.MOUNTAIN, gesture);
+        merge(p, d, draft, got, null, op, gesture);
+    }
+
+    /** The other button: what the brush touches goes back to how it was before the drawing. */
+    private static void erase(ServerPlayer p, BookData d, Op op, int gesture) {
+        int slot = d.slotNear(p.level().dimension(), op.a(), Config.DRAFT_DISTANCE.get());
+        if (slot < 0) return;
+        var draft = d.drafts[slot];
+        var world = new View(p.level(), draft.map);
+        var got = op.apply(world);
+        if (got.cells.keySet().longStream().anyMatch(draft::isPinned)) // half a building does not move: it goes back whole
+            for (var pins : List.of(draft.moves.keySet(), draft.sources))
+                for (var it = pins.iterator(); it.hasNext(); ) {
+                    long k = it.nextLong();
+                    got.put(k, world.real(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k)), false);
+                }
+        merge(p, d, draft, got, null, op, gesture);
     }
 
     @Nullable
@@ -382,7 +420,8 @@ public final class Grimoire {
     }
 
     /** Adds changes to a draft, if they fit the cover, and remembers how to take them back. */
-    private static boolean merge(ServerPlayer p, BookData d, Draft draft, BlockMap got, @Nullable java.util.Map<Long, Draft.Move> moves, boolean mountain, int gesture) {
+    private static boolean merge(ServerPlayer p, BookData d, Draft draft, BlockMap got, @Nullable java.util.Map<Long, Draft.Move> moves, @Nullable Op op, int gesture) {
+        boolean erase = op != null && op.erase(), mountain = op != null && !erase && op.type() == Op.Type.MOUNTAIN;
         var level = p.serverLevel();
         var world = new View(level, null);
         var set = new BlockMap();
@@ -392,9 +431,9 @@ public final class Grimoire {
         for (var e : got.cells.long2ObjectEntrySet()) {
             long k = e.getLongKey();
             at.set(k);
-            if (level.isOutsideBuildHeight(at.getY()) || draft.isPinned(k) && moves == null) continue;
+            if (level.isOutsideBuildHeight(at.getY()) || draft.isPinned(k) && moves == null && !erase) continue;
             var real = world.real(at.getX(), at.getY(), at.getZ());
-            if (Terrain.isOwned(level, at, real)) {
+            if (!erase && Terrain.isOwned(level, at, real)) {
                 owned++;
                 continue;
             }
@@ -405,7 +444,7 @@ public final class Grimoire {
         }
         var last = gesture != 0 && d.undo.peek() instanceof BookData.Stroke s && s.draft() == draft && s.gesture() == gesture ? s : null;
         if (set.isEmpty() && gone.isEmpty()) {
-            if (last == null) say(p, Tone.PLAIN, owned > 0 ? "owned" : "nothing");
+            if (last == null && !erase) say(p, Tone.PLAIN, owned > 0 ? "owned" : "nothing");
             return false;
         }
         int cover = cover(find(p)), side = Config.SIDE[cover].get(), most = Config.BLOCKS[cover].get();
@@ -418,7 +457,7 @@ public final class Grimoire {
                 return false;
             }
         }
-        if (draft.map.size() + set.size() > most) {
+        if (!erase && draft.map.size() + set.size() > most) {
             say(p, Tone.BAD, "too_many", String.format("%,d", most));
             return false;
         }
@@ -430,11 +469,17 @@ public final class Grimoire {
             else had.put(e.getLongKey(), old, draft.map.loose.contains(e.getLongKey()));
             draft.map.put(e.getLongKey(), e.getValue(), set.loose.contains(e.getLongKey()));
         }
+        java.util.Map<Long, Draft.Move> dropped = java.util.Map.of();
         for (long k : gone) {
             had.put(k, draft.map.get(k), draft.map.loose.contains(k));
             draft.map.remove(k);
+            if (!draft.isPinned(k)) continue;
+            dropped = java.util.Map.copyOf(draft.moves);
+            draft.moves.clear();
+            draft.sources.clear();
         }
         int raised = 0;
+        if (erase) raised = Math.min(0, (int) draft.map.cells.values().stream().filter(s -> !s.isAir()).count() - draft.mountain); // what is no longer there does not pay Ilara's debt
         if (mountain) for (var s : set.cells.values()) if (!s.isAir()) raised++;
         draft.mountain += raised;
         if (moves != null) moves.forEach(draft::addMove);
@@ -445,12 +490,14 @@ public final class Grimoire {
             for (var e : had.cells.long2ObjectEntrySet())
                 if (!first.contains(e.getLongKey()) && !last.had().cells.containsKey(e.getLongKey())) last.had().put(e.getLongKey(), e.getValue(), had.loose.contains(e.getLongKey()));
             for (long k : added) if (!last.had().cells.containsKey(k)) first.add(k);
-            d.remember(new BookData.Stroke(draft, last.had(), first.toLongArray(), last.mountain() + raised, gesture), Config.UNDO_STEPS.get());
-        } else d.remember(new BookData.Stroke(draft, had, added.stream().mapToLong(Long::longValue).toArray(), raised, gesture), Config.UNDO_STEPS.get());
+            d.remember(new BookData.Stroke(draft, last.had(), first.toLongArray(), dropped.isEmpty() ? last.moves() : dropped, last.mountain() + raised, gesture), Config.UNDO_STEPS.get());
+        } else d.remember(new BookData.Stroke(draft, had, added.stream().mapToLong(Long::longValue).toArray(), dropped, raised, gesture), Config.UNDO_STEPS.get());
+        d.fresh();
         d.changed();
         d.billNow = true;
-        sendChange(p, d, draft, set, gone.stream().mapToLong(Long::longValue).toArray());
-        sound(p, ModRegistry.SOUND_DRAW, last == null ? 0.6f : 0.25f, 0.9f + p.getRandom().nextFloat() * 0.2f);
+        if (dropped.isEmpty()) sendChange(p, d, draft, set, gone.stream().mapToLong(Long::longValue).toArray());
+        else sendDraft(p, d, d.slotOf(draft));
+        sound(p, ModRegistry.SOUND_DRAW, last == null ? 0.6f : 0.25f, erase ? 0.7f : 0.9f + p.getRandom().nextFloat() * 0.2f);
         if (owned > 0 && last == null) say(p, Tone.PLAIN, "some_owned", owned);
         chapter(p, "first_draft");
         return true;
@@ -468,6 +515,7 @@ public final class Grimoire {
         if (draft == null || draft.isEmpty()) return;
         d.drafts[slot] = null;
         d.undo.removeIf(u -> u instanceof BookData.Stroke s && s.draft() == draft);
+        d.redo.removeIf(u -> u instanceof BookData.Stroke s && s.draft() == draft);
         d.changed();
         d.billNow = true;
         sendDraft(p, d, slot);
@@ -552,7 +600,7 @@ public final class Grimoire {
             case LINK -> {
                 if (!ready(p, d, Page.LINK)) return;
                 if (p.level().getBlockEntity(pos) instanceof MonolithBlockEntity) return;
-                boolean net = Networks.isAccessPoint(p.level(), pos);
+                boolean net = Networks.isNetwork(p.level(), pos);
                 var be = p.level().getBlockEntity(pos);
                 if (!net && (be == null || !be.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent())) {
                     say(p, Tone.BAD, "bad_link");
@@ -563,7 +611,9 @@ public final class Grimoire {
                 d.changed();
                 d.billNow = true;
                 sound(p, ModRegistry.SOUND_LINK, 0.8f, 1);
-                say(p, Tone.GOOD, net ? "linked_network" : "linked_chest");
+                // Tied, but of no use here: better said now than found out from a bill that counts nothing.
+                boolean far = net && reach(p, d) == Networks.Reach.FAR;
+                say(p, far ? Tone.BAD : Tone.GOOD, far ? "linked_far" : net ? "linked_network" : "linked_chest");
                 chapter(p, "linked");
             }
         }
@@ -603,7 +653,7 @@ public final class Grimoire {
             say(p, Tone.BAD, "one_move");
             return;
         }
-        if (merge(p, d, draft, got, moves, false, 0)) say(p, Tone.GOOD, plan.move ? "will_move" : "pasted");
+        if (merge(p, d, draft, got, moves, null, 0)) say(p, Tone.GOOD, plan.move ? "will_move" : "pasted");
     }
 
     private static final HashMap<UUID, BlockMap> IMPORTING = new HashMap<>();
@@ -659,6 +709,7 @@ public final class Grimoire {
         var draft = d.drafts[slot];
         d.drafts[slot] = null;
         d.undo.removeIf(u -> u instanceof BookData.Stroke s && s.draft() == draft);
+        d.fresh();
         d.changed();
         d.billNow = true;
         sendDraft(p, d, slot);
@@ -670,11 +721,12 @@ public final class Grimoire {
         var d = BookStore.of(p);
         if (find(p).isEmpty()) return false;
         var works = Works.of(p.server);
-        if (works.byMonolith(p.serverLevel(), m.getBlockPos()) != null) {
-            say(p, Tone.BAD, "monolith_busy");
+        int ahead = works.waiting(p.serverLevel(), m.getBlockPos());
+        if (ahead >= Config.MONOLITH_QUEUE.get()) {
+            say(p, Tone.BAD, "monolith_busy", ahead);
             return true;
         }
-        int slot = d.slotNear(p.level().dimension(), m.getBlockPos(), Config.MONOLITH_RANGE.get());
+        int slot = d.slotNear(p.level().dimension(), m.getBlockPos(), m.range());
         if (slot < 0) {
             say(p, Tone.BAD, "no_draft_monolith");
             return true;
@@ -687,15 +739,39 @@ public final class Grimoire {
         }
         m.adopt(p, d);
         works.start(new Job(p.getUUID(), p.getGameProfile().getName(), m.getBlockPos(), takeDraft(p, d, slot), false, java.util.Map.of()));
-        say(p, Tone.GOOD, "delivered");
+        if (ahead == 0) say(p, Tone.GOOD, "delivered");
+        else say(p, Tone.GOOD, "queued", ahead);
         sound(p, ModRegistry.SOUND_START, 1, 0.7f);
         chapter(p, "delivered");
         return true;
     }
 
+    /** With the Link open, touching a monolith ties it to where the book is tied, or lets it go. False when another page is open. */
+    public static boolean tie(ServerPlayer p, MonolithBlockEntity m) {
+        var d = BookStore.of(p);
+        if (find(p).isEmpty() || Page.of(d.pages.getStackInSlot(d.page)) != Page.LINK) return false;
+        if (d.link == null) {
+            say(p, Tone.BAD, "link_first");
+            return true;
+        }
+        boolean on = !d.link.equals(m.link());
+        m.tie(on ? d.link : null);
+        boolean far = on && Networks.reach(p, m.getBlockPos(), p.level(), d.link) == Networks.Reach.FAR;
+        say(p, far ? Tone.BAD : on ? Tone.GOOD : Tone.PLAIN, far ? "monolith_far" : on ? "monolith_linked" : "monolith_unlinked");
+        sound(p, ModRegistry.SOUND_LINK, 0.8f, on ? 1 : 0.7f);
+        return true;
+    }
+
+    /** What a work did can be taken back; what an undoing did can be done again. */
+    private static void remember(BookData d, Job job) {
+        if (job.journal.isEmpty()) return;
+        if (!job.undo) d.remember(new BookData.Work(job.journal), Config.UNDO_STEPS.get());
+        else if (job.id.equals(d.returning)) d.redo.push(new BookData.Work(job.journal));
+    }
+
     static void finished(MinecraftServer server, Job job, Worker w, boolean all) {
         var d = BookStore.of(server).get(job.owner);
-        if (!job.undo && !job.journal.isEmpty()) d.remember(new BookData.Work(job.journal), Config.UNDO_STEPS.get());
+        remember(d, job);
         d.bill = null;
         d.changed();
         d.billNow = true;
@@ -740,14 +816,16 @@ public final class Grimoire {
         var d = BookStore.of(server).get(job.owner);
         var p = server.getPlayerList().getPlayer(job.owner);
         var rest = job.todo;
-        if (!job.undo && !job.journal.isEmpty()) d.remember(new BookData.Work(job.journal), Config.UNDO_STEPS.get());
+        remember(d, job);
         if (!job.undo && !rest.isEmpty()) {
             rest.version++;
             int slot = -1;
             for (int i = 0; i < BookData.DRAFTS && slot < 0; i++) if (d.drafts[i] == null || d.drafts[i].isEmpty()) slot = i;
-            if (slot < 0) slot = 0;
-            d.drafts[slot] = rest;
-            if (p != null) sendDraft(p, d, slot);
+            if (slot < 0) d.spare.add(rest);
+            else {
+                d.drafts[slot] = rest;
+                if (p != null) sendDraft(p, d, slot);
+            }
         }
         d.bill = null;
         d.changed();
@@ -767,52 +845,49 @@ public final class Grimoire {
         }
     }
 
-    private static void undo(ServerPlayer p, BookData d) {
+    /** One step back, or forward again. */
+    private static void step(ServerPlayer p, BookData d, boolean back) {
         if (Works.busy(p)) {
             say(p, Tone.BAD, "busy");
             return;
         }
-        var step = d.undo.peek();
+        var from = back ? d.undo : d.redo;
+        var step = from.peek();
         if (step == null) {
-            say(p, Tone.PLAIN, "nothing_to_undo");
+            say(p, Tone.PLAIN, back ? "nothing_to_undo" : "nothing_to_redo");
             return;
         }
         if (step instanceof BookData.Stroke s) {
-            d.undo.pop();
-            var gone = new ArrayList<Long>();
-            for (long k : s.added()) {
-                s.draft().map.remove(k);
-                gone.add(k);
+            int slot = d.slotFor(s.draft());
+            if (slot < 0) {
+                say(p, Tone.BAD, "two_drafts");
+                return;
             }
-            for (var e : s.had().cells.long2ObjectEntrySet()) s.draft().map.put(e.getLongKey(), e.getValue(), s.had().loose.contains(e.getLongKey()));
-            s.draft().mountain = Math.max(0, s.draft().mountain - s.mountain());
-            for (long k : s.added()) if (s.draft().isPinned(k)) {
-                s.draft().moves.clear();
-                s.draft().sources.clear();
-                break;
-            }
-            s.draft().version++;
+            from.pop();
+            (back ? d.redo : d.undo).push(s.swap());
             d.changed();
             d.billNow = true;
-            int slot = d.slotOf(s.draft());
-            if (slot >= 0) sendDraft(p, d, slot);
-            sound(p, ModRegistry.SOUND_DRAW, 0.5f, 0.7f);
-            say(p, Tone.PLAIN, "stroke_undone");
+            sendDraft(p, d, slot);
+            sound(p, ModRegistry.SOUND_DRAW, 0.5f, back ? 0.7f : 1);
+            say(p, Tone.PLAIN, back ? "stroke_undone" : "stroke_redone");
         } else if (step instanceof BookData.Work w) {
             if (w.journal().dim != p.level().dimension()) {
                 say(p, Tone.BAD, "other_dimension");
                 return;
             }
-            d.undo.pop();
-            var back = w.journal().reverse(new View(p.level(), null));
-            if (back.isEmpty()) {
-                say(p, Tone.PLAIN, "nothing_to_undo");
+            from.pop();
+            var land = w.journal().reverse(new View(p.level(), null));
+            if (land.isEmpty()) {
+                say(p, Tone.PLAIN, back ? "nothing_to_undo" : "nothing_to_redo");
                 return;
             }
-            Works.of(p.server).start(new Job(p.getUUID(), p.getGameProfile().getName(), null, back, true, w.journal().gave));
+            // Going back is a favour of the land; going forward again is a work like any other, and is paid as one.
+            var job = new Job(p.getUUID(), p.getGameProfile().getName(), null, land, back, w.journal().gave);
+            if (back) d.returning = job.id;
+            Works.of(p.server).start(job);
             d.stamp++;
-            say(p, Tone.PLAIN, "undoing");
-            sound(p, ModRegistry.SOUND_START, 1, 1.4f);
+            say(p, Tone.PLAIN, back ? "undoing" : "redoing");
+            sound(p, ModRegistry.SOUND_START, 1, back ? 1.4f : 1);
         }
     }
 

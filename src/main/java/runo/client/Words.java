@@ -134,8 +134,12 @@ public final class Words {
             case "sneak" -> key(o.keyShift);
             case "swap" -> key(o.keySwapOffhand);
             case "book" -> key(Keys.BOOK);
+            case "pages" -> key(Keys.PAGES);
+            case "bar" -> key(Keys.BAR);
+            case "sprint" -> key(o.keySprint);
             case "execute" -> key(Keys.EXECUTE);
             case "undo" -> key(Keys.UNDO);
+            case "redo" -> redo();
             case "clear" -> key(Keys.CLEAR);
             case "mode" -> key(Keys.MODE);
             case "one" -> key(o.keyHotbarSlots[0]);
@@ -159,6 +163,8 @@ public final class Words {
             case "chance" -> Math.round(1 / Math.max(0.001, Config.SHARD_CHANCE.get()));
             case "near" -> Config.DRAFT_DISTANCE.get();
             case "range" -> Config.MONOLITH_RANGE.get();
+            case "heartrange" -> Config.HEART_RANGE.get();
+            case "queue" -> Config.MONOLITH_QUEUE.get();
             case "monolithside" -> Config.MONOLITH_SIDE.get();
             case "heartside" -> Config.HEART_SIDE.get();
             default -> {
@@ -172,6 +178,11 @@ public final class Words {
                 };
             }
         };
+    }
+
+    /** The usual way of every editor, unless it was given a key of its own. */
+    static Component redo() {
+        return Keys.REDO.isUnbound() ? Component.literal("Ctrl+Shift+").append(key(Keys.UNDO)) : key(Keys.REDO);
     }
 
     /** What is written on it, short, and in the language of the mod when it is a button of the mouse. */
