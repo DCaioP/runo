@@ -210,7 +210,7 @@ public final class Playtest {
     }
 
     /** Whatever key this player sneaks with. */
-    private static int sneak() {
+    static int sneak() {
         return MC.options.keyShift.getKey().getValue();
     }
 
@@ -266,6 +266,9 @@ public final class Playtest {
         m.put("monolith", Playtest::monolith);
         m.put("offhand", Playtest::offhand);
         m.put("others", Playtest::others);
+        m.put("book", HandsScene::book);
+        m.put("hands", HandsScene::run);
+        m.put("both", HandsScene::both);
         m.put("leak", LeakScene::run);
         return m;
     }
