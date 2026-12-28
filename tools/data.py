@@ -23,8 +23,13 @@ BOOKS = ['grimoire', 'grimoire_diamond', 'grimoire_netherite']
 BUDS = ['small_telurite_bud', 'medium_telurite_bud', 'large_telurite_bud', 'telurite_cluster']
 
 # ---- models
+# What each page turns into in the hand while it is open: a tool of light.
+HELD = {'plumb': 'plumb', 'stake': 'lantern', 'rune_plain': 'ruler', 'rune_wind': 'rake', 'rune_slope': 'wedge', 'rune_sprout': 'sprout', 'rune_well': 'pick', 'rune_moss': 'brush',
+        'memory_plate': 'frame', 'link': 'chain', 'rune_river': 'oar', 'rune_mountain': 'horn'}
 for i in PAGES + ['telurite_shard', 'heart_of_the_mountain']:
-    asset(f'models/item/{i}', {'parent': 'item/generated', 'textures': {'layer0': f'{T}item/{i}'}})
+    m = {'parent': 'item/generated', 'textures': {'layer0': f'{T}item/{i}'}}
+    if i in HELD: m['overrides'] = [{'predicate': {f'{T}light': 1}, 'model': f'{T}item/light/{HELD[i]}'}]
+    asset(f'models/item/{i}', m)
 for i in BOOKS:
     # Flat in menus, a real book everywhere else: the renderer picks.
     asset(f'models/item/{i}', {'parent': 'builtin/entity', 'gui_light': 'front', 'display': {
@@ -36,7 +41,9 @@ for i in BOOKS:
     asset(f'models/item/{i}_flat', {'parent': 'item/generated', 'textures': {'layer0': f'{T}item/{i}'}})
 LIGHT = ['ruler', 'rake', 'wedge', 'sprout', 'pick', 'brush', 'lantern', 'plumb', 'frame', 'chain', 'oar', 'horn']
 for i in LIGHT:
-    asset(f'models/item/light/{i}', {'parent': 'item/handheld', 'textures': {'layer0': f'{T}item/light/{i}'}})
+    held = {'rotation': [0, -90, 18], 'translation': [0.6, 4.4, 0.2], 'scale': [.46, .46, .46]}
+    asset(f'models/item/light/{i}', {'parent': 'item/handheld', 'textures': {'layer0': f'{T}item/light/{i}'}, 'display': {
+        'firstperson_righthand': held, 'firstperson_lefthand': {**held, 'rotation': [0, 90, -18]}}})
 for b in ['telurite_block', 'telurite_nest']:
     asset(f'models/block/{b}', {'parent': 'block/cube_all', 'textures': {'all': f'{T}block/{b}'}})
     asset(f'models/item/{b}', {'parent': f'{T}block/{b}'})

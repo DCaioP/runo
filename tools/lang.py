@@ -74,6 +74,7 @@ w('telurica.hud.pages', '%s pages', '%s páginas')
 w('telurica.hud.close', '%s close', '%s fechar')
 w('telurica.hud.height', 'height %s', 'altura %s')
 w('telurica.hud.area', '%s × %s × %s', '%s × %s × %s')
+w('telurica.hud.depth', 'depth %s', 'fundura %s')
 w('telurica.hud.pull', '%s blocks', '%s blocos')
 w('telurica.hud.working', 'Working: %s%%', 'Trabalhando: %s%%')
 w('telurica.bill.loose', 'Any earth or rock, buried', 'Qualquer terra ou pedra, enterrada')
@@ -87,6 +88,7 @@ w('telurica.bill.blocked', '%s will stay as they are', '%s vão ficar como estã
 # ---- what the book says
 SAY = {
     'not_yours': ('These pages are blank to you', 'Para você, estas páginas estão em branco'),
+    'new_chapter': ('The diary wrote a new chapter: %s', 'O diário escreveu um capítulo novo: %s'),
     'awakened': ('The shard sang, and a book answered. Hit the air with it', 'A lasca cantou e um livro respondeu. Bata no ar com ele'),
     'unlinked': ('The link was undone', 'O elo foi desfeito'),
     'no_palette': ('Hit a block first, to choose what to paint with', 'Bata num bloco antes, para escolher com o que pintar'),
@@ -101,7 +103,7 @@ SAY = {
     'empty_plan': ('There is nothing to remember here', 'Não há nada para guardar aqui'),
     'copied': ('Remembered: %s blocks', 'Guardado: %s blocos'),
     'taken': ('Ready to move: %s blocks. Point at the new place', 'Pronto para mudar: %s blocos. Aponte o lugar novo'),
-    'skipped': ('%s blocks cannot come along', '%s blocos não podem vir junto'),
+    'skipped': ('Left behind: %s', 'Ficam para trás: %s'),
     'bad_palette': ('This block cannot be used to paint', 'Esse bloco não serve para pintar'),
     'picked': ('Painting with %s', 'Pintando com %s'), 'unpicked': ('No longer painting with %s', 'Não pinta mais com %s'),
     'bad_link': ('Point at a wireless access point or a chest', 'Aponte um ponto de acesso sem fio ou um baú'),
@@ -137,7 +139,7 @@ for k, en, pt in [
     ('draft.none', 'No draft around here. Open the book, pick a rune and draw', 'Nenhum rascunho por perto. Abra o livro, escolha uma runa e desenhe'), ('draft.slot', 'Draft %s', 'Rascunho %s'), ('draft.empty', 'free', 'livre'), ('draft.here', 'here', 'aqui'),
     ('draft.away', '%s blocks away', 'a %s blocos'), ('draft.elsewhere', 'in another dimension', 'em outra dimensão'), ('execute', 'Do the work', 'Executar'), ('stop', 'Stop', 'Parar'), ('order', 'Craft what is missing', 'Fabricar o que falta'), ('erase', 'Erase', 'Apagar'), ('undo', 'Undo', 'Desfazer'),
     ('bill.head', 'Need', 'Precisa'), ('bill.cut', 'From the cut', 'Do corte'), ('bill.bag', 'Bag', 'Mochila'), ('bill.network', 'Network', 'Rede'), ('energy', 'Energy', 'Energia'),
-    ('plans.save', 'Save this plan', 'Salvar esta planta'), ('plans.none', 'No plan remembered', 'Nenhuma planta guardada'), ('plans.size', '%s × %s × %s, %s blocks', '%s × %s × %s, %s blocos'), ('plans.files', 'Files in the schematics folder', 'Arquivos na pasta schematics'), ('plans.nofiles', 'No files yet', 'Nenhum arquivo ainda'),
+    ('plans.save', 'Save this plan', 'Salvar esta planta'), ('plans.none', 'No plan remembered', 'Nenhuma planta guardada'), ('plans.size', '%s × %s × %s, %s blocks', '%s × %s × %s, %s blocos'), ('plans.files', 'Schematics folder', 'Pasta schematics'), ('plans.nofiles', 'No files yet', 'Nenhum arquivo ainda'),
     ('plans.move', 'Being moved', 'De mudança'), ('plans.name', 'Name', 'Nome'), ('locked', 'Blank for now', 'Em branco por enquanto'), ('locked.hint', 'The book only writes what you already understood', 'O livro só escreve o que você já entendeu'),
     ('monolith.idle', 'Open your grimoire and touch the stone to hand over a draft', 'Abra o grimório e toque na pedra para entregar um rascunho'), ('monolith.working', 'Working: %s%%', 'Trabalhando: %s%%'), ('monolith.side', 'Drafts up to %s × %s', 'Rascunhos até %s × %s'),
     ('monolith.tools', 'Empty: uses the tools of the grimoire', 'Vazio: usa as ferramentas do grimório'), ('monolith.heart', 'Heart of the Mountain', 'Coração da Montanha'),
