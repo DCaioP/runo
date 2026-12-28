@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Roteiro da Telúrica</title>
+<meta name="claude:search" content="Roteiro ilustrado de um mod de terraplanagem para Minecraft chamado Telúrica: história do povo Runo, o grimório flutuante, leis, capítulos, itens em pixel art, farms, preços e efeitos. No topo há um terreno isométrico: abre-se o livro, escolhe-se uma página na barra de 1 a 9, desenha-se um rascunho em holograma, vê-se a conta de material e executa-se a obra. Também: game design document, lore, protótipo de terraformação.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,600;0,700;1,400&family=Pixelify+Sans:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2b1a14;--cream:#fff1d6;--honey:#f5b03a;--clay:#8a3f28}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--clay);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Pixelify Sans",Figtree,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance;font-variant-ligatures:none}
+h1{font-size:clamp(40px,7vw,52px)}h2{font-size:clamp(32px,4.6vw,42px)}h3{font:700 21px/1.2 Figtree,sans-serif;margin:0}
+p{margin:0;max-width:66ch}a{color:inherit}
+section,header{padding:clamp(32px,5vw,68px) max(5vw,16px)}
+.in{max-width:1240px;margin:auto}
+img{image-rendering:pixelated;display:block}
+header{background:linear-gradient(#f3a56c,#fbdcb2 70%);padding-top:28px;padding-bottom:30px}
+header p{font-size:18px;margin-top:10px}
+#palco{position:relative;margin-top:14px}
+#mundo{display:block;width:100%;height:clamp(300px,45vw,480px);touch-action:pan-y;cursor:crosshair}
+#livro{position:absolute;left:0;top:0;width:260px;height:190px;pointer-events:none}
+.barra{display:grid;grid-template-columns:repeat(9,minmax(0,56px));justify-content:center;background:var(--ink);width:fit-content;max-width:100%;margin:0 auto;padding:4px;gap:3px}
+.barra button{position:relative;width:100%;aspect-ratio:1;min-height:0;padding:0;border:2px solid #6b5148;background:#4a342b;border-radius:0}
+.barra button img{width:72%;height:auto}.barra button:hover{background:#5f453a}
+.barra button[aria-pressed=true]{border-color:#fff;background:#7a4a2c;box-shadow:0 0 0 2px #fff;z-index:1}
+.barra button:disabled{cursor:default;background:#3a2822}.barra button:disabled img{opacity:.28}
+.barra i{position:absolute;left:3px;top:0;font:600 13px/1.2 "Pixelify Sans",sans-serif;color:var(--cream)}
+#nome{text-align:center;font-weight:700;margin:8px auto 0;max-width:none;font-size:17px}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{font:600 16px Figtree,sans-serif;min-height:46px;border:2px solid var(--ink);background:var(--cream);color:var(--ink);border-radius:4px;padding:4px 16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+button:hover{background:#ffe2ac}.acoes #b-exec{background:var(--honey);box-shadow:inset 0 -4px #b5661a}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #1f5f55;outline-offset:2px}
+#conta{margin-top:14px}
+.tira{display:flex;height:22px;background:#e9b985;margin-top:6px}.tira span{display:block;transition:width .25s}
+.leg{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:6px;font-size:16px}.leg b{font-variant-numeric:tabular-nums}
+.leg i{display:inline-block;width:13px;height:13px;margin-right:6px;vertical-align:-1px}
+#aviso{margin-top:8px;font-size:17px;min-height:27px}
+nav{display:flex;gap:4px 22px;overflow-x:auto;padding:12px max(5vw,16px);background:var(--ink);color:var(--cream)}
+nav a{flex:none;text-decoration:none;font-weight:600;padding:6px 0}nav a:hover{color:var(--honey)}
+.hist{background:var(--clay);color:var(--cream)}
+.duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px 56px}
+.hist p+p{margin-top:14px}.hist .f{font-size:21px;line-height:1.4;font-weight:600}
+.grim{background:#3b1f2b;color:var(--cream)}
+dl{margin:26px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px 44px}
+dt{font-weight:700;font-size:21px;line-height:1.25}dd{margin:5px 0 0}
+.capas{display:flex;flex-wrap:wrap;gap:20px 44px;margin-top:34px}
+.capas div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;flex:1 1 280px}.capas img{width:96px}.capas b{display:block;font-size:19px}
+.leis{background:var(--honey)}.leis dl{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.cap{color:var(--cream)}
+.cap .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:26px 56px;align-items:start}
+.cap blockquote{margin:16px 0 0;font-size:20px;line-height:1.45;font-style:italic}
+.cap .q{margin-top:16px}
+.item{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 20px;align-items:start}
+.item+.item,.item+.rs,.rs+.item{margin-top:28px}
+.item>img{width:72px}.item p{margin-top:5px}
+small{display:block;font-size:15px;margin-top:6px;opacity:.88}
+.rs{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:18px 24px}
+.rs div{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px}.rs img{width:48px}.rs b{font-size:18px;display:block}
+.rs span{font-size:16px;line-height:1.4;display:block}
+.rasc{background:#1c4f63;color:var(--cream)}
+.rasc ol{margin:26px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:22px 30px}
+.rasc li{border-top:4px solid var(--honey);padding-top:12px}.rasc li p{margin-top:5px}
+.rasc .nota{margin-top:30px;font-size:19px;max-width:74ch}
+.farm{background:#40562c;color:var(--cream)}.farm td,.farm th{border-color:#6f8a54}
+.farm p{margin-top:12px}.farm table{margin-top:22px}
+.pre{background:#fbdcb2}
+.pre .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:34px 56px}
+.pre h2,.pre .largo{grid-column:1/-1}
+table{border-collapse:collapse;width:100%}caption{text-align:left;font:700 21px Figtree,sans-serif;padding-bottom:8px}
+td,th{text-align:left;padding:9px 12px 9px 0;border-bottom:2px solid #dfa878;vertical-align:top}th{font-weight:700}
+.pre td:nth-child(2){font-weight:700;white-space:nowrap}.farm td:first-child{font-weight:700;width:32%}
+.efe{background:#1f5f55;color:var(--cream)}
+.base{background:var(--ink);color:var(--cream)}
+.dec{background:var(--honey)}
+.base p,.dec p{margin-top:12px}.base dl+p{margin-top:26px}
+@media(max-width:820px){.duas,.cap .in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){#livro{width:150px;height:110px}.acoes button{flex:1 1 44%;padding:4px 8px}td,th{font-size:15px;padding-right:8px}.item{grid-template-columns:56px minmax(0,1fr);column-gap:14px}.item>img{width:56px}.barra i{font-size:13px;left:2px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tira span{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>Telúrica</h1>
+<p>Um grimório que muda a paisagem sem roubar no survival. A magia explica por que a terra se mexe, a sua energia paga a conta e o material sai do seu Applied.</p>
+<div id="palco"><canvas id="mundo" role="img" aria-label="Pedaço de terreno em blocos com um morro e um buraco. Escolha uma página do livro na barra e clique no terreno para desenhar."></canvas><canvas id="livro" aria-hidden="true"></canvas></div>
+<div class="barra" id="barra" role="group" aria-label="Barra do grimório"></div>
+<p id="nome"></p>
+<div id="conta"><b id="pede"></b><div class="tira" id="tira"></div><div class="leg" id="leg"></div></div>
+<p id="aviso" role="status"></p>
+<div class="acoes"><button type="button" id="b-exec">Executar</button><button type="button" id="b-livro">Fechar o livro</button><button type="button" id="b-desfaz">Desfazer</button><button type="button" id="b-limpa">Apagar rascunho</button><button type="button" id="b-lasca">Carregar o livro</button></div>
+</div></header>
+<nav aria-label="Partes do roteiro"><a href="#historia">História</a><a href="#grimorio">O grimório</a><a href="#leis">Quatro leis</a><a href="#jornada">Jornada</a><a href="#rascunho">Rascunho e Applied</a><a href="#farm">Farms</a><a href="#preco">Preço</a><a href="#efeitos">Efeitos</a><a href="#mudou">O que mudou</a></nav>
+
+<section class="hist" id="historia"><div class="in duas">
+<div><h2>A montanha que foi erguida fiado</h2></div>
+<div>
+<p class="f">Muito antes de você, viveu aqui um povo que não construía em cima da terra. Eles combinavam com ela. Eram os Runo.</p>
+<p>Os Runo descobriram que o chão tem memória. Todo morro lembra a forma que já teve e pode ser convencido a ter outra. Quem deixa escutar essa memória é a telurita, um cristal dourado que cresce escondido dentro da ametista.</p>
+<p>Cada Runo tinha um livro. Ele acordava em branco e só escrevia aquilo que o dono já tinha entendido. Era o livro que falava com o chão. Sem ele, um Runo era só alguém gritando com uma pedra.</p>
+<p>Por gerações eles seguiram as leis, e a terra obedeceu. Abriram vales, assentaram cidades e mudaram casas de lugar sem derrubar um quadro da parede.</p>
+<p>Até que Ilara, a melhor deles, quis uma montanha. Não havia terra que bastasse nem força que pagasse. Ela ergueu assim mesmo.</p>
+<p>A terra cobrou. Tudo que faltou na montanha foi arrancado de baixo da cidade. É por isso que existem salões vazios no fundo do mundo, e é por isso que você encontra masmorras quebradas sem ninguém dentro. A telurita gastou o pulso que tinha e calou.</p>
+<p>Só um livro ficou inteiro: o de Tomé, o aprendiz dela. Quando a telurita canta para alguém, ele acorda de novo. As primeiras páginas são o diário de Tomé. O resto está em branco, esperando você, que tem uma coisa que os Runo nunca tiveram: geradores.</p>
+</div></div></section>
+
+<section class="grim" id="grimorio"><div class="in"><h2>O grimório é o mod inteiro na sua mão</h2>
+<dl>
+<div><dt>Solto no ar</dt><dd>Bata com a esquerda no ar segurando o livro. Ele sai da sua mão e passa a flutuar ao seu redor, e as duas mãos ficam livres. Uma tecla fecha o livro, abre de novo ou chama ele de volta para a mochila.</dd></div>
+<div><dt>Na segunda mão</dt><dd>Troque de mão e ele abre na esquerda, como se você estivesse lendo. Funciona igual, é só questão de gosto.</dd></div>
+<div><dt>Aberto, a barra vira o livro</dt><dd>De 1 a 9 ficam as páginas que você gravou, na ordem que quiser. Fechou o livro, a sua barra normal volta como estava.</dd></div>
+<div><dt>Gravar uma página</dt><dd>Prumo, estaca, runas, placa e elo: você cria o item uma vez e coloca dentro do livro. Ele deixa de ocupar espaço e vira página. Dá para tirar quando quiser.</dd></div>
+<div><dt>As suas ferramentas também entram</dt><dd>Há três encaixes para picareta, pá e machado de verdade. Elas orbitam o livro e quebram por você. O livro escolhe a certa para cada bloco, ou você trava uma. Gasta durabilidade, e valem Fortuna e Toque de Seda.</dd></div>
+<div><dt>Ele é só seu</dt><dd>Outra pessoa abre e vê página em branco. Perdeu o livro? Um livro comum e uma lasca chamam ele de volta, com tudo escrito.</dd></div>
+</dl>
+<div class="capas" id="capas"></div>
+</div></section>
+
+<section class="leis" id="leis"><div class="in"><h2>As quatro leis dos Runo são as regras do mod</h2>
+<dl>
+<div><dt>A terra não nasce nem some, só muda de lugar</dt><dd>Aterrar gasta bloco do seu estoque. Cortar devolve o bloco. Se faltar material, a obra para no meio.</dd></div>
+<div><dt>Toda forma pede força</dt><dd>Cada bloco movido custa energia. O livro é uma bateria comum e carrega em qualquer carregador que você já usa.</dd></div>
+<div><dt>O que tem dono não se move</dt><dd>Terreno protegido, baú, máquina, gerador de monstro e rocha-mãe ficam onde estão, sem exceção.</dd></div>
+<div><dt>O que a terra dá, ela dá de novo</dt><dd>Tudo no mod tem farm. Nenhuma receita usa coisa que acaba no mundo.</dd></div>
+</dl></div></section>
+
+<div id="jornada"></div>
+
+<section class="rasc" id="rascunho"><div class="in"><h2>Você desenha primeiro e paga depois</h2>
+<ol>
+<li><h3>Desenhe</h3><p>Clique, selecione e arraste. A forma aparece como holograma no lugar, sem gastar nada.</p></li>
+<li><h3>Veja a conta</h3><p>O livro mostra o que sai do próprio corte, o que está na mochila, o que o Applied tem e o que falta.</p></li>
+<li><h3>Peça o que falta</h3><p>Se o Applied tem a receita, um clique manda fabricar. O rascunho espera.</p></li>
+<li><h3>Deixe para depois</h3><p>Feche o livro e o holograma some, mas o rascunho fica salvo. Abra de novo por perto e ele reaparece.</p></li>
+<li><h3>Execute</h3><p>O livro faz com você ao lado, ou você entrega ao Monólito e vai fazer outra coisa.</p></li>
+</ol>
+<p class="nota">O livro guarda dois rascunhos, e a distância separa um do outro. A menos de 128 blocos você continua no mesmo. Mais longe que isso, abre o segundo. No terceiro lugar ele pergunta qual dos dois você quer largar. Entregar ao Monólito libera a vaga.</p>
+<p class="nota">A ligação com o Applied funciona como a do terminal sem fio: você liga o Elo no Ponto de Acesso, e vale o mesmo alcance. Para obra a mil blocos de casa, a carta de alcance infinito que já está no seu pacote resolve. O que você corta volta para a rede. Com o Applied Flux, que você já tem, a energia também pode sair de lá.</p>
+</div></section>
+
+<section class="farm" id="farm"><div class="in"><h2>De onde sai cada coisa, sem acabar</h2>
+<p>Conferi estas receitas nos mods que você já tem instalados. Só o ninho é novo.</p>
+<table><thead><tr><th>Ingrediente</th><th>Farm</th></tr></thead><tbody>
+<tr><td>Telurita</td><td>Ninho de telurita, colhido por qualquer máquina que quebra bloco. Aceita o acelerador de cristais do Applied. Antes de ter o ninho, geodo de ametista.</td></tr>
+<tr><td>Terra</td><td>Areia com biocombustível no Infusor Metalúrgico do Mekanism.</td></tr>
+<tr><td>Grama</td><td>Terra com água na Bica do Create.</td></tr>
+<tr><td>Pedra, cascalho e areia</td><td>Gerador de pedregulho e triturador.</td></tr>
+<tr><td>Cobre, ferro e ouro</td><td>Broca a laser do Industrial Foregoing.</td></tr>
+<tr><td>Diamante</td><td>Broca a laser. Um gerador de pedregulho em cima da rocha-mãe, no fundo do mundo, também solta o minério no seu pacote.</td></tr>
+<tr><td>Aço e obsidiana</td><td>Ferro com carvão no Mekanism, e lava com água.</td></tr>
+<tr><td>Netherite</td><td>Detritos ancestrais na broca a laser, mais ouro.</td></tr>
+<tr><td>Estrela do Nether e pérola do Ender</td><td>Simulação de Wither e de Enderman no Hostile Neural Networks.</td></tr>
+<tr><td>Lã, linha, livro e musgo</td><td>Ovelha, aranha, cana com couro e farinha de osso.</td></tr>
+</tbody></table></div></section>
+
+<section class="pre" id="preco"><div class="in"><h2>Quanto custa mexer no mundo</h2>
+<table><caption>Por bloco</caption><thead><tr><th>Ação</th><th>Energia</th><th>Material</th></tr></thead><tbody>
+<tr><td>Medir, marcar, desenhar</td><td>0</td><td>nada</td></tr>
+<tr><td>Aterrar ou colar cópia</td><td>50</td><td>gasta o bloco</td></tr>
+<tr><td>Cortar</td><td>100</td><td>devolve o bloco e gasta 1 de durabilidade</td></tr>
+<tr><td>Pintar a superfície</td><td>100</td><td>gasta o novo, devolve o antigo</td></tr>
+<tr><td>Mover construção</td><td>200</td><td>nada</td></tr></tbody></table>
+<table><caption>Por capa do livro</caption><thead><tr><th>Quem faz</th><th>Rascunho</th><th>Ritmo</th></tr></thead><tbody>
+<tr><td>Capa de cobre</td><td>até 32 × 32</td><td>8 por segundo</td></tr>
+<tr><td>Capa de diamante</td><td>até 64 × 64</td><td>24 por segundo</td></tr>
+<tr><td>Capa de netherite</td><td>até 128 × 128</td><td>60 por segundo</td></tr>
+<tr><td>Monólito</td><td>até 64 × 64</td><td>100 por segundo</td></tr>
+<tr><td>Monólito com Coração</td><td>até 128 × 128</td><td>300 por segundo</td></tr></tbody></table>
+<p class="largo">Na prática: nivelar uma área de 32 × 32 com três blocos de diferença média mexe em 3.072 blocos e custa 230.400 de energia, contando metade corte e metade aterro. A régua veio dos Building Gadgets do seu pacote, que cobram de 50 a 200 por bloco. São números de partida, para ajustar jogando.</p>
+</div></section>
+
+<section class="efe" id="efeitos"><div class="in"><h2>O que você vê quando a terra responde</h2>
+<dl>
+<div><dt>Abrir o livro</dt><dd>Ele gira até a sua frente, abre num clarão dourado e as páginas viram sozinhas até a runa escolhida. O símbolo dela sobe da folha e fica aceso.</dd></div>
+<div><dt>Conjurar</dt><dd>Cada runa materializa uma ferramenta de luz na sua mão: régua, rastelo, cunha. Trocou de número, ela se desfaz e vira outra.</dd></div>
+<div><dt>Rascunho</dt><dd>Fios de luz correm entre as estacas. Vermelho é o que sai, azul é o que entra, e a forma cresce enquanto você arrasta.</dd></div>
+<div><dt>Cortar</dt><dd>Rachaduras de luz correm pela grade. As suas ferramentas descem girando, e os blocos voam em arco até o lugar em que vão ser usados.</dd></div>
+<div><dt>Aterrar</dt><dd>Os blocos saem de dentro do livro, crescem no caminho e assentam com poeira.</dd></div>
+<div><dt>Suavizar</dt><dd>Uma onda passa pelo morro como vento no mato, e o chão assenta atrás dela.</dd></div>
+<div><dt>Copiar e mover</dt><dd>A cópia encolhe até virar miniatura e dobra para dentro da página. Na mudança, a casa sobe inteira com o torrão de terra e pousa no lugar novo.</dd></div>
+<div><dt>Monólito</dt><dd>A miniatura da obra flutua sobre ele e vai se completando. Os anéis giram conforme a energia que chega.</dd></div>
+<div><dt>Faltou recurso</dt><dd>A luz fica vermelha e apaga, e o que estava no ar pousa. A mensagem é uma só: a terra não vende fiado.</dd></div>
+</dl></div></section>
+
+<section class="dec" id="mudou"><div class="in"><h2>O que juntei com as suas ideias</h2>
+<dl>
+<div><dt>Agrimensores viraram Runo</dt><dd>Quatro letras, som aberto, fácil em qualquer língua, e já puxa a palavra runa. Em finlandês quer dizer poema, e há estudo que liga a origem da palavra a encantamento falado.</dd></div>
+<div><dt>Diário e Cinzel viraram o Grimório</dt><dd>Com o livro conjurando, o cinzel sobrava. Ele continua existindo como a ferramenta de luz que aparece na sua mão.</dd></div>
+<div><dt>Quatro estacas viraram uma página</dt><dd>Você clica e arrasta, e as quatro estacas de luz se fincam sozinhas nos cantos.</dd></div>
+<div><dt>A mesa entrou no Monólito</dt><dd>O rascunho direto no terreno já faz o papel da maquete. A miniatura continua, agora flutuando em cima da máquina.</dd></div>
+<div><dt>Minério no caminho</dt><dd>Quebra com a sua ferramenta, como se fosse à mão. Assim não sobra minério flutuando no ar.</dd></div>
+</dl></div></section>
+
+<section class="base" id="base"><div class="in"><h2>O que vem do open source</h2>
+<dl>
+<div><dt>WorldEdit</dt><dd>O cálculo de suavizar relevo, as formas de seleção e as máscaras. A licença é GPL, então a Telúrica também fica aberta.</dd></div>
+<div><dt>FastAsyncWorldEdit</dt><dd>O jeito de trabalhar em fatias, para obra grande não travar o servidor.</dd></div>
+<div><dt>VoxelSniper Reimagined</dt><dd>A erosão que deixa morro e margem com cara de natureza.</dd></div>
+<div><dt>Litematica</dt><dd>O holograma da planta e a lista do material que falta.</dd></div>
+<div><dt>Building Gadgets 2</dt><dd>A referência de cobrança justa no survival.</dd></div>
+<div><dt>Create</dt><dd>O formato das plantas. O que você copiar na placa abre no canhão do Create, e o contrário também.</dd></div>
+</dl>
+<p>Diferente do pacote de animações, este mod precisa estar no servidor e no jogo de todo mundo que entra.</p></div></section>
+
+<script>
+{
+const IC={"coracao": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA5klEQVR4nMWSMW7CQBBF3yKOYKXwEWLfgAtEPkhuQC6RC3CB9BSA3CLhNhVbpKDdItrCiC7NUKARu4OxSJr8bkZ+z7vfhv+OS4eqLCSdfYhubA8wTeH91/IyHBYA1E0rAPvNCwBH/wnAbI6oxN2DbRQG6LY9b6sffIhukj2VwHXTUjftjajb9tl8FRjYh+h8iK5u2uztNhO7UFhOO5HTTnyIbjb/flyQxfRhjw/JZ6zKQrRtPYXuu/enTKAFZoIhCcAYfCOwEi3vHgwDHWjz9t5D8GiqspD+41nWr6XYX/lXkj/Dj+YM97SM+8oKFnEAAAAASUVORK5CYII=", "elo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABD0lEQVR4nKWToY4CMRCG/90gTqE2J1bhhwe45F4AVYE5v0+C5wVQ9Rhy2ZDziE1OrSCtWHEJCQkKwZ3C9QRMM9uUEsIkTXamM1//6U6BJy2TDpWFCxPs4ZiFsSiAysI1sw+/0bUGAFDVNgnJZHHXGlS19Zta0V1ILh1O5CVht8wDWLJsiaHSTyrQikBl4bgl033CfE3QzF8xHQ2jkBy43DSfpBVBK8L7bNlLfBufo0oG/HGF9E/4WeDXtr2QVoSqto4vtdcCXx4ATEdDX9xsTvg2L+DfzK0CwSBJuzVUVBbuqgL2cMzyWLGUGyoDgPV273OSACmXF0PZknMeK1hv91jt/vxkJgEMCWP3HthD9g+nwY5tBfbXmAAAAABJRU5ErkJggg==", "estaca": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAvklEQVR4nGNgwAO0pUT+a0uJ/MenBq/m/5+P/P9/IYZ0Q5A1f1iq9X9rmhROQ5hwmnJ3BsPHq+dIcza6KwjZjtMF2lIi/482hDPcPCzKIMKkyhCkwMeAyxBGXAYQcuHVZ28YcRoAM6Q2wYzh0o0XDBfuvmIok1aAy2VfuAE3AHcg4gDImskyYKqBBooXWUixGRsg2gAGBgYUp8MAyV4gyYBLN16Qb8DVZ28YN554xMDAwMDw8PUPrM4nChBKVAByIFhQxHdEVAAAAABJRU5ErkJggg==", "grimorio": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABGUlEQVR4nGNgoBAwwhjaUiL/SdF49dkbRrgB2lIi/w2ZOBim1PkzMDAwMMyfuh+rpsRsRwYGBgaGm+euMCRtuspw9dkbRhZ0RfOn7mcwlBbCasD8qfvhhsAAEzbN55++Yzj/9B2DfZsCg32bApxvKC3EMH/qfgYWP0/sBiCDgoVGDAzKGQwMyhkQNhJQ0jLFbwBMs456AIOOegCGIfeunSbsAnyAoAsmxJ9jYLg7g+HKzQ0MV25uYGC4OwMiRooLYIaga0Z3AUo0JmY7okTjwaoHDAwMDHD++afvGBKzHRnuIrkAIx3ADMEGYGkA2QUoKfH8vx+4fIQVYKTEI8dWMty7dppBScuUIG1jFY5wAcwVJFnPgMhQFAEAia92FLu4x78AAAAASUVORK5CYII=", "grimorio_aberto": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAQCAYAAAAI0W+oAAABCElEQVR4nGNkYGBg0JYS+c9AJLj67A0jOXpYtKVE/k810GDQn9ZIlCYbq/D/DAwMDEeOrSRK/cWseoZshhv/mbBJCnyYzyDwYT6K2L1rpzHUoYvB9KHrZWBgYGDBZskHgUQMNiGArhadz4JP8QeBRKIsg/kA2SfoelCCDmYwLotxAZiaDwKJcIwefBhBh6yI2GDD5kh0vRgWkWoBsfpQLOqLSsVQULRsNkELsOlD14s1eZNiCbF68VqEy6WkWsLAgBZ05PqAGH1wi7DlfHSArAbGJkYfikWfp2whSsPRhnAGBgYGhgtEqocBkkviK9s8GBgYGBh0vHYQbQmsxCcJaEuJ/CfFYTAAAKaQetxsgxJ9AAAAAElFTkSuQmCC", "grimorio_diamante": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABFklEQVR4nKWTrW/CQByGnzLENJkahoAgYZhuwSxL+BOKm2omh5yYmphET2KXqjmqZ7aEzJDsBNAEQTNTMkGqUWOiu/ZGrzQNj7nP9733cr+DAzFk5+z0ZFtEOF+tDYCyFJulYy7GbrRq2XqV6wDwNp3C7f12vlob5dQmy8asVrR6YdmxiaSkE4sgRAQh3UGN7qAWj81qBSybx6PvDAOFu+dzaPSh0Y/6CvVWZ7+BFLebPdrNXsrE9yb5CfaRm+Dp5hOWQ2aLEbPFCJbDaK5IAmmyK95N8P8ZXQehPOP7wxdAPBZBCK6D771mGCgmWv5qQE1gQFKJ4meTdSMtqUocf7zgexPqrU5ue3V5nSSQKQodT/KhDuIXvnJyH8mr/EAAAAAASUVORK5CYII=", "grimorio_netherite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABHUlEQVR4nKWTsWrCQBzGfxHdOkgJDu2mBME65iiUDp3aoR3cOvQFBN/AJ+gLCHkBh24uvkEpyGUqKtg0bnUIoWRwK9QOcklszgTxW+7+x32/+477HxwpQ00uzszNIcbZKjQAysq8/j3l4e4GAOl6WpOwLQA+/E/gfTNbhUb5/ybpepjVmhYgXS+GKJV05jAKCKOA8aDCeFCJa7NaQ7oez/1bPSCtyfAcGl1odLfzlOotkQ9Q5nazQ7vZyUCWc1mcIE+FCS6fvsB3mC5GTBcj8J3tmiZB5hXSkMnQSYB7EuwAhG3tPON97wcgrsMoQNhWfgIF0Un1QDqBAUknnpS+991Iq0wnvr69sJxL6i1ROF5fPSYJVIqDjif5UEfpD5pIeAdVq61eAAAAAElFTkSuQmCC", "lasca": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAuklEQVR4nGNgoBfQlhL5ry0l8p9szf8/H/n//0IMhiFMxGi+cnMDA8PdGQwfr57DkCdoACGAYgC6P9FtP3rwA24DYIqvbPNgICWwsHrhaLcY0YbgDQN8gYdhwNVnbxh11ANwKjx68AND2ZZfDFefvWEkygVdPmwMuAxEDmwUA64+e8Oo47UDpytgmq9s8yDsAlzgyjYPlDDBMODqszeM1qWv4HxY/Jdt+YXChwFGdAOQnYrPJeiBSTYAAPI2X5j8BRaUAAAAAElFTkSuQmCC", "machado": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAApklEQVR4nGNgoBAw4pPUlhL5j8y/+uwNhnqcBmhLifzvm7+OgYGBgeHSpYsMDAwMDAv6GzEMYSJWMwMDA0NCYT2Gq1jweQFZs+z77QyXbrzAUIPVBbg0C1omEmfA1WdvGBf0NxLUjNcFyJo3nnjEwMDAwHDy5Gl8yhFAW0rk/4oqr/9VQUb/YYGmLSXyHz0AidZMNBiamuGxAAttbOmdaFeQpZFSAACWaGYax+2YbwAAAABJRU5ErkJggg==", "monolito": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABAklEQVR4nJ2TMQrCQBBFf4IHsEiVCwSJlU3AJlUaa+2ChYUEbL1FxEZs0ngDCwtB7ESERZAoingBKwvBA4yFRNd1M4q/Gpb5jz87uwAj17bItS3ieljzbLagOB6wEPMXWKlaQx5EC3Bti/qjMXa7LbqBYOFsgm4g0Jt7/wN6c++3BCLy6Zp0PmbMS3BNOiQi/9H/LCTJG6A0pHq9qd2EiHwynUpZC+ESZGanUkah2B4a8ginzR6tyQHA6w4awnxGz3oAoNgeGoaOLq8RAIRYAwCOqykO58ubRwvIIOqZav4qSkOiNGT/Qu47oNuSdLWqj0jffp86RkE1l6o1zg+spiRD7oHWgx5PQACjAAAAAElFTkSuQmCC", "ninho": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA8UlEQVR4nLWSParCQBSFvwniClJlAxYRAqKVGxB5S3i9K7BwC4K9O7C1Eu0tBCW8QKZI8doUkkZcwNg48RrHHxRPM5kz3xzOHQLfVBj4Jgx88xYcBr4xx7Uxf78PQzwLp9mcdNHjEexq5FWh8U/9JkR6aTZHtroE/E856Pg67QXPA9B5oZr95b3mVzromO5wj84LBaDsbC/drkjnhVJh4JvJaAPALk5ot6IS2MUJQOnZvdVsNbi8gT2srva7Gp5kW+D8BhKWkAQlJ72ygazpAu/pZgR5KWp0iBqd0rdn1gOouapKT8IuruYy5f7ZGB//Bye70owKmYUG+QAAAABJRU5ErkJggg==", "pa": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmUlEQVR4nGNgoBAwEqtQW0rkPzL/6rM3jEQboC0l8r9v/joGBgYGhkuXLjIwMDAwLOhvZLj67A0jQQOwaYaBBf2NDEzEuACb5pMnTzMwMDAQZwAuzQQN0JYS+V+bYMawoL8RQ/P1Y9vwhwFM86UbLxg2nniEIQ+LBZyaV1R5/a8KMvqPHn0EwQjUDI9GWGjjDV1CriBLI6UAAK/VYOH25sVDAAAAAElFTkSuQmCC", "picareta": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAm0lEQVR4nGNgoBAwogtoS4n8x6bw6rM3GGoxDNCWEvnfN38dnH/p0kU4e0F/I1ZDCLogobAeryFM2JwKwwwMDAyy77ejGIZuAYYByC6pTTBjuHTjBcOC/kachmA1AFnzxhOPGK4+e8OIbAheF2DTjMuVGAaQqhnFAHI0o9i8osrrf1WQ0X9cCQmmDkOeWM14vUCWs9FdQZbGQQEArpJuR0gw0pUAAAAASUVORK5CYII=", "placa": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArklEQVR4nGNgoBAwMjAwMGhLifwnR/PVZ28YWWCcow3hRGu8ee4KQ9KmqwwMDAwMLMgS9g+YiDLA79JjOBuvjgth7xkuhL3HaxhOAy6EvWcwWCXIYLBKEK8hWA2AaYYBfIawoAvAFGLTgG4wVgNgtqErxCaG0wvImsgORGIBigEKlsZYwwBZTMHSGMUAlDB4cPwsg8FxTH+igrMMetgMuHnuCkoKIxZQnJnI0YcCAMoBRhXCepUVAAAAAElFTkSuQmCC", "prumo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA0UlEQVR4nKWToQoCQRCGP8VH2LTRItxlweZjWMwi2M1GH0HsdoPaDIIGORSRuwODIggWBRWLbUxX9HYEb+rM/823yy4o5VsjvjWizajhe78ly2Y1G+TvMMBq0pXbcaoC8lqz6JU5xIG6RAUc4oCiV1YBOVfj8+zR+Zo6W3CFF50aALt1yGh7ApA0SCogCQJJ2FlfAN8aCXdD2PcAKEUXACqzF+2R+bJQL/Hv8q0Rec5FNnW5DzwZN6zzQbkN9j0e0TqjxaaubtcNIJtBYvHrM70BaO5cRvwoaA4AAAAASUVORK5CYII=", "runa_broto": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoUlEQVR4nGNgoBAwogtoS4n8x6fh6rM3KHpQONpSIv/75q/D0HTp0kU4e0F/I4ohLNg0I2tAB5pWXgwMx7b9hxnChM82YgCGAcigxPUkQ4nrSfIMQNaIzxCsBmDTgMsQFmyCPbvNIZoyDCH8GedJcwEpAKsLYDaj87G5BLsX8DgZHaB4gVAaOHnyNIYYRlJOKKzHqhAGrh/bhpKUKc5MFAMAzsxCaqj6F+IAAAAASUVORK5CYII=", "runa_ladeira": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkklEQVR4nGNgoBAwogtoS4n8x6fh6rM3KHpQONpSIv/75q/D0HTp0kU4e0F/I4ohLNg0I2tAB5pWXgwMx7b9hxnChM82YgCGAbhAietJ8g3ApZkoA/BpJmgATHPPbnPSDSBGMwMDUjRi04zOJtoAQrYiAxQvEEoDJ0+exhDDSMoJhfVYFcLA9WPbUJIyxZmJYgAAAYw95lIhcz8AAAAASUVORK5CYII=", "runa_montanha": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAApklEQVR4nGNgoBAwogtoS4n8x6fh6rM3KHpQONpSIv/75q/D0HTp0kU4e0F/I4ohLNg0I2tAB5pWXgwMx7b9hxnChM82YgCGAcigxPUk+QaUuJ5kYFDOIGgIXhf0zDhP0DVYDShxPcnQs9scYshuc7yuwOsCuEughmEDLLgkiAlAnAbgsxEdoHiBUBo4efI0hhhGUk4orMeqEAauH9uGkpQpzkwUAwBjf0HiHJZkVgAAAABJRU5ErkJggg==", "runa_musgo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAu0lEQVR4nGNgoBAwogtoS4n8x6fh6rM3KHpQONpSIv/75q/D0HTp0kU4e0F/I4ohLNg0I2tAB5pWXgwMx7b9hxnChM82YgCGAQwMDAwlrichdIYhCp9oA3p2mzOUuJ5k6JlxnqEkwxDOxwZYsAmWZBgy9MxggBqC4BPvAjSbe2acJ9EFMJtdT0IMIdkFMJvhmnG7AKsBMENg3kHm4zWAUBo4efI0hhhGUk4orMeqEAauH9uGkpQpzkwUAwCCnWIyC0GoQAAAAABJRU5ErkJggg==", "runa_planicie": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAjUlEQVR4nGNgoBAwogtoS4n8x6fh6rM3KHpQONpSIv/75q/D0HTp0kU4e0F/I4ohLNg0I2tAB5pWXgwMx7b9hxnChM82YgCGAaQCig1gwSZY4noSq+Ke3ebEGYBNIWkuyDDE7oIZ54l0ARaFuAB1Y4FQGjh58jSGGEZSTiisx6oQBq4f24aSlCnOTBQDAJSFOFNxM0OGAAAAAElFTkSuQmCC", "runa_poco": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAo0lEQVR4nGNgoBAwogtoS4n8x6fh6rM3KHpQONpSIv/75q/D0HTp0kU4e0F/I4ohLNg0I2tAB5pWXgwMx7b9hxnChM82YgALNsGSDEOsintmnCfOAJhCmEHYNMIAhhdIBdi94HoSwrh7EsqHumy3OXEuwKYQmxhOA9A14NLMwIDDC8RoxOoCQmng5MnTGGIYSTmhsB6rQhi4fmwbSlKmODNRDACBGEOqSh1zjgAAAABJRU5ErkJggg==", "runa_rio": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqElEQVR4nGNgoBAwogtoS4n8x6fh6rM3KHpQONpSIv/75q/D0HTp0kU4e0F/I4ohLNg0I2tAB5pWXgwMx7b9hxnChM82YgCGAQwMDAwlricZSlxPkm9Az25zog3CagDMEGSDcAEWnDIMDAwlGYYMDAyGDD0zzpPuAohmBryacRoA00wMwOoFQrbidAGhNHDy5GkMMYyknFBYj1UhDFw/tg0lKVOcmSgGAB54RBOIzA2uAAAAAElFTkSuQmCC", "runa_vento": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAvUlEQVR4nGNgoBAwogtoS4n8x6fh6rM3KHpQONpSIv/75q/D0HTp0kU4e0F/I4ohLNg0I2tAB5pWXgwMx7b9hxnChM82YgCGATBQ4nqSocT1JHkGlLieZOjZbc7Qs9scbgguw7Aa0LPbHIUNM5BoAxgYGBhKMgwZSjIMMQwkyoCSDEOGnhnnGXpmnIcbAqOJMqBnxnkUNsxAog3AZyBeAwilgZMnT2OIYSTlhMJ6rAph4PqxbShJmeLMRDEAAPRJUtq2/TEuAAAAAElFTkSuQmCC"};
+const ic=(n,a='')=>`<img src="${IC[n]}" alt="${a}">`;
+const CAPS=[
+{cor:'#5b3550',t:'O zumbido',d:'Encostei o ouvido na ametista e ela respondeu. Ilara riu. Disse que não era a ametista, era o que mora dentro dela.',
+ q:'Tudo começa num geodo comum, inclusive nos que já existem no seu mundo. Quebre um aglomerado de ametista crescido e, uma vez em cada oito, cai algo que não é roxo.',
+ i:[['lasca','Lasca de telurita','Ingrediente de tudo e primeiro combustível. Antes de você ter gerador, cada lasca vale 20 mil de energia.','Vem da ametista, e depois do ninho.'],
+    ['grimorio','Grimório','Acorda junto com a primeira lasca, com o diário de Tomé nas primeiras páginas. Um capítulo novo se escreve cada vez que você chega nele.','Para chamar de volta: 1 livro e 1 lasca.']]},
+{cor:'#6b4128',t:'Escutar antes de mexer',d:'Meu livro ficou em branco por um ano. Ilara disse que ele só escreve o que eu já entendi.',
+ q:'As duas primeiras páginas não custam energia. Você aprende a ler o terreno e a marcar onde a obra vai ser.',
+ i:[['prumo','Prumo','Com essa página aberta, o chão acende em curvas de nível, como num mapa, e o livro diz a altura de cada ponto.','1 lasca, 2 cobres e linha.'],
+    ['estaca','Estaca','É a seleção. Clique, arraste e um fio de luz fecha a área. Depois puxe as faces para ajustar.','1 lasca, 2 gravetos e lã vermelha.']]},
+{cor:'#40562c',t:'A primeira conversa',d:'A terra aceitou a minha pá. E devolveu cada punhado que tirei.',
+ q:'Aqui o livro começa a conjurar. Cada runa é uma página e uma forma de mexer no chão. Coloque a sua picareta, pá e machado nos encaixes, porque a magia convence a terra, mas quem quebra são elas. Se a ferramenta não dá conta do bloco, ele fica.',
+ i:[['ninho','Ninho de telurita','Um bloco que faz a telurita crescer onde você quiser, em vez de depender do geodo. É o coração do farm.','4 blocos de ametista e 4 lascas, gravados com o livro.']],r:[['planicie','Planície','Nivela tudo na altura do bloco apontado.'],['vento','Vento','Suaviza: desgasta a ponta e enche o buraco.'],['ladeira','Ladeira','Faz rampa de um lado ao outro.'],['broto','Broto','Ergue: puxa a face para fora.'],['poco','Poço','Afunda: empurra a face para dentro.'],['musgo','Musgo','Pinta a superfície misturando blocos.']],
+ n:'Cada runa: pedra lisa, 2 lascas e um ingrediente do tema dela.'},
+{cor:'#1c5a6b',t:'O chão lembra',d:'Mudamos a casa da minha mãe para o outro lado do rio. A sopa não derramou.',
+ q:'Se o chão guarda a forma das coisas, dá para pedir essa forma de volta em outro lugar.',
+ i:[['placa','Placa de Memória','Guarda uma construção. Copiar cria uma planta, que você gira, espelha e cola quantas vezes quiser, pagando os blocos a cada vez. Mover leva a própria construção, sem gastar bloco, só energia.','4 cobres, 4 lascas e um livro. Baú é copiado vazio e não entra em mudança.'],
+    ['elo','Elo','Liga o livro ao Applied ou a um baú. É ele que faz a conta do rascunho enxergar o seu estoque inteiro.','2 lascas, corrente e pérola do Ender.']]},
+{cor:'#474750',t:'A obra grande',d:'Dez de nós giravam os anéis, e ainda assim faltava braço.',
+ q:'É aqui que a sua fábrica entra na história. O que dez Runo faziam na força, você faz com um cabo de energia e um estoque cheio.',
+ i:[['monolito','Monólito','Recebe um rascunho do livro e executa sozinho, camada por camada. Se faltar material, espera. Se o servidor reiniciar, continua de onde parou.','Aço, obsidiana e bloco de telurita.']]},
+{cor:'#a3472a',t:'A montanha de Ilara',d:'Se alguém um dia puder pagar, termine o que ela começou.',
+ q:'O último capítulo é uma obra só: erguer a montanha pagando cada bloco. Quando ela fica de pé, a dívida está quitada e os geodos voltam a zumbir. O prêmio é de aparência, nunca de poder.',
+ i:[['coracao','Coração da Montanha','Encaixa no Monólito, quadruplica a área e triplica o ritmo.','Estrela do Nether, netherite e telurita.']],
+ r:[['rio','Rio','Cava leito de rio e lago com margem natural.'],['montanha','Montanha','Ergue morro com erosão, para não parecer feito à mão.']]}];
+document.getElementById('jornada').innerHTML=CAPS.map(c=>`<section class="cap" style="background:${c.cor}"><div class="in"><div><h2>${c.t}</h2><blockquote>${c.d}</blockquote><p class="q">${c.q}</p></div><div>${
+ c.i.map(([n,t,x,s])=>`<div class="item">${ic(n)}<div><h3>${t}</h3><p>${x}</p><small>${s}</small></div></div>`).join('')}${
+ c.r?`<div class="rs">${c.r.map(([n,t,x])=>`<div>${ic('runa_'+n)}<span><b>${t}</b>${x}</span></div>`).join('')}</div>`:''}${c.n?`<small style="margin-top:20px">${c.n}</small>`:''}</div></div></section>`).join('');
+document.getElementById('capas').innerHTML=[['grimorio','Capa de cobre','A que vem com ele. Rascunho de até 32×32.'],['grimorio_diamante','Capa de diamante','4 diamantes e 4 lascas. Até 64×64, três vezes mais rápido.'],['grimorio_netherite','Capa de netherite','1 netherite e 8 lascas. Até 128×128, no auge.']].map(([n,t,x])=>`<div>${ic(n)}<span><b>${t}</b>${x}</span></div>`).join('');
+
+// ---- o terreno: rascunho em holograma, conta e execucao com as regras do mod
+const $=i=>document.getElementById(i),cv=$('mundo'),g=cv.getContext('2d'),lv=$('livro'),G=lv.getContext('2d'),N=24,TOPO=12,parado=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const PAG=[['estaca','Estaca','clique e arraste para marcar uma área'],['runa_planicie','Planície','nivela na altura do ponto clicado'],['runa_vento','Vento','suaviza o relevo'],['runa_ladeira','Ladeira','faz rampa de um lado ao outro'],['runa_broto','Broto','clique e puxe para cima para erguer'],['runa_poco','Poço','clique e puxe para baixo para afundar'],['runa_musgo'],['placa'],['elo']];
+const NORMAL=['picareta','pa','machado'];
+let pag=2,aberto=true,terra=40,me=500,fe=40000,h=[],d=[],t=[],sel=null,puxa=null,voo=[],po=[],fila=null,mira={x:9,y:10},antes=[],W=0,H=0,tw=0,th=0,bh=0,ox=0,oy=0,LX=90,LY=80,rodando=false,ultimo=0;
+const hash=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5;return s-Math.floor(s)},copia=m=>m.map(l=>l.slice()),num=n=>n.toLocaleString('pt-BR');
+for(let x=0;x<N;x++){h[x]=[];for(let y=0;y<N;y++){
+ const m=(a,b,r,f)=>f*Math.exp(-((x-a)**2+(y-b)**2)/r);
+ h[x][y]=Math.max(1,Math.min(TOPO,Math.round(4+m(8,9,16,7)+m(3,17,12,2.5)-m(17,14,14,3.6)+(hash(x,y)-.5)*.9)))}d[x]=h[x].slice()}
+t=copia(h);
+const diz=s=>$('aviso').textContent=s,prende=v=>Math.max(1,Math.min(TOPO,v)),lim=v=>Math.max(0,Math.min(N-1,v)),de=(m,x,y)=>m[lim(x)][lim(y)];
+function barra(){$('barra').innerHTML=Array.from({length:9},(_,i)=>{const p=PAG[i],n=aberto?p[0]:NORMAL[i],pode=aberto&&p[1];
+  return `<button type="button" id="s-${i}" data-i="${i}" ${pode?`aria-pressed="${i===pag}" aria-label="${i+1}: ${p[1]}"`:`disabled aria-label="${i+1}"`}><i>${i+1}</i>${n?ic(n):''}</button>`}).join('');
+ $('nome').textContent=aberto?`${PAG[pag][1]}: ${PAG[pag][2]}`:'Livro fechado: a sua barra normal voltou';
+ $('b-livro').textContent=aberto?'Fechar o livro':'Abrir o livro'}
+function soma(){let c=0,e=0;for(let x=0;x<N;x++)for(let y=0;y<N;y++){const q=t[x][y]-h[x][y];if(q>0)e+=q;else c-=q}return{c,e}}
+function conta(){const {c,e}=soma(),a=Math.min(c,e),b=Math.min(e-a,terra),m=Math.min(e-a-b,me),f=e-a-b-m,s=c-a,P=[['#b5661a','do próprio corte',a],['#7d5232','da mochila',b],['#2a78c8','do Applied',m],['#c23b22','falta',f]];
+ $('pede').textContent=e||c?`O rascunho pede ${num(e)} de terra e ${num(c*100+e*50)} de energia`:'Rascunho vazio';
+ $('tira').innerHTML=P.map(([k,,v])=>`<span style="width:${e?v/e*100:0}%;background:${k}"></span>`).join('');
+ $('leg').innerHTML=P.map(([k,n,v])=>`<span><i style="background:${k}"></i><b>${num(v)}</b> ${n}</span>`).join('')+(s?`<span><b>${num(s)}</b> sobra e volta para o Applied</span>`:'')+`<span>Estoque: <b>${num(terra)}</b> na mochila, <b>${num(me)}</b> no Applied, <b>${num(fe)}</b> de energia</span>`;
+ $('b-exec').disabled=!aberto||!(c+e)||!!fila;$('b-limpa').disabled=!(c+e)||!!fila}
+const dentro=(x,y)=>sel&&x>=sel.a&&x<=sel.b&&y>=sel.c&&y<=sel.e;
+function area(c){const L=[];if(dentro(c.x,c.y)&&pag){for(let x=sel.a;x<=sel.b;x++)for(let y=sel.c;y<=sel.e;y++)L.push([x,y]);return L}
+ const R=pag>3?2:4;for(let x=c.x-R;x<=c.x+R;x++)for(let y=c.y-R;y<=c.y+R;y++)if(x>=0&&y>=0&&x<N&&y<N&&(R===2||(x-c.x)**2+(y-c.y)**2<=18))L.push([x,y]);return L}
+function guarda(){antes.push({t:copia(t),h:copia(h),terra,me});if(antes.length>30)antes.shift()}
+function aplica(c){const L=area(c),m=copia(t);guarda();
+ if(pag===1)for(const [x,y] of L)t[x][y]=m[c.x][c.y];
+ if(pag===2)for(const [x,y] of L){let s=0,p=0;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const w=Math.exp(-(a*a+b*b)/3);s+=w*de(m,x+a,y+b);p+=w}t[x][y]=prende(Math.round(s/p))}
+ if(pag===3){const X=L.map(p=>p[0]),Y=L.map(p=>p[1]),a=Math.min(...X),b=Math.max(...X),q=Math.min(...Y),e=Math.max(...Y),px=b-a>=e-q,i=px?0:1,p0=px?a:q,p1=px?b:e,med=v=>{const l=L.filter(p=>p[i]===v);return l.reduce((s,p)=>s+m[p[0]][p[1]],0)/l.length},u=med(p0),v=med(p1);
+  for(const p of L)t[p[0]][p[1]]=prende(Math.round(u+(v-u)*(p[i]-p0)/Math.max(1,p1-p0)))}
+ fala()}
+function fala(){const {c,e}=soma();conta();diz(c+e?`Rascunho: ${num(c)} blocos saem, ${num(e)} entram. Nada foi gasto ainda.`:'Aqui já está do jeito que essa runa deixaria.')}
+function executa(){if(fila)return;const corta=[],enche=[];for(let x=0;x<N;x++)for(let y=0;y<N;y++){for(let z=h[x][y];z>t[x][y];z--)corta.push({x,y,z});for(let z=h[x][y]+1;z<=t[x][y];z++)enche.push({x,y,z})}
+ if(!corta.length&&!enche.length)return diz('O rascunho está vazio.');
+ guarda();corta.sort((a,b)=>b.z-a.z);enche.sort((a,b)=>a.z-b.z);fila={corta,enche,c:0,e:0,t:0,passo:Math.max(9,Math.min(28,4200/Math.max(corta.length,enche.length)))};sel=null;diz('A obra começou.');conta();anda()}
+function fim(s){fila=null;diz(s);conta()}
+function solta(){const f=fila,a=f.corta[f.c],b=f.enche[f.e];if(!a&&!b)return voo.length||fim(`Pronto. ${num(f.c)} blocos cortados, ${num(f.e)} aterrados.`);
+ if(!a&&!terra&&!me)return fim('Acabou a terra. A terra não vende fiado. O resto do rascunho ficou salvo.');
+ const preco=(a?100:0)+(b?50:0);if(fe<preco)return fim('Acabou a energia. Carregue o livro e execute de novo.');fe-=preco;
+ if(a){h[a.x][a.y]=a.z-1;f.c++;if(!b)me++;poeira(a,2)}else if(terra)terra--;else me--;
+ if(b)f.e++;voo.push({a,b,k:0,g:hash(f.c+3,f.e)*6});conta()}
+function poeira(p,n){for(let i=0;i<n;i++)po.push({x:p.x+Math.random()-.5,y:p.y+Math.random()-.5,z:p.z,v:.02+Math.random()*.05,k:1})}
+const P=(x,y,z)=>[ox+(x-y)*tw/2,oy+(x+y)*th/2-z*bh];
+const quad=(c,...p)=>{g.fillStyle=c;g.beginPath();p.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.fill()};
+const TOM={g:['#7fb24a','#5c8a34','#466d28'],t:['#9a6a42','#7d5232','#5f3c24'],p:['#9c9aa0','#7d7b84','#5f5d67'],a:['#8cc4ff','#4a90e0','#2f6fc0']};
+function cubo(cx,cy,k,s){const a=tw/2*s,b=th/2*s,q=bh*s;quad(k[1],[cx-a,cy],[cx,cy+b],[cx,cy+b+q],[cx-a,cy+q]);quad(k[2],[cx,cy+b],[cx+a,cy],[cx+a,cy+q],[cx,cy+b+q]);quad(k[0],[cx,cy-b],[cx+a,cy],[cx,cy+b],[cx-a,cy])}
+function desenha(){g.clearRect(0,0,W,H);const pv=new Set();if(aberto&&mira&&!fila&&!puxa&&pag)for(const p of area(mira))pv.add(p[0]*N+p[1]);
+ for(let s=0;s<2*N-1;s++)for(let x=Math.max(0,s-N+1);x<=Math.min(N-1,s);x++){const y=s-x,z=d[x][y],A=P(x,y,z),B=P(x+1,y,z),C=P(x+1,y+1,z),D=P(x,y+1,z);
+  const face=(viz,p,q,l)=>{for(let k=0;z-k>viz+.01;k++){const a=k*bh,b=Math.min(k+1,z-viz)*bh,u=k<1?TOM.g:k<3?TOM.t:TOM.p;
+    quad(k<1?TOM.t[l]:u[l],[p[0],p[1]+a],[q[0],q[1]+a],[q[0],q[1]+b],[p[0],p[1]+b]);if(k<1)quad(u[l],[p[0],p[1]],[q[0],q[1]],[q[0],q[1]+bh*.3],[p[0],p[1]+bh*.3])}};
+  face(y+1<N?d[x][y+1]:0,D,C,1);face(x+1<N?d[x+1][y]:0,C,B,2);
+  const r=hash(x,y),q=aberto?t[x][y]-h[x][y]:0;quad(r>.66?'#86ba50':r>.33?'#7fb24a':'#78aa45',A,B,C,D);
+  if(q<0)quad(`rgba(214,52,34,${Math.min(.8,.5-q*.07)})`,A,B,C,D);
+  if(q>0){g.globalAlpha=.42;for(let k=h[x][y]+1;k<=t[x][y];k++){const c=P(x+.5,y+.5,k);cubo(c[0],c[1],TOM.a,1)}g.globalAlpha=1}
+  if(pv.has(x*N+y)&&!q)quad('rgba(255,222,120,.45)',A,B,C,D);else if(r>.93&&!q&&!fila){const c=P(x+.5,y+.5,z);g.fillStyle=r>.965?'#f7e3f0':'#ffd45e';const f=Math.max(2,tw*.12);g.fillRect(c[0]-f/2,c[1]-f*1.6,f,f)}}
+ if(sel&&aberto){const m=(x,y)=>Math.max(de(d,x,y),de(t,x,y)),c=[[sel.a,sel.c,sel.a,sel.c],[sel.b+1,sel.c,sel.b,sel.c],[sel.b+1,sel.e+1,sel.b,sel.e],[sel.a,sel.e+1,sel.a,sel.e]].map(([x,y,u,v])=>P(x,y,m(u,v)+1.3));
+  for(const [l,k] of [[6,'rgba(255,214,110,.35)'],[2,'#fff0b8']]){g.lineWidth=l;g.strokeStyle=k;g.beginPath();c.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.stroke()}
+  for(const p of c){g.fillStyle='#5a3a26';g.fillRect(p[0]-2,p[1],4,bh*1.3);g.fillStyle='#ffd05c';g.fillRect(p[0]-4,p[1]-6,8,8);g.fillStyle='#fff3c4';g.fillRect(p[0]-4,p[1]-6,4,4)}}
+ for(const p of po){const [a,b]=P(p.x+.5,p.y+.5,p.z),f=Math.max(2,tw*.12);g.globalAlpha=p.k*.7;g.fillStyle='#ffd98a';g.fillRect(a,b,f,f)}g.globalAlpha=1;
+ for(const v of voo){const k=v.k*v.k*(3-2*v.k),a=v.a?P(v.a.x+.5,v.a.y+.5,v.a.z):[LX,LY],b=v.b?P(v.b.x+.5,v.b.y+.5,v.b.z):[LX,LY],x=a[0]+(b[0]-a[0])*k,y=Math.max(tw*.7,a[1]+(b[1]-a[1])*k-Math.sin(k*Math.PI)*bh*(3+v.g*.5)),e=(v.a?1:.35+.65*k)*(v.b?1:1-.65*k);
+  g.fillStyle='rgba(255,214,120,.35)';g.beginPath();g.arc(x,y+bh*.4,tw*.62*e,0,7);g.fill();cubo(x,y,TOM.t,(.7+.12*Math.sin(v.k*9+v.g))*e)}}
+function quadro(agora){const dt=Math.min(50,agora-ultimo||16);ultimo=agora;
+ if(fila){fila.t+=dt;while(fila&&(parado||fila.t>=fila.passo)&&(fila.c<fila.corta.length||fila.e<fila.enche.length)){fila.t-=fila.passo;solta()}
+  if(fila&&!voo.length&&fila.c>=fila.corta.length&&fila.e>=fila.enche.length)solta()}
+ for(const v of voo){v.k+=parado?1:dt/760;if(v.k>=1&&v.b){h[v.b.x][v.b.y]=Math.max(h[v.b.x][v.b.y],v.b.z);poeira(v.b,2)}}const n=voo.length;voo=voo.filter(v=>v.k<1);if(n!==voo.length)conta();
+ for(const p of po){p.z+=p.v;p.k-=dt/620}po=po.filter(p=>p.k>0);let mexe=false;
+ for(let x=0;x<N;x++)for(let y=0;y<N;y++){const f=h[x][y]-d[x][y];if(Math.abs(f)>.01){d[x][y]+=parado?f:f*Math.min(1,dt/70);mexe=true}else d[x][y]=h[x][y]}
+ desenha();if(fila||voo.length||po.length||mexe)requestAnimationFrame(quadro);else rodando=false}
+function anda(){if(!rodando){rodando=true;ultimo=performance.now();requestAnimationFrame(quadro)}}
+
+// o livro flutuando, com as ferramentas em volta
+const IMG={};for(const n of ['grimorio','grimorio_aberto','picareta','pa','machado',...PAG.slice(0,6).map(p=>p[0])]){IMG[n]=new Image();IMG[n].onload=()=>livro(0);IMG[n].src=IC[n]}
+let abre=1,LW=260,LH=190,visivel=true;
+function livro(ms){const s=LW/65,b=parado?0:Math.sin(ms/900)*s*1.6,cx=LW*.5,cy=LH*.56+b;G.clearRect(0,0,LW,LH);G.imageSmoothingEnabled=false;
+ const br=G.createRadialGradient(cx,cy,2,cx,cy,LH*.42);br.addColorStop(0,`rgba(255,236,160,${.25+.6*abre})`);br.addColorStop(1,'rgba(255,226,140,0)');G.fillStyle=br;G.fillRect(0,0,LW,LH);
+ const roda=frente=>{if(abre<.5)return;['picareta','pa','machado'].forEach((n,i)=>{const a=ms/(fila?420:1900)+i*2.094,sy=Math.sin(a);if((sy>0)!==frente||!IMG[n].width)return;const f=s*(1.05+.25*sy)*abre;G.drawImage(IMG[n],cx+Math.cos(a)*s*25-8*f,cy+sy*s*7-8*f,16*f,16*f)})};
+ roda(false);const m=IMG[abre>.5?'grimorio_aberto':'grimorio'];if(m.width){const w=m.width*s*(abre>.5?.45+.55*abre:1),a=m.height*s;G.drawImage(m,cx-w/2,cy-a/2,w,a)}
+ if(abre>.9){const v=(ms/(fila?260:2600))%1,k=Math.cos(v*Math.PI);if(!parado&&v>.02){G.fillStyle=k>0?'#fbf0d2':'#e2d0a4';const w=k*10.5*s;G.fillRect(Math.min(cx,cx+w),cy-6.6*s-Math.sin(v*Math.PI)*s*1.5,Math.abs(w),10.4*s)}
+  const n=PAG[pag][0];if(IMG[n]&&IMG[n].width)G.drawImage(IMG[n],cx-5.5*s,cy-20*s-b*.6,11*s,11*s);
+  G.fillStyle='#fff3c4';for(let i=0;i<7&&!parado;i++){const u=(ms/1700+i/7)%1;G.globalAlpha=1-u;G.fillRect(cx+Math.sin(i*2.4+ms/800)*s*9,cy-4*s-u*s*17,s*.7,s*.7)}G.globalAlpha=1}
+ roda(true)}
+function pulsa(ms){if(visivel){const alvo=aberto?1:0;abre+=(alvo-abre)*.16;if(Math.abs(alvo-abre)<.01)abre=alvo;livro(ms)}requestAnimationFrame(pulsa)}
+new IntersectionObserver(e=>{visivel=e[0].isIntersecting}).observe(lv);
+
+function mede(){const q=Math.min(2,devicePixelRatio||1),aj=(c,x)=>{const r=c.getBoundingClientRect();c.width=r.width*q;c.height=r.height*q;x.setTransform(q,0,0,q,0,0);return r};let r=aj(cv,g);W=r.width;H=r.height;
+ tw=Math.min(W/N,H/(N*.5+2.4));th=tw*.5;bh=tw*.5;ox=W/2;oy=H-N*th-6;r=aj(lv,G);LW=r.width;LH=r.height;LX=LW*.5;LY=LH*.56;desenha();livro(0)}
+function acha(e){const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+ for(let s=2*N-2;s>=0;s--)for(let x=Math.max(0,s-N+1);x<=Math.min(N-1,s);x++){const y=s-x,[a,b]=P(x+.5,y+.5,h[x][y]);if(Math.abs(px-a)/(tw/2)+Math.abs(py-b)/(th/2)<=1.05)return{x,y}}
+ let m=null,q=2.4;for(let x=0;x<N;x++)for(let y=0;y<N;y++){const [a,b]=P(x+.5,y+.5,h[x][y]),v=Math.abs(px-a)/(tw/2)+Math.abs(py-b)/(th/2);if(v<q){q=v;m={x,y}}}return m}
+const caixa=(p,q)=>({a:Math.min(p.x,q.x),b:Math.max(p.x,q.x),c:Math.min(p.y,q.y),e:Math.max(p.y,q.y)});
+cv.addEventListener('pointerdown',e=>{const m=acha(e);if(!m)return;if(!aberto)return diz('Abra o livro para desenhar.');if(fila||voo.length)return diz('Espere a obra atual terminar.');mira=m;
+ if(!pag){if(puxa&&puxa.canto){sel=caixa(puxa.canto,m);puxa=null;diz('Área marcada. Escolha uma runa e clique dentro dela.')}else{puxa={canto:m,y0:e.clientY};sel=caixa(m,m);diz('Arraste, ou clique no canto oposto.')}return anda()}
+ if(pag<4){aplica(m);return anda()}
+ guarda();puxa={y0:e.clientY,base:copia(t),L:area(m),mexeu:false};cv.setPointerCapture(e.pointerId)});
+const empurra=n=>{for(const [x,y] of puxa.L)t[x][y]=prende(puxa.base[x][y]+n)};
+cv.addEventListener('pointermove',e=>{const m=acha(e);
+ if(puxa&&puxa.L){const n=Math.round((puxa.y0-e.clientY)/Math.max(6,bh)),v=pag===4?Math.max(0,n):Math.min(0,n);if(v)puxa.mexeu=true;if(puxa.mexeu){empurra(v);fala()}return anda()}
+ if(puxa&&puxa.canto&&m)sel=caixa(puxa.canto,m);if(m&&(!mira||m.x!==mira.x||m.y!==mira.y)){mira=m;anda()}});
+cv.addEventListener('pointerup',e=>{if(!puxa)return;if(puxa.L){if(!puxa.mexeu){empurra(pag===4?2:-2);fala()}puxa=null}
+ else{const m=acha(e);if(m&&(m.x!==puxa.canto.x||m.y!==puxa.canto.y)){sel=caixa(puxa.canto,m);puxa=null;diz('Área marcada. Escolha uma runa e clique dentro dela.')}}anda()});
+cv.addEventListener('pointercancel',()=>{if(puxa&&puxa.L)t=puxa.base;puxa=null;conta();anda()});
+function vira(i){if(!aberto||!PAG[i]||!PAG[i][1])return;pag=i;puxa=null;barra();anda()}
+$('barra').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){vira(+b.dataset.i);$('s-'+pag).focus()}});
+addEventListener('keydown',e=>{if(!visivel||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key>='1'&&e.key<='9')vira(e.key-1)});
+$('b-livro').onclick=()=>{if(fila)return diz('Espere a obra atual terminar.');aberto=!aberto;puxa=null;const {c,e}=soma();barra();conta();diz(aberto?(c+e?'O rascunho estava guardado e voltou.':'Livro aberto.'):(c+e?'O holograma sumiu, mas o rascunho ficou salvo no livro.':'Livro fechado.'));anda()};
+$('b-exec').onclick=executa;
+$('b-limpa').onclick=()=>{guarda();t=copia(h);sel=null;conta();diz('Rascunho apagado. Nada foi gasto.');anda()};
+$('b-lasca').onclick=()=>{fe+=20000;conta();diz('O livro acendeu: mais 20 mil de energia.')};
+$('b-desfaz').onclick=()=>{if(fila||voo.length)return diz('Espere a obra atual terminar.');const a=antes.pop();if(!a)return diz('Nada para desfazer.');const obra=a.h.some((l,x)=>l.some((v,y)=>v!==h[x][y]));({t,h,terra,me}=a);conta();diz(obra?'A terra lembrou. Os blocos voltaram, a energia não.':'Traço desfeito.');anda()};
+new ResizeObserver(mede).observe(cv);mede();
+aplica({x:9,y:10});antes=[];barra();diz('Este rascunho já veio desenhado: vermelho sai, azul entra. Execute, ou desenhe o seu.');
+requestAnimationFrame(pulsa);
+}
+</script>
+</body>
+</html>

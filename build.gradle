@@ -1,0 +1,95 @@
+plugins {
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+version = mod_version
+group = mod_group_id
+base { archivesName = "${mod_id}-forge-${minecraft_version}" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+sourceSets {
+    main.resources { srcDir 'src/generated/resources'; exclude '.cache' }
+    // Drives a real client with real key and mouse input. Never part of the released jar.
+    playtest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+configurations { playtestImplementation.extendsFrom implementation }
+
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+    copyIdeResources = true
+    runs {
+        configureEach {
+            property 'forge.logging.console.level', 'info'
+            property 'forge.enabledGameTestNamespaces', mod_id
+            mods { "${mod_id}" { source sourceSets.main } }
+        }
+        client { workingDirectory project.file('run') }
+        server { workingDirectory project.file('run-server'); args '--nogui' }
+        gameTestServer { workingDirectory project.file('run-gametest') }
+        playtest {
+            parent minecraft.runs.client
+            workingDirectory project.file(findProperty('playDir') ?: 'run-playtest')
+            jvmArgs '-Xmx3G'
+            property 'telurica.playtest', findProperty('scenario') ?: 'all'
+            mods {
+                "${mod_id}" { source sourceSets.main }
+                telurica_playtest { source sourceSets.playtest }
+            }
+        }
+        data {
+            workingDirectory project.file('run-data')
+            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+        }
+    }
+}
+
+repositories {
+    maven { name = 'ModMaven'; url = 'https://modmaven.dev/'; content { includeGroup 'appeng'; includeGroup 'mezz.jei' } }
+    maven { name = 'Curios'; url = 'https://maven.theillusivec4.top/'; content { includeGroup 'top.theillusivec4.curios' } }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // Optional integrations: only compiled against, never bundled and never required.
+    compileOnly fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
+    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
+    // -PwithAe2 puts AE2 in the development game, for the integration tests.
+    if (project.hasProperty('withAe2')) runtimeOnly fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def values = [minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+                  forge_version_range: forge_version_range, loader_version_range: loader_version_range,
+                  mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version, mod_authors: mod_authors]
+    inputs.properties values
+    filesMatching('META-INF/mods.toml') { expand values }
+}
+
+tasks.named('jar', Jar).configure {
+    from('LICENSE') { rename { "LICENSE_${mod_id}" } }
+    manifest.attributes('Specification-Title': mod_id, 'Specification-Version': '1', 'Specification-Vendor': mod_authors,
+            'Implementation-Title': mod_id, 'Implementation-Version': mod_version, 'Implementation-Vendor': mod_authors)
+    finalizedBy 'reobfJar'
+}
+
+// The playtest driver as its own jar, to drop next to the mod in a real modpack.
+tasks.register('playtestJar', Jar) {
+    archiveClassifier = 'playtest'
+    from sourceSets.playtest.output
+}
+reobf { playtestJar {} }
+
+tasks.named('test', Test).configure { useJUnitPlatform() }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = false; reproducibleFileOrder = true }

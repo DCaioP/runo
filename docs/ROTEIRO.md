@@ -1,0 +1,134 @@
+# Telúrica: roteiro do mod (Forge 1.20.1)
+Terraplanagem e construção em grande escala que cabem no survival. Estado: **roteiro, 2ª versão, aguardando aprovação**; nada programado ainda.
+Página ilustrada: `roteiro/` (`montar.py` gera `index.html`). Ícones e texturas: `arte/icones.py`.
+
+## Ideia em uma frase
+Um grimório muda a paisagem: a magia explica por que a terra se mexe, a energia do pacote (FE) paga a conta, o material sai do estoque (Applied).
+
+## História
+Os **Runo** não construíam em cima da terra, combinavam com ela. O chão tem memória, e a **telurita** (cristal dourado que cresce dentro
+da ametista) deixa escutar. Cada Runo tinha um **livro** que só escrevia o que o dono já tinha entendido; era ele que falava com o chão.
+**Ilara**, a melhor deles, ergueu uma montanha fiado. A terra cobrou: arrancou de baixo da cidade o que faltava (os salões vazios do fundo
+do mundo, as masmorras sem ninguém) e a telurita calou. Só o livro de **Tomé**, o aprendiz, ficou inteiro: as primeiras páginas são o
+diário dele, o resto está em branco para quem joga, que tem o que eles não tinham: geradores.
+
+Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": poema em finlandês e estoniano; não achei sentido ruim na busca.
+
+## As quatro leis (cada uma é uma regra de código)
+1. **A terra não nasce nem some, só muda de lugar.** Aterrar gasta bloco; cortar devolve bloco. Faltou material, a obra para.
+2. **Toda forma pede força.** Cada bloco custa FE. O livro é uma bateria FE comum: carrega em qualquer carregador do pacote.
+3. **O que tem dono não se move.** Terreno protegido (Open Parties and Claims), baú, máquina, gerador de monstro e rocha-mãe ficam.
+4. **O que a terra dá, ela dá de novo.** Todo ingrediente tem farm. Receita nova só entra com o farm escrito na tabela abaixo.
+
+## O grimório
+- **Solto:** com o livro na mão, clique esquerdo no ar; ele passa a flutuar ao redor de quem joga e libera as duas mãos.
+- **Na segunda mão:** abre na mão esquerda, pose de leitura. Mesmas funções.
+- **Tecla própria** (configurável): abre, fecha e, segurando, chama de volta para a mochila.
+- **Aberto, a barra de baixo vira as páginas:** 1 a 9 e a roda do mouse escolhem a página gravada. Fechado, volta a barra normal, intacta.
+- **Páginas:** prumo, estaca, runas, placa e elo são itens; colocados no livro viram página. Ordem livre, dá para tirar.
+- **Três encaixes de ferramenta:** picareta, pá, machado (também paxel e ferramentas dos mods). Orbitam o livro. Ele escolhe a certa por bloco, ou
+  quem joga trava uma. Gasta durabilidade, vale nível de mineração, Fortuna e Toque de Seda. Se nenhuma dá conta, o bloco fica. Ferramenta a 1 de quebrar para a obra.
+- **Dono:** só o dono lê. Perdeu: 1 livro + 1 lasca chama de volta com tudo escrito.
+- **Capas:** cobre, diamante (4 diamantes + 4 lascas), netherite (1 netherite + 8 lascas).
+
+## Rascunho (desenhar antes de pagar)
+1. Clicar, selecionar, arrastar: holograma no lugar, custo zero. Vermelho sai, azul entra.
+2. Conta ao vivo: do próprio corte, da mochila, do Applied, falta. Mais FE.
+3. Falta com receita no Applied: um clique manda fabricar.
+4. Fechar o livro esconde o holograma; o rascunho continua salvo. Abrir de novo por perto mostra.
+5. Executar com o livro (perto da obra) ou entregar ao Monólito (libera a vaga).
+
+**No máximo 2 rascunhos por pessoa.** Distância separa: a menos de 128 blocos (mesma dimensão) é o mesmo; mais longe abre o segundo; num terceiro
+lugar o livro pergunta qual largar.
+
+## Applied
+- Elo se liga ao Ponto de Acesso sem fio como o terminal (`GridLinkables`/`IGridLinkableHandler`), mesmo alcance. A carta infinita do AE Infinity Booster,
+  já no pacote, tem de valer: ela muda só o terminal por mixin, então o Elo precisa olhar a carta por conta própria. Testar.
+- Contar e tirar pelo armazenamento da rede; cortar devolve para a rede (cheia: mochila; cheia também: a obra para, nunca joga no chão).
+- Fabricar o que falta pelo serviço de fabricação da rede. FE da rede pelo Applied Flux (`FluxKey`), opcional.
+- Sem Applied, o Elo liga num baú. O mod funciona sem o Applied instalado.
+
+## Jornada
+| Capítulo | Item | O que faz | Receita (a calibrar) |
+|---|---|---|---|
+| 1. O zumbido | Lasca de telurita | sai de aglomerado de ametista crescido (1 em 8); vale 20 mil FE | achado, depois ninho |
+| | Grimório | tudo acima; diário nas primeiras páginas | acorda com a 1ª lasca |
+| 2. Escutar antes de mexer | Prumo (página) | curvas de nível acesas no chão, altura de cada ponto | 1 lasca, 2 cobres, linha |
+| | Estaca (página) | clique e arraste; quatro estacas de luz e o fio | 1 lasca, 2 gravetos, lã vermelha |
+| 3. A primeira conversa | Ninho de telurita (bloco) | cresce telurita; vira farm | 4 blocos de ametista, 4 lascas, gravado com o livro |
+| | Runas: Planície, Vento, Ladeira, Broto, Poço, Musgo | nivelar, suavizar, rampa, erguer (extrude), afundar (intrude), pintar | pedra lisa, 2 lascas, tema |
+| 4. O chão lembra | Placa de Memória (página) | copiar, girar, espelhar, colar; ou mover a construção | 4 cobres, 4 lascas, livro |
+| | Elo (página) | Applied ou baú | 2 lascas, corrente, pérola do Ender |
+| 5. A obra grande | Monólito | executa rascunho entregue, camada por camada; miniatura flutuando em cima | aço, obsidiana, bloco de telurita |
+| 6. A montanha de Ilara | Coração da Montanha | melhora o Monólito | estrela do Nether, netherite, telurita |
+| | Runas: Rio, Montanha | leito com margem natural; morro com erosão | pedra lisa, 4 lascas, tema |
+
+Temas das runas: Planície pedra lisa a mais, Vento pena, Ladeira escada de pedra, Broto muda de árvore, Poço balde, Musgo musgo, Rio argila, Montanha ardósia.
+Final: erguer a montanha pagando tudo. Conquista "Dívida quitada"; prêmio só de aparência.
+Saíram da 1ª versão: Cinzel (virou a ferramenta de luz conjurada na mão), Diário (virou o livro), Mesa de Maquete (o rascunho faz o papel; a miniatura foi para o Monólito).
+
+## Farms (conferidos nos jars e na config deste pacote)
+| Ingrediente | Farm |
+|---|---|
+| Telurita | ninho + quebrador de bloco; colocar o ninho na lista `ae2:growth_acceleratable` para o acelerador valer |
+| Terra / grama | Mekanism `sand_to_dirt` (areia + bio) / Create `filling/grass_block` (terra + água) |
+| Pedra, cascalho, areia | gerador de pedregulho e triturador |
+| Cobre, ferro, ouro, carvão, diamante, detritos ancestrais | broca a laser do Industrial Foregoing; minério de diamante também no gerador sobre rocha-mãe (`cobblegen.json5`) |
+| Aço, obsidiana | Mekanism; lava com água |
+| Estrela do Nether, pérola do Ender | Hostile Neural Networks (modelos Wither e Enderman) |
+| Lã, linha, livro, pena, muda, musgo, argila | animais, aranha, cana, árvore, farinha de osso; argila: lama escorrida com espeleotema |
+
+## Preço por bloco
+Régua: Building Gadgets 2 neste pacote cobra 50 (construir, colar), 100 (trocar) e 200 (destruir, recortar).
+
+| Ação | FE | Material |
+|---|---|---|
+| medir, marcar, desenhar | 0 | nada |
+| cortar | 100 | devolve o bloco, gasta 1 de durabilidade |
+| aterrar ou colar cópia | 50 | gasta o bloco |
+| pintar | 100 | gasta o novo, devolve o antigo |
+| mover construção | 200 | nada |
+| desfazer | não devolve energia | devolve e retoma os blocos |
+
+| Quem faz | Rascunho | Ritmo | Bateria |
+|---|---|---|---|
+| Capa de cobre | 32 x 32 | 8 blocos/s | 100 mil |
+| Capa de diamante | 64 x 64 | 24 blocos/s | 500 mil |
+| Capa de netherite | 128 x 128 | 60 blocos/s | 2 milhões |
+| Monólito | 64 x 64 | 100 blocos/s | cabo |
+| Monólito com Coração | 128 x 128 | 300 blocos/s | cabo |
+
+Exemplo: nivelar 32 x 32 com 3 blocos de diferença média, metade corte e metade aterro = 3.072 blocos e 230.400 FE.
+Minério no caminho é quebrado com a ferramenta, como se fosse à mão (não tocar deixaria minério flutuando).
+
+## Na tela
+Vale a régua do Natureza Viva: bonito com e sem shader, sem esconder a visão, sem pesar.
+- **Abrir:** o livro gira até a frente, abre num clarão, folhas viram até a runa, o símbolo sobe da folha e fica aceso.
+- **Conjurar:** cada runa materializa uma ferramenta de luz na mão (régua, rastelo, cunha); trocar de número desfaz uma e forma outra.
+- **Rascunho:** fio de luz entre estacas; a forma cresce enquanto arrasta.
+- **Cortar:** rachaduras de luz na grade, ferramentas descem girando, blocos voam em arco até onde serão usados ou para dentro do livro.
+- **Aterrar:** blocos saem do livro, crescem no caminho, assentam com poeira.
+- **Suavizar:** onda como vento no mato; o chão assenta atrás dela.
+- **Copiar / mover:** a cópia encolhe e dobra para dentro da página / a construção sobe com torrão de terra e pousa.
+- **Monólito:** miniatura da obra se completando; anéis giram conforme a energia.
+- **Faltou recurso:** luz vermelha apaga, o que estava no ar pousa. "A terra não vende fiado."
+
+## Técnica
+- Mod novo, de servidor **e** cliente (todos que entram precisam ter). Obra em fatias por tick, fila salva no mundo (sobrevive a reinício).
+- **Conteúdo do livro mora no servidor, por jogador** (páginas, ferramentas, rascunhos, FE); o item só aponta. Livro chamado de volta invalida o antigo: sem duplicar.
+- O livro flutuando é desenho no cliente de todos; o item continua na mochila, então não se perde ao morrer longe, trocar de dimensão ou sair.
+- Barra trocada só na tela e na tecla; os itens da barra não saem do lugar. Conferir convivência com os mods que mexem na barra.
+- Holograma: malha guardada por pedaço, refeita só quando o rascunho muda, desenhada só com o livro aberto e por perto.
+- Rascunho guarda a diferença (bloco novo por posição). Na hora de executar, confere o mundo de novo: o que mudou nesse meio tempo entra na conta.
+- Quebra e colocação disparam os eventos normais do Forge (proteção de terreno, registro, outros mods).
+- Placa grava `.nbt` do jogo, o mesmo formato das plantas do Create. Conteúdo de baú nunca é copiado (senão duplica item).
+- Estudo e reaproveitamento: WorldEdit (GPL-3: suavização por mapa de altura, formas, máscaras), FastAsyncWorldEdit (GPL: trabalho em
+  fatias), VoxelSniper-Reimagined (LGPL-2.1: erosão), Litematica (LGPL-3: holograma e lista de material), Building Gadgets 2 (MIT: custo
+  no survival), Create (MIT: plantas). Com código do WorldEdit dentro, a Telúrica fica GPL-3.
+
+## Ordem de construção
+1 motor (cortar, aterrar, estoque, energia, desfazer, proteção) → 2 livro (voo, mão, barra, páginas, encaixes) → 3 rascunho e conta → 4 prumo, estaca, runas, ninho →
+5 elo com o Applied → 6 placa → 7 Monólito → 8 capítulo final → 9 diário e receitas. Sai tudo numa entrega; cada passo testado com e sem shader, e com um segundo jogador.
+
+## Falta decidir
+Ok na 2ª versão (nome Runo, grimório, dois rascunhos a 128 blocos). O que os números viram depois de jogar.
