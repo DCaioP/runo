@@ -66,7 +66,7 @@
   "telurica.size": "tamanho %s",
   "telurica.width": "largura %s",
   "telurica.hud.empty_page": "Página vazia",
-  "telurica.hud.no_pages": "O livro ainda não tem páginas. Aperte %s para pôr runas nele",
+  "telurica.hud.no_pages": "O livro ainda não tem páginas. Segure %s para pôr runas nele",
   "telurica.hud.execute": "%s executar",
   "telurica.hud.stop": "%s parar",
   "telurica.hud.undo": "%s desfazer",
