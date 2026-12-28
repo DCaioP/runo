@@ -1,5 +1,6 @@
 package runo.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -69,6 +70,9 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     private final Paper paper = new Paper();
     private final EnumMap<Tab, Reading> readings = new EnumMap<>(Tab.class);
     private final List<Word> words = new ArrayList<>();
+    /** What was being read until just now, whose letters are still to fly away, and to which side. */
+    @Nullable private Reading leaving;
+    private int way;
     private int scroll, rows;
     private EditBox name;
     private List<Path> files = List.of();
@@ -82,6 +86,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     @Override
     protected void init() {
         super.init();
+        Lesson.noKeys();
         name = new EditBox(font, leftPos + LEFT + 2, topPos + 186, WIDE - 6, 12, Component.translatable("runo.screen.plans.name"));
         name.setMaxLength(40);
         name.setHint(Component.translatable("runo.screen.plans.name"));
@@ -97,14 +102,18 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         readings.put(Tab.GUIDE, Guide.guide(GuideScreen.at));
         readings.put(Tab.DIARY, Guide.diary(diaryAt));
         readings.put(Tab.LANGUAGE, Guide.languages(() -> {
+            show(Tab.GUIDE, true); // first, so that what flies away is still in the language it was in
             write();
             name.setHint(Component.translatable("runo.screen.plans.name"));
-            show(Tab.GUIDE, true);
         }));
     }
 
     private void show(Tab to, boolean animate) {
-        if (animate && to != tab) paper.turn(to.ordinal() < tab.ordinal());
+        if (animate && to != tab) {
+            paper.turn(to.ordinal() < tab.ordinal());
+            leaving = readings.get(tab);
+            way = Integer.compare(to.ordinal(), tab.ordinal());
+        }
         tab = last = to;
         scroll = 0;
         menu.slotsShown = to == Tab.PAGES;
@@ -115,7 +124,6 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     @Override
     protected void containerTick() {
-        paper.tick();
         name.tick();
     }
 
@@ -142,6 +150,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         for (var t : Tab.values())
             Paper.mark(g, this, leftPos, topPos, t.ordinal(), t == tab, t.icon(), Component.translatable("runo.screen.tab." + t.key), mx, my);
         boolean low = tab == Tab.PAGES;
+        if (leaving != null) leaving.loose(g, this, leftPos, topPos, way);
+        leaving = null;
         Paper.book(g, leftPos, topPos, low);
         switch (tab) {
             case PAGES -> pages(g, mx, my);
@@ -155,7 +165,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         }
         GuideScreen.at = readings.get(Tab.GUIDE).spread;
         diaryAt = readings.get(Tab.DIARY).spread;
-        paper.sheet(g, leftPos, topPos, partial, low ? Paper.LOW : TALL);
+        paper.sheet(g, leftPos, topPos, low ? Paper.LOW : TALL);
     }
 
     private boolean inside(Word w, double mx, double my) {
@@ -352,6 +362,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        Lesson.keyDown(InputConstants.Type.MOUSE.getOrCreate(button));
         for (var t : Tab.values()) {
             if (!Paper.over(leftPos, topPos, t.ordinal(), mx, my)) continue;
             if (t == tab && readings.containsKey(t)) turned(readings.get(t).go(0));
@@ -379,7 +390,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             }
         }
         if (readings.containsKey(tab)) {
-            turned(readings.get(tab).click(leftPos, topPos, mx, my, tab == Tab.GUIDE));
+            turned(readings.get(tab).click(leftPos, topPos, mx, my, button, tab == Tab.GUIDE));
             return true;
         }
         if (tab != Tab.PAGES) {
@@ -399,7 +410,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     private void turned(int by) {
         if (Math.abs(by) == 1) paper.turn(by < 0);
-        else if (by != 0) click();
+        else if (by == 2) click();
     }
 
     private static void click() {
@@ -407,7 +418,22 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     }
 
     @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        Lesson.keyUp(InputConstants.Type.MOUSE.getOrCreate(button));
+        if (!readings.containsKey(tab)) return super.mouseReleased(mx, my, button);
+        readings.get(tab).let();
+        return true;
+    }
+
+    @Override
+    public boolean keyReleased(int key, int scan, int mods) {
+        Lesson.keyUp(InputConstants.getKey(key, scan));
+        return super.keyReleased(key, scan, mods);
+    }
+
+    @Override
     public boolean mouseScrolled(double mx, double my, double by) {
+        if (readings.containsKey(tab) && readings.get(tab).scroll((int) Math.signum(by))) return true;
         if (readings.containsKey(tab)) turned(readings.get(tab).turn(by > 0 ? -1 : 1));
         else if (tab != Tab.PAGES) scroll = Math.max(0, scroll - (int) Math.signum(by));
         else return super.mouseScrolled(mx, my, by);
@@ -420,6 +446,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             name.keyPressed(key, scan, mods);
             return true;
         }
+        Lesson.keyDown(InputConstants.getKey(key, scan));
+        if (key != GLFW.GLFW_KEY_ESCAPE && readings.containsKey(tab) && readings.get(tab).typed(key, scan)) return true;
         if (Keys.BOOK.matches(key, scan) || Keys.PAGES.matches(key, scan)) {
             onClose();
             return true;

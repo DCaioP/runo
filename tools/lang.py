@@ -304,7 +304,8 @@ GUIDE = [
         ('k', [('use', 'draw with the tool', 'desenhar com a ferramenta'), ('hit', 'choose, copy or adjust', 'escolher, copiar ou ajustar'), ('sneakwheel', 'size of the brush', 'tamanho do pincel'), ('numbers', 'choose the page', 'escolher a página'),
                ('book', 'open or close the book', 'abrir ou fechar o livro'), ('holdbook', 'this screen', 'esta tela'), ('sneakbook', 'put the book away', 'guardar o livro'), ('execute', 'do the work, or stop', 'executar a obra, ou parar'),
                ('undo', 'undo', 'desfazer'), ('clear', 'erase the draft', 'apagar o rascunho'), ('mode', 'mode of the rune', 'modo da runa')]),
-        t('You can change them in Options, Controls, Runo.', 'Dá para trocar em Opções, Controles, Runo.')]),
+        t('You can change them in Options, Controls, Runo.', 'Dá para trocar em Opções, Controles, Runo.'),
+        t('Try it: press one, and its line lights up.', 'Experimente: aperte uma delas e a linha acende.')]),
     ('measure', 'plumb', None, 'Measure and mark', 'Medir e marcar', [
         r('plumb'),
         t('The Plumb lights up the shape of the land and shows the height of where you aim. The {use} marks height zero.', 'O Prumo acende a forma do terreno e mostra a altura de onde você mira. O {use} marca a altura zero.'),
@@ -401,6 +402,48 @@ for key, icon, adv, en, pt, body in GUIDE:
             out.append({'k': [name for name, _, _ in x[1]]})
         else: out.append({x[0]: x[1]})
     leaves.append({'id': key, 'icon': icon if ':' in icon else 'runo:' + icon, **({'done': 'runo:' + adv} if adv else {}), 'first': len(leaves) < FIRST, 'body': out})
+
+# ---- the lessons, done on the leaf beside those words: one sentence for each thing to do, and one for when it is over
+w('runo.lesson.yours', 'Your turn', 'Sua vez')
+w('runo.lesson.done', 'Done!', 'Conseguiu!')
+w('runo.lesson.again', 'again', 'de novo')
+w('runo.lesson.more', 'Go on', 'Continuar')
+LESSONS = {
+    'start': [('This hill is in the way. Pass the mouse over it.', 'Este morro está no caminho. Passe o mouse por cima dele.'),
+              ('This is Runo: you show how you want it, and the land obeys.', 'Isso é o Runo: você mostra como quer, e a terra obedece.')],
+    'shard': [('A geode, cut open. Press the {hit} on the crystals and look for telurite.', 'Um geodo, cortado ao meio. Aperte o {hit} nos cristais e procure a telurita.'),
+              ('There it is! Pick it up.', 'Olha ela aí! Pegue.'),
+              ('That is how you mine it: only the big crystals have it, about 1 in {chance}.', 'É assim que se minera: só os cristais grandes têm, mais ou menos 1 em cada {chance}.')],
+    'book': [('Drag the shard to the book.', 'Arraste a lasca até o livro.'),
+             ('It woke up, and it is yours! Press the {hit} to make it float.', 'Ele acordou, e é seu! Aperte o {hit} para ele flutuar.'),
+             ('It is open. Press {book} to close it.', 'Está aberto. Aperte {book} para fechar.'),
+             ('And {book} again to open it.', 'E {book} de novo para abrir.'),
+             ('In the world it wakes up by itself, when you pick up your first shard.', 'No mundo ele acorda sozinho, quando você pega a primeira lasca.')],
+    'rune': [('Hold {book} down to see the pages of the book.', 'Segure {book} para ver as páginas do livro.'),
+             ('Drag the rune to the page bar.', 'Arraste a runa para a barra de páginas.'),
+             ('Now drag the pickaxe to the tools: it is what breaks the blocks.', 'Agora leve a picareta para as ferramentas: é ela que quebra os blocos.'),
+             ('Press {one} to choose the first page.', 'Aperte {one} para escolher a primeira página.'),
+             ('The rune turned into a tool, and it is in your hand. Each one has its own.', 'A runa virou uma ferramenta na sua mão. Cada runa tem a sua.')],
+    'energy': [('The book is empty. Press the {use} to give it a shard.', 'O livro está vazio. Aperte o {use} para dar uma lasca a ele.'),
+               ('This hill asks for energy up to the mark. Give it more.', 'Este morro pede energia até a marca. Dê mais.'),
+               ('Each block spends a little. If it runs out, the work stops and goes on later.', 'Cada bloco gasta um pouco. Se acabar, a obra para e continua depois.')],
+    'draw': [('Hold the {use} on the flat ground and sweep over the hill.', 'Segure o {use} no chão plano e passe por cima do morro.'),
+             ('Red goes away, blue comes in. Now hold {sneak} and turn the wheel, to change the brush.', 'Vermelho sai, azul entra. Agora segure {sneak} e gire a roda, para mudar o pincel.'),
+             ('Made a mistake? Press {undo} to take it back.', 'Errou? Aperte {undo} para desfazer.'),
+             ('Drawing is free, and nothing has changed in the world yet.', 'Desenhar é de graça, e nada mudou no mundo ainda.')],
+    'work': [('The drawing is ready. Press {execute} to do the work.', 'O desenho está pronto. Aperte {execute} para executar.'),
+             ('Block by block. What comes out here fills what is missing there.', 'Bloco por bloco. O que sai daqui preenche o que falta ali.'),
+             ('Changed your mind? Press {undo}.', 'Mudou de ideia? Aperte {undo}.'),
+             ('The blocks came back, the energy did not. Now it is up to you, out there!', 'Os blocos voltaram, a energia não. Agora é com você, lá fora!')],
+    'farm': [('Press the {hit} on the crystals that are fully grown.', 'Aperte o {hit} nos cristais que já cresceram.'),
+             ('They grow again, as long as the nest has air around it.', 'Eles crescem de novo, se o ninho tiver ar em volta.')],
+    'covers': [('Press the {hit} to give it a diamond cover.', 'Aperte o {hit} para dar uma capa de diamante a ele.'), ('And now a netherite one.', 'E agora uma de netherita.'),
+               ('Everything that was inside is still there.', 'Tudo que estava dentro continua lá.')],
+}
+for key, said in LESSONS.items():
+    for n, x in enumerate(said): w(f'runo.lesson.{key}.{n}', *x)
+w('runo.lesson.shard.small', 'Too small: it gives nothing. Let it grow.', 'Pequeno demais: não dá nada. Deixe crescer.')
+w('runo.lesson.shard.none', 'Only amethyst this time. Try another big one.', 'Desta vez, só ametista. Tente outro grande.')
 
 os.makedirs(OUT, exist_ok=True)
 for n, name in enumerate(('en_us', 'pt_br')):

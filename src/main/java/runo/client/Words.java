@@ -138,6 +138,7 @@ public final class Words {
             case "undo" -> key(Keys.UNDO);
             case "clear" -> key(Keys.CLEAR);
             case "mode" -> key(Keys.MODE);
+            case "one" -> key(o.keyHotbarSlots[0]);
             default -> Component.literal(Config.SERVER_SPEC.isLoaded() ? number(setting(name)) : "?");
         };
     }

@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -59,6 +60,56 @@ final class Guide {
         return p != null && p.isDone();
     }
 
+    // ---- the lessons that were done in the book
+
+    private static boolean tried(String lesson) {
+        return Config.CLIENT_SPEC.isLoaded() && List.of(Config.LESSONS.get().split(",")).contains(lesson);
+    }
+
+    static void practised(String lesson) {
+        if (tried(lesson)) return;
+        var was = Config.LESSONS.get();
+        Config.LESSONS.set(was.isEmpty() ? lesson : was + "," + lesson);
+        Config.LESSONS.save();
+    }
+
+    /** The first steps, as a path of runes along the foot of the leaf: those already walked are lit, and each leads to its own. */
+    private record Path(Reading r, List<JsonObject> steps, int[] first, int here) implements Reading.Foot {
+        private static final int APART = 12;
+
+        private boolean walked(int i) {
+            var o = steps.get(i);
+            return tried(o.get("id").getAsString()) || done(o.has("done") ? o.get("done").getAsString() : null);
+        }
+
+        private int at(int x, double mx, double my, int y) {
+            int i = (int) Math.floor((mx - x + steps.size() * APART / 2.0) / APART);
+            return i >= 0 && i < steps.size() && my >= y - 3 && my < y + 11 ? i : -1;
+        }
+
+        @Override
+        public void draw(GuiGraphics g, int x, int y, int mx, int my) {
+            int over = at(x, mx, my, y);
+            for (int i = 0; i < steps.size(); i++) {
+                float cx = x + (i - (steps.size() - 1) / 2f) * APART, cy = y + 4;
+                boolean lit = walked(i);
+                if (i > 0) Pen.mark(g, cx - APART / 2f, cy, 2.5f, 1.2f, 0, Light.BEAM, Light.fade(lit ? Pen.AMBER : Reading.FAINT, lit ? 0.9f : 0.4f));
+                if (i == here) Pen.mark(g, cx, cy, 7.6f + 0.6f * Light.pulse(4, 0), 0, Light.RING, Light.fade(Pen.AMBER, 0.95f));
+                Pen.mark(g, cx, cy, i == over ? 6.5f : 5, 0, Light.GLYPH + 2 + i, Light.fade(lit ? Pen.AMBER : i == here ? Reading.RUST : Reading.FAINT, lit || i == here || i == over ? 1 : 0.55f));
+            }
+            Pen.flush(g);
+            if (over >= 0 && Minecraft.getInstance().screen != null) Minecraft.getInstance().screen.setTooltipForNextRenderPass(List.of(tr("guide." + steps.get(over).get("id").getAsString()).getVisualOrderText()));
+        }
+
+        @Override
+        public boolean click(int x, int y, double mx, double my) {
+            int i = at(x, mx, my, y);
+            if (i < 0) return false;
+            r.go(first[i]);
+            return true;
+        }
+    }
+
     // ---- the guide
 
     static Reading guide(int spread) {
@@ -66,24 +117,43 @@ final class Guide {
         var all = new ArrayList<JsonObject>();
         for (var e : file("guide.json")) all.add(e.getAsJsonObject());
         int[] first = new int[all.size()];
-        for (boolean steps : new boolean[]{true, false}) {
-            r.leaf().title(tr(steps ? "screen.guide.first" : "screen.guide.more"));
+        var steps = all.stream().filter(o -> o.get("first").getAsBoolean()).toList();
+        boolean found = false;
+        for (boolean firsts : new boolean[]{true, false}) {
+            r.leaf().title(tr(firsts ? "screen.guide.first" : "screen.guide.more"));
             for (int i = 0; i < all.size(); i++) {
                 var o = all.get(i);
-                if (o.get("first").getAsBoolean() != steps) continue;
+                if (o.get("first").getAsBoolean() != firsts) continue;
                 int to = i;
-                r.link(stack(o.get("icon").getAsString()), tr("guide." + o.get("id").getAsString()), Reading.INK, steps ? 20 : 12, done(o.has("done") ? o.get("done").getAsString() : null), () -> r.go(first[to]));
+                var id = o.get("id").getAsString();
+                boolean done = done(o.has("done") ? o.get("done").getAsString() : null), tried = tried(id), now = firsts && !done && !tried && !found;
+                found |= now;
+                r.link(stack(o.get("icon").getAsString()), tr("guide." + id), Reading.INK, firsts ? 20 : 12, done, done ? null : now ? Reading.NOW : tried ? Reading.TRIED : null, () -> r.go(first[to]));
             }
         }
         for (int i = 0; i < all.size(); i++) {
             var o = all.get(i);
             int to = i + 1;
-            boolean more = o.get("first").getAsBoolean() && to < all.size() && all.get(to).get("first").getAsBoolean();
-            r.chapter(() -> {
+            boolean step = o.get("first").getAsBoolean(), more = step && to < steps.size();
+            var lesson = Lessons.of(o.get("id").getAsString());
+            var after = more ? tr("screen.guide.next", tr("guide." + all.get(to).get("id").getAsString())) : null;
+            int[] from = new int[1];
+            r.chapter(lesson != null, () -> {
+                from[0] = r.at();
                 first[to - 1] = r.at() / 2;
                 chapter(r, o);
-                if (more) r.next(tr("screen.guide.next", tr("guide." + all.get(to).get("id").getAsString())), () -> r.go(first[to]));
+                if (more) r.next(after, () -> r.go(first[to]));
             });
+            if (lesson != null) {
+                r.lesson(from[0], lesson);
+                if (step) {
+                    // First whatever else the chapter has to say, and then the next one.
+                    boolean rest = r.leaves() > from[0] + 2;
+                    lesson.next = rest ? tr("lesson.more") : more ? after : tr("screen.guide.index");
+                    lesson.go = rest ? () -> r.turn(1) : more ? () -> r.go(first[to]) : () -> r.go(0);
+                }
+            }
+            if (step) for (int leaf = from[0] + 1; leaf <= r.leaves(); leaf += 2) r.foot(leaf, new Path(r, steps, first, i));
         }
         return r;
     }
@@ -106,7 +176,11 @@ final class Guide {
                 case "r" -> r.recipe(Runo.id(what.getAsString()));
                 case "i" -> r.items(stacks(ids(what.getAsJsonArray())));
                 case "k" -> {
-                    for (var k : what.getAsJsonArray()) r.key(button(k.getAsString()), tr(name + "." + k.getAsString()));
+                    var keys = what.getAsJsonArray();
+                    for (int i = 0; i < keys.size(); i++) {
+                        String k = keys.get(i).getAsString();
+                        r.key(k, button(k), tr(name + "." + k), i == keys.size() - 1);
+                    }
                 }
                 default -> Runo.LOG.warn("The guide does not know what \"{}\" is", kind);
             }
@@ -144,7 +218,7 @@ final class Guide {
         for (var e : all) {
             int to = i++;
             boolean open = (known >> to & 1) == 1;
-            r.link(null, open ? tr("diary." + e.getAsJsonObject().get("id").getAsString()) : tr("screen.locked"), open ? Reading.INK : BLANK, 14, false, open ? () -> r.go(first[to]) : null);
+            r.link(null, open ? tr("diary." + e.getAsJsonObject().get("id").getAsString()) : tr("screen.locked"), open ? Reading.INK : BLANK, 14, false, null, open ? () -> r.go(first[to]) : null);
         }
         if (known != (1 << i) - 1) r.gap(6).text(tr("screen.locked.hint"), Reading.FAINT, 0);
         i = 0;
@@ -169,9 +243,9 @@ final class Guide {
         var r = new Reading(0);
         var now = Words.chosen();
         r.leaf().title(tr("screen.tab.language")).text(tr("screen.language.note"), Reading.INK, 10);
-        r.link(null, tr("screen.language.game"), Reading.INK, 15, now.equals(Words.GAME), choose(Words.GAME, chosen));
+        r.link(null, tr("screen.language.game"), Reading.INK, 15, now.equals(Words.GAME), null, choose(Words.GAME, chosen));
         r.leaf();
-        for (var code : Words.all()) r.link(null, Component.literal(Words.name(code)), Reading.INK, 15, code.equals(now), choose(code, chosen));
+        for (var code : Words.all()) r.link(null, Component.literal(Words.name(code)), Reading.INK, 15, code.equals(now), null, choose(code, chosen));
         return r;
     }
 

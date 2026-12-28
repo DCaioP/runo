@@ -1,0 +1,459 @@
+package runo.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraftforge.client.model.data.ModelData;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+
+/** A piece of land small enough for a leaf, of the game's own blocks: it can be drawn on, and it does what was drawn, block by block. */
+final class Plot {
+    static final int W = 9, MOST = 7;
+    /** Pixels to a block. */
+    static final float SIZE = 8;
+    private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState(), DIRT = Blocks.DIRT.defaultBlockState(), ROCK = Blocks.STONE.defaultBlockState();
+
+    int[][] high = new int[W][W], want = new int[W][W];
+    BlockState[][] skin = new BlockState[W][W], paint = new BlockState[W][W];
+    boolean[][] wet = new boolean[W][W], soak = new boolean[W][W];
+    /** What grows on it. */
+    final BlockState[][] grown = new BlockState[W][W];
+    private final int[][] coming = new int[W][W];
+    private final List<Flight> air = new ArrayList<>();
+    private final ArrayDeque<Memory> past = new ArrayDeque<>();
+    /** Where blocks come from and go to when there is no other place for them on the land. */
+    float storeX = -2, storeY = 9, storeZ = -1;
+    /** What is drawn is being done, so many blocks a second; and how many were moved. */
+    boolean working;
+    float rate = 24;
+    int moved;
+    private float clock;
+    private double heard;
+
+    private record Flight(float x0, float y0, float z0, float x1, float y1, float z1, double start, float time, BlockState what, boolean from, boolean to, Runnable land) {}
+
+    private record Memory(int[][] high, BlockState[][] skin, boolean[][] wet) {}
+
+    Plot(Shape s) {
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) {
+                high[x][z] = want[x][z] = Mth.clamp(s.at(x, z), 1, MOST);
+                skin[x][z] = GRASS;
+            }
+    }
+
+    interface Shape {
+        int at(int x, int z);
+    }
+
+    /** Flat but for a hill, with some hollows beside it. */
+    static Plot hill() {
+        return new Plot((x, z) -> {
+            double r = Math.hypot(x - 4.6, z - 3.6);
+            return r < 4 ? 2 + (int) Math.round(4.2 * Math.pow(Math.cos(r / 4 * Math.PI / 2), 1.3)) : (x * 7 + z * 11) % 13 < 2 ? 1 : 2;
+        });
+    }
+
+    static Plot rough() {
+        return new Plot((x, z) -> Math.round(3.1f + 1.2f * Mth.sin(x * 1.15f + z * 0.6f) + 0.9f * Mth.cos(z * 1.4f - x * 0.5f)));
+    }
+
+    static Plot flat(int high) {
+        return new Plot((x, z) -> high);
+    }
+
+    static int[][] copy(int[][] a) {
+        var b = new int[W][];
+        for (int i = 0; i < W; i++) b[i] = a[i].clone();
+        return b;
+    }
+
+    private Memory now() {
+        var s = new BlockState[W][];
+        var w = new boolean[W][];
+        for (int i = 0; i < W; i++) {
+            s[i] = skin[i].clone();
+            w[i] = wet[i].clone();
+        }
+        return new Memory(copy(high), s, w);
+    }
+
+    // ---- drawing on it
+
+    static boolean in(int x, int z) {
+        return x >= 0 && z >= 0 && x < W && z < W;
+    }
+
+    interface Each {
+        void at(int x, int z);
+    }
+
+    static void around(int cx, int cz, float r, Each e) {
+        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (Math.hypot(x - cx, z - cz) <= r + 0.4) e.at(x, z);
+    }
+
+    void level(int cx, int cz, float r, int to) {
+        around(cx, cz, r, (x, z) -> want[x][z] = to);
+    }
+
+    /** Each goes to the middle of its neighbours. */
+    void smooth(int cx, int cz, float r) {
+        var was = copy(want);
+        around(cx, cz, r, (x, z) -> {
+            float sum = 0;
+            int n = 0;
+            for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) if (in(x + i, z + k)) {
+                sum += was[x + i][z + k];
+                n++;
+            }
+            want[x][z] = Math.round(sum / n);
+        });
+    }
+
+    /** How far along the way from one point to the other a column is, and how far from it: both in blocks but the first from 0 to 1. */
+    private static float[] along(float x0, float z0, float x1, float z1, int x, int z) {
+        float dx = x1 - x0, dz = z1 - z0, l = Math.max(0.01f, dx * dx + dz * dz), t = Mth.clamp(((x - x0) * dx + (z - z0) * dz) / l, 0, 1);
+        return new float[]{t, (float) Math.hypot(x - x0 - dx * t, z - z0 - dz * t)};
+    }
+
+    void ramp(int x0, int z0, int x1, int z1, float r) {
+        int a = high[x0][z0], b = high[x1][z1];
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) {
+                var t = along(x0, z0, x1, z1, x, z);
+                if (t[1] <= r + 0.4f) want[x][z] = Math.round(Mth.lerp(t[0], a, b));
+            }
+    }
+
+    void river(int x0, int z0, int x1, int z1, float r) {
+        float bend = (float) Math.min(1.3, Math.hypot(x1 - x0, z1 - z0) * 0.18);
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) {
+                var t = along(x0, z0, x1, z1, x, z);
+                float off = bend * Mth.sin(t[0] * Mth.TWO_PI), l = (float) Math.max(0.01, Math.hypot(x1 - x0, z1 - z0));
+                var c = along(x0 - (z1 - z0) / l * off, z0 + (x1 - x0) / l * off, x1 - (z1 - z0) / l * off, z1 + (x1 - x0) / l * off, x, z);
+                if (c[1] <= r) {
+                    want[x][z] = 1;
+                    soak[x][z] = true;
+                } else if (c[1] <= r + 1) want[x][z] = Math.min(want[x][z], 2);
+            }
+    }
+
+    void pull(int cx, int cz, float r, int by) {
+        int from = high[cx][cz];
+        around(cx, cz, r, (x, z) -> want[x][z] = Mth.clamp(from + by, 1, MOST));
+    }
+
+    void mountain(int cx, int cz, float r, int by) {
+        int from = high[cx][cz];
+        around(cx, cz, r + 1, (x, z) -> {
+            double d = Math.hypot(x - cx, z - cz) / (r + 1);
+            want[x][z] = Mth.clamp(Math.max(want[x][z], from + (int) Math.round(by * (1 - d * d) + 0.5 * Math.sin(x * 2.3 + z * 1.7))), 1, MOST);
+        });
+    }
+
+    boolean drawn() {
+        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (want[x][z] != high[x][z] || paint[x][z] != null || soak[x][z] != wet[x][z]) return true;
+        return false;
+    }
+
+    int[] bill() {
+        int cut = 0, fill = 0;
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) {
+                cut += Math.max(0, high[x][z] - want[x][z]);
+                fill += Math.max(0, want[x][z] - high[x][z]);
+            }
+        return new int[]{cut, fill};
+    }
+
+    /** Lets go of what was drawn. */
+    void forget() {
+        want = copy(high);
+        paint = new BlockState[W][W];
+        for (int i = 0; i < W; i++) soak[i] = wet[i].clone();
+    }
+
+    // ---- doing it
+
+    void work() {
+        if (!drawn()) return;
+        past.push(now());
+        working = true;
+    }
+
+    /** The land remembers. */
+    boolean undo() {
+        if (past.isEmpty() || working || !air.isEmpty()) return false;
+        var m = past.pop();
+        want = m.high;
+        paint = m.skin;
+        for (int i = 0; i < W; i++) soak[i] = m.wet[i].clone();
+        working = true;
+        return true;
+    }
+
+    boolean busy() {
+        return working || !air.isEmpty();
+    }
+
+    private void fly(float x0, float y0, float z0, float x1, float y1, float z1, BlockState what, boolean from, boolean to, Runnable land) {
+        float far = (float) Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0));
+        air.add(new Flight(x0, y0, z0, x1, y1, z1, Light.time(), 0.28f + far * 0.028f, what, from, to, land));
+    }
+
+    /** Takes the top off a column and gives it to the lowest place that is missing one, if there is any. */
+    void take(int x, int z, @Nullable int[] to) {
+        int y = --high[x][z];
+        grown[x][z] = null;
+        wet[x][z] &= y < 2;
+        moved++;
+        rustle(true);
+        if (to == null) fly(x, y, z, storeX, storeY, storeZ, skin[x][z], true, false, () -> {});
+        else send(x, y, z, to[0], to[1], true);
+    }
+
+    private void send(float x, float y, float z, int tx, int tz, boolean from) {
+        int ty = high[tx][tz] + coming[tx][tz]++;
+        fly(x, y, z, tx, ty, tz, skin[tx][tz], from, true, () -> {
+            coming[tx][tz]--;
+            high[tx][tz]++;
+            grown[tx][tz] = null;
+            rustle(false);
+        });
+    }
+
+    /** The lowest column that does not have all it should. */
+    @Nullable
+    int[] missing(int[][] goal) {
+        int[] best = null;
+        int low = 99;
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) {
+                int h = high[x][z] + coming[x][z];
+                if (h < goal[x][z] && h < low) {
+                    low = h;
+                    best = new int[]{x, z};
+                }
+            }
+        return best;
+    }
+
+    private boolean one() {
+        int[] top = null;
+        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (high[x][z] > want[x][z] && coming[x][z] == 0 && (top == null || high[x][z] > high[top[0]][top[1]])) top = new int[]{x, z};
+        var low = missing(want);
+        if (top != null) {
+            take(top[0], top[1], low);
+            return true;
+        }
+        if (low != null) {
+            moved++;
+            send(storeX, storeY, storeZ, low[0], low[1], false);
+            return true;
+        }
+        if (!air.isEmpty()) return true;
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) {
+                if (paint[x][z] != null && paint[x][z] != skin[x][z]) {
+                    skin[x][z] = paint[x][z];
+                    paint[x][z] = null;
+                    moved++;
+                    rustle(false);
+                    return true;
+                }
+                paint[x][z] = null;
+                if (soak[x][z] != wet[x][z]) {
+                    wet[x][z] = soak[x][z];
+                    return true;
+                }
+            }
+        return false;
+    }
+
+    private void rustle(boolean off) {
+        double t = Light.time();
+        if (t - heard < 0.045) return;
+        heard = t;
+        Paper.play(off ? SoundEvents.GRASS_BREAK : SoundEvents.GRASS_PLACE, 0.85f + 0.4f * (float) Math.random(), 0.3f);
+    }
+
+    void tick(float dt) {
+        double t = Light.time();
+        for (int i = air.size() - 1; i >= 0; i--)
+            if (t - air.get(i).start >= air.get(i).time) air.remove(i).land.run();
+        if (!working) return;
+        for (clock = Math.min(4, clock + dt * rate); clock >= 1 && working; clock--) working = one();
+    }
+
+    // ---- what it looks like
+
+    static void block(PoseStack ps, MultiBufferSource buffers, BlockState s, float x, float y, float z, float size) {
+        block(ps, buffers, s, x, y, z, size, LightTexture.FULL_BRIGHT);
+    }
+
+    static void block(PoseStack ps, MultiBufferSource buffers, BlockState s, float x, float y, float z, float size, int light) {
+        ps.pushPose();
+        ps.translate(x, y, z);
+        if (size != 1) {
+            ps.translate(0.5f, 0.5f, 0.5f);
+            ps.scale(size, size, size);
+            ps.translate(-0.5f, -0.5f, -0.5f);
+        }
+        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(s, ps, buffers, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+        ps.popPose();
+    }
+
+    void draw(GuiGraphics g) {
+        var ps = g.pose();
+        var buffers = g.bufferSource();
+        double now = Light.time();
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) {
+                int h = high[x][z], low = Math.min(h - 1, Math.min(x < W - 1 ? high[x + 1][z] : 0, z < W - 1 ? high[x][z + 1] : 0)); // only what can be seen from here
+                for (int y = Math.max(0, low); y < h; y++) block(ps, buffers, y == h - 1 ? skin[x][z] : y >= h - 3 ? DIRT : ROCK, x, y, z, 1);
+                if (grown[x][z] != null) block(ps, buffers, grown[x][z], x, h, z, 1);
+            }
+        for (var f : air) {
+            float t = Mth.clamp((float) ((now - f.start) / f.time), 0, 1), e = t * t * (3 - 2 * t), size = 0.86f * Math.min(f.from ? 1 : 0.25f + 0.75f * t, f.to ? 1 : 1 - 0.75f * t);
+            ps.pushPose();
+            ps.translate(Mth.lerp(e, f.x0, f.x1) + 0.5f, Mth.lerp(e, f.y0, f.y1) + 0.5f + 2.6f * Mth.sin(t * Mth.PI), Mth.lerp(e, f.z0, f.z1) + 0.5f);
+            ps.mulPose(Axis.YP.rotationDegrees(180 * t));
+            ps.mulPose(Axis.XP.rotationDegrees(90 * Mth.sin(t * Mth.PI)));
+            block(ps, buffers, f.what, -0.5f, -0.5f, -0.5f, size);
+            ps.popPose();
+        }
+        g.flush();
+        water(g, now);
+        plan(g, now);
+    }
+
+    private void water(GuiGraphics g, double now) {
+        boolean any = false;
+        for (var row : wet) for (boolean w : row) any |= w;
+        if (!any) return;
+        Lesson.kit(g, 0, k -> {
+            k.fine(12);
+            for (int x = 0; x < W; x++)
+                for (int z = 0; z < W; z++)
+                    if (wet[x][z] && high[x][z] < 2) k.box(Kit.WATER, x, high[x][z], z, x + 1, 1.78 + 0.07 * Math.sin(now * 3 - x * 0.9 + z * 0.6), z + 1);
+        });
+    }
+
+    /** What was drawn: red goes away, blue comes in, as in the world. */
+    private void plan(GuiGraphics g, double now) {
+        float k = 0.75f + 0.25f * Light.pulse(3, 0);
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) {
+                int h = high[x][z] + coming[x][z], w = want[x][z];
+                for (int y = w; y < high[x][z]; y++) Pen.box(g, Light.CUT, Light.fade(0xFF4030, 0.85f * k), x - 0.02f, y, z - 0.02f, x + 1.02f, y + 1.02f, z + 1.02f);
+                for (int y = h; y < w; y++) Pen.box(g, Light.FILL, Light.fade(0x5FB4FF, 0.8f * k), x + 0.03f, y + 0.03f, z + 0.03f, x + 0.97f, y + 0.97f, z + 0.97f);
+                if (w == high[x][z] && paint[x][z] != null && paint[x][z] != skin[x][z]) top(g, x, z, Light.FILL, Light.fade(Light.GREEN, 0.8f * k));
+                if (soak[x][z] && !wet[x][z]) top(g, x, z, Light.FILL, Light.fade(0x2F6FE0, 0.5f * k));
+            }
+        Pen.flush(g);
+    }
+
+    private void top(GuiGraphics g, int x, int z, int cell, int argb) {
+        float y = Math.max(high[x][z], want[x][z]) + 0.05f;
+        Pen.face(g, cell, argb, x, y, z, x + 1, y, z, x + 1, y, z + 1, x, y, z + 1);
+    }
+
+    void brush(GuiGraphics g, int cx, int cz, float r, int rgb) {
+        around(cx, cz, r, (x, z) -> top(g, x, z, Light.FACE, Light.fade(rgb, 0.75f)));
+        Pen.flush(g);
+    }
+
+    // ---- being pointed at
+
+    /** The column under the pointer, as {@code x * W + z}, or -1. */
+    int at(Lesson l) {
+        int best = -1;
+        float near = -1e9f;
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) {
+                float h = high[x][z];
+                float[] d = {hit(l, x, h, z, x + 1, h, z, x + 1, h, z + 1, x, h, z + 1), hit(l, x, h, z + 1, x + 1, h, z + 1, x + 1, 0, z + 1, x, 0, z + 1), hit(l, x + 1, h, z + 1, x + 1, h, z, x + 1, 0, z, x + 1, 0, z + 1)};
+                for (float q : d) if (q > near) {
+                    near = q;
+                    best = x * W + z;
+                }
+            }
+        return best;
+    }
+
+    /** How near to the viewer that flat piece is where the pointer touches it; very far if it does not. */
+    private static float hit(Lesson l, float... p) {
+        var c = new Vector3f[4];
+        for (int i = 0; i < 4; i++) c[i] = l.where(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
+        boolean left = false, right = false;
+        for (int i = 0; i < 4; i++) {
+            var a = c[i];
+            var b = c[(i + 1) % 4];
+            float s = (b.x - a.x) * (l.my - a.y) - (b.y - a.y) * (l.mx - a.x);
+            left |= s > 0;
+            right |= s < 0;
+        }
+        return left && right ? -1e9f : (c[0].z + c[1].z + c[2].z + c[3].z) / 4;
+    }
+
+    // ---- a house, for what needs one
+
+    private record Part(int x, int y, int z, BlockState what) {}
+
+    private static final List<Part> HOUSE = new ArrayList<>();
+
+    static {
+        var log = Blocks.OAK_LOG.defaultBlockState();
+        var wall = Blocks.OAK_PLANKS.defaultBlockState();
+        var glass = Blocks.GLASS.defaultBlockState();
+        var roof = Blocks.SPRUCE_STAIRS.defaultBlockState();
+        var door = Blocks.SPRUCE_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH);
+        for (int y = 0; y < 2; y++)
+            for (int x = 0; x < 3; x++)
+                for (int z = 0; z < 3; z++) {
+                    if (x == 1 && z == 1) continue;
+                    boolean corner = x != 1 && z != 1;
+                    HOUSE.add(new Part(x, y, z, corner ? log : x == 1 && z == 2 ? door.setValue(DoorBlock.HALF, y == 0 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER) : y == 1 ? glass : wall));
+                }
+        for (int z = 0; z < 3; z++) {
+            HOUSE.add(new Part(0, 2, z, roof.setValue(StairBlock.FACING, Direction.EAST)));
+            HOUSE.add(new Part(2, 2, z, roof.setValue(StairBlock.FACING, Direction.WEST)));
+            HOUSE.add(new Part(1, 2, z, Blocks.SPRUCE_PLANKS.defaultBlockState()));
+            HOUSE.add(new Part(1, 3, z, Blocks.SPRUCE_SLAB.defaultBlockState()));
+        }
+    }
+
+    /** Built block by block while {@code k} goes from 0 to 1, each coming down into its place. */
+    static void house(GuiGraphics g, float x, float y, float z, float k) {
+        for (int i = 0; i < HOUSE.size(); i++) {
+            var p = HOUSE.get(i);
+            float t = Mth.clamp((k * 1.25f - (float) i / HOUSE.size()) * 5, 0, 1);
+            if (t > 0) block(g.pose(), g.bufferSource(), p.what, x + p.x, y + p.y + 2.5f * (1 - t) * (1 - t), z + p.z, t);
+        }
+        g.flush();
+    }
+
+    /** Only its light: where it would stand. */
+    static void ghost(GuiGraphics g, float x, float y, float z, int rgb, float alpha) {
+        for (int h = 0; h < 3; h++) for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) if (i == 2 || k == 2 || h == 2) Pen.box(g, Light.FILL, Light.fade(rgb, alpha), x + i, y + h, z + k, x + i + 1, y + h + 1, z + k + 1);
+        Pen.flush(g);
+    }
+}
