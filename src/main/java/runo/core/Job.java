@@ -200,7 +200,11 @@ public final class Job {
                 var want = todo.map.loose.contains(p) ? null : todo.map.get(p);
                 if (put = stepFill(w, t, p)) fillAt++;
                 else if (status == Status.NO_MATERIAL && (cutAt < cuts.length && cutStatus == Status.WORKING || swap(w, false))) status = Status.WORKING; // what is cut next may be what is missing
-                else if (put = status == Status.NO_ROOM && swap(w, true)) status = Status.WORKING;
+                else if (put = undo && status == Status.NO_MATERIAL && cutAt >= cuts.length && dams.isEmpty()) { // going back asks nobody for blocks: once nothing more is to come, what there is no block for is left out
+                    drop(p, Skip.NO_ITEM);
+                    fillAt++;
+                    status = Status.WORKING;
+                } else if (put = status == Status.NO_ROOM && swap(w, true)) status = Status.WORKING;
                 if (want != null && todo.map.get(p) == null) exact.addTo(Bill.line(want), -Cost.of(want).item().getCount());
             }
             if (cutStatus != Status.WORKING && !(put && cutStatus == Status.NO_ROOM)) status = cutStatus; // what is put makes room for what is cut
@@ -424,10 +428,6 @@ public final class Job {
         var itself = open ? ItemStack.EMPTY : Cost.substitute(want);
         if (found == null && !itself.isEmpty() && there.getBlock().asItem() == itself.getItem()) found = new Found(want, itself); // dirt that turns to grass pays with what it is
         if (found == null) {
-            if (undo) {
-                drop(p, Skip.NO_ITEM);
-                return true;
-            }
             missing = Bill.payer(want, price);
             return stop(Status.NO_MATERIAL);
         }

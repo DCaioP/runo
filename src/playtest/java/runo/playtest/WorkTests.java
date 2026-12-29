@@ -1465,6 +1465,34 @@ public final class WorkTests {
         });
     }
 
+    /** With an empty bag, what goes back waits for what is still to be broken: the earth of the hollow is in the hill, under a coat of planks. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void undoing_waits_for_what_is_to_come(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        b.give(Items.OAK_PLANKS, 256);
+        b.give(Items.DIRT, 512);
+        b.give(Items.COBBLESTONE, 128);
+        var before = b.snapshot();
+        b.op(Page.WELL, b.abs(14, 8, 14), b.abs(14, 8, 14), Direction.UP, 2, 3);
+        int hollow = b.draftSize();
+        b.op(Page.SPROUT, b.abs(26, 8, 26), b.abs(26, 8, 26), Direction.UP, 6, 5);
+        Grimoire.swap(b.player, false, Blocks.GRASS_BLOCK, Blocks.OAK_PLANKS.defaultBlockState());
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "draft left: " + b.leftovers());
+            for (int i = 1; i < 36; i++) if (!b.player.getInventory().getItem(i).is(Items.OAK_PLANKS)) b.player.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+            b.act(Action.UNDO);
+            b.whenDone(() -> {
+                int off = 0;
+                for (var at : before.keySet()) if (b.at(at.getX(), at.getY(), at.getZ()).isAir()) off++;
+                b.same(off, 0, "holes that are left, of " + hollow + ", with " + b.has(Items.DIRT) + " of dirt in the bag");
+                b.done();
+            });
+        });
+    }
+
     /** Which blocks a drawing asks for can be changed afterwards, line by line, and the new ones are what is paid. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void blocks_of_a_drawing_are_changed(GameTestHelper t) {
