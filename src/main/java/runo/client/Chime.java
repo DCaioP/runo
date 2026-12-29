@@ -261,6 +261,25 @@ final class Chime {
         return p == Page.SEED && (lesson != null ? lessonCuts : Gesture.reaping()) ? "reap" : p.name().toLowerCase(Locale.ROOT);
     }
 
+    /** How many recordings there are of a block that goes far, and of one that comes back. */
+    static final int GOES = 5, COMES = 3;
+    private static long flew = -REST;
+    private static int flown = 3;
+
+    /** One goes far, or comes back. While they follow each other they go up and down the scale, never twice on the same note; {@code from} is where it is heard, or null for whoever did it. */
+    static void far(boolean back, @Nullable Vec3 from) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        if (ClientBook.ticks - flew > REST) flown = 3;
+        else flown = Mth.clamp(flown + (flown > 5 ? -2 : flown < 2 ? 2 : level.random.nextBoolean() ? 1 : -1) * (1 + level.random.nextInt(2)), 0, 6);
+        flew = ClientBook.ticks;
+        if (flown == 4) flown = 5; // they were made with re and la, and a third up would leave the five notes
+        String name = back ? "grimoire.far_back" : "grimoire.far";
+        int many = back ? COMES : GOES;
+        if (from == null) Paper.play(here(another(name + "_wide", many)), pitch(flown), 0.6f);
+        else level.playLocalSound(from.x, from.y, from.z, here(another(name, many)), SoundSource.PLAYERS, 0.5f, pitch(flown), false);
+    }
+
     /** One of the recordings of a sound, and not one of the last two. */
     private static String another(String name, int many) {
         var last = LAST.computeIfAbsent(name, k -> new int[]{-1, -1});

@@ -231,7 +231,7 @@ final class Floating {
         boolean mine = mc.player != null && o.h.entity() == mc.player.getId() && mc.options.getCameraType().isFirstPerson();
         for (int i = 0; i < o.h.tools().size(); i++) {
             ItemStack s = o.h.tools().get(i);
-            if (s.isEmpty()) continue;
+            if (s.isEmpty() || runo.core.Rack.isGift(s)) continue;
             double g = t * 0.9 + i * Math.PI * 2 / 3;
             var home = o.at.add(Math.cos(g) * 0.42 * open, 0.12 + Math.sin(t * 1.9 + i * 2) * 0.05, Math.sin(g) * 0.42 * open);
             var work = o.h.working() ? Flight.toolAt(o.h.entity(), i) : null;
@@ -248,6 +248,7 @@ final class Floating {
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, down > 0.5f ? LightTexture.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
         }
+        if (Spyglass.in(o.h.tools())) spyglass(o, open, cam, base, buffers, light, mine);
         for (int i = 0; i < o.h.glasses(); i++) { // over it, the other way round
             double g = -t * 0.55 + i * Math.PI * 2 / o.h.glasses();
             var ps = new PoseStack();
@@ -259,6 +260,19 @@ final class Floating {
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(GLASS, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
         }
+    }
+
+    /** Outside all the rest, looking about. Whoever has the book before them has it behind the book: from so near it would hide the page. */
+    private static void spyglass(Held o, float open, Vec3 cam, PoseStack base, MultiBufferSource buffers, int light, boolean mine) {
+        double t = Light.time(), g = mine ? Math.atan2(o.at.z - cam.z, o.at.x - cam.x) + Math.sin(t * 0.31) * 1.2 : -t * 0.28;
+        var ps = new PoseStack();
+        ps.last().pose().set(base.last().pose());
+        ps.last().normal().set(base.last().normal());
+        ps.translate(o.at.x + Math.cos(g) * 0.46 * open - cam.x, o.at.y + (mine ? 0.2 : 0.3) + Math.sin(t * 1.3) * 0.03 - cam.y, o.at.z + Math.sin(g) * 0.46 * open - cam.z);
+        Spyglass.peer(ps, o.h.entity(), t);
+        float size = (mine ? 0.18f : 0.3f) * open;
+        ps.scale(size, size, size);
+        Minecraft.getInstance().getItemRenderer().renderStatic(Spyglass.ITEM, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, Minecraft.getInstance().level, 0);
     }
 
     static final ItemStack GLASS = new ItemStack(runo.registry.ModRegistry.HOURGLASS.get());

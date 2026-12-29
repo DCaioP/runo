@@ -47,6 +47,9 @@ First release.
 - The player's own hands: the book hangs over the palm in either hand, a page turns into a tool with moving parts, and every action is felt in
   the hand that does it. Seen from outside, the tool is in the hand too, for oneself and for whoever is around. A small piece of land on the open pages shows what the page does.
 - The Telurite Hourglass: each one makes the work half as fast again, up to four in the book and four in a Monolith (`hourglassBonus` in the server config).
+- The Telurite Spyglass, a power that takes a place among the tools of the book: with a block in the hand and the rune put aside, blocks are placed as far as one can see, up to 64 away (`handReach` in the
+  server config), for the block and the price of laying it. The block is seen there first, turned as it will be, with how far it is. It only places: from afar nothing is opened, pressed or
+  broken, but for what was put there by mistake since the book was opened, which the left button brings back. Land with an owner answers as it does for any hand.
 - Sounds and music of its own, played by an orchestra: while a work goes on there is music, in three layers that come in as the land grows, and each block
   that settles plays along at the beat. Every rune has the voice of what it does, strokes that follow each other climb a scale, a hand that
   goes on is a soft brush with a tune over it that changes instruments, no recording comes back at once, and the end of a work plays the

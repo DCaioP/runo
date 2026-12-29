@@ -11,7 +11,7 @@ public final class Config {
     public static final int COPPER = 0, DIAMOND = 1, NETHERITE = 2;
     private static final String[] COVER = {"copper", "diamond", "netherite"};
 
-    public static final IntValue CUT, PLACE, PAINT, MOVE, SHARD_ENERGY, DRAFT_DISTANCE, REACH, UNDO_STEPS;
+    public static final IntValue CUT, PLACE, PAINT, MOVE, SHARD_ENERGY, DRAFT_DISTANCE, REACH, HAND_REACH, UNDO_STEPS;
     public static final IntValue[] CAPACITY = new IntValue[3], SIDE = new IntValue[3], BLOCKS = new IntValue[3], SPEED = new IntValue[3];
     public static final IntValue MONOLITH_CAPACITY, MONOLITH_SIDE, MONOLITH_SPEED, MONOLITH_RANGE, MONOLITH_QUEUE, HEART_SIDE, HEART_RANGE, HEART_SPEED, DEBT, GLASS_BONUS;
     public static final BooleanValue TOOL_WEAR, MONOLITH_LOADS_CHUNKS;
@@ -44,6 +44,7 @@ public final class Config {
         }
         DRAFT_DISTANCE = b.comment("Drawing closer than this to an existing draft continues it; farther starts another one.").defineInRange("draftDistance", 128, 16, 100_000);
         REACH = b.comment("How far the book reaches, in blocks.").defineInRange("reach", 96, 8, 256);
+        HAND_REACH = b.comment("How far a block can be put by hand, in blocks, with the Telurite Spyglass in the book. Past the reach of the player each one costs energy, as one that is placed by a work.").defineInRange("handReach", 64, 8, 256);
         UNDO_STEPS = b.comment("How many steps can be undone.").defineInRange("undoSteps", 20, 1, 200);
         GLASS_BONUS = b.comment("How much faster each Telurite Hourglass makes the work, in percent of the speed without any. It counts in the Monolith too.").defineInRange("hourglassBonus", 50, 0, 1_000);
         TOOL_WEAR = b.comment("The tools in the book lose durability for every block they break.").define("toolWear", true);

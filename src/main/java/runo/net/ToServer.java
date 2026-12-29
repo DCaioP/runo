@@ -7,7 +7,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import runo.book.FarHand;
 import runo.book.Grimoire;
 import runo.core.BlockMap;
 import runo.core.Grove;
@@ -252,6 +254,26 @@ public final class ToServer {
 
         void handle(ServerPlayer p) {
             Grimoire.importPlan(p, this);
+        }
+    }
+
+    /** A block for that side of that one, too far for the hand, as it was seen from there; or that one back, if it was put the same way. */
+    public record Far(boolean back, boolean off, Vec3 eye, float yaw, float pitch, BlockPos at, Direction face) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeBoolean(back).writeBoolean(off);
+            b.writeDouble(eye.x).writeDouble(eye.y).writeDouble(eye.z);
+            b.writeFloat(yaw).writeFloat(pitch);
+            b.writeBlockPos(at).writeEnum(face);
+        }
+
+        static Far read(FriendlyByteBuf b) {
+            return new Far(b.readBoolean(), b.readBoolean(), new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), b.readFloat(), b.readFloat(), b.readBlockPos(), b.readEnum(Direction.class));
+        }
+
+        void handle(ServerPlayer p) {
+            if (back) FarHand.back(p, this);
+            else FarHand.put(p, this);
         }
     }
 

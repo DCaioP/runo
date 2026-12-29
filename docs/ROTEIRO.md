@@ -27,6 +27,10 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
 - **Aberto, a barra de baixo vira as páginas:** 1 a 9 e a roda do mouse escolhem a página gravada. Fechado, volta a barra normal, intacta.
 - **Botão do meio:** pega o bloco da mira (também o que só está desenhado, e de longe) e o põe na mão, para colocar à mão com o livro aberto: da mochila, ou uma pilha
   da base. A ferramenta sai da mão até se escolher uma página (número ou roda); no ar, o mesmo botão a traz de volta. Antes ele abria a tela; por isso a tela foi para o B.
+- **Luneta de Telurita:** quem mediu a montanha de Ilara de longe jurava que a tocava com o dedo; a luneta guarda essa mão. É um poder: ocupa um lugar entre as ferramentas e vale
+  enquanto o livro estiver aberto com ela dentro. Com a ferramenta fora da mão (botão do meio) e um bloco nela, o botão direito coloca até onde se vê, a 64 blocos (`handReach`).
+  **Só coloca:** de longe não abre, não aperta, não quebra e não encosta em ninguém; balde, placa e vitória-régia ficam de fora. O botão esquerdo tira de volta só o que a própria pessoa
+  colocou assim desde que abriu o livro, um clique por bloco, e nunca o que guarda coisas. No alcance normal nada muda: quem manda é o jogo. O terreno responde pelo lugar aonde o bloco vai.
 - **Leque de modos:** um toque na tecla de modo passa ao próximo; segurada, abre todos em leque, cada um com o seu desenho. A roda ou um número escolhe.
 - **Páginas:** prumo, estaca, runas, placa e elo são itens; colocados no livro viram página. Ordem livre, dá para tirar. São duas barras de nove, e só existem 18
   páginas: cabe tudo, e nenhuma fica num lugar de onde não se possa usar. V, ou correr + roda, passa de uma barra para a outra; a que está guardada aparece pequena ao lado.
@@ -117,6 +121,7 @@ rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um dep
 | | Elo (página) | Applied ou baú | 2 lascas, corrente, pérola do Ender |
 | 5. A obra grande | Monólito | executa rascunho entregue, camada por camada; miniatura flutuando em cima | aço, obsidiana, bloco de telurita |
 | | Ampulheta de Telurita | +50% de ritmo cada; até 4 no livro e 4 no Monólito | 4 diamantes, 2 blocos de telurita, 2 vidros, relógio |
+| | Luneta de Telurita (poder) | coloca o bloco da mão até onde se vê, a 64 blocos; ocupa um lugar entre as ferramentas | luneta, 4 pérolas do Ender, 2 blocos de telurita, 2 diamantes |
 | 6. A montanha de Ilara | Coração da Montanha | melhora o Monólito | estrela do Nether, netherite, telurita |
 | | Runas: Rio, Montanha, Maré | leito com margem natural; morro com erosão; encher ou secar um lago | pedra lisa, 4 lascas, tema |
 
@@ -134,6 +139,7 @@ Saíram da 1ª versão: Cinzel (virou a ferramenta de luz conjurada na mão), Di
 | Aço, obsidiana | Mekanism; lava com água |
 | Vidro, relógio e bússola (ouro, ferro e redstone) | areia do triturador na fornalha; ouro, ferro e redstone na broca a laser, redstone também de bruxa |
 | Estrela do Nether, pérola do Ender | Hostile Neural Networks (modelos Wither e Enderman) |
+| Luneta (cobre e lasca de ametista) | cobre na broca a laser; a ametista brota de novo no geodo, e um quebrador de bloco colhe o agregado crescido |
 | Alga (kelp) | cresce sozinha dentro da água; observador e pistão cortam |
 | Espeleotema pontudo | cresce sozinho no teto, sob bloco de espeleotema com água em cima |
 | Lã, linha, livro, couro, pena, semente, muda, musgo, argila | animais, aranha, cana, árvore, farinha de osso; argila: lama escorrida com espeleotema |
@@ -146,6 +152,8 @@ Régua: Building Gadgets 2 neste pacote cobra 50 (construir, colar), 100 (trocar
 | medir, marcar, desenhar | 0 | nada |
 | cortar | 100 | devolve o bloco, gasta 1 de durabilidade |
 | aterrar ou colar cópia | 50 | gasta o bloco |
+| colocar de longe, com a Luneta | 50 | gasta o bloco da mão |
+| tirar de volta o que se colocou de longe | 0, e não devolve energia | devolve o bloco |
 | pintar | 100 | gasta o novo, devolve o antigo |
 | mover construção | 200 | nada |
 | desfazer | não devolve energia | devolve e retoma os blocos |

@@ -32,7 +32,7 @@ def outline(im, dark):
 
 
 # ---- items, from the hand drawn icons
-NAMES = {'telurite_shard': 'lasca', 'heart_of_the_mountain': 'coracao', 'telurite_hourglass': 'ampulheta', 'plumb': 'prumo', 'stake': 'estaca', 'memory_plate': 'placa', 'link': 'elo', 'apprentice_grimoire': 'grimorio_aprendiz', 'grimoire': 'grimorio', 'grimoire_diamond': 'grimorio_diamante',
+NAMES = {'telurite_shard': 'lasca', 'heart_of_the_mountain': 'coracao', 'telurite_hourglass': 'ampulheta', 'telurite_spyglass': 'luneta', 'plumb': 'prumo', 'stake': 'estaca', 'memory_plate': 'placa', 'link': 'elo', 'apprentice_grimoire': 'grimorio_aprendiz', 'grimoire': 'grimorio', 'grimoire_diamond': 'grimorio_diamante',
          'grimoire_netherite': 'grimorio_netherite', 'rune_plain': 'runa_planicie', 'rune_wind': 'runa_vento', 'rune_slope': 'runa_ladeira', 'rune_sprout': 'runa_broto', 'rune_well': 'runa_poco', 'rune_moss': 'runa_musgo',
          'rune_river': 'runa_rio', 'rune_mountain': 'runa_montanha', 'rune_pebble': 'runa_seixo', 'rune_compass': 'runa_compasso', 'rune_trail': 'runa_trilha', 'rune_seed': 'runa_semente', 'rune_rain': 'runa_chuva', 'rune_tide': 'runa_mare'}
 for k, v in NAMES.items(): save(art(v), 'item/' + k)

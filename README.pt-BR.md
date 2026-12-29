@@ -136,6 +136,14 @@ Com pressa? Cada **Ampulheta de Telurita** acelera a obra em metade. Cabem até 
 
 </td>
 </tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/spyglass.gif" width="60" alt=""></td>
+<td>
+
+A **Luneta de Telurita** é um poder: ocupa um lugar entre as ferramentas do livro. Com um bloco na mão, você coloca até onde enxerga, a 64 blocos, pelo bloco e um pouco de energia. Antes do clique já se vê o bloco lá, virado como vai ficar. Ela só coloca: de longe nenhuma porta abre, e nada quebra além do que você acabou de pôr por engano.
+
+</td>
+</tr>
 </table>
 
 ## Como começar

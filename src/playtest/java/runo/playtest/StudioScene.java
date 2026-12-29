@@ -879,6 +879,12 @@ final class StudioScene {
             item(ps, b, new ItemStack(ModRegistry.HOURGLASS.get()));
             kit(ps, b, k -> motes(k.fine(160), u, 6, 0.6, -0.5, 0.6, 0.035));
         });
+        film("spyglass", small, 3.6, 6, 1.1f, (ps, b, u, t) -> {
+            ps.translate(0, 0.05 * sin(u * 2), 0);
+            view(ps, 10, u * 360);
+            item(ps, b, new ItemStack(ModRegistry.SPYGLASS.get()));
+            kit(ps, b, k -> motes(k.fine(160), u, 6, 0.6, -0.5, 0.6, 0.035));
+        });
         film("matter", small, 4.2, 7, 0.4f, (ps, b, u, t) -> {
             view(ps, 24, -24);
             matter(ps, b, u);

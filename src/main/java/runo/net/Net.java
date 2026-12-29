@@ -17,7 +17,7 @@ import java.util.function.Function;
 
 /** One channel, two kinds of message. Packets are records that know how to write themselves. */
 public final class Net {
-    private static final String VERSION = "7";
+    private static final String VERSION = "8";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(Runo.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static int next;
 
@@ -40,6 +40,7 @@ public final class Net {
         server(ToServer.Pick.class, ToServer.Pick::read, ToServer.Pick::handle);
         server(ToServer.Weigh.class, ToServer.Weigh::read, ToServer.Weigh::handle);
         server(ToServer.Keep.class, ToServer.Keep::read, ToServer.Keep::handle);
+        server(ToServer.Far.class, ToServer.Far::read, ToServer.Far::handle);
         client(ToClient.Book.class, ToClient.Book::read);
         client(ToClient.DraftPart.class, ToClient.DraftPart::read);
         client(ToClient.Bills.class, ToClient.Bills::read);
@@ -51,6 +52,7 @@ public final class Net {
         client(ToClient.Moment.class, ToClient.Moment::read);
         client(ToClient.Doing.class, ToClient.Doing::read);
         client(ToClient.Molds.class, ToClient.Molds::read);
+        client(ToClient.Far.class, ToClient.Far::read);
     }
 
     private static <T extends Packet> void server(Class<T> type, Function<FriendlyByteBuf, T> read, BiConsumer<T, ServerPlayer> handle) {

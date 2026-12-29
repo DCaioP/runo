@@ -121,6 +121,9 @@
    },
    {
     "t": "runo.guide.rune.8"
+   },
+   {
+    "t": "runo.guide.rune.9"
    }
   ]
  },
@@ -631,6 +634,15 @@
    },
    {
     "t": "runo.guide.covers.7"
+   },
+   {
+    "r": "telurite_spyglass"
+   },
+   {
+    "t": "runo.guide.covers.9"
+   },
+   {
+    "t": "runo.guide.covers.10"
    }
   ]
  },

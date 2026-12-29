@@ -107,7 +107,7 @@ final class HeldBook {
         var mc = Minecraft.getInstance();
         for (int i = 0; i < held.h.tools().size(); i++) {
             var s = held.h.tools().get(i);
-            if (s.isEmpty() || held.h.working()) continue;
+            if (s.isEmpty() || runo.core.Rack.isGift(s) || held.h.working()) continue;
             double g = t * 0.8 + i * Math.PI * 2 / 3;
             ps.pushPose();
             ps.translate(c.x + Math.cos(g) * 0.33 * open, c.y - 0.01 + Math.sin(g) * -0.045 + Math.sin(t * 1.9 + i * 2) * 0.012, c.z + Math.sin(g) * 0.17 * open);
@@ -115,6 +115,16 @@ final class HeldBook {
             float size = 0.135f * open;
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
+            ps.popPose();
+        }
+        if (Spyglass.in(held.h.tools())) {
+            double g = -Math.PI / 2 + Math.sin(t * 0.31) * 1.2; // behind the book, not to hide the page
+            ps.pushPose();
+            ps.translate(c.x + Math.cos(g) * 0.34 * open, c.y + 0.1 + Math.sin(t * 1.3) * 0.01, c.z + Math.sin(g) * 0.15 * open);
+            Spyglass.peer(ps, held.h.entity(), t);
+            float size = 0.125f * open;
+            ps.scale(size, size, size);
+            mc.getItemRenderer().renderStatic(Spyglass.ITEM, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, 0);
             ps.popPose();
         }
         for (int i = 0; i < held.h.glasses(); i++) {

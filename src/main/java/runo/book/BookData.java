@@ -8,6 +8,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -96,7 +97,7 @@ public final class BookData {
     public final ItemStackHandler tools = new ItemStackHandler(Rack.SLOTS) {
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack s) {
-            return Rack.isTool(s);
+            return Rack.isTool(s) || Rack.isGift(s) && !holds(s.getItem(), slot);
         }
 
         @Override
@@ -227,6 +228,16 @@ public final class BookData {
     @Nullable
     public Page current() {
         return bare ? null : Page.of(pages.getStackInSlot(page));
+    }
+
+    /** Whether that is among the tools: a power counts as long as it is there. */
+    public boolean holds(Item i) {
+        return holds(i, -1);
+    }
+
+    private boolean holds(Item it, int besides) {
+        for (int i = 0; i < tools.getSlots(); i++) if (i != besides && tools.getStackInSlot(i).is(it)) return true;
+        return false;
     }
 
     public int glasses() {

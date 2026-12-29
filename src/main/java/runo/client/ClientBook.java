@@ -83,6 +83,7 @@ public final class ClientBook {
         else if (m instanceof ToClient.Say s) say(s.text(), s.tone());
         else if (m instanceof ToClient.Moment s) Scenes.receive(s);
         else if (m instanceof ToClient.Doing d) Seen.receive(d);
+        else if (m instanceof ToClient.Far f) Spyglass.receive(f);
         else if (m instanceof ToClient.Molds c) {
             molds.clear();
             molds.addAll(c.all());
@@ -158,6 +159,7 @@ public final class ClientBook {
         Flight.clear();
         Lifted.clear();
         Scenes.clear();
+        Spyglass.clear();
         shown = shownBefore = 0;
     }
 

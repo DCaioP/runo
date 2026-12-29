@@ -299,6 +299,8 @@ public final class Playtest {
         m.put("strip", ShapeScene::strip);
         m.put("gale", ShapeScene::gale);
         m.put("grab", ShapeScene::grab);
+        m.put("far", FarScene::run);
+        m.put("far_book", FarScene::inBook);
         m.put("fan", WaysScene::fan);
         m.put("compass", CompassScene::run);
         m.put("trail", TrailScene::run);

@@ -27,6 +27,7 @@ final class WorldView {
         var cam = e.getCamera().getPosition();
         var pose = e.getPoseStack().last().pose();
         float shown = Mth.lerp(e.getPartialTick(), ClientBook.shownBefore, ClientBook.shown);
+        Spyglass.look(e.getPartialTick());
         if (shown > 0.01f) {
             Gesture.look(e.getPartialTick());
             var p = ClientBook.page();
@@ -46,6 +47,7 @@ final class WorldView {
             mirror(p, shown);
             if (p != null) page(p, shown, pose, e, cam);
         }
+        Spyglass.draw(e, shown);
         Scenes.draw(e.getPartialTick());
         Floating.shine(e.getPartialTick(), cam);
         Flight.shine(e.getPartialTick());

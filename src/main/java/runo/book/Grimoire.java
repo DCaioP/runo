@@ -133,6 +133,7 @@ public final class Grimoire {
         if (d.open == open) return;
         d.open = open;
         d.bare = false;
+        FarHand.forget(p.getUUID());
         d.stamp++;
         if (open) {
             sendAll(p, d);
@@ -242,6 +243,13 @@ public final class Grimoire {
             BookItem.setEnergy(book, BookItem.energy(book) - own);
             return true;
         }
+    }
+
+    /** What the book of a player has to spend, with what it is linked to. */
+    @Nullable
+    static Power power(ServerPlayer p, BookData d) {
+        var book = find(p);
+        return book.isEmpty() ? null : new BookPower(p, d, book);
     }
 
     @Nullable
@@ -366,7 +374,7 @@ public final class Grimoire {
             }
             case ORDER -> order(p, d);
             case LOCK -> {
-                d.lock = arg >= 0 && arg < Rack.SLOTS && arg != d.lock ? arg : -1;
+                d.lock = arg >= 0 && arg < Rack.SLOTS && arg != d.lock && !Rack.isGift(d.tools.getStackInSlot(arg)) ? arg : -1;
                 d.bill = null;
                 d.changed();
             }
