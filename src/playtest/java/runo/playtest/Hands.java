@@ -87,25 +87,28 @@ final class Hands {
         }
     }
 
+    /** Asked from inside the game it is done at once: queued, it would wait for itself forever. */
     static <T> T game(Callable<T> c) {
-        return MC.submit(() -> {
+        java.util.function.Supplier<T> s = () -> {
             try {
                 return c.call();
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
-        }).join();
+        };
+        return MC.isSameThread() ? s.get() : MC.submit(s).join();
     }
 
     static void game(Runnable r) {
-        MC.submit(r).join();
+        if (MC.isSameThread()) r.run();
+        else MC.submit(r).join();
     }
 
     static ServerPlayer me() {
         return MC.getSingleplayerServer().getPlayerList().getPlayers().get(0);
     }
 
-    /** Asked from inside the server it is done at once: queued, it would wait for itself forever. */
+    /** The same of the server. */
     static <T> T server(Callable<T> c) {
         java.util.function.Supplier<T> s = () -> {
             try {

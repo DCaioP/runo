@@ -48,7 +48,7 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - Com shader (Oculus), brilho desenhado na hora da mão some: passa por `Late`. O Embeddium pinta pixel transparente: brilho somado respeita o alfa.
 - Compilar com um jogo de teste aberto derruba o jogo (as classes somem). `play.sh` compila antes e trava.
 - O jogo é filho do Gradle que fica de fundo: parar só o Gradle deixa o jogo vivo, e ele estraga o teste seguinte na mesma pasta. Por isso todo jogo de teste abre por `timed` (`tools/play/lib.sh`), que no fim do
-  tempo (`T`) anota onde ele parou (`build/play/<pasta>.stuck`) e o fecha à força. Travar costuma ser o robô esperando por si mesmo: dentro do servidor, `server(...)` não espera de novo.
+  tempo (`T`) anota onde ele parou (`build/play/<pasta>.stuck`) e o fecha à força. Travar costuma ser o robô esperando por si mesmo: dentro do servidor `server(...)`, e dentro do jogo `game(...)`, não esperam de novo.
 - Geração de mundo: a cena `wild` roda sozinha, num mundo normal, e conta os ninhos em geodo. Mudança ali só vale para terreno novo.
 - Tela inclinada por pacote (Spatial GUI) muda onde o ponteiro está: no robô, mirar com `Hands.aim`, não com a conta.
 - Tecla que muda de sentido muda de nome (`key.runo.pages` virou `key.runo.screen`, que virou `key.runo.leaves`): o `options.txt` de quem já jogou guarda a antiga e venceria o novo padrão.
