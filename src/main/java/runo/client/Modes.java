@@ -22,17 +22,18 @@ final class Modes {
     /** The pictures of tools/art.py, in the same order. */
     private static final List<String> PICTURES = List.of("brush", "whole", "water", "dry", "wind1", "wind2", "wind3", "wind4", "wind5", "polish", "carve", "grow", "turn0", "turn1", "turn2", "turn3",
             "line", "wall", "floor", "box", "disc", "tower", "dome", "sphere", "cone");
-    /** Ticks the key is down before the fan opens; less than that is a tap. */
-    private static final int HOLD = 5;
+    /** Milliseconds the key is down before the fan opens, and those it has to be open to have been seen. Not ticks: a game that lags runs many at once, and a tap would last as long as a hold. */
+    private static final int HOLD = 240, SEEN = 160;
     private static final int WIDE = 24;
 
     /** One way to work: its picture, and what it is called. */
     record Mode(String picture, Component name) {}
 
     private static boolean down, sneaking, open;
-    /** Pictures of the fan there have been, and the way it was opened on. With few of them a second a tap lasts as long as a hold: what nobody saw was no fan. */
+    /** Pictures of the fan there have been, and the way it was opened on: what nobody saw was no fan. */
     private static int drawn, first;
-    private static long since;
+    /** When the key went down, and when the fan opened. */
+    private static long since, opened;
     /** How far the fan is open, now and a tick ago; and which page it was opened for. */
     private static float out, outBefore;
     @Nullable private static Page of;
@@ -127,18 +128,19 @@ final class Modes {
         if (pressed && !down) {
             down = true;
             sneaking = sneak;
-            since = ClientBook.ticks;
+            since = net.minecraft.Util.getMillis();
         }
         if (open && (p != of || !ClientBook.open())) close(false);
-        else if (down && held && !open && !sneaking && !Gesture.busy() && ClientBook.ticks - since >= HOLD && of(p).size() > 1) {
+        else if (down && held && !open && !sneaking && !Gesture.busy() && net.minecraft.Util.getMillis() - since >= HOLD && of(p).size() > 1) {
             open = true;
             of = p;
             light = first = at(p);
             drawn = 0;
+            opened = net.minecraft.Util.getMillis();
             Paper.play(runo.registry.ModRegistry.SOUND_PAGE.get(), 1.35f, 0.5f);
         }
         if (down && !held) {
-            if (open && (drawn > 2 || at(of) != first)) close(true);
+            if (open && (drawn > 2 && net.minecraft.Util.getMillis() - opened > SEEN || at(of) != first)) close(true);
             else {
                 open = false;
                 Gesture.mode(sneaking);

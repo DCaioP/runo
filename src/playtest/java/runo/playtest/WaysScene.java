@@ -114,5 +114,16 @@ final class WaysScene {
         up(sneak());
         rest(3);
         check("with the sneak key it goes back", (int) kept("Gesture", "wind") == 4, kept("Gesture", "wind"));
+        // Right after a picture is taken the game runs many ticks at once to catch up: a tap is still a tap.
+        int lost = 0;
+        for (int i = 0; i < 14; i++) {
+            int was = (int) kept("Gesture", "wind");
+            rest(20);
+            shot("fan-6-tap");
+            tap(mode);
+            rest(3);
+            if ((int) kept("Gesture", "wind") != was % 5 + 1) lost++;
+        }
+        check("no tap is lost when the game lags", lost == 0, lost);
     }
 }
