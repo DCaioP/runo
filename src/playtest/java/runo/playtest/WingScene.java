@@ -140,6 +140,12 @@ final class WingScene {
         });
         fresh(BAR);
         var plume = ModRegistry.PLUME.get();
+        server(() -> { // whoever hovered in the scene before this one may still fly
+            me().getAbilities().mayfly = me().getAbilities().flying = false;
+            me().onUpdateAbilities();
+            me().fallDistance = 0;
+        });
+        until(60, () -> game(() -> MC.player.onGround()));
         server(() -> {
             data().tools.setStackInSlot(2, ItemStack.EMPTY);
             for (int i = 0; i < 2; i++) me().getInventory().add(new ItemStack(plume));
