@@ -267,6 +267,7 @@ public final class Playtest {
         m.put("sprout", Playtest::sprout);
         m.put("well", Playtest::well);
         m.put("moss", Playtest::moss);
+        m.put("names", Playtest::names);
         m.put("river", Playtest::river);
         m.put("mountain", Playtest::mountain);
         m.put("plate", Playtest::plate);
@@ -601,6 +602,59 @@ public final class Playtest {
         shot("well-2-house");
     }
 
+    /** Blocks that look the same in small, some of them with very long names: the bill has to tell which is which. */
+    private static void names() {
+        fresh(BAR);
+        server(() -> {
+            data().palette.clear();
+            for (var b : List.of(Blocks.COBBLED_DEEPSLATE, Blocks.TUFF, Blocks.ANDESITE, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS, Blocks.LIGHT_GRAY_GLAZED_TERRACOTTA)) data().palette.add(b.defaultBlockState());
+            data().changed();
+        });
+        stand(-10, -14, 2.5, Land.height(2, 0) + 1, 0.5);
+        page(Page.MOSS);
+        button(USE, true);
+        look(6.5, Land.height(6, 4) + 1, 4.5, 8);
+        button(USE, false);
+        rest(10);
+        check("the bill asks for blocks", drawn() > 10, drawn());
+        game(() -> MC.getToasts().clear()); // they cover the bill
+        rest(2);
+        shot("names-0-bill");
+        int scale = game(() -> MC.options.guiScale().get());
+        for (int s : new int[]{2, 4}) {
+            game(() -> {
+                MC.options.guiScale().set(s);
+                MC.resizeDisplay();
+            });
+            rest(6);
+            shot("names-1-scale-" + s);
+        }
+        game(() -> {
+            MC.options.guiScale().set(scale);
+            MC.resizeDisplay();
+        });
+        for (var code : new String[]{"pt_br", "de_de", "ja_jp"}) {
+            game(() -> runo.client.Words.choose(code));
+            pages();
+            until(30, () -> MC.screen instanceof runo.client.BookScreen);
+            rest(4);
+            press(-10, 44);
+            rest(12);
+            point(4, 4);
+            rest(2);
+            shot("names-2-" + code);
+            tap(GLFW.GLFW_KEY_ESCAPE);
+            until(60, () -> MC.screen == null);
+        }
+        game(() -> runo.client.Words.choose("game"));
+        pages();
+        until(30, () -> MC.screen instanceof runo.client.BookScreen);
+        press(-10, 20); // the next scene finds the book where it expects it
+        rest(6);
+        tap(GLFW.GLFW_KEY_ESCAPE);
+        until(60, () -> MC.screen == null);
+    }
+
     private static void moss() {
         fresh(BAR);
         server(() -> {
@@ -779,12 +833,36 @@ public final class Playtest {
     }
 
     private static void link() {
-        fresh(Page.LINK, Page.PLAIN);
+        fresh(Page.PLAIN);
         var c = new BlockPos(-6, Land.height(-6, -8) + 1, -8);
         server(() -> {
             level().setBlock(c, Blocks.CHEST.defaultBlockState(), 3);
             if (level().getBlockEntity(c) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity b) for (int i = 0; i < 27; i++) b.setItem(i, new ItemStack(Items.DIRT, 64));
         });
+        // The book has to tell what to do with the Link: first that one is needed, then where it goes, then how it is used.
+        leaf("link-0-need");
+        int bag = 20, at = runo.book.BookMenu.OWN + bag - 9;
+        server(() -> me().getInventory().setItem(bag, new ItemStack(ModRegistry.PAGES.get(Page.LINK).get())));
+        for (var code : new String[]{"pt_br", "de_de", "fr_fr", "ru_ru", "ja_jp"}) {
+            game(() -> runo.client.Words.choose(code));
+            leaf("link-0-where-" + code);
+        }
+        game(() -> runo.client.Words.choose("pt_br"));
+        pages();
+        until(30, () -> MC.screen instanceof runo.client.BookScreen);
+        rest(8);
+        var open = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) MC.screen;
+        Hands.aim(open.getGuiLeft() + runo.book.BookMenu.INV_X + (bag - 9) % 9 * 18 + 8, open.getGuiTop() + runo.book.BookMenu.INV_Y + (bag - 9) / 9 * 18 + 8);
+        rest(4);
+        shot("link-0-what");
+        slot(at, true);
+        check("the Link goes to the place that was lit", until(20, () -> Page.of(data().pages.getStackInSlot(1)) == Page.LINK), data().pages.getStackInSlot(1));
+        point(4, 4);
+        rest(4);
+        shot("link-0-how");
+        tap(GLFW.GLFW_KEY_ESCAPE);
+        until(60, () -> MC.screen == null);
+        game(() -> runo.client.Words.choose("game"));
         stand(-10, -14, -5.5, c.getY() + 0.5, -7.5);
         page(Page.LINK);
         rest(4);
@@ -793,6 +871,26 @@ public final class Playtest {
         check("using a chest links it", until(10, () -> data().link != null && c.equals(data().link.pos())), data().link);
         rest(8);
         shot("link-1-linked");
+        leaf("link-2-leaf");
+        server(() -> {
+            me().getInventory().setItem(bag, data().pages.getStackInSlot(1).copy());
+            data().pages.setStackInSlot(1, ItemStack.EMPTY);
+            data().changed();
+        });
+        rest(6);
+        leaf("link-3-back");
+    }
+
+    /** A picture of the pages of the book, opened and closed for it. */
+    private static void leaf(String name) {
+        pages();
+        until(30, () -> MC.screen instanceof runo.client.BookScreen);
+        rest(8);
+        point(4, 4);
+        rest(2);
+        shot(name);
+        tap(GLFW.GLFW_KEY_ESCAPE);
+        until(60, () -> MC.screen == null);
     }
 
     private static void monolith() {

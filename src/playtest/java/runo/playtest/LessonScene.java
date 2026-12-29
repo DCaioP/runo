@@ -337,7 +337,12 @@ final class LessonScene {
                 if (font.width(all.getOrDefault("runo.lesson.yours")) > 117 - 46) no.add(all.getOrDefault("runo.lesson.yours"));
                 if (font.width(all.getOrDefault("runo.lesson.done") + "  " + all.getOrDefault("runo.lesson.again")) > 117) no.add(all.getOrDefault("runo.lesson.done"));
                 if (font.width(all.getOrDefault("runo.bill.cuts").replace("%s", "99") + "  " + all.getOrDefault("runo.bill.fills").replace("%s", "99")) > 117 * 1.25f) no.add(all.getOrDefault("runo.bill.cuts"));
-                for (var key : List.of("runo.screen.bar", "runo.screen.tools", "runo.screen.margin", "runo.screen.tab.draft", "runo.screen.tab.plans", "runo.screen.plans.files")) if (font.width(all.getOrDefault(key)) > 117 - 14) no.add(all.getOrDefault(key));
+                for (var key : List.of("runo.screen.bar", "runo.screen.tools", "runo.screen.link.title", "runo.screen.tab.draft", "runo.screen.tab.plans", "runo.screen.plans.files")) if (font.width(all.getOrDefault(key)) > 117 - 14) no.add(all.getOrDefault(key));
+                for (var key : List.of("need", "none", "how", "page")) { // between the title and the inventory
+                    var said = Words.fill("runo.screen.link." + key, net.minecraft.network.chat.Style.EMPTY);
+                    int rows = font.split(said, 117).size();
+                    if (rows > (key.equals("page") ? 2 : 3)) no.add(rows + " rows: " + said.getString());
+                }
                 if (font.width(all.getOrDefault("runo.screen.guide.back")) > 50) no.add(all.getOrDefault("runo.screen.guide.back"));
                 return no;
             });
