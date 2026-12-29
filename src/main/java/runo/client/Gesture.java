@@ -52,6 +52,7 @@ final class Gesture {
     static int way;
     /** How much is sown. */
     static int sown = Op.EVEN;
+    static int rain = Op.SHOWER;
 
     /** The seed is turned round, and cuts instead. */
     static boolean reaping() {
@@ -172,6 +173,7 @@ final class Gesture {
         if (p == Page.RIVER) return Mth.clamp(3 + wheel, 1, 12);
         if (p == Page.WIND) return wind;
         if (p == Page.PEBBLE) return sculpt;
+        if (p == Page.RAIN) return rain;
         if (p == Page.COMPASS) return Math.abs(tall());
         if (p == Page.TRAIL) return Math.abs(arch());
         if (p == null || !p.pulls()) return 0;
@@ -740,7 +742,7 @@ final class Gesture {
         boolean layer = p == Page.PEBBLE && sculpt != Op.POLISH; // one after the other where the hand rests, and at once where it has not been yet
         if (lastDab != null && (p.wears() ? wait > 0 && !(layer && lastDab.distSqr(at) > size(p) * size(p) + 1) : lastDab.distSqr(at) < step * step)) return;
         if (p == Page.PLAIN) at = at.atY(start.getY()); // the height is the one of the first block touched
-        wait = layer ? 12 : 5;
+        wait = layer ? 12 : p == Page.RAIN ? 8 : 5;
         lastDab = aim.getBlockPos();
         Motion.did(Motion.Act.STROKE);
         Net.toServer(new ToServer.Stroke(make(p, whole ? start : at, at, aim.getDirection()), id));
@@ -752,7 +754,7 @@ final class Gesture {
     }
 
     private static Op make(Page p, BlockPos a, BlockPos b, Direction f) {
-        return new Op(p.op, a, b, f, amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : 0,
+        return new Op(p.op, a, b, f, amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : 0,
                 p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false);
     }
 

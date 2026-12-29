@@ -9,7 +9,7 @@ import static runo.playtest.Playtest.*;
 
 /** The fan of ways that the mode key opens. */
 final class WaysScene {
-    private static final Page[] BAR = {Page.PEBBLE, Page.WIND, Page.SPROUT, Page.RIVER, Page.PLATE, Page.MOSS, Page.PLAIN, Page.TRAIL, Page.SEED};
+    private static final Page[] BAR = {Page.PEBBLE, Page.WIND, Page.SPROUT, Page.RIVER, Page.PLATE, Page.MOSS, Page.PLAIN, Page.TRAIL, Page.SEED, Page.RAIN};
 
     private WaysScene() {}
 
@@ -25,9 +25,9 @@ final class WaysScene {
     static void fan() {
         fresh(BAR);
         stand(-10, -14, 0.5, Land.height(0, 0) + 1, 0.5);
-        int mode = code("key.runo.mode"), book = server(() -> data().page);
         page(Page.PEBBLE);
         rest(6);
+        int mode = code("key.runo.mode"), book = server(() -> data().page);
         // A tap goes on by one, and opens nothing.
         tap(mode);
         rest(3);
@@ -89,12 +89,13 @@ final class WaysScene {
         shot("fan-4-wind");
         check("a number picks one", (int) kept("Gesture", "wind") == 5 && server(() -> data().pages.getStackInSlot(data().page)).getItem() == runo.registry.ModRegistry.PAGES.get(Page.WIND).get(), kept("Gesture", "wind"));
         up(mode);
-        for (var p : List.of(Page.SPROUT, Page.RIVER, Page.PLATE, Page.TRAIL, Page.SEED)) {
+        for (var p : List.of(Page.SPROUT, Page.RIVER, Page.PLATE, Page.TRAIL, Page.SEED, Page.RAIN)) {
             page(p);
             rest(8);
             down(mode);
             rest(12);
             shot("fan-5-" + p.name().toLowerCase(java.util.Locale.ROOT));
+            check("the fan of the " + p, (boolean) kept("Modes", "open") && server(() -> Page.of(data().pages.getStackInSlot(data().page))) == p, server(() -> data().page));
             up(mode);
             rest(3);
         }

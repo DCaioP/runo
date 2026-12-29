@@ -589,6 +589,13 @@ final class LessonScene {
         shot("field-moss-3");
         open("mountain");
         tried("mountain", 20, () -> drag(USE, () -> over(4, 4), () -> to(58, 40), () -> to(58, 30)));
+        other();
+        tried("rain", 4, () -> drag(USE, () -> over(4, 4), () -> rest(12), () -> over(5, 5), () -> rest(12)));
+        for (int i = 0; i < 2; i++) {
+            tap(code("key.runo.mode"));
+            rest(4);
+        }
+        tried("slide", 1, () -> drag(USE, () -> over(4, 4), () -> rest(12)));
         open("copy");
         rest(24);
         over(1, 1);

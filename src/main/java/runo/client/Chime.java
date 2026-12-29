@@ -40,7 +40,7 @@ final class Chime {
     /** How many recordings there are of a stroke of each rune, and of the hand that goes on with it (tools/sound.py). */
     static final int STROKES = 6, BRUSHES = 6;
     /** Runes that go on for as long as the button is down. */
-    private static final Set<Page> HELD = Set.of(Page.PLAIN, Page.WIND, Page.MOSS, Page.PEBBLE, Page.SEED);
+    private static final Set<Page> HELD = Set.of(Page.PLAIN, Page.WIND, Page.MOSS, Page.PEBBLE, Page.SEED, Page.RAIN);
     /** Ways a tune can go, in steps of the scale. */
     private static final int[][] WAYS = {{1, 1, 1, -1}, {2, -1, 2, -1}, {1, 2, -1, -1}, {-1, -1, 2, 1}, {3, -1, -1, 1}, {2, 2, -1}, {-2, 1, 1, 2}, {1, -2, 1, 3, -1}};
     /** The five notes, D E G A C, in semitones from A, as far as the game can bend a sound: one octave down and one up. They fit every chord of the music. */
@@ -53,7 +53,7 @@ final class Chime {
     /** Ticks of silence after which a melody begins again. */
     private static final int REST = 30;
     /** Runes with a voice of their own: what is heard is what they do. */
-    private static final Set<Page> SPOKEN = Set.of(Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.RIVER, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS, Page.TRAIL, Page.SEED);
+    private static final Set<Page> SPOKEN = Set.of(Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.RIVER, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS, Page.TRAIL, Page.SEED, Page.RAIN);
 
     private static final Map<BlockPos, Hum> HUMS = new HashMap<>();
     private static long drew = -REST, settled = -REST, ended = -REST;

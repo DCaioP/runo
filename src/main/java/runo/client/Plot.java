@@ -139,6 +139,53 @@ final class Plot {
         });
     }
 
+    private int fallen;
+
+    /** On so little land each drop can be followed: it runs down the steepest way, takes earth along, and leaves it where it stops. Or a landslide, the same as outside. */
+    void rain(int cx, int cz, float r, int how) {
+        if (how == runo.core.Op.SLIDE) {
+            double[] h = new double[W * W], all = new double[W * W];
+            java.util.Arrays.fill(all, 1);
+            for (int i = 0; i < h.length; i++) h[i] = want[i % W][i / W];
+            var change = runo.core.Erosion.slide(h, all, all, W, W, 1);
+            for (int i = 0; i < h.length; i++) want[i % W][i / W] = Mth.clamp(want[i % W][i / W] + change[i], 1, MOST);
+            return;
+        }
+        for (int n = 0; n < 2 + how * 2; n++) {
+            double g = ++fallen * 2.4, far = fallen * 0.618 % 1 * Math.min(r, 3);
+            int x = Mth.clamp((int) Math.round(cx + Math.cos(g) * far), 0, W - 1), z = Mth.clamp((int) Math.round(cz + Math.sin(g) * far), 0, W - 1), load = 0;
+            while (true) {
+                int[] to = lowest(x, z);
+                if (want[to[0]][to[1]] >= want[x][z]) break;
+                if (load < 3 && want[x][z] > 1) {
+                    want[x][z]--;
+                    load++;
+                    if (want[to[0]][to[1]] >= want[x][z] && load > 1) { // it does not dig itself a hole
+                        want[x][z]++;
+                        load--;
+                    }
+                }
+                x = to[0];
+                z = to[1];
+            }
+            for (; load > 0; load--) {
+                int[] to = lowest(x, z);
+                if (want[to[0]][to[1]] >= want[x][z]) to = new int[]{x, z};
+                want[to[0]][to[1]]++;
+            }
+        }
+    }
+
+    private int[] lowest(int x, int z) {
+        int[] to = {x, z};
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++) {
+                int i = x + dx, k = z + dz;
+                if (i >= 0 && k >= 0 && i < W && k < W && want[i][k] < want[to[0]][to[1]]) to = new int[]{i, k};
+            }
+        return to;
+    }
+
     /** Here and there, where nothing grows yet; {@code much} from 0 to 2. */
     void sow(int cx, int cz, float r, int much) {
         around(cx, cz, r, (x, z) -> {

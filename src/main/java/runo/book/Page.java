@@ -29,7 +29,8 @@ public enum Page {
     PEBBLE("rune_pebble", Op.Type.PEBBLE, 3, 0, 12),
     COMPASS("rune_compass", Op.Type.COMPASS, 1, 0, 5),
     TRAIL("rune_trail", Op.Type.TRAIL, 1, 0, 4),
-    SEED("rune_seed", Op.Type.SEED, 4, 0, 16);
+    SEED("rune_seed", Op.Type.SEED, 4, 0, 16),
+    RAIN("rune_rain", Op.Type.RAIN, 7, 2, 20);
 
     public final String item;
     @Nullable public final Op.Type op;
@@ -72,7 +73,7 @@ public enum Page {
 
     /** Goes on for as long as the button is held, even in the same place: each time it does a little more. */
     public boolean wears() {
-        return this == WIND || this == PEBBLE;
+        return this == WIND || this == PEBBLE || this == RAIN;
     }
 
     /** Works with blocks that are picked with the other button. */

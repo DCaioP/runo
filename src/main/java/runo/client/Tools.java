@@ -148,6 +148,11 @@ final class Tools {
                 float c = t * 1.15f % 1, reach = beat(c, 0, 0, 0.35f, 1, 0.45f, 1, 0.95f, 0) * h; // out in the air, back along the ground
                 yield new float[]{0.55f - 0.10f * h, -0.44f + 0.05f * reach - 0.05f * h, -0.90f - 0.22f * reach + 0.05f * h, -14 - 44 * reach - 12 * h, 6 + 8 * h, 12 + 6 * h};
             }
+            case RAIN -> { // held over the land, going round slowly; the harder it falls the more it pulls at the hand
+                float c = t * 2.3f, wild = pulled == runo.core.Op.STORM ? 0.012f * h : pulled == runo.core.Op.SLIDE ? 0.02f * h : 0;
+                yield new float[]{0.57f - 0.10f * h + 0.05f * h * Mth.cos(c) + wild * Mth.sin(t * 37), -0.47f + 0.02f * h + 0.02f * h * Mth.sin(c * 2) + wild * Mth.sin(t * 31), -0.92f - 0.13f * h + 0.04f * h * Mth.sin(c),
+                        -8 - 24 * h + beat(use, 0, 0, 0.1f, 10, 0.3f, 0), 8 + 6 * h * Mth.cos(c), 10 - 6 * h + 5 * h * Mth.sin(c)};
+            }
             case SLOPE -> new float[]{0.60f - 0.06f * h, -0.44f + 0.09f * h, -0.95f, -6, 10, 2 + beat(use, 0, 0, 0.1f, 12, 0.3f, 0)};
             case SPROUT -> new float[]{0.55f - 0.04f * h, -0.45f + (-0.03f + 0.2f * amount) * h + beat(use, 0, 0, 0.12f, -0.07f, 0.35f, 0), -0.92f - 0.06f * h, -16 + 10 * h, 6, 12 - 4 * h};
             case WELL -> {
@@ -239,6 +244,11 @@ final class Tools {
                 second.to(dry ? 0 : hold, 9, 0.45f, dt);
                 third.to(dry ? 1 : 0, 12, 0.42f, dt);
             }
+            case RAIN -> {
+                part.to(pulled == runo.core.Op.SLIDE ? 1 : 0, 10, 0.5f, dt);
+                second.to(hold, 8, 0.5f, dt);
+                third.to(pulled == runo.core.Op.DRIZZLE ? 0.35f : pulled == runo.core.Op.STORM ? 1 : 0.65f, 8, 0.5f, dt);
+            }
             case PEBBLE -> {
                 part.to(pulled == runo.core.Op.CARVE ? 1 : 0, 13, 0.45f, dt);
                 second.to(pulled == runo.core.Op.GROW ? 1 : 0, 13, 0.45f, dt);
@@ -304,6 +314,7 @@ final class Tools {
             case WELL -> drill(k);
             case MOSS -> brush(k);
             case SEED -> gourd(k, t);
+            case RAIN -> cloud(k, t);
             case PLATE -> plate(k, t);
             case LINK -> rings(k);
             case RIVER -> oar(k, t);
@@ -505,6 +516,45 @@ final class Tools {
         head.set(k.where(0, 7.5f, 0));
         k.pop();
         sickle(k, Mth.clamp(third.x, 0, 1.15f), t);
+    }
+
+    /** Boxes, as the clouds of the game are: where each is, how wide and long, and how high it goes. */
+    private static final float[][] PUFFS = {{0, 0, 2.5f, 1.5f, 0.75f}, {0.5f, 0.9f, 1.6f, 1.2f, 0.5f}, {-0.7f, -1, 1.5f, 1.1f, 0.6f}, {-0.6f, 0.1f, 1.35f, 1.05f, 1.45f}, {1.1f, -0.2f, 1.0f, 0.95f, 1.15f}, {-0.35f, 0, 0.75f, 0.7f, 1.95f}, {2.2f, 0.4f, 0.9f, 0.8f, 0.35f}};
+
+    /** A cloud on a forked staff. It rains out of it, more or less as the mode says; for a landslide it is stones that hang there, and grind on each other. */
+    private void cloud(Kit k, float t) {
+        handle(k, -5, 4.6);
+        pommel(k, -5);
+        k.rod(COPPER, 1.3, 4.4, 5.3).rod(GREEN_COPPER, 1.5, 4.7, 5);
+        for (int i = 0; i < 2; i++) { // the fork, and the light that keeps the cloud there
+            k.push().move(0, 5.2, 0).turnY(i * 180).turnZ(-52);
+            k.box(COPPER, -0.26, 0, -0.26, 0.26, 2.1, 0.26).move(0, 2, 0).turnZ(38).box(COPPER, -0.23, 0, -0.23, 0.23, 1.6, 0.23).move(0, 1.6, 0).turnZ(34).box(TELURITE, -0.3, 0, -0.3, 0.3, 0.9, 0.3).pop();
+        }
+        k.lit(HEART, 0.6 + 0.3 * Math.sin(t * 3), -0.3, 5.6 + 0.12 * Math.sin(t * 2), -0.3, 0.3, 6.2 + 0.12 * Math.sin(t * 2), 0.3);
+        float stones = Mth.clamp(part.x, 0, 1), dark = Mth.clamp(third.x, 0, 1), on = second.x;
+        k.push().move(0.1 * Math.sin(t * 1.3) + swingZ.x * 0.02, 9.1 + 0.22 * Math.sin(t * 1.9), swingX.x * 0.02);
+        for (int i = 0; i < PUFFS.length; i++) {
+            var p = PUFFS[i];
+            double breath = 1 + 0.06 * Math.sin(t * 2.2 + i * 1.7) + 0.10 * on;
+            if (stones < 0.98f) {
+                double q = (0.8 + 0.25 * dark) * breath * (1 - stones), x = p[0] * q, z = p[1] * q, y = 0.1 * Math.sin(t * 1.7 + i * 2);
+                k.box(dark > 0.85f && i % 3 != 2 ? STONE : SNOW, x - p[2] * q, -0.75 * q + y * 0.4, z - p[3] * q, x + p[2] * q, p[4] * q + y, z + p[3] * q);
+            }
+            if (stones > 0.02f) {
+                double g = i * 0.9 + t * (0.5 + 2.6 * on), r = (0.55 + 0.35 * (i % 3)) * stones, far = 1.5 + 0.7 * (i % 2);
+                k.push().move(Math.cos(g) * far, Math.sin(g * 1.7 + i) * 0.8 - 0.25 * on * Math.abs(Math.sin(t * 11 + i)), Math.sin(g) * far).turnY(t * 60 + i * 50).turnX(i * 40 + t * 35).box(i % 3 == 0 ? EARTH : STONE, -r, -r, -r, r, r, r).pop();
+            }
+        }
+        int drops = Math.round(4 + 12 * dark);
+        for (int i = 0; i < drops; i++) {
+            double c = (t * (1.1 + 0.9 * on) + i * 0.618) % 1, g = i * 2.4, r = 0.5 + 1.9 * ((i * 0.37) % 1), l = stones > 0.5f ? 0.14 : 0.5 + 0.35 * on;
+            double y = -1.2 - c * (2.2 + 3.4 * on), light = (0.35 + 0.65 * on) * (1 - c * c);
+            if (light > 0.03) k.lit(stones > 0.5f ? EARTH : GLASS, light, Math.cos(g) * r - 0.07, y - l, Math.sin(g) * r - 0.07, Math.cos(g) * r + 0.07, y, Math.sin(g) * r + 0.07);
+        }
+        if (dark > 0.85f && stones < 0.5f && on > 0.4f && t * 1.7 % 1 < 0.09) // lightning, now and then
+            for (int i = 0; i < 4; i++) k.lit(HEART, 1, -0.12 + 0.5 * (i % 2), -1.6 - i * 1.1, -0.12, 0.12 + 0.5 * (i % 2), -0.5 - i * 1.1, 0.12);
+        head.set(k.where(0, 0, 0));
+        k.pop();
     }
 
     /** Folded it lies along the gourd; the mode lets it out, one piece after another. */

@@ -33,13 +33,15 @@ import java.util.List;
  */
 public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt,
                  @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path) {
-    public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL, SEED }
+    public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL, SEED, RAIN }
 
     /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
     /** Ways of the trail: on the ground, over what is between its ends, or through it. */
     public static final int GROUND = 0, BRIDGE = 1, TUNNEL = 2;
     /** What the seed does: sow, so much of it; or take what grows, alone or with the trees. */
     public static final int THIN = 0, EVEN = 1, THICK = 2, MOW = 3, FELL = 4;
+    /** How hard it rains; or, instead of rain, a landslide. */
+    public static final int DRIZZLE = 0, SHOWER = 1, STORM = 2, SLIDE = 3;
     public static final int POLISH = 0, CARVE = 1, GROW = 2;
     public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PALETTE = 6, MAX_PATH = 24;
 
@@ -194,6 +196,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                 if (mode >= MOW) reap(v, out);
                 else sow(v, out);
             }
+            case RAIN -> rain(v, out);
             default -> land(v, out);
         }
         return out;
@@ -254,6 +257,71 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             p.in[i] = true;
         }
         settle(v, out, p, type == Type.MOUNTAIN);
+    }
+
+    /** How many times over the water runs at each touch of the rain. */
+    private static final int[] RUNS = {3, 7, 14};
+
+    /** It falls under the brush and runs on from there; a selection is a wall it does not pass. Earth only changes place, so what goes is as much as what comes. */
+    private void rain(View v, BlockMap out) {
+        var r = reach();
+        boolean sel = usesSelection();
+        int beyond = sel ? 1 : 4 + radius * 3 / 4;
+        var p = new Patch(v, r.minX(), r.minZ(), r.maxX(), r.maxZ(), beyond, a.getY());
+        double[] gives = new double[p.now.length], wet = new double[p.now.length];
+        for (int i = 0; i < wet.length; i++) {
+            if (p.old[i] == Terrain.NONE) continue;
+            int x = p.x(i), z = p.z(i);
+            double in = radius + 0.5 - Math.hypot(x - a.getX(), z - a.getZ());
+            boolean fence = sel && (x < r.minX() || x > r.maxX() || z < r.minZ() || z > r.maxZ());
+            wet[i] = fence ? 0 : sel || in >= 0 ? 1 : Math.max(0, 1 + in / beyond);
+            var top = v.get(x, p.old[i], z);
+            if (fence || !top.is(Terrain.NATURAL)) continue; // what somebody built is not worn, and nothing is left on it
+            gives[i] = (top.requiresCorrectToolForDrops() ? 0.45 : 1) * (sel ? 1 : in < 0 ? 0.25 * wet[i] : Math.min(1, 0.15 + 2 * in / (radius + 1)));
+        }
+        int how = Mth.clamp(mode, DRIZZLE, SLIDE);
+        // Over a large place each touch does less, or the game would stop to think.
+        double share = Math.min(1, 3000.0 / wet.length);
+        int[] change = how == SLIDE ? Erosion.slide(p.now, gives, wet, p.w, p.d, 2) : Erosion.rain(p.now, gives, wet, p.w, p.d, p.x0, p.z0, Math.max(1, (int) Math.round(RUNS[how] * share)));
+        for (int i = 0; i < change.length; i++) {
+            if (change[i] == 0) continue;
+            p.now[i] += change[i];
+            p.in[i] = true;
+        }
+        settle(v, out, p, false);
+        rubble(v, out);
+    }
+
+    /** What lies at the foot is what came from above: where rock was cut there is rock under the earth. And a gully that is down to the rock shows it. */
+    private static void rubble(View v, BlockMap out) {
+        out.cells.long2ObjectEntrySet().removeIf(e -> e.getValue().is(Terrain.TOPSOIL) && v.get(BlockPos.of(e.getLongKey())).requiresCorrectToolForDrops());
+        var left = new java.util.HashMap<net.minecraft.world.item.Item, Integer>();
+        var top = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+        for (var e : out.cells.long2ObjectEntrySet()) {
+            var at = BlockPos.of(e.getLongKey());
+            var was = v.get(at);
+            if (Terrain.isGround(was)) left.merge(Cost.dug(was), 1, Integer::sum);
+            if (e.getValue().isAir()) continue;
+            if (!out.loose.contains(e.getLongKey())) left.merge(Cost.dug(e.getValue()), -1, Integer::sum);
+            top.merge(BlockPos.asLong(at.getX(), 0, at.getZ()), at.getY(), Math::max);
+        }
+        var rest = new java.util.ArrayList<BlockState>();
+        for (var e : left.entrySet()) {
+            var s = Cost.laid(e.getKey());
+            if (s.is(Terrain.NATURAL)) for (int i = 0; i < e.getValue(); i++) rest.add(s);
+        }
+        if (rest.isEmpty()) return;
+        rest.sort(java.util.Comparator.comparing(s -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock())));
+        // The deepest first, so that it is still earth on top for as long as there is any.
+        var cells = out.cells.long2ObjectEntrySet().stream().filter(e -> !e.getValue().isAir() && !out.loose.contains(e.getLongKey())).map(e -> e.getLongKey())
+                .sorted(java.util.Comparator.<Long>comparingInt(k -> BlockPos.getY(k) - top.get(BlockPos.asLong(BlockPos.getX(k), 0, BlockPos.getZ(k)))).thenComparing(k -> k)).toList();
+        int used = 0;
+        for (long k : cells) {
+            var want = Cost.dug(out.get(k));
+            if (used == rest.size() || left.getOrDefault(want, 0) >= 0) continue;
+            left.merge(want, 1, Integer::sum);
+            out.put(k, rest.get(used++), false);
+        }
     }
 
     /** Turns new heights into block changes, keeping the skin of the ground on top. */

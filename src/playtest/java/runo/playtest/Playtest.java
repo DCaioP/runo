@@ -298,6 +298,7 @@ public final class Playtest {
         m.put("span", TrailScene::spans);
         m.put("seed", SeedScene::run);
         m.put("reap", SeedScene::reap);
+        m.put("rain", RainScene::run);
         m.put("river", Playtest::river);
         m.put("mountain", Playtest::mountain);
         m.put("plate", Playtest::plate);

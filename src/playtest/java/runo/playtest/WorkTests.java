@@ -968,6 +968,45 @@ public final class WorkTests {
         });
     }
 
+    /** Earth only changes place; what was built is not touched, and beyond the reach of the water nothing is. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void rain_moves_earth_and_loses_none(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> 8 + Bench.bump(x, z, 20, 20, 70, 13));
+        for (int x = 24; x < 27; x++) for (int z = 19; z < 22; z++) b.set(x, b.top(x, z), z, Blocks.OAK_PLANKS);
+        int before = b.matter(), peak = b.top(20, 20);
+        var ground = new int[Bench.SIZE][Bench.SIZE];
+        for (int x = 0; x < Bench.SIZE; x++) for (int z = 0; z < Bench.SIZE; z++) ground[x][z] = b.top(x, z);
+        for (int i = 0; i < 4; i++) b.way(Page.RAIN, Op.STORM, b.abs(20, peak, 20), 9);
+        var bill = runo.core.Bill.of(b.level, b.data.drafts[0], b.data.rack(), b.player);
+        b.check(bill.cuts > 40, "it leaves its mark: " + bill.cuts);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            b.same(b.matter(), before, "earth in the world and in the bag");
+            int lower = 0, higher = 0, sum = 0;
+            for (int x = 0; x < Bench.SIZE; x++) for (int z = 0; z < Bench.SIZE; z++) {
+                int d = b.top(x, z) - ground[x][z];
+                sum += d;
+                if (d < 0) lower++;
+                if (d > 0) higher++;
+                if (Math.hypot(x - 20, z - 20) > 9.5 + 11) b.same(d, 0, "beyond its reach at " + x + ", " + z);
+            }
+            b.same(sum, 0, "as much came as went");
+            b.check(lower > 15 && higher > 15, "dug in " + lower + " places, left in " + higher);
+            for (int x = 24; x < 27; x++) for (int z = 19; z < 22; z++) b.check(b.at(x, ground[x][z], z).is(Blocks.OAK_PLANKS) && b.at(x, ground[x][z] + 1, z).isAir(), "the floor of a house stays clean");
+            // A wall of earth lies down.
+            b.land((x, z) -> x < 20 ? 18 : 8);
+            for (int i = 0; i < 12; i++) b.way(Page.RAIN, Op.SLIDE, b.abs(20, 8, 20), 6);
+            b.act(Action.EXECUTE);
+            b.whenDone(() -> {
+                for (int x = 17; x < 23; x++) b.check(b.top(x, 20) - b.top(x + 1, 20) <= 2, "a slope from " + b.top(x, 20) + " to " + b.top(x + 1, 20));
+                b.done();
+            });
+        });
+    }
+
     /** What grows goes, and a tree goes whole; a field and a cabin have an owner. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void what_is_cut_was_wild(GameTestHelper t) {
@@ -1506,7 +1545,7 @@ public final class WorkTests {
         b.give(Items.DIRT, 1400);
         b.give(Items.COBBLESTONE, 500);
         int before = b.matter();
-        var pages = new Page[]{Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS, Page.TRAIL, Page.SEED};
+        var pages = new Page[]{Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS, Page.TRAIL, Page.SEED, Page.RAIN};
         for (int n = 0; n < 50; n++) {
             var pick = new ItemStack(Items.NETHERITE_PICKAXE);
             b.tools(pick, new ItemStack(Items.NETHERITE_SHOVEL));

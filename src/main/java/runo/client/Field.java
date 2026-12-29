@@ -60,7 +60,7 @@ final class Field extends Lesson {
             case "sculpt" -> new Field(id, Page.PEBBLE);
             case "shape" -> new Field(id, Page.COMPASS);
             case "paint" -> new Field(id, Page.MOSS, Page.SEED);
-            case "mountain" -> new Field(id, Page.MOUNTAIN);
+            case "mountain" -> new Field(id, Page.MOUNTAIN, Page.RAIN);
             case "copy" -> new Field(id, Page.PLATE);
             case "stock" -> new Field(id, Page.LINK);
             case "farm" -> new Farm();
@@ -77,7 +77,7 @@ final class Field extends Lesson {
 
     /** The runes that have more than one way to work here; the rest of them have theirs told in words. */
     private boolean ways() {
-        return page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED;
+        return page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN;
     }
 
     private Page page() {
@@ -86,7 +86,7 @@ final class Field extends Lesson {
 
     /** Another rune: it starts in the way it has in a new book. */
     private void begin() {
-        way = page() == Page.WIND ? 2 : page() == Page.SEED ? Op.EVEN : page() == Page.COMPASS ? runo.core.Shape.Kind.TOWER.ordinal() : 0;
+        way = page() == Page.WIND ? 2 : page() == Page.SEED ? Op.EVEN : page() == Page.RAIN ? Op.SHOWER : page() == Page.COMPASS ? runo.core.Shape.Kind.TOWER.ordinal() : 0;
         reset();
     }
 
@@ -101,6 +101,7 @@ final class Field extends Lesson {
             case WELL -> Plot.flat(5);
             case MOUNTAIN, PLATE, LINK, COMPASS -> Plot.flat(2);
             case PEBBLE -> Plot.block();
+            case RAIN -> Plot.hill();
             default -> Plot.rough();
         };
         land.rate = 40;
@@ -113,7 +114,7 @@ final class Field extends Lesson {
         if (p == Page.COMPASS) land.stuff = Blocks.STONE_BRICKS.defaultBlockState();
         size = switch (p) {
             case SLOPE, RIVER, WELL, SPROUT, TRAIL -> 1;
-            case MOUNTAIN -> 3;
+            case MOUNTAIN, RAIN -> 3;
             default -> 1.4f;
         };
         start = aim = -1;
@@ -347,6 +348,12 @@ final class Field extends Lesson {
                     smoothed = Light.time();
                     if (way == Op.POLISH) land.smooth(x1, z1, size);
                     else land.layer(x1, z1, size, way == Op.GROW ? 1 : -1);
+                }
+            }
+            case RAIN -> {
+                if (Light.time() - smoothed > 0.4) {
+                    smoothed = Light.time();
+                    land.rain(x1, z1, size, way);
                 }
             }
             case SLOPE -> land.ramp(x0, z0, x1, z1, size);

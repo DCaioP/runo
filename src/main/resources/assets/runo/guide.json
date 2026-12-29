@@ -441,6 +441,15 @@
    },
    {
     "t": "runo.guide.mountain.3"
+   },
+   {
+    "r": "rune_rain"
+   },
+   {
+    "t": "runo.guide.mountain.5"
+   },
+   {
+    "t": "runo.guide.mountain.6"
    }
   ]
  },

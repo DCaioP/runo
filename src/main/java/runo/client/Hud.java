@@ -272,6 +272,7 @@ final class Hud {
                 .append(Component.translatable("runo.hud.pull", number(Gesture.ghost.size())).withStyle(ChatFormatting.GRAY));
         else if (p == Page.TRAIL) c = Component.translatable("runo.mode.trail." + Gesture.way);
         else if (p == Page.SEED) c = Component.translatable("runo.mode.seed." + Gesture.sown);
+        else if (p == Page.RAIN) c = Component.translatable("runo.mode.rain." + Gesture.rain);
         else if (p == Page.RIVER) c = Component.translatable(Gesture.dry ? "runo.mode.river.dry" : "runo.mode.river.water");
         else if (p == Page.PEBBLE) c = Component.translatable("runo.mode.pebble." + Gesture.sculpt);
         else if (p == Page.WIND) c = Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST);

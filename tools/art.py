@@ -9,7 +9,7 @@ ART = os.path.join(ROOT, 'art')
 C = {k: tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) + (255,) for k, v in dict(
     k='2b1a14', m='f0a52a', M='ffd05c', W='fff3c4', o='b5661a', O='7a3f12', c='c9683f', C='f09a6b', d='7d3a22', b='7a5232', B='a87a4a', n='4a2f1c',
     s='8b8b93', S='b9b9c2', t='54545e', T='3d3d46', p='efe0bd', P='cdb688', r='8f2f2a', R='c04a3c', q='5c1c1c', A='b893dc', a='8461ad', e='553a78', v='4fb3a0', V='8fe0cd', u='2f7a6d').items()}
-PAGES = ['plumb', 'stake', 'plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'plate', 'link', 'river', 'mountain', 'pebble', 'compass', 'trail', 'seed']
+PAGES = ['plumb', 'stake', 'plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'plate', 'link', 'river', 'mountain', 'pebble', 'compass', 'trail', 'seed', 'rain']
 
 
 def save(im, path):
@@ -34,7 +34,7 @@ def outline(im, dark):
 # ---- items, from the hand drawn icons
 NAMES = {'telurite_shard': 'lasca', 'heart_of_the_mountain': 'coracao', 'telurite_hourglass': 'ampulheta', 'plumb': 'prumo', 'stake': 'estaca', 'memory_plate': 'placa', 'link': 'elo', 'apprentice_grimoire': 'grimorio_aprendiz', 'grimoire': 'grimorio', 'grimoire_diamond': 'grimorio_diamante',
          'grimoire_netherite': 'grimorio_netherite', 'rune_plain': 'runa_planicie', 'rune_wind': 'runa_vento', 'rune_slope': 'runa_ladeira', 'rune_sprout': 'runa_broto', 'rune_well': 'runa_poco', 'rune_moss': 'runa_musgo',
-         'rune_river': 'runa_rio', 'rune_mountain': 'runa_montanha', 'rune_pebble': 'runa_seixo', 'rune_compass': 'runa_compasso', 'rune_trail': 'runa_trilha', 'rune_seed': 'runa_semente'}
+         'rune_river': 'runa_rio', 'rune_mountain': 'runa_montanha', 'rune_pebble': 'runa_seixo', 'rune_compass': 'runa_compasso', 'rune_trail': 'runa_trilha', 'rune_seed': 'runa_semente', 'rune_rain': 'runa_chuva'}
 for k, v in NAMES.items(): save(art(v), 'item/' + k)
 
 
@@ -330,7 +330,7 @@ cell(12, puff * .8)
 cell(13, np.clip(1 - np.abs(cx), 0, 1) ** 1.6 * np.clip((1 - cy) / 2, 0, 1) ** .8)   # a curtain of light, strong at the foot
 arrow = Image.new('L', (CELL, CELL)); da = ImageDraw.Draw(arrow); da.polygon([(16, 3), (27, 16), (20, 16), (20, 28), (12, 28), (12, 16), (5, 16)], fill=255)
 cell(14, np.array(arrow, dtype=float) / 255)
-ICON = dict(plumb='prumo', stake='estaca', plain='runa_planicie', wind='runa_vento', slope='runa_ladeira', sprout='runa_broto', well='runa_poco', moss='runa_musgo', plate='placa', link='elo', river='runa_rio', mountain='runa_montanha', pebble='runa_seixo', compass='runa_compasso', trail='runa_trilha', seed='runa_semente')
+ICON = dict(plumb='prumo', stake='estaca', plain='runa_planicie', wind='runa_vento', slope='runa_ladeira', sprout='runa_broto', well='runa_poco', moss='runa_musgo', plate='placa', link='elo', river='runa_rio', mountain='runa_montanha', pebble='runa_seixo', compass='runa_compasso', trail='runa_trilha', seed='runa_semente', rain='runa_chuva')
 gold = [np.array(C[k][:3]) for k in 'MWm']
 for i, p in enumerate(PAGES):
     a = np.array(art(ICON[p]))
@@ -386,6 +386,9 @@ MODES = {
     **{f'sow{i}': {**heights(lambda x, z: 2), **{(x, 2, z): 'mrv'[(x + z) % 3] for x in range(7) for z in range(7) if (x * 3 + z * 5) % 7 < n and (x + z * 2) % 3 != 1}} for i, n in enumerate((1, 3, 7))},
     'mow': {**heights(lambda x, z: 2), **{(x, 2, z): 'mrv'[(x + z) % 3] for x in range(4, 7) for z in range(7) if (x + z * 2) % 3 != 1}, **{(x, 1, z): 'm' for x in range(4) for z in range(7) if (x * 3 + z) % 4 == 0}},
     'fell': {**heights(lambda x, z: 1), **{(x, 1, 3): 'o' for x in range(3, 6)}, (6, 1, 0): 'o', **{(x, y, z): 'v' for x in (0, 1, 2) for y in (1, 2, 3) for z in (2, 3, 4)}},
+    **{f'rain{i}': {**heights(lambda x, z: 1), **{(x, 0, z): 'w' for x in range(7) for z in range(7) if (x + z * 2) % 5 < i}, **{(x, y, z): 'b' for j, (x, z) in enumerate(((3, 5), (5, 3), (4, 4), (2, 5), (5, 1), (3, 3), (1, 5), (5, 5), (1, 3))[:(2, 5, 9)[i]]) for y in (2 + j % 2,)},
+        **{(x, 5, z): 'nst'[i] for x in range(7) for z in range(7) if (x - 3) ** 2 + (z - 3) ** 2 < (5, 7, 10)[i]}} for i in range(3)},
+    'slide': {**heights(lambda x, z: 5 if x < -1 else max(1, 3.4 - x)), **{(6, 1, 1): 's', (5, 1, 4): 's', (6, 1, 5): 's', (4, 2, 2): 's'}},
 }
 known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
 assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'

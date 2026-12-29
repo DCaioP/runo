@@ -41,6 +41,11 @@ final class Diorama {
         float b = Math.round(bumps(x, z)), cx = x - (W - 1) / 2f, cz = z - (D - 1) / 2f, r = Mth.sqrt(cx * cx + cz * cz);
         return switch (p) {
             case PLUMB, MOSS, SEED -> b;
+            case RAIN -> { // the water finds its ways down, and at the foot lies what it took
+                double g = Math.atan2(cz, cx), way = Math.max(0, Math.cos(g * 5 + r * 0.5 + 0.6 * Math.sin(r)));
+                float hill = Math.max(1, 8.4f - r * 1.55f);
+                yield hill - k * 3f * (float) (way * way * way) * Mth.clamp((r - 0.4f) / 1.6f, 0, 1) * Mth.clamp((5.2f - r) / 2, 0, 1) + k * 0.9f * Mth.clamp(1.3f - Math.abs(r - 5), 0, 1);
+            }
             case TRAIL -> { // the land gives way under it
                 float off = Math.abs(cz - way(x)), done = Mth.clamp((k * (W + 3) - x) / 2, 0, 1);
                 yield Mth.lerp(off < 0.8f ? done : off < 1.8f ? done * 0.5f : 0, b, 2.4f + 1.1f * Mth.sin(x * 0.45f));
@@ -195,6 +200,14 @@ final class Diorama {
                         else kit.box(LEAF, -0.0018, 0, -0.0018, 0.0018, 0.024 * g, 0.0018).box(kind == 2 ? PETAL : kind == 3 ? HEART : SNOW, -0.0075 * g, 0.022 * g, -0.0075 * g, 0.0075 * g, 0.033 * g, 0.0075 * g);
                         kit.pop();
                     }
+            }
+            case RAIN -> { // a cloud that goes round over it
+                double g = t * 0.7, x = Math.cos(g) * 0.045, z = Math.sin(g) * 0.03, y = 0.21 + 0.004 * Math.sin(t * 2);
+                for (int i = 0; i < 4; i++) kit.box(SNOW, x + (i - 2) * 0.03, y - 0.004 * (i % 2), z - 0.024 + 0.006 * (i % 3), x + (i - 2) * 0.03 + 0.036, y + 0.017 + 0.006 * (i % 2), z + 0.02 + 0.006 * (i % 2));
+                for (int i = 0; i < 16; i++) {
+                    double c = (t * 1.6 + i * 0.618) % 1, dx = x - 0.055 + 0.11 * ((i * 0.37) % 1), dz = z - 0.02 + 0.04 * ((i * 0.71) % 1), dy = y - c * 0.13;
+                    kit.lit(GLASS, 0.9 * (1 - c * c), dx - 0.0012, dy - 0.016, dz - 0.0012, dx + 0.0012, dy, dz + 0.0012);
+                }
             }
             case TRAIL -> { // somebody goes along it with a light, and the posts are lit one after another
                 double x = Mth.clamp(k * (W + 3) - 1.5, 0, W - 1), y = (2.4 + 1.1 * Math.sin(x * 0.45) + 0.2) * STEP, hop = 0.008 * Math.abs(Math.sin(t * 9)) * (u < 0.55f ? 1 : 0);

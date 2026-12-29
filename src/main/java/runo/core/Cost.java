@@ -51,6 +51,17 @@ public final class Cost {
         return i != null ? new ItemStack(i) : sprouts(s) ? new ItemStack(Items.BONE_MEAL) : ItemStack.EMPTY;
     }
 
+    /** What a piece of ground gives when it is dug up, and is asked for when it is put. */
+    static Item dug(BlockState s) {
+        var i = REGROWS.get(s.getBlock());
+        return i != null ? i : of(s).item().getItem();
+    }
+
+    /** The other way round: what that is once it lies in the ground. */
+    static BlockState laid(Item i) {
+        return i == Items.COBBLESTONE ? Blocks.STONE.defaultBlockState() : i == Items.COBBLED_DEEPSLATE ? Blocks.DEEPSLATE.defaultBlockState() : Block.byItem(i).defaultBlockState();
+    }
+
     /** Wild grass and common flowers, which bone meal brings out of the ground anywhere. */
     private static boolean sprouts(BlockState s) {
         if (s.is(Blocks.WITHER_ROSE) || s.is(Blocks.TORCHFLOWER) || s.is(Blocks.PITCHER_PLANT)) return false;
