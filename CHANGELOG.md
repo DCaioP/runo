@@ -19,13 +19,14 @@ First release.
 - Sounds and music of its own, played by an orchestra: while a work goes on there is music, in three layers that come in as the land grows, and each block
   that settles plays along at the beat. Every rune has the voice of what it does, strokes that follow each other climb a scale, and the end of a work plays the
   four letters of the name. What happens to the player is heard around the head, the rest from where it is. `sounds` and `music` in the client config turn them off.
-- Drafts as holograms with a live bill, and buildings saved as `.nbt`. The right button draws and the left one, over the drawing, takes it back with the same
+- Drafts as holograms with a live bill that calls every block by its name, beside the view and in the book, and buildings saved as `.nbt`. The right button draws and the left one, over the drawing, takes it back with the same
   brush. `Z` or `Ctrl+Z` undoes and `Ctrl+Shift+Z` redoes, strokes and finished works alike.
 - The Sprout and the Well move what the brush covers or, with the mode key, the whole face: everything flush with the block that was grabbed. What would move
   is lit, and so is the side of the Stake's area that is being aimed at, even through the ground.
 - The Monolith, and the Heart of the Mountain that improves it. It holds eight drafts and does one after the other, for works too big to be drawn at once.
 - The Link ties the book to a chest or to a network of Applied Energistics 2: by using it on any block of the network, or by putting the book in the slot of a wireless
   access point. Used on a Monolith it ties the stone as well, and a network that touches the stone needs no link at all. Both say when they are out of reach.
+  The book shows the next step: the place on the page bar where the Link goes, and then how to use it.
 - Telurite: shards from amethyst, nests to farm it. Fortune finds more of it in both. Full grown amethyst shows specks of gold, whatever the resource pack.
   Very rarely a new geode already has a nest, its heart of gold (`nestChance` in the server config; land already explored stays as it is).
   Growth accelerators hurry the nest, and an annihilation plane of Applied Energistics 2 waits for the crystal to be full grown.

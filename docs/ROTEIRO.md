@@ -34,7 +34,7 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
 
 ## Rascunho (desenhar antes de pagar)
 1. Clicar, selecionar, arrastar: holograma no lugar, custo zero. Vermelho sai, azul entra.
-2. Conta ao vivo: do próprio corte, da mochila, do Applied, falta. Mais FE.
+2. Conta ao vivo: do próprio corte, da mochila, do Applied, falta. Mais FE. Todo bloco aparece com o nome, no painel da direita e na folha Rascunhos: miúdo, muito bloco é igual.
 3. Falta com receita no Applied: um clique manda fabricar.
 4. Fechar o livro esconde o holograma; o rascunho continua salvo. Abrir de novo por perto mostra.
 5. Executar com o livro (perto da obra) ou entregar ao Monólito (libera a vaga).
@@ -52,6 +52,7 @@ rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um dep
 ## Applied
 - O Elo liga o livro clicando em **qualquer bloco da rede** (cabo, terminal, ponto de acesso), ou pondo o livro, ou a página, no espaço do ponto de acesso, como o
   terminal (`GridLinkables`). Alcance igual ao do terminal: algum ponto de acesso ligado dessa rede precisa alcançar quem usa. Ligou e não alcança: avisa na hora.
+  A folha Páginas mostra o passo que falta: acende o Elo na mochila e, na barra, o lugar dele; depois diz como usar.
   As cartas do AE Infinity Booster valem; elas mudam só o terminal por mixin, então o Elo olha a carta por conta própria.
 - **Monólito:** um bloco da rede encostado em qualquer dos três blocos dele basta, sem ponto de acesso. Sem cabo: Elo na mão e clique nele, e ele fica ligado aonde o livro
   está. Sem elo próprio, copia o do livro na entrega. A tela dele mostra a que está ligado. A rede só responde com o lugar dela carregado.
