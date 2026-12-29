@@ -420,7 +420,7 @@
   "runo.guide.measure.3": "L'autre côté garde son propre terrain et paie sa propre note. Clique encore sur le miroir, ou le {hit}, et il disparaît.",
   "runo.guide.level": "Niveler et adoucir",
   "runo.guide.level.1": "Rune de la Plaine : maintiens le {use} et balaie. Tout prend la hauteur du premier bloc.",
-  "runo.guide.level.3": "Rune du Vent : maintiens le {use} sur les marches et les arêtes. Plus tu insistes, plus c'est lisse.",
+  "runo.guide.level.4": "Rune du Vent : maintiens le {use} sur les marches et les arêtes. Plus tu insistes, plus c'est lisse.",
   "runo.guide.path": "Chemins et eaux",
   "runo.guide.path.1": "Rune de la Pente : maintiens le {use} au début de la rampe et relâche à la fin. Elle relie les deux hauteurs.",
   "runo.guide.path.11": "Rune de la Marée : vise le bord d'un creux et clique avec le {use}. L'eau monte jusqu'à cette hauteur et reste calme. Maintiens et lève les yeux pour la faire monter encore. Un seau d'eau dans le sac suffit.",
@@ -574,6 +574,8 @@
   "runo.mode.plumb.0": "mesurer",
   "runo.mode.plumb.1": "miroir",
   "runo.mode.plumb.2": "quatre coins",
+  "runo.mode.plain.0": "un seul niveau",
+  "runo.mode.plain.1": "marches de %s",
   "runo.hud.sculpt": "%s : polir, enlever ou ajouter",
   "runo.hud.choose": "%s : choisir dans une liste",
   "runo.hud.no_tools": "Aucun outil dans le livre",
@@ -641,5 +643,6 @@
   "runo.mode.seed.4": "abattre aussi les arbres",
   "runo.say.none_of": "Tu n’as pas de %s",
   "runo.guide.rune.8": "Pour poser un bloc à la main, vise le même et appuie sur le {pick} : il vient dans ta main, du sac ou de la base. La page ramène la rune.",
-  "runo.guide.level.4": "{mode} le rend plus fort, {sneak} + {mode} plus doux. À pleine force, une petite colline devient presque plate."
+  "runo.guide.level.5": "{mode} le rend plus fort, {sneak} + {mode} plus doux. À pleine force, une petite colline devient presque plate.",
+  "runo.guide.level.2": "{mode} passe aux terrasses, comme pour le riz : la colline forme des marches de 2, 3, 4 ou 6 blocs, comptées depuis le premier touché. La Mousse par pente met ensuite de la pierre sur leurs murs."
 }

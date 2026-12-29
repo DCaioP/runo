@@ -1724,6 +1724,36 @@ public final class WorkTests {
         b.done();
     }
 
+    /** The plain in steps: every column to the nearest one, counted from the block that was touched, and a second time over nothing changes. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void terraces_go_in_steps(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> 7 + 14 * Math.exp(-((x - 20) * (x - 20) + (z - 20) * (z - 20)) / 90.0));
+        b.select(6, 4, 6, 34, 24, 34);
+        b.page(Page.PLAIN);
+        int from = b.top(20, 8);
+        var op = new Op(Op.Type.PLAIN, b.abs(20, from, 8), b.abs(20, from, 8), Direction.UP, 3, 3, Op.TERRACES, false, b.data.selection, java.util.List.of(), false);
+        Grimoire.stroke(b.player, op, 0);
+        var all = b.drawing();
+        b.check(all.size() > 150, "it draws: " + all.size());
+        int[] tops = new int[41 * 41];
+        for (int x = 6; x <= 34; x++) for (int z = 6; z <= 34; z++) {
+            int y = 27;
+            for (; y > 0; y--) {
+                var s = all.get(b.abs(x, y, z).asLong());
+                if (!(s == null ? b.at(x, y, z) : s).isAir()) break;
+            }
+            tops[x * 41 + z] = y;
+            b.check(Math.floorMod(y - from, 3) == 0, "on a step at " + x + ", " + z + ": " + y + " from " + from);
+            b.check(Math.abs(y - b.top(x, z)) <= 3, "the nearest one at " + x + ", " + z + ": " + y + " for " + b.top(x, z));
+        }
+        b.check(tops[20 * 41 + 20] >= from + 9, "and the hill is still a hill");
+        long cut = all.values().stream().filter(net.minecraft.world.level.block.state.BlockState::isAir).count();
+        b.check(cut > 30 && cut < all.size() - 30, "some of it goes and some of it comes: " + cut + " of " + all.size());
+        b.done();
+    }
+
     private static void mirror(Bench b, int x, int z, int bits) {
         b.page(Page.PLUMB);
         Grimoire.point(b.player, runo.net.ToServer.Use.MIRROR, b.abs(x, 10, z), Direction.UP, bits);

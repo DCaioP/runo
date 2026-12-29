@@ -102,7 +102,7 @@ runes, turns its pages with magic, and knows your own keys and the recipes of yo
 |:-:|---|---|:-:|
 | <img src="art/readme/plumb.gif" width="64" alt=""> | **Plumb** | lights contour lines on the ground and reads heights; turned into a mirror, whatever is drawn on one side is drawn on the other, or in all four corners | <img src="art/readme/does-plumb.gif" width="100" alt=""> |
 | <img src="art/readme/stake.gif" width="64" alt=""> | **Stake** | marks an area, face by face | <img src="art/readme/does-stake.gif" width="100" alt=""> |
-| <img src="art/readme/plain.gif" width="64" alt=""> | **Rune of the Plain** | levels | <img src="art/readme/does-plain.gif" width="100" alt=""> |
+| <img src="art/readme/plain.gif" width="64" alt=""> | **Rune of the Plain** | levels, or cuts a hill into terraces with steps of 2, 3, 4 or 6 blocks | <img src="art/readme/does-plain.gif" width="100" alt=""> |
 | <img src="art/readme/wind.gif" width="64" alt=""> | **Rune of the Wind** | smooths, from a breeze to a gale: at full strength a small hill comes out nearly flat | <img src="art/readme/does-wind.gif" width="100" alt=""> |
 | <img src="art/readme/slope.gif" width="64" alt=""> | **Rune of the Slope** | makes a ramp between two points | <img src="art/readme/does-slope.gif" width="100" alt=""> |
 | <img src="art/readme/sprout.gif" width="64" alt=""> | **Rune of the Sprout** | pulls ground and walls out | <img src="art/readme/does-sprout.gif" width="100" alt=""> |

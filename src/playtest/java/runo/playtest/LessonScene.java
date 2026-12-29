@@ -536,6 +536,11 @@ final class LessonScene {
 
         open("level");
         tried("plain", 12, () -> drag(USE, () -> over(6, 7), () -> over(5, 6), () -> over(4, 5), () -> over(3, 4), () -> over(4, 3), () -> over(6, 3)));
+        for (int i = 0; i < 4; i++) {
+            tap(GLFW.GLFW_KEY_R);
+            rest(2);
+            tried("steps-" + i, 4, () -> drag(USE, () -> over(6, 7), () -> over(5, 6), () -> over(4, 5), () -> over(3, 4), () -> over(4, 3), () -> over(6, 3)));
+        }
         other();
         tried("wind", 4, () -> drag(USE, () -> over(6, 6), () -> over(5, 5), () -> rest(4), () -> over(4, 4), () -> rest(4), () -> over(3, 3), () -> rest(4)));
         open("path");

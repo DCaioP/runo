@@ -278,13 +278,16 @@
     "t": "runo.guide.level.1"
    },
    {
+    "t": "runo.guide.level.2"
+   },
+   {
     "r": "rune_wind"
    },
    {
-    "t": "runo.guide.level.3"
+    "t": "runo.guide.level.4"
    },
    {
-    "t": "runo.guide.level.4"
+    "t": "runo.guide.level.5"
    }
   ]
  },

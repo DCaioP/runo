@@ -82,6 +82,8 @@ w('runo.mode.pebble.2', 'add', 'pôr')
 w('runo.mode.plumb.0', 'measure', 'medir')
 w('runo.mode.plumb.1', 'mirror', 'espelho')
 w('runo.mode.plumb.2', 'four corners', 'quatro cantos')
+w('runo.mode.plain.0', 'one level', 'um nível')
+w('runo.mode.plain.1', 'steps of %s', 'degraus de %s')
 w('runo.mode.moss.0', 'mixed', 'misturado')
 w('runo.mode.moss.1', 'by height', 'por altura')
 w('runo.mode.moss.2', 'by slope', 'por inclinação')
@@ -419,6 +421,7 @@ GUIDE = [
     ('level', 'rune_wind', None, 'Level and smooth', 'Nivelar e suavizar', [
         r('rune_plain'),
         t('Rune of the Plain: hold the {use} and sweep. Everything goes to the height of the first block.', 'Runa da Planície: segure o {use} e passe a mira. Tudo vai para a altura do primeiro bloco.'),
+        t('{mode} turns it to terraces, as rice is grown on: the hill goes in steps of 2, 3, 4 or 6 blocks, counted from the first one you touch. The Moss by slope then lays stone on their walls.', '{mode} passa para terraços, como os de plantar arroz: o morro fica em degraus de 2, 3, 4 ou 6 blocos, contados do primeiro que você toca. O Musgo por inclinação depois põe pedra nas paredes.'),
         r('rune_wind'),
         t('Rune of the Wind: hold the {use} over steps and edges. The longer you hold, the smoother it gets.', 'Runa do Vento: segure o {use} sobre degraus e quinas. Quanto mais tempo, mais liso fica.'),
         t('{mode} makes it stronger, {sneak} + {mode} softer. At full strength a small hill comes out nearly flat.', '{mode} deixa mais forte, {sneak} + {mode} mais fraco. Na força máxima, um morro pequeno fica quase plano.')]),

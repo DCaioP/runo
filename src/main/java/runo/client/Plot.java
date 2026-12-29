@@ -139,6 +139,11 @@ final class Plot {
         around(cx, cz, r, (x, z) -> want[x][z] = to);
     }
 
+    /** The same in steps, up and down from that height. */
+    void terrace(int cx, int cz, float r, int from, int step) {
+        around(cx, cz, r, (x, z) -> want[x][z] = Mth.clamp(from + (int) Math.floor((want[x][z] - from) / (float) step + 0.5) * step, 1, 7));
+    }
+
     private static final BlockState[] WILD = {Blocks.GRASS.defaultBlockState(), Blocks.POPPY.defaultBlockState(), Blocks.FERN.defaultBlockState(), Blocks.CORNFLOWER.defaultBlockState(), Blocks.DANDELION.defaultBlockState()};
 
     /** What grows there is to go, and the tree with it if there is one. */

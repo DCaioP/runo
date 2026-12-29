@@ -420,7 +420,7 @@
   "runo.guide.measure.3": "El otro lado conserva su propio terreno y paga su propia cuenta. Haz clic otra vez en el espejo, o el {hit}, y desaparece.",
   "runo.guide.level": "Nivelar y suavizar",
   "runo.guide.level.1": "Runa de la Llanura: mantén el {use} y pasa la mira. Todo va a la altura del primer bloque.",
-  "runo.guide.level.3": "Runa del Viento: mantén el {use} sobre escalones y bordes. Cuanto más tiempo, más liso queda.",
+  "runo.guide.level.4": "Runa del Viento: mantén el {use} sobre escalones y bordes. Cuanto más tiempo, más liso queda.",
   "runo.guide.path": "Caminos y agua",
   "runo.guide.path.1": "Runa de la Ladera: mantén el {use} donde empieza la rampa y suelta donde acaba. Une las dos alturas.",
   "runo.guide.path.11": "Runa de la Marea: apunta a la ladera de un hoyo y haz clic con el {use}. El agua sube hasta esa altura y queda quieta. Mantén y mira hacia arriba para subirla más. Basta un cubo de agua en la bolsa.",
@@ -574,6 +574,8 @@
   "runo.mode.plumb.0": "medir",
   "runo.mode.plumb.1": "espejo",
   "runo.mode.plumb.2": "cuatro esquinas",
+  "runo.mode.plain.0": "un solo nivel",
+  "runo.mode.plain.1": "escalones de %s",
   "runo.hud.sculpt": "%s: pulir, quitar o añadir",
   "runo.hud.choose": "%s: elegir de una lista",
   "runo.hud.no_tools": "Sin herramientas en el libro",
@@ -641,5 +643,6 @@
   "runo.mode.seed.4": "segar también árboles",
   "runo.say.none_of": "No tienes %s",
   "runo.guide.rune.8": "Para poner un bloque a mano, apunta a uno igual y pulsa el {pick}: va a tu mano, desde la mochila o la base. La página devuelve la runa.",
-  "runo.guide.level.4": "{mode} lo hace más fuerte, {sneak} + {mode} más suave. Con toda la fuerza, una colina pequeña queda casi plana."
+  "runo.guide.level.5": "{mode} lo hace más fuerte, {sneak} + {mode} más suave. Con toda la fuerza, una colina pequeña queda casi plana.",
+  "runo.guide.level.2": "{mode} lo cambia a terrazas, como las del arroz: la colina queda en escalones de 2, 3, 4 o 6 bloques, contados desde el primero que tocas. El Musgo por pendiente pone luego piedra en sus paredes."
 }

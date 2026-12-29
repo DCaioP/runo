@@ -17,6 +17,7 @@ First release.
 - The Pebble is the brush to sculpt with. It polishes, carves a layer off or adds one, on floors, walls and ceilings, and on what is only drawn; at its smallest it works
   block by block. The Wind has five strengths, on the mode key.
 - The Plumb is a mirror too, one or two of them: every rune, the plate and the eraser do on the other side what they do on this one, over the land that is there, and one undo takes both.
+- The Plain levels, or cuts the land into terraces: steps of 2, 3, 4 or 6 blocks, counted from the first one that is touched.
 - The Moss lays its mix in four ways: here and there, by height from the foot of a hill to its top, by slope from the flat to the cliffs, or in place of the one kind of block that is touched first. The block that belongs where one aims is marked beside the pointer.
 - The Compass builds shapes: line, wall, floor, box, disc, tower, dome, sphere and cone, full or hollow, as tall as the wheel says while they are dragged; a line bends into an arch or
   a hanging rope. They are made of the block they are begun on, or of the mix that was picked, and walls reach down to the ground. They never dig and never replace what is built.

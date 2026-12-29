@@ -235,7 +235,11 @@ final class Tools {
                 second.to(dry ? 1 : 0, 10, 0.5f, dt); // its weights part
                 third.to(dry && turn == 2 ? 1 : 0, 10, 0.5f, dt); // and part again
             }
-            case PLAIN -> part.to(Mth.clamp(-swingZ.x * 0.05f, -1.6f, 1.6f), 9, 0.3f, dt); // the bubble
+            case PLAIN -> {
+                part.to(Mth.clamp(-swingZ.x * 0.05f, -1.6f, 1.6f), 9, 0.3f, dt); // the bubble
+                second.to(turn == 0 ? 0.6f : 0.4f + 0.3f * Gesture.STEPS[Mth.clamp(turn, 1, Gesture.STEPS.length) - 1], 11, 0.45f, dt); // how high its steps are
+                third.to(turn == 0 ? 0 : 1, 10, 0.6f, dt); // and how far they have come out
+            }
             case SLOPE -> part.to(hold > 0.3f ? steep : 24 + 7 * idle + 30 * go, 11, 0.42f, dt);
             case SPROUT -> part.to(hold > 0.3f ? 14 + 62 * amount : 7 + 6 * idle + 50 * go, 12, 0.35f, dt);
             case MOSS -> {
@@ -419,6 +423,12 @@ final class Tools {
             for (int j = -1; j <= 1; j += 2) k.box(TELURITE, i * 7 - 0.35, -2.9, j * 2.3 - 0.35, i * 7 + 0.35, -2.5, j * 2.3 + 0.35);
         }
         k.box(PLANK, -6.8, -3.8, -3, 6.8, -3, 3).box(IRON, -7.1, -4.3, -3.3, 7.1, -3.8, 3.3).box(RULER, -6.6, -3.75, 2.95, 6.6, -3.05, 3.12);
+        if (third.x > 0.03f) for (int i = 1; i <= 2; i++) { // steps that come out at its end, one lower than the other
+            double x = -7.2 - 2.7 * i * third.x, y = -3 - second.x * i, w = 3.1 - 0.25 * i;
+            k.box(PLANK, x, y - 0.8, -w, x + 3.1, y, w).box(IRON, x - 0.1, y - 1.2, -w - 0.2, x + 3.1, y - 0.8, w + 0.2).box(COPPER, x - 0.35, y - 1, -w - 0.1, x + 0.15, y + 0.14, w + 0.1);
+            k.box(IRON, x + 2.5, y - 0.1, -w + 0.4, x + 2.9, y + second.x - 0.5, w - 0.4);
+            for (int j = -1; j <= 1; j += 2) k.box(TELURITE, x - 0.45, y - 0.1, j * 2.1 - 0.3, x + 0.25, y + 0.3, j * 2.1 + 0.3);
+        }
         // The level: its bubble goes where the hand comes from.
         k.box(IRON, -2.9, -3, 1.3, -2.3, -2, 2.6).box(IRON, 2.3, -3, 1.3, 2.9, -2, 2.6).box(IRON, -2.4, -3, 1.4, 2.4, -2.75, 2.5);
         k.lit(GLASS, 0.45, -2.3, -2.75, 1.5, 2.3, -2.15, 2.4).box(HEART, part.x - 0.4, -2.5, 1.7, part.x + 0.4, -1.98, 2.3);

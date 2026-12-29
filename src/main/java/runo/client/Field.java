@@ -79,7 +79,7 @@ final class Field extends Lesson {
 
     /** The runes that have more than one way to work here; the rest of them have theirs told in words. */
     private boolean ways() {
-        return page() == Page.PLUMB || page() == Page.MOSS || page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN;
+        return page() == Page.PLUMB || page() == Page.PLAIN || page() == Page.MOSS || page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN;
     }
 
     private Page page() {
@@ -103,7 +103,7 @@ final class Field extends Lesson {
             case WELL -> Plot.flat(5);
             case MOUNTAIN, PLATE, LINK, COMPASS -> Plot.flat(2);
             case PEBBLE -> Plot.block();
-            case RAIN -> Plot.hill();
+            case PLAIN, RAIN -> Plot.hill();
             case TIDE -> Plot.bowl();
             default -> Plot.rough();
         };
@@ -350,7 +350,10 @@ final class Field extends Lesson {
         if (hitting) return;
         if (p.pulls() || p.dragsAlong() || p == Page.TRAIL) land.forget();
         switch (p) {
-            case PLAIN -> land.level(x1, z1, size, level);
+            case PLAIN -> {
+                if (way == 0) land.level(x1, z1, size, level);
+                else land.terrace(x1, z1, size, level, Gesture.STEPS[way - 1]);
+            }
             case WIND -> {
                 if (Light.time() - smoothed > (way == 0 ? 0.4 : 0.13)) {
                     smoothed = Light.time();

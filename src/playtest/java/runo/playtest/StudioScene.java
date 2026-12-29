@@ -364,7 +364,7 @@ final class StudioScene {
         return switch (p) {
             case PLUMB -> new float[]{10, 14, 0, 34, 0.062f};
             case STAKE -> new float[]{12, 20, -18, 40, 0.078f};
-            case PLAIN -> new float[]{32, 24, -8, 42, 0.108f};
+            case PLAIN -> new float[]{32, 24, -8, 42, 0.076f};
             case WIND -> new float[]{8, 12, -22, 34, 0.070f};
             case SLOPE -> new float[]{8, 8, -10, 26, 0.080f};
             case SPROUT -> new float[]{16, 0, -14, 46, 0.092f};
@@ -401,6 +401,7 @@ final class StudioScene {
             set(tool, "pulled", busy ? (int) (16 * ease((u - 0.24f) / 0.36f)) : 0);
             set(tool, "turn", p != Page.PLATE || u < 0.28f ? 0 : u < 0.5f ? 1 : u < 0.72f ? 2 : 3);
             set(tool, "dry", p == Page.RIVER && u > 0.5f && u < 0.86f || p == Page.TIDE && u > 0.5f && u < 0.72f || p == Page.PLUMB && u > 0.42f && u < 0.86f);
+            if (p == Page.PLAIN) set(tool, "turn", u < 0.45f ? 0 : u < 0.72f ? 2 : 4); // the steps under its board
             if (p == Page.MOSS) set(tool, "turn", u < 0.25f ? 0 : u < 0.5f ? 1 : u < 0.75f ? 2 : 3); // each of its ways
             if (p == Page.PLUMB) set(tool, "turn", u > 0.64f && u < 0.86f ? 2 : 1);
             if (Math.abs(t - 0.22f * 3.9f) < step / 2) call(tool, "did", acts[p == Page.PLATE ? 6 : 0]); // a mode, or a use

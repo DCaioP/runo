@@ -55,6 +55,9 @@ final class Gesture {
     /** How much is sown. */
     static int sown = Op.EVEN;
     static int rain = Op.SHOWER;
+    /** Whether the plain makes one level of it, or steps, and of how many blocks each. */
+    static int plain;
+    static final int[] STEPS = {2, 3, 4, 6};
     /** How the moss lays its mix; from which height to which, when it goes by height; and what was touched first. */
     static int moss;
     static int[] range = {0, 0};
@@ -80,7 +83,7 @@ final class Gesture {
 
     /** The way the tool in the hand is in, for the ones that show it. */
     static int posture() {
-        return ClientBook.page() == Page.PLUMB ? fold : ClientBook.page() == Page.MOSS ? moss : turn;
+        return ClientBook.page() == Page.PLUMB ? fold : ClientBook.page() == Page.MOSS ? moss : ClientBook.page() == Page.PLAIN ? plain : turn;
     }
 
     /** What the Plumb is: a plumb, a mirror, or two of them. */
@@ -241,6 +244,7 @@ final class Gesture {
         var p = ClientBook.page();
         if (p == Page.RIVER) return Mth.clamp(3 + wheel, 1, 12);
         if (p == Page.WIND) return wind;
+        if (p == Page.PLAIN) return plain == 0 ? 0 : STEPS[plain - 1];
         if (p == Page.PEBBLE) return sculpt;
         if (p == Page.RAIN) return rain;
         if (p == Page.COMPASS) return Math.abs(tall());
@@ -837,7 +841,7 @@ final class Gesture {
         if (p == Page.TIDE) b = a.east(ClientBook.side() - 1); // as far as a lake can go
         boolean high = p == Page.MOSS && moss == Op.BY_HEIGHT;
         if (high) b = a.atY(range[0]);
-        return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : 0,
+        return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN && plain > 0 ? Op.TERRACES : 0,
                 p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null);
     }
 

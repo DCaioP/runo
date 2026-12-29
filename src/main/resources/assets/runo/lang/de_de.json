@@ -420,7 +420,7 @@
   "runo.guide.measure.3": "Die andere Seite behält ihr eigenes Gelände und zahlt ihre eigene Rechnung. Klicke noch einmal auf den Spiegel, oder {hit}, und er ist weg.",
   "runo.guide.level": "Ebnen und glätten",
   "runo.guide.level.1": "Rune der Ebene: {use} halten und darüberstreichen. Alles geht auf die Höhe des ersten Blocks.",
-  "runo.guide.level.3": "Rune des Windes: {use} über Stufen und Kanten halten. Je länger, desto glatter.",
+  "runo.guide.level.4": "Rune des Windes: {use} über Stufen und Kanten halten. Je länger, desto glatter.",
   "runo.guide.path": "Wege und Wasser",
   "runo.guide.path.1": "Rune des Hangs: {use} am Anfang der Rampe halten und am Ende loslassen. Sie verbindet beide Höhen.",
   "runo.guide.path.11": "Rune der Gezeiten: Ziele auf den Hang einer Mulde und klicke {use}. Das Wasser steigt bis zu dieser Höhe und liegt still. Halte und schau nach oben, um es weiter zu heben. Ein Eimer Wasser im Beutel genügt.",
@@ -574,6 +574,8 @@
   "runo.mode.plumb.0": "messen",
   "runo.mode.plumb.1": "Spiegel",
   "runo.mode.plumb.2": "vier Ecken",
+  "runo.mode.plain.0": "eine Ebene",
+  "runo.mode.plain.1": "Stufen von %s",
   "runo.hud.sculpt": "%s: glätten, ab- oder auftragen",
   "runo.hud.choose": "%s: aus einer Liste wählen",
   "runo.hud.no_tools": "Keine Werkzeuge im Buch",
@@ -641,5 +643,6 @@
   "runo.mode.seed.4": "auch Bäume fällen",
   "runo.say.none_of": "Du hast kein %s",
   "runo.guide.rune.8": "Um einen Block von Hand zu setzen, ziel auf einen gleichen und drück {pick}: Er kommt in deine Hand, aus dem Inventar oder aus dem Lager. Die Seite bringt die Rune zurück.",
-  "runo.guide.level.4": "{mode} macht ihn stärker, {sneak} + {mode} schwächer. Mit voller Stärke wird ein kleiner Hügel fast flach."
+  "runo.guide.level.5": "{mode} macht ihn stärker, {sneak} + {mode} schwächer. Mit voller Stärke wird ein kleiner Hügel fast flach.",
+  "runo.guide.level.2": "{mode} macht daraus Terrassen wie beim Reisanbau: Der Hügel bekommt Stufen von 2, 3, 4 oder 6 Blöcken, gezählt vom ersten, den du berührst. Das Moos nach Neigung legt danach Stein an ihre Wände."
 }

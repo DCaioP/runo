@@ -227,6 +227,7 @@ final class Hud {
         } else if (size >= 0 && p != Page.PLATE) how = Component.translatable("runo.size", size * 2 + 1);
         if (p == Page.PEBBLE) how = Component.translatable("runo.mode.pebble." + Gesture.sculpt).append(" · ").append(how);
         if (p == Page.WIND) how = how.copy().append(" · ").append(Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST));
+        if (p == Page.PLAIN && Gesture.plain > 0) how = Component.translatable("runo.mode.plain.1", Gesture.amount()).append(" · ").append(how);
         if (p == Page.MOSS && Gesture.moss > 0) how = Component.translatable("runo.mode.moss." + Gesture.moss).append(" · ").append(how);
         if (p == Page.PLUMB && Gesture.fold > 0) how = Component.translatable("runo.mode.plumb." + Gesture.fold);
         else if (Gesture.mirror(mc.player.blockPosition()) != null && (p.op != null || p == Page.PLATE)) { // as a picture: a word would not always have room
@@ -292,7 +293,10 @@ final class Hud {
             if (Gesture.turn > 0) m.append(" · ").append(Component.translatable("runo.mode.turn", Gesture.turn * 90));
             if (Gesture.mirror) m.append(" · ").append(Component.translatable("runo.mode.mirror"));
             c = m;
-        } else if (p == Page.PLAIN && aim != null) c = Component.literal("y " + aim.getBlockPos().getY());
+        } else if (p == Page.PLAIN && aim != null) {
+            c = Component.literal("y " + (Gesture.dragging() && Gesture.start() != null ? Gesture.start() : aim.getBlockPos()).getY());
+            if (Gesture.plain > 0) c = Component.translatable("runo.mode.plain.1", Gesture.amount()).append(Component.literal("  ").append(c).withStyle(ChatFormatting.GRAY));
+        }
         else if (p == Page.MOSS && aim != null) c = switch (Gesture.moss) {
             case runo.core.Op.BY_HEIGHT -> Component.translatable("runo.mode.moss.1").append(Component.literal("  y " + Gesture.range[0] + " – " + Gesture.range[1]).withStyle(ChatFormatting.GRAY));
             case runo.core.Op.BY_SLOPE -> Component.translatable("runo.mode.moss.2").append(Component.literal("  " + runo.core.Op.steep(Gesture.view(aim.getBlockPos()), aim.getBlockPos()) + "°").withStyle(ChatFormatting.GRAY));

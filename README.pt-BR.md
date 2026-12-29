@@ -102,7 +102,7 @@ com magia e conhece as suas teclas e as receitas do seu mundo.
 |:-:|---|---|:-:|
 | <img src="art/readme/plumb.gif" width="64" alt=""> | **Prumo** | acende curvas de nível no chão e lê alturas; virado espelho, tudo que se desenha de um lado sai também do outro, ou nos quatro cantos | <img src="art/readme/does-plumb.gif" width="100" alt=""> |
 | <img src="art/readme/stake.gif" width="64" alt=""> | **Estaca** | marca uma área, face por face | <img src="art/readme/does-stake.gif" width="100" alt=""> |
-| <img src="art/readme/plain.gif" width="64" alt=""> | **Runa da Planície** | nivela | <img src="art/readme/does-plain.gif" width="100" alt=""> |
+| <img src="art/readme/plain.gif" width="64" alt=""> | **Runa da Planície** | nivela, ou corta o morro em terraços com degraus de 2, 3, 4 ou 6 blocos | <img src="art/readme/does-plain.gif" width="100" alt=""> |
 | <img src="art/readme/wind.gif" width="64" alt=""> | **Runa do Vento** | suaviza, da brisa à ventania: na força máxima, um morro pequeno fica quase plano | <img src="art/readme/does-wind.gif" width="100" alt=""> |
 | <img src="art/readme/slope.gif" width="64" alt=""> | **Runa da Ladeira** | faz uma rampa entre dois pontos | <img src="art/readme/does-slope.gif" width="100" alt=""> |
 | <img src="art/readme/sprout.gif" width="64" alt=""> | **Runa do Broto** | puxa o chão e as paredes para fora | <img src="art/readme/does-sprout.gif" width="100" alt=""> |

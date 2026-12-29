@@ -420,7 +420,7 @@
   "runo.guide.measure.3": "另一侧保留自己的地形，也付自己的账。再点一次镜子，或按{hit}，它就消失。",
   "runo.guide.level": "整平与抚平",
   "runo.guide.level.1": "平原符文：按住{use}扫动。一切对齐到第一个方块的高度。",
-  "runo.guide.level.3": "清风符文：对着台阶和棱角按住{use}。按得越久越平滑。",
+  "runo.guide.level.4": "清风符文：对着台阶和棱角按住{use}。按得越久越平滑。",
   "runo.guide.path": "道路与水",
   "runo.guide.path.1": "斜坡符文：在坡道起点按住{use}，到终点松开。它会连接两处高度。",
   "runo.guide.path.11": "潮汐符文：对准洼地的坡面点击 {use}。水会涨到那个高度，然后静止不动。按住并抬头可以让它涨得更高。包里有一桶水就够了。",
@@ -574,6 +574,8 @@
   "runo.mode.plumb.0": "测量",
   "runo.mode.plumb.1": "镜像",
   "runo.mode.plumb.2": "四角",
+  "runo.mode.plain.0": "整平",
+  "runo.mode.plain.1": "每级 %s 格",
   "runo.hud.sculpt": "%s：打磨、削去或添加",
   "runo.hud.choose": "%s：从列表中选择",
   "runo.hud.no_tools": "书里没有工具",
@@ -641,5 +643,6 @@
   "runo.mode.seed.4": "连树一起砍",
   "runo.say.none_of": "你没有%s",
   "runo.guide.rune.8": "想亲手放方块时，对准同样的方块按{pick}：它会从背包或基地来到手上。选一页，符文就回来。",
-  "runo.guide.level.4": "{mode}加强，{sneak} + {mode}减弱。最强时，小山丘也几乎变平。"
+  "runo.guide.level.5": "{mode}加强，{sneak} + {mode}减弱。最强时，小山丘也几乎变平。",
+  "runo.guide.level.2": "{mode} 切换为梯田：山丘变成每级 2、3、4 或 6 格的台阶，从你最先碰到的方块算起。之后用苔藓“按坡度”就能给梯田的墙铺上石头。"
 }

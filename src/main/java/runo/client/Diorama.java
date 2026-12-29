@@ -53,7 +53,10 @@ final class Diorama {
             }
             case STAKE, LINK, PLATE, COMPASS -> 1.6f;
             // Levelled from one side to the other, as the board passes.
-            case PLAIN -> Mth.lerp(Mth.clamp((k * (W + 3) - x) / 3, 0, 1), b, 2);
+            case PLAIN -> { // first all to one height, and then, the hill being back, to steps
+                float hill = Math.max(1, 7.6f - r * 1.35f), u = t % ROUND / ROUND, done = Mth.clamp((sweep(u) * (W + 3) - x) / 3, 0, 1);
+                yield Mth.lerp(done, hill, u < 0.5f ? 2 : 1 + 2 * Math.round((hill - 1) / 2));
+            }
             case WIND -> Mth.lerp(k, b + (x * 7 + z * 5) % 3 * 0.9f, 2.2f + 0.9f * Mth.sin(x * 0.55f + 1) + 0.3f * Mth.sin(z * 0.8f));
             case SLOPE -> Mth.lerp(k, x < 4 ? 1 : 6, 1 + 5 * Mth.clamp((x - 0.5f) / 9.5f, 0, 1));
             case SPROUT -> 1.5f + (Math.abs(cx) <= 1 && Math.abs(cz) <= 1 ? 5 * k : 0);
@@ -66,6 +69,11 @@ final class Diorama {
             case PEBBLE -> Math.max(1, Mth.lerp(k, Math.abs(cx) <= 3.6f && Math.abs(cz) <= 2.6f ? 6 : 1, 1 + 5.4f * Mth.sqrt(Math.max(0, 1 - cx * cx / 17 - cz * cz / 10))));
             case MOUNTAIN -> 1 + k * Math.max(0, 9.5f - r * 2.1f + 0.9f * Mth.sin(x * 2.3f + z * 1.7f)) * (r > 4.4f ? 0 : 1);
         };
+    }
+
+    /** How far the board of the plain has gone, twice in each round. */
+    private static float sweep(float u) {
+        return Motion.beat(u, 0.03f, 0, 0.24f, 1, 0.42f, 1, 0.49f, 0, 0.55f, 0, 0.76f, 1, 0.94f, 1, 1, 0);
     }
 
     /** Where the small trail goes. */
@@ -140,8 +148,8 @@ final class Diorama {
                 }
             }
             case PLAIN -> {
-                double x = -w + (k * (W + 3) - 1.2) * CELL;
-                if (u < 0.56f && x < w) kit.box(PLANK, x - 0.012, 2 * STEP + 0.002, -d, x + 0.012, 2 * STEP + 0.03, d).box(HEART, x - 0.014, 2 * STEP, -d, x + 0.014, 2 * STEP + 0.006, d);
+                double x = -w + (sweep(u) * (W + 3) - 1.2) * CELL;
+                if (u < 0.25f && x < w) kit.box(PLANK, x - 0.012, 2 * STEP + 0.002, -d, x + 0.012, 2 * STEP + 0.03, d).box(HEART, x - 0.014, 2 * STEP, -d, x + 0.014, 2 * STEP + 0.006, d);
             }
             case WIND -> {
                 for (int i = 0; i < 5; i++) {

@@ -24,7 +24,7 @@ import java.util.List;
  * @param a      block the stroke starts on
  * @param b      block it ends on (slope, river and compass); for the moss, how low the land goes that is painted, and {@code amount} how much higher its top is; for the tide, how far to the east the drawing could reach
  * @param face   side of the block that was grabbed
- * @param amount blocks to pull or push, strength of the wind, height of a mountain or of a shape, depth of a river, what the pebble does
+ * @param amount blocks to pull or push, how high each step of a terrace is, strength of the wind, height of a mountain or of a shape, depth of a river, what the pebble does
  * @param radius brush radius, when there is no selection around {@code a}; how thick a shape is, 0 when it is full
  * @param mode   which of the ways of the rune, for those with many: the {@link Shape.Kind} of the compass
  * @param alt    the rune's second mode
@@ -36,6 +36,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                  @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path, @Nullable BlockState only) {
     public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL, SEED, RAIN, TIDE }
 
+    /** What the plain does: brings all to one height, or to the nearest of many, so many blocks apart. */
+    public static final int LEVEL = 0, TERRACES = 1;
     /** Ways of the trail: on the ground, over what is between its ends, or through it. */
     public static final int GROUND = 0, BRIDGE = 1, TUNNEL = 2;
     /** What the seed does: sow, so much of it; or take what grows, alone or with the trees. */
@@ -261,7 +263,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             switch (type) {
                 case PLAIN -> {
                     if (!sel && !inBrush(x, z)) continue;
-                    p.now[i] = a.getY();
+                    p.now[i] = mode == TERRACES ? a.getY() + step(p, i, a.getY(), Math.max(1, amount)) : a.getY();
                 }
                 case WIND -> {
                     if (!sel && !inBrush(x, z)) continue;
@@ -283,6 +285,20 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             p.in[i] = true;
         }
         settle(v, out, p, type == Type.MOUNTAIN);
+    }
+
+    /** Which step a column belongs to, above or below the one all of them are counted from. It goes by what is around it too, or every loose block would dent the edge. */
+    private static int step(Patch p, int i, int from, int high) {
+        double sum = 0;
+        int n = 0;
+        for (int dz = -1; dz <= 1; dz++)
+            for (int dx = -1; dx <= 1; dx++) {
+                int k = i + dz * p.w + dx;
+                if (k < 0 || k >= p.old.length || p.old[k] == Terrain.NONE) continue;
+                sum += p.old[k];
+                n++;
+            }
+        return (int) Math.floor((sum / n - from) / high + 0.5) * high;
     }
 
     /** Where the water would stand, or what of it would go. */
