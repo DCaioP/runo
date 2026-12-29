@@ -40,10 +40,12 @@ final class BlocksScene {
         return (ToClient.Bills) field(ClientBook.class, "bills");
     }
 
-    /** What the client was told is missing. */
+    /** What the client was told is missing: to the drawing, or else to the first work that waits. */
     private static List<ToClient.Line> missing() {
         var b = bills();
-        return b == null ? List.of() : b.lines().stream().filter(l -> l.missing() > 0).toList();
+        var lines = b == null ? List.<ToClient.Line>of() : b.lines();
+        if (b != null && b.slot() < 0) for (var t : ((ToClient.Queue) field(ClientBook.class, "queue")).tasks()) if (t.aside()) lines = t.lines();
+        return lines.stream().filter(l -> l.missing() > 0).toList();
     }
 
     private static Job job() {
@@ -83,7 +85,7 @@ final class BlocksScene {
             shot(name + "-" + clicks + "-offer");
             press(FIRST, OFFER);
             clicks++;
-            until(30, () -> missing().stream().noneMatch(x -> ItemStack.isSameItem(x.item(), l.item())) || job() != null);
+            until(30, () -> missing().stream().noneMatch(x -> ItemStack.isSameItem(x.item(), l.item())) || MC.screen == null);
             rest(6);
             if (MC.screen == null) break;
             point(4, 4);
@@ -191,31 +193,29 @@ final class BlocksScene {
         int asked = drawn();
         var before = land();
         tap(code("key.runo.execute"));
-        check("it runs out", until(600, () -> job() != null && job().status == Job.Status.NO_MATERIAL), "it does not");
-        rest(8);
-        shot("blocks-6-waits");
-        check("it says of what while it waits", !missing().isEmpty() && bills().jobTotal() > 0, bills());
-        check("and stops", finish(100), "it does not");
-        rest(8);
+        check("it runs out", quiet(600) && job() != null && job().aside && job().status == Job.Status.NO_MATERIAL, job());
+        rest(20);
         game(() -> MC.getToasts().clear());
-        shot("blocks-7-halted");
-        check("half way", bills().halted() > 0 && bills().halted() < 100 && drawn() < asked, bills());
-        // More of the same, and the key of the work: it goes on, and stops again.
+        shot("blocks-6-waits");
+        check("it says of what while it waits", !missing().isEmpty() && bills().slot() < 0, bills());
+        check("half way", job().remaining() > 0 && job().remaining() < asked && job().total == asked, job().remaining() + " of " + asked);
+        // A little more of the same is not enough to begin again, but the key makes it try.
+        int left = job().remaining();
         server(() -> me().getInventory().add(new ItemStack(Items.DIRT, 5)));
-        int left = drawn();
+        rest(30);
+        check("it does not swallow what is picked up by the way", job().aside && has(Items.DIRT) >= 5, has(Items.DIRT));
         tap(code("key.runo.execute"));
-        check("the key goes on with it", until(100, () -> job() != null && job().total == asked), job());
-        check("until it runs out again", until(600, () -> job() == null || job().status == Job.Status.NO_MATERIAL), "it does not");
-        rest(2);
-        // Now without waiting for it to give up.
+        check("the key makes it try again", until(100, () -> job() != null && job().remaining() < left), job());
+        check("until it runs out again", quiet(600) && job() != null && job().aside, job());
+        rest(20);
+        shot("blocks-7-again");
         list();
-        check("the key of the list does not wait", job() == null && chosen(), job());
-        check("a little more was done", drawn() < left, left + " to " + drawn());
+        check("the list opens on what it lacks", job() != null && chosen(), job());
         int dirt = has(Items.DIRT);
         fix("blocks-8");
-        check("with another block it goes on by itself", until(20, () -> job() != null) && job().total == asked, job());
+        check("with another block it goes on by itself", until(20, () -> job() == null || !job().aside), job());
         shot("blocks-9-goes-on");
-        check("and the book makes way for it", until(60, () -> MC.screen == null), MC.screen);
+        check("and the book makes way for it", until(80, () -> MC.screen == null), MC.screen);
         rest(4);
         shot("blocks-9-working");
         check("to the end", finish(900) && until(20, () -> drawn() == 0), "still working, " + drawn());
@@ -290,9 +290,8 @@ final class BlocksScene {
             rest(4);
         }
         tap(code("key.runo.execute"));
-        until(600, () -> job() != null && job().status == Job.Status.NO_MATERIAL);
-        finish(100);
-        rest(8);
+        quiet(600);
+        rest(20);
         for (var code : Words.all()) {
             game(() -> Words.choose(code));
             rest(2);

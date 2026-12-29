@@ -19,6 +19,7 @@ import runo.core.Op;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /** What the client is told. Only pictures and numbers: every decision was already made. */
 public final class ToClient {
@@ -80,7 +81,7 @@ public final class ToClient {
         }
     }
 
-    /** The bill of one draft, and how the running job is doing when there is one. {@code halted} is how much was done of a work that stopped there for want of a block, or -1. */
+    /** The bill of one draft, once all that is to be done before it is paid, and how the running job is doing when there is one. {@code halted} is how much was done of a work that was cancelled there, or -1. */
     public record Bills(int slot, int cuts, int fills, int moves, int blocked, long energy, long power, Networks.Reach link, List<Line> lines,
                         int jobDone, int jobTotal, int jobStatus, int halted) implements Net.Packet {
         /** Whether what is tied to the book counts here. */
@@ -102,6 +103,75 @@ public final class ToClient {
 
         public boolean payable() {
             return energy <= power && lines.stream().allMatch(l -> l.missing() == 0);
+        }
+    }
+
+    /**
+     * One of the works that are to be done: how it stands and what it will ask for, once those before it have had their share.
+     *
+     * @param aside  it stands still for want of something, and the others go first; {@code status} says of what
+     * @param kept   it was drawn over one that stands still, and waits for it
+     * @param tired  there will be no energy left for all of it
+     * @param up     whether it may go before the one over it in the list, and {@code down} after the one below
+     * @param lack   what there will not be enough of, how much, and of how many kinds; empty for loose filler
+     * @param lines  only while the list is open
+     */
+    public record Task(UUID id, int rune, boolean undo, boolean aside, boolean kept, int status, int done, int total, int cuts, int fills, int moves, long energy, int seconds, boolean tired,
+                       boolean up, boolean down, Item lack, long lacks, int kinds, List<Line> lines) {
+        void write(FriendlyByteBuf b) {
+            b.writeUUID(id).writeVarInt(rune + 1).writeByte((undo ? 1 : 0) | (aside ? 2 : 0) | (kept ? 4 : 0) | (tired ? 8 : 0) | (up ? 16 : 0) | (down ? 32 : 0));
+            b.writeByte(status);
+            b.writeVarInt(done).writeVarInt(total).writeVarInt(cuts).writeVarInt(fills).writeVarInt(moves).writeVarLong(energy).writeVarInt(seconds);
+            b.writeVarInt(Item.getId(lack)).writeVarLong(lacks).writeVarInt(kinds);
+            b.writeCollection(lines, (f, l) -> l.write(f));
+        }
+
+        static Task read(FriendlyByteBuf b) {
+            var id = b.readUUID();
+            int rune = b.readVarInt() - 1, is = b.readByte();
+            return new Task(id, rune, (is & 1) != 0, (is & 2) != 0, (is & 4) != 0, b.readByte(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarLong(), b.readVarInt(),
+                    (is & 8) != 0, (is & 16) != 0, (is & 32) != 0, Item.byId(b.readVarInt()), b.readVarLong(), b.readVarInt(), b.readList(Line::read));
+        }
+    }
+
+    /** All that the book has to do, in the order in which it will, and how many it holds. */
+    public record Queue(List<Task> tasks, int most) implements Net.Packet {
+        public static final Queue EMPTY = new Queue(List.of(), 1);
+
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeCollection(tasks, (f, t) -> t.write(f));
+            b.writeVarInt(most);
+        }
+
+        static Queue read(FriendlyByteBuf b) {
+            return new Queue(b.readList(Task::read), b.readVarInt());
+        }
+    }
+
+    /** The same of a Monolith, for whoever has its screen open. */
+    public record Stone(List<Task> tasks) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeCollection(tasks, (f, t) -> t.write(f));
+        }
+
+        static Stone read(FriendlyByteBuf b) {
+            return new Stone(b.readList(Task::read));
+        }
+    }
+
+    /** What one of them will leave: the land as it is going to be is what the next drawing begins from. {@code gone} are the places where it already is so. */
+    public record Layer(UUID work, ResourceLocation dim, boolean reset, BlockMap set, long[] gone) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeUUID(work).writeResourceLocation(dim).writeBoolean(reset);
+            set.write(b);
+            b.writeLongArray(gone);
+        }
+
+        static Layer read(FriendlyByteBuf b) {
+            return new Layer(b.readUUID(), b.readResourceLocation(), b.readBoolean(), BlockMap.read(b), b.readLongArray());
         }
     }
 
@@ -226,7 +296,7 @@ public final class ToClient {
         }
     }
 
-    public enum Scene { AWAKEN, COPY, FINISH, DEBT_SETTLED, NO_RESOURCE, CLEARED }
+    public enum Scene { AWAKEN, COPY, FINISH, DEBT_SETTLED, NO_RESOURCE, CLEARED, /** A work is over, and the next one begins. */ NEXT }
 
     /** A one-off effect. */
     public record Moment(Scene scene, int entity, BlockPos from, BlockPos to) implements Net.Packet {

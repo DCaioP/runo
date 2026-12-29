@@ -98,7 +98,7 @@ asset('particles/glyph', {'textures': [f'{T}glyph_{i}' for i in range(8)]})
 # The files and which there are come from tools/sound.py. A sound that has no line of its own for those who read instead of listening borrows one.
 SAID = {'grimoire.leaf_next': 'grimoire.page', 'grimoire.leaf_back': 'grimoire.page', 'grimoire.erase': 'grimoire.close', 'grimoire.mirror': 'grimoire.stake', 'work.rewind': 'work.start', 'work.deliver': 'work.start', 'work.done': 'work.finish', **{f'work.start_{m}': 'work.start' for m in ('dance', 'procession', 'chase', 'morning')},
         **{f'grimoire.draw_{r}': 'grimoire.draw' for r in sound.RUNES}}
-SILENT = {'grimoire.aloft', 'grimoire.note', 'grimoire.write', 'grimoire.touch', 'grimoire.refuse', 'work.note', 'lesson.done', 'work.turn', *(m.replace('/', '.') for m in sound.MUSIC), *(f'grimoire.brush_{r}' for r in sound.HELD), *(f'grimoire.tone_{w}' for w in sound.TONES)}
+SILENT = {'grimoire.aloft', 'grimoire.note', 'grimoire.write', 'grimoire.queued', 'grimoire.touch', 'grimoire.refuse', 'work.note', 'lesson.done', 'work.turn', *(m.replace('/', '.') for m in sound.MUSIC), *(f'grimoire.brush_{r}' for r in sound.HELD), *(f'grimoire.tone_{w}' for w in sound.TONES)}
 FAR = {'work.cut': 64, 'work.land': 64, 'work.note': 64, 'monolith.hum': 20, **{f'grimoire.tone_{w}': 64 for w in sound.TONES}}  # blocks away; 16 for the rest. Whoever draws a hill stands far from it
 S = {}
 for path, (_, _, many, ears) in sound.ALL.items():
@@ -108,7 +108,7 @@ for path, (_, _, many, ears) in sound.ALL.items():
         files = [f'runo:{path}{n + 1 if many > 1 else ""}{end}' for n in range(many)]
         S[k + end] = ({} if k in SILENT else {'subtitle': 'subtitles.runo.' + SAID.get(k, k)}) | {'sounds': [{'name': f} | more if more else f for f in files]}
         # Those the game picks one by one, for the same recording never to come twice in a row.
-        if k.startswith(('grimoire.draw_', 'grimoire.brush_', 'grimoire.rise', 'grimoire.alight', 'grimoire.far')):
+        if k.startswith(('grimoire.draw_', 'grimoire.brush_', 'grimoire.rise', 'grimoire.alight', 'grimoire.far', 'grimoire.queued')):
             for n, f in enumerate(files): S[f'{k}{end}.{n}'] = {**S[k + end], 'sounds': [f]}
 asset('sounds', S)
 

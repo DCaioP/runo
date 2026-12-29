@@ -7,10 +7,12 @@ import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
 
-/** The world as it would be with a draft already done. Never loads a chunk. */
+/** The world as it would be with a draft already done, and before it every work that was already ordered. Never loads a chunk. */
 public final class View {
     public final Level level;
     @Nullable private final BlockMap over;
+    /** What is still to be done under the drawing. */
+    private final Layers under;
     private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
     @Nullable private LevelChunk last;
     /** Seen in a mirror: every place is the one across from it. */
@@ -18,23 +20,28 @@ public final class View {
     @Nullable private BlockMap overThere;
 
     public View(Level level, @Nullable BlockMap over) {
-        this(level, over, null);
+        this(level, over, Layers.NONE);
     }
 
-    private View(Level level, @Nullable BlockMap over, @Nullable Flip flip) {
+    public View(Level level, @Nullable BlockMap over, Layers under) {
+        this(level, over, under, null);
+    }
+
+    private View(Level level, @Nullable BlockMap over, Layers under, @Nullable Flip flip) {
         this.level = level;
         this.over = over;
+        this.under = under;
         this.flip = flip;
     }
 
     /** The same land, as a mirror shows it. */
     public View flipped(Flip f) {
-        return new View(level, over, f);
+        return new View(level, over, under, f);
     }
 
     /** The same land without the drawing. */
     public View bare() {
-        return new View(level, null, flip);
+        return new View(level, null, under, flip);
     }
 
     /** Where in the world that place is. */
@@ -72,8 +79,17 @@ public final class View {
         return real(x, y, z);
     }
 
-    /** What is really there now, ignoring the draft. */
+    /** What is there without the draft: what the works before it will leave, or else what is there now. */
     public BlockState real(int x, int y, int z) {
+        if (!under.isEmpty()) {
+            var s = under.get(flip == null ? BlockPos.asLong(x, y, z) : BlockPos.asLong(flip.x(x), y, flip.z(z)));
+            if (s != null) return flip == null ? s : flip.at(s);
+        }
+        return now(x, y, z);
+    }
+
+    /** What is there at this very moment, whatever is about to be done with it. */
+    public BlockState now(int x, int y, int z) {
         if (level.isOutsideBuildHeight(y)) return BlockMap.AIR;
         if (flip != null) {
             var c = chunk(flip.x(x), flip.z(z));

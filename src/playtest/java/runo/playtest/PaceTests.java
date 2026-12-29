@@ -111,7 +111,11 @@ public final class PaceTests {
             for (int x = 2; x < 38; x++) for (int z = 2; z < 38; z++) for (int y = 2; y < 6; y++) b.set(x, y, z, c.block);
             c.tool.getOrCreateTag().putBoolean("Unbreakable", !c.tool.isEmpty()); // one of wood would be over before the ten seconds are
             only(b, c.tool);
-            var job = job(b, hole(b, 2, 2, 2, 37, 5, 37), false);
+            var draft = hole(b, 2, 2, 2, 37, 5, 37);
+            int told = runo.core.Bill.of(b.level, draft, b.data.rack(), b.player).seconds(100, false);
+            double takes = draft.map.size() / (c.times * 100);
+            b.check(Math.abs(told - takes) < 1.6, c.name + ": the list says " + told + " s, and it takes " + takes);
+            var job = job(b, draft, false);
             for (int i = 0; i < 200; i++) job.tick(at(b, 100));
             double got = job.cut / 10.0;
             runo.Runo.LOG.info("[pace] {}: {} blocks a second at 100", c.name, got);

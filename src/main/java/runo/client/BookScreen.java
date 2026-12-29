@@ -94,6 +94,10 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     private static Wanted wanted = Wanted.NOTHING;
     /** It was opened only to look at the list of blocks: whoever is done with that is done with the book. */
     private boolean brief;
+    /** A work that stood still while it was looked at, and for how long it no longer does. */
+    @Nullable private java.util.UUID stood;
+    private int going;
+    private boolean begun;
     /** The lines of the bill on the leaf, and how far down each is. */
     private final List<Shown> bill = new ArrayList<>();
     private List<Path> files = List.of();
@@ -122,6 +126,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         // A book with nothing in it yet belongs to somebody who has to be told what to do with it.
         if (last == null) last = ClientBook.book != null && ClientBook.book.pages().stream().allMatch(ItemStack::isEmpty) ? Words.chosen().equals(Words.UNSET) ? Tab.LANGUAGE : Tab.GUIDE : Tab.PAGES;
         tab = last;
+        if (!begun) Agenda.open(wanted == Wanted.LIST);
+        begun = true;
         var was = wanted == Wanted.MIX ? Choosing.palette(true) : wanted == Wanted.LIST ? lacking() : choosing;
         brief |= wanted == Wanted.LIST;
         wanted = Wanted.NOTHING;
@@ -146,10 +152,9 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     /** Where another block can be chosen for the first line there is not enough for; or null, when nothing is missing. */
     @Nullable
     private static Choosing lacking() {
-        var b = ClientBook.bills;
-        if (b == null || b.slot() < 0) return null;
-        for (var l : b.lines()) {
-            var c = l.missing() > 0 ? Choosing.of(l.item()) : null;
+        var s = Agenda.sheet();
+        if (s != null) for (var a : s.asks()) {
+            var c = a.missing() > 0 ? Choosing.of(a.item(), Agenda.at()) : null;
             if (c != null) return c;
         }
         return null;
@@ -238,9 +243,13 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     protected void containerTick() {
         name.tick();
         search.tick();
-        if (choosing == null || !choosing.over()) return;
-        if (brief && ClientBook.working()) onClose(); // the work goes on: that is what there is to see now
-        else choosing(null);
+        if (tab == Tab.DRAFTS) Agenda.keep();
+        var t = brief ? ClientBook.task(Agenda.at()) : null;
+        if (t != null && t.aside()) stood = t.id();
+        var was = stood == null ? null : ClientBook.task(stood);
+        going = stood != null && (was == null || !was.aside()) ? going + 1 : 0;
+        if (going > 30) onClose(); // the work goes on: that is what there is to see now
+        else if (choosing != null && choosing.over()) choosing(null);
     }
 
     /** Where the bookmarks are, so nothing else is drawn over them. */
@@ -475,16 +484,32 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     private void drafts(GuiGraphics g, int mx, int my) {
         if (choosing != null) search.visible = !choosing.idle();
-        if (choosing == null || choosing.idle()) mine(g, mx, my);
-        else {
+        if (choosing == null || choosing.idle()) {
+            if (Agenda.any()) works(g, mx, my);
+            else mine(g, mx, my);
+        } else {
             choosing.draw(this, g, search, mx, my);
             word(LEFT, 204, tr("screen.choose.back"), () -> true, () -> {
                 if (choosing.straight) onClose();
                 else choosing(null);
             });
-            word(LEFT + WIDE - font.width(tr("screen.undo")), 204, tr("screen.undo"), () -> !ClientBook.working(), () -> ClientBook.act(Action.UNDO));
+            word(LEFT + WIDE - font.width(tr("screen.undo")), 204, tr("screen.undo"), () -> true, () -> ClientBook.act(Action.UNDO));
         }
         bill(g, mx, my);
+    }
+
+    /** All that is to be done, and what can be done with it. */
+    private void works(GuiGraphics g, int mx, int my) {
+        Agenda.draw(this, g, mx, my);
+        var b = ClientBook.bills;
+        word(LEFT, 196, tr("screen.queue.cancel"), () -> true, () -> ClientBook.act(Action.CANCEL_ALL));
+        var s = Agenda.sheet();
+        if (b != null && b.network() && s != null && s.asks().stream().anyMatch(l -> l.missing() > 0 && l.craftable())) {
+            word(LEFT, 208, tr("screen.order"), () -> true, () -> ClientBook.act(Action.ORDER));
+            return;
+        }
+        word(LEFT, 208, tr("screen.undo"), () -> true, () -> ClientBook.act(Action.UNDO));
+        word(LEFT + WIDE - font.width(tr("screen.redo")), 208, tr("screen.redo"), () -> true, () -> ClientBook.act(Action.REDO));
     }
 
     /** The two drawings, and what can be done with them. */
@@ -502,31 +527,26 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 boolean here = ClientBook.bills != null && ClientBook.bills.slot() == i;
                 where = !d.here() ? tr("screen.draft.elsewhere") : here ? tr("screen.draft.here") : tr("screen.draft.away", (int) runo.core.Draft.distance(b, mc.player.blockPosition()));
                 text(g, tr("screen.plans.size", b.getXSpan(), b.getZSpan(), b.getYSpan(), Hud.number(d.map.size())), LEFT, y + 11, FAINT);
-                word(LEFT, y + 22, tr("screen.erase"), () -> !ClientBook.working(), () -> ClientBook.act(Action.FORGET, slot));
+                word(LEFT, y + 22, tr("screen.erase"), () -> true, () -> ClientBook.act(Action.FORGET, slot));
             }
             text(g, where, LEFT + WIDE - font.width(where), y, d.map.isEmpty() ? FAINT : LEAF);
             y += d.map.isEmpty() ? 18 : 42;
         }
         var b = ClientBook.bills;
-        boolean busy = b != null && b.jobTotal() > 0, any = b != null && b.slot() >= 0;
+        boolean any = b != null && b.slot() >= 0;
         int by = 160;
-        if (busy) {
-            float k = (float) b.jobDone() / b.jobTotal();
-            text(g, tr("hud.working", (int) (k * 100)), LEFT, by - 16, INK);
-            Hud.meter(g, leftPos + LEFT, topPos + by - 6, WIDE, k, 0xFFFFC94A);
-        }
-        word(LEFT, by + 4, tr(busy ? "screen.stop" : "screen.execute"), () -> busy || any, () -> {
+        word(LEFT, by + 4, tr("screen.execute"), () -> any, () -> {
             ClientBook.act(Action.EXECUTE);
-            if (!busy) onClose();
+            onClose();
         });
-        seal(tr(busy ? "screen.stop" : "screen.execute"), LEFT, by + 4, "work.2", mx, my);
+        seal(tr("screen.execute"), LEFT, by + 4, "work.2", mx, my);
         seal(tr("screen.order"), LEFT, by + 18, "stock.6", mx, my);
         seal(tr("screen.undo"), LEFT, by + 32, "work.5", mx, my);
         word(LEFT, by + 18, tr("screen.order"), () -> any && b.network() && b.lines().stream().anyMatch(l -> l.missing() > 0 && l.craftable()), () -> ClientBook.act(Action.ORDER));
-        word(LEFT, by + 32, tr("screen.undo"), () -> !busy, () -> ClientBook.act(Action.UNDO));
-        word(LEFT + WIDE - font.width(tr("screen.redo")), by + 32, tr("screen.redo"), () -> !busy, () -> ClientBook.act(Action.REDO));
-        if (!busy && ClientBook.page() == Page.TRAIL) word(LEFT, 149, tr("screen.molds.open"), () -> true, MoldScreen::open);
-        if (!busy && ClientBook.mixes()) { // what the moss paints with, in reach of the mouse
+        word(LEFT, by + 32, tr("screen.undo"), () -> true, () -> ClientBook.act(Action.UNDO));
+        word(LEFT + WIDE - font.width(tr("screen.redo")), by + 32, tr("screen.redo"), () -> true, () -> ClientBook.act(Action.REDO));
+        if (ClientBook.page() == Page.TRAIL) word(LEFT, 149, tr("screen.molds.open"), () -> true, MoldScreen::open);
+        if (ClientBook.mixes()) { // what the moss paints with, in reach of the mouse
             word(LEFT, 117, tr(ClientBook.page() == Page.SEED ? "screen.plants" : "screen.palette"), () -> true, () -> choosing(Choosing.palette(false)));
             var pal = runo.core.Mix.kinds(ClientBook.mix());
             for (int i = 0; i < runo.core.Mix.KINDS; i++) {
@@ -543,9 +563,10 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     private void bill(GuiGraphics g, int mx, int my) {
         bill.clear();
-        var b = ClientBook.bills;
-        if (b == null || b.slot() < 0) {
-            wrapped(g, tr(choosing != null && choosing.idle() ? "say.goes_on" : ClientBook.working() ? "screen.draft.busy" : "screen.draft.none"), RIGHT, 30, WIDE, FAINT);
+        var power = ClientBook.bills;
+        var b = Agenda.sheet();
+        if (b == null) {
+            wrapped(g, tr("screen.draft.none"), RIGHT, 30, WIDE, FAINT);
             return;
         }
         var cuts = tr("bill.cuts", Hud.number(b.cuts()));
@@ -562,26 +583,37 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             text(g, tr("bill.blocked", Hud.number(b.blocked())), RIGHT, top, FAINT);
             top += 11;
         }
-        boolean poor = b.power() < b.energy();
         text(g, tr("screen.energy"), RIGHT, top, INK);
-        if (poor) seal(tr("screen.energy"), RIGHT, top, "energy.2", mx, my);
-        var e = Component.literal(Hud.number(b.energy()) + " / " + Hud.number(b.power()));
-        text(g, e, RIGHT + WIDE - font.width(e), top, poor ? RUST : LEAF);
+        if (b.poor()) seal(tr("screen.energy"), RIGHT, top, "energy.2", mx, my);
+        var e = Component.literal(Hud.number(b.energy()) + " / " + Hud.number(power.power()));
+        text(g, e, RIGHT + WIDE - font.width(e), top, b.poor() ? RUST : LEAF);
         top += 13;
+        if (b.seconds() >= 0) {
+            var time = Component.literal(Agenda.clock(b.seconds()));
+            Hud.fit(g, font, tr("screen.queue.time"), leftPos + RIGHT, topPos + top - 2, WIDE - font.width(time) - 6, 1, INK);
+            text(g, time, RIGHT + WIDE - font.width(time), top - 2, FAINT);
+            top += 9;
+        }
         g.fill(leftPos + RIGHT, topPos + top, leftPos + RIGHT + WIDE, topPos + top + 1, 0x508E2A22);
         top += 3;
-        if (b.jobTotal() == 0 && !b.lines().isEmpty()) {
+        if (b.undo()) {
+            wrapped(g, tr("screen.queue.back"), RIGHT, top + 2, WIDE, FAINT);
+            rows = 0;
+            return;
+        }
+        if (!b.asks().isEmpty()) {
             Hud.fit(g, font, tr(choosing != null && !choosing.straight ? "screen.bill.green" : "screen.bill.change"), leftPos + RIGHT, topPos + top - 1, WIDE, 0.75f, FAINT);
             top += 9;
         }
         rows = 0; // as many as end before the paper does, once the last one is the last of all
-        for (int i = b.lines().size() - 1, left = TALL - 14 - top; i >= 0 && (left -= tall(b.lines().get(i))) >= 0; i--) rows++;
-        scroll = Mth.clamp(scroll, 0, b.lines().size() - rows);
+        var asks = b.asks();
+        for (int i = asks.size() - 1, left = TALL - 14 - top; i >= 0 && (left -= tall(asks.get(i))) >= 0; i--) rows++;
+        scroll = Mth.clamp(scroll, 0, asks.size() - rows);
         int ry = top, i = scroll;
-        for (; i < b.lines().size() && ry + tall(b.lines().get(i)) <= TALL - 14; ry += tall(b.lines().get(i++))) {
-            var l = b.lines().get(i);
+        for (; i < asks.size() && ry + tall(asks.get(i)) <= TALL - 14; ry += tall(asks.get(i++))) {
+            var l = asks.get(i);
             boolean lacks = l.missing() > 0;
-            boolean hot = hovering(RIGHT, ry, WIDE, tall(l) - 1, mx, my) && Choosing.of(l.item()) != null, on = choosing != null && choosing.isOf(l.item());
+            boolean hot = hovering(RIGHT, ry, WIDE, tall(l) - 1, mx, my) && Choosing.of(l.item(), null) != null, on = choosing != null && choosing.isOf(l.item());
             bill.add(new Shown(ry, tall(l) - 1, l.item()));
             if (hot || on) g.fill(leftPos + RIGHT - 2, topPos + ry - 1, leftPos + RIGHT + WIDE + 2, topPos + ry + tall(l) - 1, on ? 0x50FFC94A : 0x30B5661A);
             Hud.item(g, l.item(), leftPos + RIGHT, topPos + ry);
@@ -589,22 +621,22 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             text(g, Component.literal(Hud.number(l.need())), RIGHT + 21, ry + 8, FAINT);
             var right = l.missing() > 0 ? tr("bill.missing", Hud.number(l.missing())) : tr("bill.ok");
             text(g, right, RIGHT + WIDE - font.width(right), ry + 8, lacks ? l.craftable() ? 0xFFA86A10 : RUST : LEAF);
-            if (lacks) Hud.fit(g, font, parts(b, l), leftPos + RIGHT, topPos + ry + 16, WIDE, 0.6f, FAINT);
+            if (lacks) Hud.fit(g, font, parts(power, l), leftPos + RIGHT, topPos + ry + 16, WIDE, 0.6f, FAINT);
             if (!hovering(RIGHT, ry, WIDE, tall(l) - 1, mx, my)) continue;
             var tip = new ArrayList<Component>();
             tip.add(Hud.called(l.item()));
             if (l.item().isEmpty()) tip.addAll(serves());
             tip.add(row("screen.bill.head", l.need()));
-            if (l.fromCut() > 0) tip.add(row("screen.bill.cut", l.fromCut()));
-            tip.add(row("screen.bill.bag", l.inBag()));
-            if (b.network()) tip.add(row(stored(b), l.inNetwork()));
+            if (l.cut() > 0) tip.add(row("screen.bill.cut", l.cut()));
+            tip.add(row("screen.bill.bag", l.bag()));
+            if (power.network()) tip.add(row(stored(power), l.base()));
             setTooltipForNextRenderPass(tip.stream().map(Component::getVisualOrderText).toList());
         }
-        more(g, i < b.lines().size());
+        more(g, i < asks.size());
     }
 
     /** What is missing has one more line under it, with where the rest comes from. */
-    private static int tall(ToClient.Line l) {
+    private static int tall(Agenda.Ask l) {
         return l.missing() > 0 ? 25 : 18;
     }
 
@@ -612,10 +644,10 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         return b.link() == runo.compat.Networks.Reach.CHEST ? "screen.bill.chest" : "screen.bill.network";
     }
 
-    private static Component parts(ToClient.Bills b, ToClient.Line l) {
-        var c = tr("screen.bill.bag").copy().append(" " + Hud.number(l.inBag()));
-        if (b.network()) c.append("  ").append(tr(stored(b))).append(" " + Hud.number(l.inNetwork()));
-        if (l.fromCut() > 0) c.append("  ").append(tr("screen.bill.cut")).append(" " + Hud.number(l.fromCut()));
+    private static Component parts(ToClient.Bills b, Agenda.Ask l) {
+        var c = tr("screen.bill.bag").copy().append(" " + Hud.number(l.bag()));
+        if (b.network()) c.append("  ").append(tr(stored(b))).append(" " + Hud.number(l.base()));
+        if (l.cut() > 0) c.append("  ").append(tr("screen.bill.cut")).append(" " + Hud.number(l.cut()));
         return c;
     }
 
@@ -727,14 +759,22 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 click();
                 return true;
             }
-            for (var s : bill) {
-                var c = hovering(RIGHT, s.y, WIDE, s.h, mx, my) ? Choosing.of(s.item) : null;
-                if (c == null || ClientBook.working()) continue;
+            if ((choosing == null || choosing.idle()) && Agenda.any() && mx < leftPos + RIGHT - 4 && Agenda.click(this, mx, my)) {
                 click();
+                scroll = 0;
+                stood = null; // whoever is busy with the queue is not sent away
+                return true;
+            }
+            for (var s : bill) {
+                var whose = hovering(RIGHT, s.y, WIDE, s.h, mx, my) ? Agenda.whose(s.item) : null;
+                var c = hovering(RIGHT, s.y, WIDE, s.h, mx, my) ? Choosing.of(s.item, whose) : null;
+                if (c == null) continue;
+                click();
+                if (!java.util.Objects.equals(whose, Agenda.at())) Agenda.look(whose);
                 choosing(c);
                 return true;
             }
-            if (choosing == null && !ClientBook.working() && ClientBook.mixes() && hovering(LEFT, 128, WIDE, 18, mx, my)) {
+            if (choosing == null && !Agenda.any() && ClientBook.mixes() && hovering(LEFT, 128, WIDE, 18, mx, my)) {
                 click();
                 choosing(Choosing.palette(false));
                 return true;
@@ -787,7 +827,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         if (readings.containsKey(tab)) turned(readings.get(tab).turn(by > 0 ? -1 : 1));
         else if (choosing != null && choosing.weigh(this, mx, my, (int) Math.signum(by))) return true;
         else if (choosing != null && mx < leftPos + RIGHT - 4) choosing.scroll(-(int) Math.signum(by));
-        else if (tab == Tab.DRAFTS && choosing == null && !ClientBook.working() && ClientBook.mixes() && hovering(LEFT, 128, WIDE, 18, mx, my)) {
+        else if (tab == Tab.DRAFTS && choosing == null && Agenda.any() && mx < leftPos + RIGHT - 4) Agenda.scroll(-(int) Math.signum(by));
+        else if (tab == Tab.DRAFTS && choosing == null && !Agenda.any() && ClientBook.mixes() && hovering(LEFT, 128, WIDE, 18, mx, my)) {
             var pal = runo.core.Mix.kinds(ClientBook.mix());
             int i = (int) (mx - leftPos - LEFT) / 19;
             if (i < pal.size()) Choosing.weigh(pal.get(i), (int) Math.signum(by));
@@ -820,6 +861,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         }
         if (Keys.BLOCKS.matches(key, scan)) {
             show(Tab.DRAFTS, true);
+            Agenda.open(true);
             choosing(lacking());
             return true;
         }

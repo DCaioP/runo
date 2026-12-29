@@ -131,10 +131,19 @@ public final class BookData {
     public boolean billNow;
     /** What was done, and what was taken back and can still be done again. */
     public final ArrayDeque<Object> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
-    /** The work that is taking a finished one back, while nothing new was drawn. */
-    @Nullable public UUID returning;
-    /** Until its draft is changed by anything but the choice of another block. */
-    @Nullable public Halt halt;
+    /** The works that are taking a finished one back, while nothing new was drawn. */
+    public final java.util.Set<UUID> returning = new java.util.HashSet<>();
+    /** Drawings that are what was left of a work, until they are changed by anything but the choice of another block. */
+    public final java.util.Map<Draft, Halt> halts = new java.util.IdentityHashMap<>();
+    /** The last one that was cancelled: whatever else is around, it is the one that is looked at, and that goes on. */
+    @Nullable public Draft cancelled;
+    /** Which work the list is open at, and what that one still lacks. {@link #ALL} for all of them together, null for the drawing. */
+    @Nullable public UUID looking;
+    public final java.util.Map<net.minecraft.world.item.Item, Long> wants = new java.util.HashMap<>();
+    public static final UUID ALL = new UUID(0, 0);
+    /** What was last told about the works, and of which ones it was told what they leave. */
+    @Nullable public Object queue;
+    public final java.util.Set<UUID> layers = new java.util.HashSet<>();
     /** What there is to build with, as the open book was told. */
     @Nullable public Object stores;
 
@@ -173,7 +182,13 @@ public final class BookData {
 
     public record Work(Journal journal) {}
 
-    /** A work that stopped for want of a block, and what was left of it, which is a draft again. With another block there it goes on, and is still the same work. */
+    /** A drawing that was handed over to be done. Once it is done, its place is that of the {@link Work}. */
+    public record Queued(Journal journal, Draft draft) {}
+
+    /** Other blocks in a work that is still to be done, and those that were asked for before. */
+    public record Dressed(Journal journal, BlockMap had) {}
+
+    /** A work that was cancelled, and what was left of it, which is a draft again. It can go on, and is still the same work. */
     public record Halt(Job job, Draft rest) {
         /** How much of it is done, from 0 to 100. */
         public int done() {
@@ -199,7 +214,36 @@ public final class BookData {
     /** Something new was drawn or begun: from here there is no going forward any more. */
     public void fresh() {
         redo.clear();
-        returning = null;
+        returning.clear();
+    }
+
+    /** What was handed over is done, or came back half done: it is remembered in the place it has among the other steps. */
+    public void done(Journal journal, int max) {
+        undo.removeIf(u -> u instanceof Dressed x && x.journal == journal);
+        var all = new ArrayList<>(undo);
+        boolean found = false;
+        for (int i = 0; i < all.size(); i++) if (all.get(i) instanceof Queued q && q.journal == journal) {
+            found = true;
+            all.set(i, journal.isEmpty() ? null : new Work(journal));
+        }
+        if (!found) {
+            if (!journal.isEmpty()) remember(new Work(journal), max);
+            return;
+        }
+        undo.clear();
+        for (var x : all) if (x != null) undo.addLast(x);
+    }
+
+    /** Whatever is said about a drawing is over. */
+    public void drop(Draft draft) {
+        halts.remove(draft);
+        if (cancelled == draft) cancelled = null;
+    }
+
+    /** The drawing that is meant from there: the one that was just cancelled, or else the closest. */
+    public int slotAt(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim, BlockPos at, int distance) {
+        if (cancelled != null && !cancelled.isEmpty() && cancelled.dim == dim && cancelled.distance(at) < distance && slotOf(cancelled) >= 0) return slotOf(cancelled);
+        return slotNear(dim, at, distance);
     }
 
     /** What the page in use works with. */

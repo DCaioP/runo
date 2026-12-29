@@ -433,7 +433,12 @@ final class SoundScene {
 
     /** Draws a hill in front of where it stands, five steps wider than the brush is at first. */
     private static void hill() {
-        stand(-20, -24, 0.5, Land.height(0, 0) + 1, 0.5);
+        hill(0);
+    }
+
+    /** The same so many blocks to the south. */
+    private static void hill(int z) {
+        stand(-20, z - 24, 0.5, Land.height(0, z) + 1, z + 0.5);
         page(Page.MOUNTAIN);
         rest(10);
         if (!wide) {
@@ -449,7 +454,7 @@ final class SoundScene {
         }
         button(USE, true);
         rest(2);
-        look(0.5, Land.height(0, 0) + 9, 0.5, 12);
+        look(0.5, Land.height(0, z) + 9, z + 0.5, 12);
         rest(4);
         button(USE, false);
         until(40, () -> drawn() > 60);
@@ -524,18 +529,16 @@ final class SoundScene {
         check("with blocks it is back", until(60, () -> loud(0) > 0.9f), loud(0));
         check("the same one, that went on meanwhile", state().equals(before) && played().size() == 3, before + " " + state() + " " + played());
 
-        // It lacks a block for longer: what is left is a drawing again. Ordered again soon, it is the same work, and has the same music.
+        // It lacks a block for longer: it stands still on the list, and goes on by itself once the blocks are there. It is the same work, and has the same music.
         var lost = song(played().get(0));
         empty();
         check("the work stops", until(200, () -> !pitches("work.fail_wide").isEmpty()), names());
         rest(40);
-        check("and its music with it", layers() == 0 && drawn() > 0, layers() + " " + drawn());
+        check("and its music with it", layers() == 0 && drawn() == 0, layers() + " " + drawn());
         shot("music-0-stopped");
-        earth();
-        rest(20);
         HEARD.clear();
-        tap(code("key.runo.execute"));
-        check("ordered again, it has the same music", until(80, () -> played().size() == 3) && song(played().get(0)).equals(lost) && orders().get(0).endsWith(lost.equals("march") ? "start_wide" : lost), lost + " " + names());
+        earth();
+        check("with blocks again, it has the same music", until(300, () -> played().size() == 3) && song(played().get(0)).equals(lost), lost + " " + names());
 
         // A long one: here after one turn instead of three or four, not to wait for a minute.
         game(() -> put("turns", 1));
@@ -555,6 +558,44 @@ final class SoundScene {
         check("the music gives way to the end", layers() == 0, layers());
         check("only the next one stays in memory", until(100, () -> kept().size() == 1), kept());
         System.out.println("[playtest] music read at the end: " + kept());
+
+        // Three works on the list. Each is put there with a small sound, for nothing begins; the music goes on from one to the next, and there is one end.
+        server(() -> runo.Config.SPEED[1].set(8));
+        earth();
+        hill();
+        rest(10);
+        HEARD.clear();
+        tap(code("key.runo.execute"));
+        check("the first has music", until(80, () -> played().size() == 3), names());
+        var one = state();
+        for (int i = 1; i < 3; i++) {
+            hill(i * 40);
+            rest(5);
+            tap(code("key.runo.execute"));
+            int n = i;
+            check("number " + (i + 1) + " is put on the list, and heard", until(40, () -> pitches("grimoire.queued").size() == n), names());
+        }
+        check("nothing begins again, and nothing is undone", orders().size() == 1 && pitches("work.rewind_wide").isEmpty() && pitches("work.rewind").isEmpty(), names());
+        check("the three are to be done", server(() -> Works.of(level().getServer()).queue(me().getUUID()).size()) == 3, names());
+        earth();
+        server(() -> runo.Config.SPEED[1].set(120));
+        check("the first is done", until(1200, () -> pitches("work.done").size() == 1), names());
+        server(() -> runo.Config.SPEED[1].set(60));
+        rest(20);
+        check("the music goes on into the second", state().equals(one) && loud(0) > 0.9f && played().size() == 3, one + " " + state() + " " + played());
+        check("and no end was heard", pitches("work.finish_wide").isEmpty(), names());
+        long since = Long.parseLong(one.split(" ")[1]);
+        game(() -> put("from", since - 25_000L)); // as if it had been playing for that much longer
+        earth();
+        check("the second is done", until(1200, () -> pitches("work.done").size() == 2), names());
+        server(() -> runo.Config.SPEED[1].set(8));
+        check("what was heard for a while gives way in the third", until(500, () -> played().size() == 6) && !song(played().get(3)).equals(song(played().get(0))), played());
+        shot("music-2-list");
+        server(() -> runo.Config.SPEED[1].set(400));
+        earth();
+        check("all is done", finish(1200), "still working");
+        rest(20);
+        check("one end, for all of them", pitches("work.finish_wide").size() == 1 && layers() == 0, names());
 
         // How long it takes to read one, from nothing.
         long ms = game(() -> {

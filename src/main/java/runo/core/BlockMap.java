@@ -84,6 +84,29 @@ public final class BlockMap {
         return new BoundingBox(x0, y0, z0, x1, y1, z1);
     }
 
+    /** Whether anything of another map is in a place of this one, or stands right on what this one puts: then it was made for the land that this one leaves. */
+    public boolean meets(BlockMap over) {
+        var a = bounds();
+        var b = over.bounds();
+        if (a == null || b == null || a.minX() > b.maxX() || a.maxX() < b.minX() || a.minZ() > b.maxZ() || a.maxZ() < b.minZ() || a.minY() > b.maxY() || a.maxY() + 1 < b.minY()) return false;
+        if (over.size() <= size()) {
+            for (var e : over.cells.long2ObjectEntrySet()) {
+                long k = e.getLongKey();
+                if (cells.containsKey(k)) return true;
+                var foot = e.getValue().isAir() ? null : cells.get(BlockPos.offset(k, net.minecraft.core.Direction.DOWN));
+                if (foot != null && !foot.isAir()) return true;
+            }
+            return false;
+        }
+        for (var e : cells.long2ObjectEntrySet()) {
+            long k = e.getLongKey();
+            if (over.cells.containsKey(k)) return true;
+            var head = e.getValue().isAir() ? null : over.cells.get(BlockPos.offset(k, net.minecraft.core.Direction.UP));
+            if (head != null && !head.isAir()) return true;
+        }
+        return false;
+    }
+
     // ---- disk
 
     public CompoundTag save() {

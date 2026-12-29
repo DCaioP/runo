@@ -228,16 +228,33 @@ final class Bench {
         return BookItem.energy(book);
     }
 
+    /** What is drawn and not done: also what still waits in the queue. */
     int draftSize() {
         int n = 0;
         for (var d : data.drafts) if (d != null) n += d.map.size();
+        for (var j : queue()) n += j.todo.map.size();
         return n;
+    }
+
+    /** All that the book has to do. */
+    List<runo.core.Job> queue() {
+        return Works.of(level.getServer()).queue(player.getUUID());
+    }
+
+    /** What a cancelled drawing remembers of its work. */
+    @org.jetbrains.annotations.Nullable
+    BookData.Halt halt() {
+        for (var d : data.drafts) if (d != null && data.halts.containsKey(d)) return data.halts.get(d);
+        return null;
     }
 
     /** What a finished work left undone, for the messages of a failed test. */
     String leftovers() {
         var n = new java.util.TreeMap<String, Integer>();
-        for (var d : data.drafts) if (d != null) d.map.cells.forEach((p, st) -> {
+        var all = new java.util.ArrayList<runo.core.Draft>();
+        for (var d : data.drafts) if (d != null) all.add(d);
+        for (var j : queue()) all.add(j.todo);
+        for (var d : all) d.map.cells.forEach((p, st) -> {
             var at = BlockPos.of(p);
             n.merge(t.getLevel().getBlockState(at).getBlock() + " to " + st.getBlock(), 1, Integer::sum);
         });

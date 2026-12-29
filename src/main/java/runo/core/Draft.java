@@ -29,6 +29,8 @@ public final class Draft {
     public final LongOpenHashSet sources = new LongOpenHashSet();
     /** Blocks drawn by the Mountain rune, for the last chapter. */
     public int mountain;
+    /** The rune it was last drawn with, by the place of its page, or -1: it is told from the others by that. */
+    public int rune = -1;
     /** Grows with every change, so anything computed from the draft knows when it is stale. */
     public int version;
 
@@ -47,6 +49,19 @@ public final class Draft {
     public void addMove(long dst, Move m) {
         moves.put(dst, m);
         sources.add(m.src);
+    }
+
+    /** Whether another one can become part of this: a building that is moved goes whole, and there is one in a drawing at most. */
+    public boolean takes(Draft other) {
+        return dim == other.dim && moves.isEmpty() && other.moves.isEmpty();
+    }
+
+    /** Lays another one over this: where both have something, it is the other that counts. */
+    public void lay(Draft over) {
+        for (var e : over.map.cells.long2ObjectEntrySet()) map.put(e.getLongKey(), e.getValue(), over.map.loose.contains(e.getLongKey()));
+        mountain += over.mountain;
+        if (over.rune >= 0) rune = over.rune;
+        version++;
     }
 
     public BlockPos center() {
@@ -69,6 +84,7 @@ public final class Draft {
         var t = map.save();
         t.putString("dim", dim.location().toString());
         t.putInt("mountain", mountain);
+        t.putInt("rune", rune);
         var l = new ListTag();
         moves.long2ObjectEntrySet().fastForEach(e -> {
             var m = new CompoundTag();
@@ -90,6 +106,7 @@ public final class Draft {
         d.map.cells.putAll(m.cells);
         d.map.loose.addAll(m.loose);
         d.mountain = t.getInt("mountain");
+        d.rune = t.contains("rune") ? t.getInt("rune") : -1;
         for (Tag x : t.getList("moves", Tag.TAG_COMPOUND)) {
             var c = (CompoundTag) x;
             int r = c.getByte("r");

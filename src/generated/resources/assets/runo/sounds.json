@@ -1728,6 +1728,34 @@
       "runo:grimoire/far_back3_wide"
     ]
   },
+  "grimoire.queued": {
+    "sounds": [
+      "runo:grimoire/queued1",
+      "runo:grimoire/queued2",
+      "runo:grimoire/queued3",
+      "runo:grimoire/queued4"
+    ]
+  },
+  "grimoire.queued.0": {
+    "sounds": [
+      "runo:grimoire/queued1"
+    ]
+  },
+  "grimoire.queued.1": {
+    "sounds": [
+      "runo:grimoire/queued2"
+    ]
+  },
+  "grimoire.queued.2": {
+    "sounds": [
+      "runo:grimoire/queued3"
+    ]
+  },
+  "grimoire.queued.3": {
+    "sounds": [
+      "runo:grimoire/queued4"
+    ]
+  },
   "grimoire.touch": {
     "sounds": [
       "runo:grimoire/touch1",

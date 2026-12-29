@@ -71,12 +71,34 @@ public final class Job {
     public final boolean undo;
     public final Draft todo;
     public final Journal journal;
-    public final int total;
+    /** Grows when another one is joined to it. */
+    public int total;
     private final Map<BlockState, Item> swaps;
 
     public Status status = Status.WORKING;
     public Item missing = Items.AIR;
     public int waited, cut, placed, moved, mountainPlaced;
+    /** Put aside for want of something: the ones after it go first, unless they were drawn over it. */
+    public boolean aside;
+    /** It would go on, but was drawn over one that cannot. */
+    public boolean kept;
+    /** What there was no room for, and where it stands still. */
+    public ItemStack full = ItemStack.EMPTY;
+    public long stuck;
+    /** How many times in a row it took its turn and got nowhere, and how much was left the last time: each time it is looked at more seldom. */
+    public int vain;
+    private int leftThen = -1;
+    /** What is left to be paid, kept up to date as it goes. Counted again now and then, for the land changes too. */
+    @Nullable public Bill bill;
+    public long counted;
+    public int took;
+    /** What is on its way to its place: no longer to be done, and not there yet. */
+    public final BlockMap flying = new BlockMap();
+    /** Places that are settled, and those that were given another block, since the book was last told. */
+    public final LongArrayList settled = new LongArrayList();
+    public final BlockMap dressed = new BlockMap();
+    /** Of the works before it, those it was drawn over, and those it was not. */
+    private final Map<UUID, Boolean> over = new java.util.HashMap<>();
     public final Map<Skip, Integer> skipped = new EnumMap<>(Skip.class);
 
     private long[] cuts, fills;
@@ -95,8 +117,6 @@ public final class Job {
     private final LongArrayList frail = new LongArrayList();
     private static final int QUIET_FOR = 16, MOST_LOOKS = 40;
     private final ArrayDeque<Landing> air = new ArrayDeque<>();
-    /** Where those are going to land. */
-    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet flying = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
     private final List<Held> held = new ArrayList<>();
     private long moveBill = -1;
     private int liftedAt = -1;
@@ -111,7 +131,7 @@ public final class Job {
 
     /** The same work, which had stopped, going on with what was left of it: what it did before counts, and is taken back together with the rest. */
     public Job again(Draft rest) {
-        var j = new Job(UUID.randomUUID(), owner, ownerName, monolith, rest, false, Map.of(), total, journal);
+        var j = new Job(id, owner, ownerName, monolith, rest, undo, swaps, total, journal);
         j.cut = cut;
         j.placed = placed;
         j.moved = moved;
@@ -169,6 +189,52 @@ public final class Job {
         if (s.getBlock() instanceof LiquidBlock) return 2;
         if (s.hasProperty(BlockStateProperties.HANGING)) return 1; // a lantern is as solid as a wall, but falls when what is over it is changed
         return s.blocksMotion() && !(s.getBlock() instanceof DoorBlock) && !(s.getBlock() instanceof BedBlock) ? 0 : 1;
+    }
+
+    /** Whether this was drawn over what another one is still to do: then it has to come after it. */
+    public boolean over(Job other) {
+        if (todo.dim != other.todo.dim) return false;
+        return over.computeIfAbsent(other.id, k -> other.todo.map.meets(todo.map) || !other.flying.isEmpty() && other.flying.meets(todo.map));
+    }
+
+    /** Whether it did anything yet. */
+    public boolean begun() {
+        return !journal.isEmpty() || !air.isEmpty() || !held.isEmpty();
+    }
+
+    /** Whether a building of it is up in the air: it cannot be left there. */
+    public boolean lifted() {
+        return !held.isEmpty();
+    }
+
+    /** What it will leave, from what is in its place first to what is on its way. */
+    public List<BlockMap> leaves() {
+        return flying.isEmpty() ? List.of(todo.map) : List.of(todo.map, flying);
+    }
+
+    /** Other blocks in some of the places that are still to be done; gives what was asked for there before. */
+    public BlockMap dress(BlockMap with) {
+        var had = new BlockMap();
+        for (var e : with.cells.long2ObjectEntrySet()) {
+            long p = e.getLongKey();
+            var was = todo.map.get(p);
+            if (was == null || was.isAir() || todo.isPinned(p)) continue; // it is there already
+            boolean any = todo.map.loose.contains(p), free = with.loose.contains(p);
+            had.put(p, was, any);
+            if (!any) exact.addTo(Bill.line(was), -Cost.of(was).item().getCount());
+            if (!free) exact.addTo(Bill.line(e.getValue()), Cost.of(e.getValue()).item().getCount());
+            todo.map.put(p, e.getValue(), free);
+            dressed.put(p, e.getValue(), free);
+        }
+        todo.version++;
+        bill = null;
+        return had;
+    }
+
+    /** The place is as it is going to be. */
+    private void settle(long p) {
+        todo.map.remove(p);
+        settled.add(p);
     }
 
     public int remaining() {
@@ -264,7 +330,7 @@ public final class Job {
     }
 
     private void drop(long p, Skip why) {
-        todo.map.remove(p);
+        settle(p);
         skipped.merge(why, 1, Integer::sum);
     }
 
@@ -292,7 +358,7 @@ public final class Job {
             if (!w.level().isLoaded(n) || w.level().getFluidState(n).isEmpty()) continue;
             long k = n.asLong();
             var want = todo.map.get(k);
-            if (want != null && want != BlockMap.AIR || flying.contains(k)) return true;
+            if (want != null && want != BlockMap.AIR || flying.cells.containsKey(k)) return true;
         }
         return false;
     }
@@ -335,7 +401,8 @@ public final class Job {
             budget--;
         }
         dried.add(p);
-        if (todo.map.get(p) == BlockMap.DRY) todo.map.remove(p);
+        if (todo.map.get(p) == BlockMap.DRY) settle(p);
+        if (bill != null) bill.spent(Config.CUT.get());
         return true;
     }
 
@@ -345,7 +412,7 @@ public final class Job {
         if (!w.level().isLoaded(pos)) return stop(Status.AWAY);
         var there = w.level().getBlockState(pos);
         if (there.isAir() || there.getBlock() instanceof LiquidBlock) {
-            todo.map.remove(p);
+            settle(p);
             return true;
         }
         if (!open && isDam(w, pos)) {
@@ -353,7 +420,7 @@ public final class Job {
             return true;
         }
         if (!breakBlock(w, t, pos, there, Config.CUT.get())) return status == Status.WORKING;
-        todo.map.remove(p);
+        settle(p);
         journal.after.put(p, BlockMap.AIR, false);
         cut++;
         budget -= 1 / (undo ? Math.max(1, bite) : bite); // the land remembers as fast as it did, whatever the tools are
@@ -371,7 +438,10 @@ public final class Job {
         if (tool == null) return stop(Status.NO_TOOL);
         if (!undo && w.power().stored() < cost) return stop(Status.NO_ENERGY);
         var drops = Block.getDrops(there, w.level(), pos, null, w.actor(), tool);
-        for (var d : drops) if (w.stock().give(d, true) > 0) return stop(Status.NO_ROOM);
+        for (var d : drops) if (w.stock().give(d, true) > 0) {
+            full = d.copyWithCount(1);
+            return stop(Status.NO_ROOM);
+        }
         var event = new BlockEvent.BreakEvent(w.level(), pos, there, w.actor());
         if (MinecraftForge.EVENT_BUS.post(event)) {
             drop(p, Skip.PROTECTED);
@@ -382,6 +452,7 @@ public final class Job {
             int left = w.stock().give(d, false);
             if (left > 0) Block.popResource(w.level(), w.home(), d.copyWithCount(left)); // two drops racing for the last slot
         }
+        if (bill != null) bill.cut(drops, cost > 0, cost);
         if (drops.size() == 1 && drops.get(0).getCount() == 1 && drops.get(0).getItem() instanceof net.minecraft.world.item.BlockItem) journal.gave.putIfAbsent(there, drops.get(0).getItem());
         if (!(w.actor() instanceof FakePlayer) && !undo) {
             int xp = there.getExpDrop(w.level(), w.level().random, pos, EnchantmentHelper.getTagEnchantmentLevel(Enchantments.BLOCK_FORTUNE, tool), EnchantmentHelper.getTagEnchantmentLevel(Enchantments.SILK_TOUCH, tool));
@@ -403,7 +474,7 @@ public final class Job {
         if (want == null) return true;
         var there = w.level().getBlockState(pos);
         if (there == want) {
-            todo.map.remove(p);
+            settle(p);
             return true;
         }
         if (Cost.onlyDries(there, want)) { // it does not have to be broken for that
@@ -416,14 +487,16 @@ public final class Job {
             if (!journal.before.cells.containsKey(p)) journal.before.put(p, there, false);
             w.level().setBlock(pos, want, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             journal.after.put(p, want, false);
-            todo.map.remove(p);
+            settle(p);
+            if (bill != null) bill.spent(Config.CUT.get());
             budget--;
             return true;
         }
         var price = Cost.of(want);
         if (price.free()) {
             // The other half brings it; if it did not, this half cannot stand alone.
-            todo.map.remove(p);
+            settle(p);
+            if (bill != null) bill.spent(0);
             return true;
         }
         boolean gift = undo && Cost.isBorrowed(price.item()) || undo && want.canBeReplaced() && price.item().isEmpty() || undo && Terrain.isGrowth(want) && want.canBeReplaced();
@@ -474,8 +547,9 @@ public final class Job {
             }
         }
         air.add(new Landing(p, found.state, Cost.isBorrowed(found.item) ? ItemStack.EMPTY : found.item, cost, clock + FLIGHT));
-        flying.add(p);
+        if (bill != null) bill.put(Bill.line(want), Cost.isBorrowed(price.item()) ? 0 : price.item().getCount(), todo.map.loose.contains(p), cost);
         todo.map.remove(p);
+        flying.put(p, found.state, false);
         t.fillAt.add(p);
         t.fillState.add(found.state);
         budget--;
@@ -555,8 +629,9 @@ public final class Job {
     private void land(Worker w, boolean now) {
         while (!air.isEmpty() && (now || air.peek().due <= clock)) {
             var l = air.poll();
-            flying.remove(l.pos);
             var pos = BlockPos.of(l.pos);
+            flying.remove(l.pos);
+            settled.add(l.pos);
             if (!w.level().isLoaded(pos)) {
                 refund(w, l);
                 continue;
@@ -628,6 +703,7 @@ public final class Job {
                 return;
             }
             moveBill -= slice;
+            if (bill != null) bill.energy = Math.max(0, bill.energy - slice);
             if (moveBill > 0) return;
         }
         for (var e : todo.moves.long2ObjectEntrySet())
@@ -660,8 +736,10 @@ public final class Job {
             held.add(new Held(dst.asLong(), src.asLong(), was, Plan.turn(was, m.rot(), m.mirror())));
         }
         for (var h : held) w.level().setBlock(BlockPos.of(h.src), BlockMap.AIR, QUIET);
-        for (long p : todo.moves.keySet()) todo.map.remove(p);
-        for (long p : todo.sources) todo.map.remove(p);
+        for (long p : todo.moves.keySet()) settle(p);
+        for (long p : todo.sources) settle(p);
+        for (var h : held) flying.put(h.dst, h.becomes, false);
+        if (bill != null) bill.lifted();
         for (var h : held) {
             var m = todo.moves.get(h.dst);
             // Back again: the mirror undoes itself, and the turn goes the other way round.
@@ -700,6 +778,7 @@ public final class Job {
                 w.level().blockUpdated(pos, w.level().getBlockState(pos).getBlock());
             }
         for (var h : held) carryUp(w.level(), BlockPos.of(h.dst));
+        for (var h : held) flying.remove(h.dst);
         held.clear();
         liftedAt = -1;
     }
@@ -724,11 +803,31 @@ public final class Job {
         return held.isEmpty() ? 0 : held.get(0).src;
     }
 
-    /** Stops for good: whatever is in the air lands, and the rest of the drawing is handed back. */
+    /** Stops, for good or for a while: whatever is in the air lands, and what is left is only the drawing. */
     public Draft stopAndReturn(Worker w) {
         land(w, true);
         if (!held.isEmpty()) letDown(w);
         return todo;
+    }
+
+    /** Lets the others go first. What it stood still at is remembered, to be looked at again. */
+    public void putAside(Worker w) {
+        var why = status;
+        var at = next();
+        stuck = at == null ? 0 : at.asLong();
+        stopAndReturn(w);
+        status = why;
+        aside = true;
+        vain = leftThen == remaining() ? vain + 1 : 0;
+        leftThen = remaining();
+        waited = 0;
+    }
+
+    /** Tries again. */
+    public void takeUp() {
+        aside = false;
+        status = Status.WORKING;
+        waited = 0;
     }
 
     // ---- disk
@@ -770,6 +869,12 @@ public final class Job {
             s.add(c);
         });
         t.put("swaps", s);
+        if (aside) {
+            t.putByte("aside", (byte) status.ordinal());
+            t.putString("missing", String.valueOf(BuiltInRegistries.ITEM.getKey(missing)));
+            t.putLong("stuck", stuck);
+            if (!full.isEmpty()) t.put("full", full.save(new CompoundTag()));
+        }
         return t;
     }
 
@@ -792,12 +897,21 @@ public final class Job {
         }
         for (Tag x : t.getList("air", Tag.TAG_COMPOUND)) {
             var c = (CompoundTag) x;
-            j.flying.add(c.getLong("p"));
             j.air.add(new Landing(c.getLong("p"), NbtUtils.readBlockState(blocks, c.getCompound("s")), ItemStack.of(c.getCompound("i")), 0, 0));
         }
         for (Tag x : t.getList("held", Tag.TAG_COMPOUND)) {
             var c = (CompoundTag) x;
             j.held.add(new Held(c.getLong("d"), c.getLong("o"), NbtUtils.readBlockState(blocks, c.getCompound("w")), NbtUtils.readBlockState(blocks, c.getCompound("b"))));
+        }
+        for (var l : j.air) j.flying.put(l.pos, l.state, false);
+        for (var h : j.held) j.flying.put(h.dst, h.becomes, false);
+        if (t.contains("aside")) {
+            j.aside = true;
+            j.status = Status.values()[Math.min(t.getByte("aside"), Status.values().length - 1)];
+            var id = ResourceLocation.tryParse(t.getString("missing"));
+            if (id != null) j.missing = BuiltInRegistries.ITEM.get(id);
+            j.stuck = t.getLong("stuck");
+            j.full = ItemStack.of(t.getCompound("full"));
         }
         if (!j.held.isEmpty()) {
             j.liftedAt = 0;

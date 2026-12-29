@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -29,6 +30,8 @@ import java.util.concurrent.CompletableFuture;
  * Each is three recordings of the same length (tools/sound.py) that turn round together: the ground, the pulse and the glory. All of them play from the beginning,
  * most of them unheard, and how far the work is decides which come forward. So the music grows with the land, and is always in time with itself. What is soon
  * over has no time to grow: there the first two begin together, and the third comes right after.
+ * <p>
+ * The works of a queue are one thing to do: it grows with all of them, does not stop between one and the next, and what has been heard for a while gives way there.
  */
 final class Music {
     /** How long one turn of it is, and the shortest step that sounds in time with it, in milliseconds. The scores are in tools/sound.py. */
@@ -65,6 +68,8 @@ final class Music {
     private static final int PATIENCE = 600;
     /** Milliseconds in which a work that stopped for lack of something, and is ordered again, is still the same work. */
     private static final int SOON = 60_000;
+    /** Milliseconds a music is heard, at least, before it gives way because the book turned to its next work. */
+    private static final int HEARD = 20_000;
 
     private static final Layer[] LAYERS = new Layer[3];
     /** Those that were told to go, until they are gone. */
@@ -76,7 +81,8 @@ final class Music {
     private static Song next = Song.values()[(int) (Math.random() * Song.values().length)];
     /** Whether the order was already played by the next one. */
     private static boolean called;
-    /** The music of a work that stopped for lack of something, and until when it is kept for it. */
+    /** The work that is being done, which stands first in the queue; and one that stopped for lack of something, with its music, and until when that is kept for it. */
+    @Nullable private static UUID of, stood;
     @Nullable private static Song again;
     private static long until;
     /** What is being done is an undoing: nobody orders that again. */
@@ -90,7 +96,10 @@ final class Music {
     private static int turns;
     /** The passage to the next one is being heard; this one came after another in the same work; the work will soon be over. */
     private static boolean passing, second, brief;
-    private static int still, total;
+    /** Blocks of this work with those of the ones that went right before it, of those alone, and what is done of this one. */
+    private static int still, total, behind, did;
+    /** How much of this work was done already when its time began to count: one that goes on is not at its beginning. */
+    private static int already;
 
     private Music() {}
 
@@ -98,7 +107,7 @@ final class Music {
         return now != null;
     }
 
-    /** How many blocks the last work had. */
+    /** How many blocks the last work had, with those that went right before it. */
     static int total() {
         return total;
     }
@@ -140,19 +149,22 @@ final class Music {
     static void stopped() {
         if (!on() || back) return;
         again = now;
+        stood = of;
         until = clock + SOON;
     }
 
     /** The work is done, though for a moment the last bill still says that it goes on: that is no reason to begin again. */
     static void finished() {
         end();
+        again = null;
         cue(5000);
     }
 
     static void clear() {
         end();
         again = null;
-        total = 0;
+        of = null;
+        total = behind = did = 0;
     }
 
     // ---- as time goes by
@@ -163,7 +175,7 @@ final class Music {
         if (!Minecraft.getInstance().isPaused()) clock += at - seen;
         seen = at;
         if (!on()) {
-            if (cue >= 0 && clock >= cue && going() && ClientBook.bills.jobTotal() >= SMALL && wanted() && read(next)) begin(false);
+            if (cue >= 0 && clock >= cue && going() && total + waiting(false) >= SMALL && wanted() && read(next)) begin(false);
             return false;
         }
         long left = (long) turns * now.turn - (clock - from);
@@ -188,18 +200,32 @@ final class Music {
     static void tick() {
         var b = ClientBook.bills;
         boolean job = b != null && b.jobTotal() > 0, going = going();
-        if (job) total = b.jobTotal();
-        if (going && since < 0) since = clock;
+        var task = ClientBook.task();
+        if (going && task != null && !task.id().equals(of)) turned(task.id());
+        if (job) {
+            did = b.jobDone();
+            total = behind + b.jobTotal();
+        } else if (waiting(false) == 0) behind = did = 0;
+        if (going && since < 0) {
+            since = clock;
+            already = b.jobDone();
+        }
         tidy();
         if (!on()) {
-            if (going && cue < 0) cue(CALL); // nobody heard the order
+            if (going && cue < 0) { // nobody heard the order: a work of the queue that has what it lacked, or one that begins when another cannot go on
+                if (again != null && clock < until && stood != null && stood.equals(of)) {
+                    next = again;
+                    again = null;
+                }
+                cue(CALL);
+            }
             else if (!job && cue >= 0 && clock > cue + 1000) cue = since = -1;
             // Read before it is needed, so that the order never waits for it.
-            if (wanted() && (going ? total >= SMALL : ClientBook.open() && !called)) read(next);
+            if (wanted() && (going ? total + waiting(false) >= SMALL : ClientBook.open() && !called)) read(next);
             return;
         }
         still = going ? 0 : still + 1;
-        if (!job || !wanted() || still > PATIENCE) {
+        if (!job && waiting(false) == 0 || !wanted() || still > PATIENCE) {
             end();
             return;
         }
@@ -212,7 +238,7 @@ final class Music {
         }
         if (played > 3000) read(next);
         else brief |= !second && clock - since + left() < BRIEF; // the first steps of a work tell little
-        float done = (float) b.jobDone() / total;
+        float done = (float) (behind + did) / Math.max(1, total + waiting(false));
         boolean more = going && !passing;
         LAYERS[0].want = going ? 1 : 0;
         LAYERS[1].want = more && (second || brief || done > 0.12f || played > 7000) ? 1 : 0;
@@ -232,11 +258,31 @@ final class Music {
         return b != null && b.jobTotal() > 0 && b.jobStatus() == Job.Status.WORKING.ordinal();
     }
 
-    /** How much longer the work will take, in milliseconds, if it goes on as it did. */
+    /** How much longer the work will take, in milliseconds, if it goes on as it did, and those that come after it. */
     private static long left() {
         var b = ClientBook.bills;
-        if (b == null || since < 0 || b.jobDone() == 0) return Integer.MAX_VALUE;
-        return (clock - since) * (b.jobTotal() - b.jobDone()) / b.jobDone();
+        int made = b == null || since < 0 ? 0 : b.jobDone() - already;
+        return made <= 0 ? Integer.MAX_VALUE : (clock - since) * (b.jobTotal() - b.jobDone()) / made + waiting(true);
+    }
+
+    /** What the works that wait for their turn have to do, in blocks or, {@code time}, in milliseconds. Those that lack something do not count: nobody knows when they will go on. */
+    private static int waiting(boolean time) {
+        long all = 0;
+        for (var t : ClientBook.queue.tasks()) if (!t.aside() && !t.kept() && !t.id().equals(of)) all += time ? t.seconds() * 1000L : t.total() - t.done();
+        return (int) Math.min(all, Integer.MAX_VALUE / 2);
+    }
+
+    /** The book turned to another work of its queue. It is all one thing to do, so the music goes on; but what has been heard for a while ends with the turn it is in. */
+    private static void turned(UUID to) {
+        of = to;
+        behind += did;
+        did = 0;
+        if (!on()) return;
+        since = clock;
+        already = ClientBook.bills.jobDone();
+        if (stood != null && !stood.equals(to)) again = null; // this one has it now
+        long heard = clock - from;
+        if (!passing && heard >= HEARD) turns = (int) ((heard + CALL) / now.turn) + 1;
     }
 
     // ---- one after the other

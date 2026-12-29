@@ -924,6 +924,15 @@ def geode():
 
 # ---- the small ones
 
+def queued():
+    """One more on the list, while the music plays: the pen, and two fingers on the table. It is not a beginning, so it calls nobody."""
+    s, n = Score(1.5), TAKE % 4
+    s.hit('paper', 0, .5, O.R.uniform(1.0, 1.25), .22, far=.25).hit('leaf', .05, .2, O.R.uniform(1.0, 1.2), pan=.2, far=.3)
+    s.hit('frame tap', .17, .42, (1, .95, 1.05, .9)[n], .5).hit('wood', .17, .2, .95, .3, far=.3).hit('drum soft', .32, .42, D_DRUM, .8).hit('frame tap', .32, .3, .85, .5)
+    s.run('cellos short', ('D3', 'A2', 'D3', 'A3')[n], .17, 0, .42, .5).run('cellos short', ('A3', 'D3', 'E3', 'D3')[n], .32, 0, .5, .6).run('harp', ('D4 A4', 'A4 D5', 'D4 E4', 'A4 D4')[n], .17, .15, .34, 1.1, far=.5)
+    return s.out(1.3, .4)
+
+
 def note():
     """A page of the bar: a harp, bows, and skin under them."""
     s = Score(1.8)
@@ -984,6 +993,7 @@ ALL = {
     'grimoire/stake': (stake, -18.5, 3, BOTH), 'grimoire/mirror': (mirror, -18, 2, WIDE), 'grimoire/copy': (copy, -15.5, 1, BOTH), 'grimoire/link': (link, -17, 1, BOTH),
     'grimoire/charge': (charge, -16.5, 1, BOTH), 'grimoire/erase': (erase, -19, 1, BOTH), 'grimoire/note': (note, -20, 2, WIDE), 'grimoire/write': (write, -25, 3, WIDE),
     'grimoire/far': (far, -23, 5, BOTH), 'grimoire/far_back': (far_back, -23, 3, BOTH),
+    'grimoire/queued': (queued, -20.5, 4, WIDE),
     'grimoire/touch': (touch, -22, 3, WIDE), 'grimoire/refuse': (refuse, -19, 1, WIDE),
     'work/start': (start, -13, 1, BOTH), 'work/rewind': (rewind, -15.5, 1, BOTH), 'work/deliver': (deliver, -13, 1, BOTH), 'work/finish': (finish, -11.5, 1, BOTH), 'work/done': (done, -16, 1, WIDE), 'work/fail': (fail, -16.5, 1, BOTH),
     'work/cut': (cut, -21, 9, ONE), 'work/land': (land, -20.5, 9, ONE), 'work/note': (tone, -20, 3, ONE), 'work/lift': (house_lifts, -14, 1, ONE), 'work/let_down': (house_lands, -12, 1, ONE),

@@ -164,6 +164,12 @@ final class Chime {
         Paper.play(small ? DONE : ModRegistry.SOUND_FINISH.get(), 1, 1);
     }
 
+    /** One work is over and the next begins: only a small sign of it. The music goes on, and the end is of the last. */
+    static void next() {
+        waiting = null;
+        Paper.play(DONE, 0.55f, 1);
+    }
+
     /** A block found its place. It is heard at the next beat, so that a land being made plays along with the music. */
     static void settle(Vec3 at) {
         waiting = at;
@@ -259,6 +265,8 @@ final class Chime {
             case "grimoire.copy" -> pitch = pitch < 0.9f ? bent(-5) : 1;
             case "work.start" -> {
                 boolean work = mine && !s.isRelative(); // those of a lesson are around the head from the start
+                // It is put on the list, and has its turn later: nothing begins, and nobody else has to know.
+                if (pitch > 1.2f && pitch < 1.3f) return mine ? new Voice(another("grimoire.queued", 4), s, 1, 1, true) : null;
                 if (pitch > 1.2f) {
                     name = "work.rewind";
                     if (work) Music.rewind();

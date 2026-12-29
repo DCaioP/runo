@@ -59,17 +59,21 @@ First release.
   broken, but for what was put there by mistake since the book was opened, which the left button brings back. Land with an owner answers as it does for any hand.
 - Sounds and music of its own, played by an orchestra: while a work goes on there is music, in three layers that come in as the land grows, and each block
   that settles plays along at the beat. There are five musics, a march, a dance, a procession, a chase and a morning, each called by an order of its own, and no work has the one of the
-  last two; a long work goes from one to another. Every rune has the voice of what it does, strokes that follow each other climb a scale, a hand that
+  last two; a long work goes from one to another, and the works of a queue share one that does not stop between them. Every rune has the voice of what it does, strokes that follow each other climb a scale, a hand that
   goes on is a soft brush with a tune over it that changes instruments, no recording comes back at once, and the end of a work plays the
   four letters of the name. What happens to the player is heard around the head, the rest from where it is. `sounds` and `music` in the client config turn them off.
 - Drafts as holograms with a live bill that calls every block by its name, beside the view and in the book, and buildings saved as `.nbt`. The right button draws and the left one, over the drawing, takes it back with the same
   brush. `Z` or `Ctrl+Z` undoes and `Ctrl+Shift+Z` redoes, strokes and finished works alike.
 - The blocks that will be placed can be chosen: a click on a line of the bill opens the leaf where it is changed for another, and the drawing follows.
 - A key for that list (`N`): it opens on what is missing, with what you have enough of on offer first, counting the bag, the chest or network and the cut itself. The panel in the corner
-  begins with what is missing, too. A work that ran out of a block says of which, and goes on by itself, as the same work, once another is chosen in its place.
+  begins with what is missing, too. A work that ran out of a block says of which, and goes on by itself, as the same work, once the block is there or another is chosen in its place.
+- A queue of works. `X` while the book is busy puts the new drawing in the queue, up to eight (`works` in the server config), and what is drawn next begins from the land as it is going to be.
+  `N` shows them all: what each is going to take, in order, counting what the ones before it use and dig up, and the total. There the order is changed, a block of one that waits, or one is
+  taken out. Nothing is paid before its turn. One that lacks something lets the next go first, and comes back by itself.
+- `Shift` + `X` cancels the work that is going on. What is left is a drawing again, and `X` goes on with it as the same work.
 - The Sprout and the Well move what the brush covers or, with the mode key, the whole face: everything flush with the block that was grabbed. What would move
   is lit, and so is the side of the Stake's area that is being aimed at, even through the ground.
-- The Monolith, and the Heart of the Mountain that improves it. It holds eight drafts and does one after the other, for works too big to be drawn at once.
+- The Monolith, and the Heart of the Mountain that improves it. It holds eight drafts and does one after the other, for works too big to be drawn at once, and its screen lists what each is going to take.
 - The Link ties the book to a chest or to a network of Applied Energistics 2: by using it on any block of the network, or by putting the book in the slot of a wireless
   access point. Land with an owner and chests under a lock answer it as they answer a hand that touches them. Used on a Monolith, from near or from afar, it ties the stone as well, and a network that touches the stone needs no link at all. Both say when they are out of reach.
   The book shows the next step: the place on the page bar where the Link goes, and then how to use it.

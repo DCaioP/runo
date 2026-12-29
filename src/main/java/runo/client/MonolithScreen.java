@@ -18,7 +18,9 @@ import java.util.Locale;
 /** The stone: its tools, its heart, its charge, and how the work is going. */
 public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
     private static final int LINK_X = 121, LINK_Y = 36;
-    private static final int GOLD = 0xFFFFE6A0, GRAY = 0xFFB9B6C2;
+    private static final int GOLD = 0xFFFFE6A0, GRAY = 0xFFB9B6C2, RED = 0xFFFF9A80;
+    /** The list beside it: how wide it may be, where its rows begin, and how high each is. */
+    private static final int LIST = 124, ROWS = 17, ROW = 21;
 
     private final Pace pace = new Pace();
 
@@ -33,6 +35,56 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
         renderBackground(g);
         super.render(g, mx, my, partial);
         renderTooltip(g, mx, my);
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        ClientBook.stone = java.util.List.of();
+    }
+
+    // ---- what it has to do
+
+    /** How wide the list is, or 0 when there is none, or no room for it. */
+    private int wide() {
+        int w = Math.min(LIST, width - leftPos - imageWidth - 6);
+        return ClientBook.stone.size() < 2 || w < 84 ? 0 : w;
+    }
+
+    private int shown() {
+        return Math.min(ClientBook.stone.size(), (imageHeight - ROWS - 2) / ROW);
+    }
+
+    /** What it takes of the window beside its own place. */
+    public java.util.List<net.minecraft.client.renderer.Rect2i> outside() {
+        return wide() == 0 ? java.util.List.of() : java.util.List.of(new net.minecraft.client.renderer.Rect2i(leftPos + imageWidth, topPos, wide() + 6, ROWS + 4 + shown() * ROW));
+    }
+
+    private boolean overOut(int row, double mx, double my) {
+        int x = leftPos + imageWidth + 4 + wide() - 14, y = topPos + ROWS + row * ROW;
+        return wide() > 0 && mx >= x && mx < x + 13 && my >= y && my < y + ROW - 1;
+    }
+
+    private void list(GuiGraphics g, int mx, int my) {
+        int w = wide(), x = leftPos + imageWidth + 4, n = shown();
+        if (w == 0) return;
+        Hud.panel(g, x, topPos, w, ROWS + 4 + n * ROW);
+        Hud.fit(g, font, Component.translatable("runo.screen.queue"), x + 6, topPos + 5, w - 12, 1, GOLD);
+        for (int i = 0; i < n; i++) {
+            var t = ClientBook.stone.get(i);
+            int y = topPos + ROWS + i * ROW, room = w - 38;
+            boolean out = overOut(i, mx, my), hot = mx >= x && mx < x + w && my >= y && my < y + ROW;
+            if (hot) g.fill(x + 1, y - 1, x + w - 1, y + ROW - 2, 0x30FFC94A);
+            g.renderItem(Agenda.icon(t), x + 4, y);
+            Choosing.tiny(g, String.valueOf(i + 1), x + 21, y + 12);
+            boolean stands = t.status() != Job.Status.WORKING.ordinal();
+            var says = i == 0 ? Hud.stands(t) : t.kinds() > 0 ? Agenda.begins(Component.translatable("runo.bill.missing", Hud.number(t.lacks()))) : Component.translatable("runo.screen.queue.next");
+            Hud.fit(g, font, says, x + 24, y, room, 0.8f, i == 0 && stands || i > 0 && t.kinds() > 0 ? RED : i == 0 ? GOLD : GRAY);
+            Agenda.takes(g, t, x + 24, y + 9, room, GRAY, RED);
+            Agenda.cross(g, x + w - 12, y + 5, out);
+            if (out) setTooltipForNextRenderPass(Component.translatable("runo.screen.queue.out"));
+            else if (hot) setTooltipForNextRenderPass(Agenda.about(t, i).stream().map(Component::getVisualOrderText).toList());
+        }
     }
 
     @Override
@@ -92,6 +144,7 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
             Hud.meter(g, x + 8, y + 69, 160, menu.data.get(2) / 1000f, ok ? 0xFFFFC94A : 0xFFFF6A4A);
             if (menu.data.get(6) > 0) g.drawString(font, Component.translatable("runo.screen.monolith.queue", menu.data.get(6)), x + 8, y + 77, GRAY, false);
         }
+        list(g, mx, my);
         supply(g, mx, my);
         boolean heart = menu.slots.get(MonolithBlockEntity.HEART).hasItem();
         int base = heart ? Config.HEART_SPEED.get() : Config.MONOLITH_SPEED.get();
@@ -127,12 +180,21 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
     }
 
     @Override
+    protected boolean hasClickedOutside(double mx, double my, int left, int top, int button) {
+        return super.hasClickedOutside(mx, my, left, top, button) && (wide() == 0 || mx < left + imageWidth || mx > left + imageWidth + 4 + wide() || my > top + ROWS + 4 + shown() * ROW);
+    }
+
+    @Override
     public boolean mouseClicked(double mx, double my, int button) {
         for (var s : seals())
             if (s.over(mx, my)) {
                 GuideScreen.over(s.place(), title);
                 return true;
             }
+        for (int i = 0; i < shown(); i++) if (overOut(i, mx, my)) {
+            Minecraft.getInstance().gameMode.handleInventoryButtonClick(menu.containerId, i);
+            return true;
+        }
         if (overStop(mx, my)) {
             Minecraft.getInstance().gameMode.handleInventoryButtonClick(menu.containerId, 0);
             return true;

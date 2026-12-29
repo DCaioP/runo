@@ -1,6 +1,7 @@
 package runo.book;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -9,6 +10,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.common.world.ForgeChunkManager;
 import org.jetbrains.annotations.NotNull;
@@ -18,12 +21,14 @@ import runo.Runo;
 import runo.block.MonolithBlockEntity;
 import runo.core.BlockMap;
 import runo.core.Job;
+import runo.core.Layers;
 import runo.core.Worker;
 import runo.net.Net;
 import runo.net.ToClient;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,6 +39,10 @@ public final class Works extends SavedData {
     private final List<Job> jobs = new ArrayList<>();
     /** Chunks kept loaded for each monolith's job. */
     private final Map<UUID, ChunkPos> held = new HashMap<>();
+    /** What each book is at. */
+    private final Map<UUID, Job> now = new HashMap<>();
+    /** How often what stands still is looked at again, and after how long without a step it stands still. */
+    private static final int LOOK = 10, PATIENCE = 40;
 
     public static Works of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(t -> load(server.overworld(), t), Works::new, "runo_works");
@@ -44,17 +53,82 @@ public final class Works extends SavedData {
         setDirty();
     }
 
-    /** The job a player's book is doing by itself. */
+    /** The same, before everything else that book has to do. */
+    public void startFirst(Job job) {
+        int at = 0;
+        while (at < jobs.size() && (jobs.get(at).monolith != null || !jobs.get(at).owner.equals(job.owner))) at++;
+        jobs.add(at, job);
+        setDirty();
+    }
+
+    /** All that a player's book has to do by itself, in the order in which it will. */
+    public List<Job> queue(UUID owner) {
+        var mine = new ArrayList<Job>();
+        for (var j : jobs) if (j.monolith == null && j.owner.equals(owner)) mine.add(j);
+        return mine;
+    }
+
+    /** The one of them that it is at, or else the one that is next. */
     @Nullable
     public Job byBook(UUID owner) {
-        for (var j : jobs) if (j.monolith == null && j.owner.equals(owner)) return j;
+        var at = now.get(owner);
+        if (at != null && jobs.contains(at)) return at;
+        Job first = null;
+        for (var j : jobs) if (j.monolith == null && j.owner.equals(owner)) {
+            if (!j.aside && !j.kept) return j;
+            if (first == null) first = j;
+        }
+        return first;
+    }
+
+    @Nullable
+    public Job find(UUID owner, UUID id) {
+        for (var j : jobs) if (j.monolith == null && j.owner.equals(owner) && j.id.equals(id)) return j;
         return null;
+    }
+
+    /** What the works of a book will leave there, those before {@code until} or all of them. */
+    public Layers layers(UUID owner, ResourceKey<Level> dim, @Nullable Job until) {
+        List<BlockMap> maps = null;
+        for (var j : jobs) {
+            if (j == until) break;
+            if (j.monolith != null || !j.owner.equals(owner) || j.todo.dim != dim) continue;
+            if (maps == null) maps = new ArrayList<>();
+            maps.addAll(j.leaves());
+        }
+        return maps == null ? Layers.NONE : new Layers(maps);
+    }
+
+    /** The one beside it in the queue, if the two may change places: not when the later one was drawn over the other. */
+    @Nullable
+    public Job beside(Job job, boolean up) {
+        var mine = queue(job.owner);
+        int i = mine.indexOf(job), k = up ? i - 1 : i + 1;
+        if (i < 0 || k < 0 || k >= mine.size()) return null;
+        var other = mine.get(k);
+        return (up ? job.over(other) : other.over(job)) ? null : other;
+    }
+
+    /** One place up or down. */
+    public boolean move(Job job, boolean up) {
+        var other = beside(job, up);
+        if (other == null) return false;
+        java.util.Collections.swap(jobs, jobs.indexOf(job), jobs.indexOf(other));
+        setDirty();
+        return true;
     }
 
     @Nullable
     public Job byMonolith(ServerLevel level, BlockPos pos) {
         for (var j : jobs) if (pos.equals(j.monolith) && j.todo.dim == level.dimension()) return j;
         return null;
+    }
+
+    /** All that a monolith has to do, in order. */
+    public List<Job> atStone(ServerLevel level, BlockPos pos) {
+        var all = new ArrayList<Job>();
+        for (var j : jobs) if (pos.equals(j.monolith) && j.todo.dim == level.dimension()) all.add(j);
+        return all;
     }
 
     /** How many drafts a monolith has, with the one it is working on. */
@@ -73,33 +147,98 @@ public final class Works extends SavedData {
     public void tick(MinecraftServer server) {
         if (jobs.isEmpty()) return;
         setDirty();
-        int most = Config.TICK_TIME.get(), left = jobs.size();
+        int most = Config.TICK_TIME.get(), left = (int) jobs.stream().map(j -> j.monolith == null ? j.owner : GlobalPos.of(j.todo.dim, j.monolith)).distinct().count(); // those that wait in a queue take none of it
         long end = most == 0 ? Long.MAX_VALUE : System.nanoTime() + most * 1_000_000L;
+        var books = new HashSet<UUID>();
         for (var job : List.copyOf(jobs)) {
-            long now = System.nanoTime(), until = most == 0 ? end : now + Math.max(0, end - now) / left--; // what one does not use is for those that come after it
             var level = server.getLevel(job.todo.dim);
             if (level == null) {
                 jobs.remove(job);
                 continue;
             }
-            if (job.monolith != null && byMonolith(level, job.monolith) != job) continue; // one at a time, in the order they came
+            if (job.monolith == null) {
+                if (books.add(job.owner)) turn(server, job.owner, share(end, left--));
+                continue;
+            }
+            if (byMonolith(level, job.monolith) != job) continue; // one at a time, in the order they came
             var w = worker(server, level, job);
             if (w == null) {
                 job.status = Job.Status.AWAY;
                 continue;
             }
-            Job.Tick t;
-            try {
-                t = job.tick(w, until);
-            } catch (RuntimeException e) { // a broken block from some mod must not take the world down with it
-                Runo.LOG.error("A work of {} was stopped near {}", job.ownerName, job.next(), e);
-                stop(server, job, true);
-                continue;
-            }
-            show(level, job, w, t);
-            if (job.isDone()) finish(server, job, w);
-            else if (job.monolith == null && job.waited > 40) stop(server, job, true);
+            step(server, level, job, w, share(end, left--));
         }
+    }
+
+    /** Until when one may work, of so many that still have to: what one does not use is for those that come after it. */
+    private static long share(long end, int left) {
+        long at = System.nanoTime();
+        return end == Long.MAX_VALUE ? end : at + Math.max(0, end - at) / Math.max(1, left);
+    }
+
+    private void step(MinecraftServer server, ServerLevel level, Job job, Worker w, long until) {
+        Job.Tick t;
+        try {
+            t = job.tick(w, until);
+        } catch (RuntimeException e) { // a broken block from some mod must not take the world down with it
+            Runo.LOG.error("A work of {} was stopped near {}", job.ownerName, job.next(), e);
+            stop(server, job, true);
+            return;
+        }
+        show(level, job, w, t);
+        if (job.isDone()) finish(server, job, w);
+    }
+
+    /**
+     * A book does one work at a time: the first of its queue that can go on. One that stands still is put aside, and keeps back only what was drawn over it.
+     * It is looked at again now and then, and takes its turn once what it stood still for is there.
+     */
+    private void turn(MinecraftServer server, UUID owner, long until) {
+        var p = server.getPlayerList().getPlayer(owner);
+        var mine = queue(owner);
+        Worker plain = null, back = null;
+        if (p != null && p.isAlive()) {
+            plain = Grimoire.worker(p, false);
+            if (mine.stream().anyMatch(j -> j.undo)) back = Grimoire.worker(p, true);
+        }
+        Job next = null;
+        var still = new ArrayList<Job>();
+        for (var j : mine) {
+            j.kept = false;
+            boolean here = plain != null && p.level().dimension() == j.todo.dim;
+            if (!here && !j.aside) j.status = Job.Status.AWAY;
+            else if (here && j.aside && server.getTickCount() % (LOOK << Math.min(j.vain, 7)) == 0 && Grimoire.able(p, j, j.undo ? back : plain)) Grimoire.goesOn(p, j);
+            if (!here || j.aside) still.add(j);
+            else if (still.stream().anyMatch(j::over)) {
+                j.kept = true;
+                still.add(j);
+            } else {
+                if (j.status == Job.Status.AWAY) j.status = Job.Status.WORKING;
+                if (next == null) next = j;
+            }
+        }
+        var was = now.get(owner);
+        if (was != null && !mine.contains(was)) was = null;
+        // A building that is up in the air comes down before anything else is begun.
+        if (was != null && was != next && was.lifted() && plain != null && p.level().dimension() == was.todo.dim) next = was;
+        else if (next != null && next != mine.get(0)) { // the first is the one that is being done, for whoever looks at the list
+            jobs.remove(next);
+            jobs.add(jobs.indexOf(mine.get(0)), next);
+        }
+        if (was != next) {
+            if (was != null && plain != null && p.level().dimension() == was.todo.dim) was.stopAndReturn(was.undo ? back : plain);
+            if (next == null) now.remove(owner);
+            else now.put(owner, next);
+            Grimoire.turned(server, owner);
+        }
+        if (next == null) return;
+        var w = next.undo ? back : plain;
+        step(server, w.level(), next, w, until);
+        if (next.waited <= PATIENCE || !jobs.contains(next)) return;
+        next.putAside(w);
+        now.remove(owner);
+        var held = next;
+        Grimoire.putAside(p, held, mine.stream().anyMatch(j -> j != held && !still.contains(j) && !j.over(held)));
     }
 
     @Nullable
@@ -156,19 +295,54 @@ public final class Works extends SavedData {
         jobs.remove(job);
         letGo(w.level(), job);
         setDirty();
-        Grimoire.finished(server, job, w, true);
+        now.remove(job.owner, job);
+        Grimoire.finished(server, job, w, job.monolith != null ? !atStone(w.level(), job.monolith).isEmpty() : queue(job.owner).stream().anyMatch(j -> !j.aside && !j.kept && j.todo.dim == job.todo.dim));
     }
 
     /** Ends a job early; what was left to do goes back to the book as a draft. */
     public void stop(MinecraftServer server, Job job, boolean tell) {
-        jobs.remove(job);
+        stop(server, job, tell, false);
+    }
+
+    /** The same of all that a book has to do. What is close together comes back as one drawing. */
+    public void stopAll(MinecraftServer server, UUID owner) {
+        for (var mine = queue(owner); !mine.isEmpty(); mine = queue(owner)) stop(server, mine.get(0), true, true);
+    }
+
+    private void stop(MinecraftServer server, Job job, boolean tell, boolean all) {
+        var after = job.monolith == null ? queue(job.owner) : List.<Job>of();
+        if (!jobs.remove(job)) return;
+        now.remove(job.owner, job);
         setDirty();
         var level = server.getLevel(job.todo.dim);
         if (level == null) return;
         letGo(level, job);
-        var w = worker(server, level, job);
+        var p = server.getPlayerList().getPlayer(job.owner);
+        var w = job.monolith != null ? worker(server, level, job) : p == null ? null : Grimoire.worker(p, level, job.undo); // also from another world: what was paid for is not lost
         letGo(level, job);
         if (w != null) job.stopAndReturn(w);
+        // What was drawn over it makes no sense without it: they come back together, as one drawing.
+        var gone = new ArrayList<Job>(List.of(job));
+        var alone = new ArrayList<Job>();
+        for (var j : after.subList(Math.min(after.size(), after.indexOf(job) + 1), after.size())) {
+            boolean over = gone.stream().anyMatch(j::over);
+            if (!over && !(all && job.todo.dim == j.todo.dim && job.todo.distance(j.todo.center()) < Config.DRAFT_DISTANCE.get())) continue;
+            boolean fits = !job.undo && !j.undo && job.todo.takes(j.todo);
+            if (!fits && !over) continue;
+            jobs.remove(j);
+            now.remove(j.owner, j);
+            gone.add(j);
+            if (w != null) j.stopAndReturn(w);
+            if (!fits) {
+                alone.add(j);
+                continue;
+            }
+            int had = job.todo.map.size();
+            job.todo.lay(j.todo);
+            job.total += job.todo.map.size() - had;
+            Grimoire.joined(server, j);
+        }
+        for (var j : alone) Grimoire.stopped(server, j, w, false);
         Grimoire.stopped(server, job, w, tell);
     }
 
@@ -189,8 +363,9 @@ public final class Works extends SavedData {
         return t;
     }
 
-    /** Jobs run by a player's book stop where they are when that player leaves; they go on at the next login. */
+    /** Whether a player's book is at work, and not only waiting. Its works stop where they are when that player leaves, and go on at the next login. */
     public static boolean busy(ServerPlayer p) {
-        return of(p.server).byBook(p.getUUID()) != null;
+        for (var j : of(p.server).jobs) if (j.monolith == null && j.owner.equals(p.getUUID()) && !j.aside && !j.kept && j.status != Job.Status.AWAY) return true;
+        return false;
     }
 }

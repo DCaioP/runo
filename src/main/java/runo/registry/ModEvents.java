@@ -66,6 +66,9 @@ public final class ModEvents {
         d.open = d.floating = d.inHand = false;
         d.sent = d.stamp - 1;
         d.wings.begin(p);
+        d.queue = null;
+        d.layers.clear();
+        d.billNow = true;
         Grimoire.sendAll(p, d);
     }
 

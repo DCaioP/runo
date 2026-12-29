@@ -209,10 +209,11 @@ public final class Playtest {
 
     /** A new hand: fresh land, a full diamond book with everything in it, tools, some dirt. */
     static void fresh(Page... bar) {
+        game(() -> { // a scene that ended badly may have left something open, and the next would only click on it
+            if (MC.screen != null) MC.setScreen(null);
+        });
         server(() -> {
-            var w = Works.of(level().getServer());
-            var j = w.byBook(me().getUUID());
-            if (j != null) w.stop(level().getServer(), j, false);
+            Works.of(level().getServer()).stopAll(level().getServer(), me().getUUID());
             Land.build(level());
             me().teleportTo(level(), -10, Land.height(-10, -14) + 1, -14, 0, 0);
             me().setHealth(20);
@@ -280,8 +281,18 @@ public final class Playtest {
         });
     }
 
+    /** Until nothing is left to be done, not even what waits. */
     static boolean finish(int ticks) {
         return until(ticks, () -> server(() -> Works.of(level().getServer()).byBook(me().getUUID()) == null));
+    }
+
+    /** Until the book is at nothing: all is done, or only waits for something. */
+    static boolean quiet(int ticks) {
+        return until(ticks, () -> server(() -> !Works.busy(me())));
+    }
+
+    static List<runo.core.Job> queue() {
+        return server(() -> Works.of(level().getServer()).queue(me().getUUID()));
     }
 
     private static Map<String, Runnable> scenes() {
@@ -304,6 +315,8 @@ public final class Playtest {
         m.put("blocks", BlocksScene::run);
         m.put("blocks_words", BlocksScene::words);
         m.put("pace", PaceScene::run);
+        m.put("queue", QueueScene::run);
+        m.put("queue_words", QueueScene::words);
         m.put("glass", ShapeScene::glass);
         m.put("strip", ShapeScene::strip);
         m.put("gale", ShapeScene::gale);
