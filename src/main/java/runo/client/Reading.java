@@ -40,6 +40,8 @@ final class Reading {
     private final Font font = Minecraft.getInstance().font;
     private final List<List<Row>> leaves = new ArrayList<>();
     private int used;
+    /** The first row of the heading that was written last, while nothing is under it. */
+    private int headed = -1;
     /** What is taken off the room between paragraphs. */
     private int tight;
     private boolean taught;
@@ -187,6 +189,18 @@ final class Reading {
         if (leaves.isEmpty() || used + Math.min(r.high, 10) > FULL || r.high > 20 && used + r.high > FULL + 6) leaf();
         leaves.get(at()).add(r);
         used += r.high;
+        headed = -1;
+    }
+
+    /** Goes on, on a new leaf, and takes along the heading that was written last: it is of what comes. */
+    private void over() {
+        var last = leaves.get(at());
+        var heading = last.subList(headed < 0 ? last.size() : headed, last.size());
+        var along = List.copyOf(heading);
+        heading.clear();
+        leaf();
+        along.forEach(this::put);
+        if (!along.isEmpty() && along.get(0).place != null) places.put(along.get(0).place, at());
     }
 
     private void lines(Component c, int color, int inset, int gap, @Nullable String before, boolean ruled, @Nullable Runnable go) {
@@ -196,7 +210,7 @@ final class Reading {
             // A title alone at the foot of a leaf belongs to the next one.
             if (ruled && used + 10 * all.size() + 24 > FULL) leaf();
             // Beside a lesson, what is said is not left half way.
-            if (taught && used + 10 * all.size() > FULL && 20 * all.size() < FULL) leaf();
+            if (taught && used + 10 * all.size() > FULL && 20 * all.size() < FULL) over();
             for (int i = 0; i < all.size(); i++) {
                 boolean last = i == all.size() - 1;
                 put(new Row(last ? 10 + Math.max(0, gap - tight) : 10, color, inset, all.get(i), null, i == 0 ? before : null, List.of(), null, ruled && last, false, false, go, keyed, placed));
@@ -219,7 +233,9 @@ final class Reading {
     Reading head(Component c) {
         if (used > 0) used += 2;
         if (used + 30 > FULL) leaf();
+        int row = leaves.isEmpty() ? 0 : leaves.get(at()).size();
         lines(c, RUST, 0, 2, null, false, null);
+        headed = row;
         return this;
     }
 
