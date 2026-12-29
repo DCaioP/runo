@@ -14,13 +14,18 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.common.ToolActions;
 import org.jetbrains.annotations.Nullable;
 import runo.book.Page;
+import runo.core.Rack;
 import runo.net.ToClient;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
+import java.util.stream.IntStream;
 
 /** Grimoires in the air beside whoever they belong to, for everybody to see. */
 final class Floating {
@@ -203,10 +208,15 @@ final class Floating {
         }
     }
 
+    /** The places that have something like that in them, in order. */
+    static int[] places(List<ItemStack> all, Predicate<ItemStack> what) {
+        return IntStream.range(0, all.size()).filter(i -> what.test(all.get(i))).toArray();
+    }
+
     /** Each tool plays at its own work while it waits: the pickaxe chops, the shovel digs, the axe goes round. */
-    static void dance(PoseStack ps, int tool, double t) {
-        float c = (float) ((t * 0.42 + tool * 0.37) % 1), face = (float) Math.sin(t * 0.8 + tool) * 25;
-        switch (tool) {
+    static void dance(PoseStack ps, ItemStack s, int place, double t) {
+        float c = (float) ((t * 0.42 + place * 0.37) % 1), face = (float) Math.sin(t * 0.8 + place) * 25;
+        switch (s.canPerformAction(ToolActions.PICKAXE_DIG) ? 0 : s.canPerformAction(ToolActions.SHOVEL_DIG) ? 1 : 2) {
             case 0 -> {
                 ps.mulPose(Axis.YP.rotationDegrees(face));
                 ps.mulPose(Axis.ZP.rotationDegrees(Motion.beat(c, 0, 0, 0.5f, 0, 0.62f, 42, 0.7f, -48, 0.76f, -40, 0.95f, 0)));
@@ -222,17 +232,18 @@ final class Floating {
         }
     }
 
-    /** The three tools circle the book, and go down to the work when there is any. */
+    /** The tools circle the book, and go down to the work when there is any; the gifts go round with them, and stay. */
     private static void tools(Held o, float partial, Vec3 cam, PoseStack base, MultiBufferSource buffers, int light) {
         var mc = Minecraft.getInstance();
         float open = Mth.lerp(partial, o.openBefore, o.open), out = Mth.lerp(partial, o.outBefore, o.out);
         if (open < 0.05f || out < 0.3f) return;
         double t = Light.time();
         boolean mine = mc.player != null && o.h.entity() == mc.player.getId() && mc.options.getCameraType().isFirstPerson();
-        for (int i = 0; i < o.h.tools().size(); i++) {
+        int[] all = places(o.h.tools(), s -> Rack.isTool(s) || Rack.isGift(s));
+        for (int k = 0; k < all.length; k++) {
+            int i = all[k];
             ItemStack s = o.h.tools().get(i);
-            if (s.isEmpty()) continue;
-            double g = t * 0.9 + i * Math.PI * 2 / 3;
+            double g = t * 0.9 + k * Math.PI * 2 / all.length;
             var home = o.at.add(Math.cos(g) * 0.42 * open, 0.12 + Math.sin(t * 1.9 + i * 2) * 0.05, Math.sin(g) * 0.42 * open);
             var work = o.h.working() ? Flight.toolAt(o.h.entity(), i) : null;
             float down = Flight.reach(o.h.entity(), i, work != null, partial);
@@ -243,19 +254,20 @@ final class Floating {
             ps.last().normal().set(base.last().normal());
             ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
             ps.mulPose(Axis.YP.rotation((float) -g + (float) (down * t * 9)));
-            if (down < 0.05f) dance(ps, i, t);
+            if (down < 0.05f && Rack.isTool(s)) dance(ps, s, i, t);
             ps.mulPose(Axis.ZP.rotationDegrees(down * (float) (Math.sin(t * 16 + i) * 50) + 10));
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, down > 0.5f ? LightTexture.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
         }
-        for (int i = 0; i < o.h.glasses(); i++) { // over it, the other way round
-            double g = -t * 0.55 + i * Math.PI * 2 / o.h.glasses();
+        int[] glasses = places(o.h.tools(), Rack::isGlass);
+        for (int i = 0; i < glasses.length; i++) {
+            var at = glassAt(o, i, glasses.length, open, t);
             var ps = new PoseStack();
             ps.last().pose().set(base.last().pose());
             ps.last().normal().set(base.last().normal());
-            ps.translate(o.at.x + Math.cos(g) * 0.27 * open - cam.x, o.at.y + 0.3 + Math.sin(t * 1.5 + i) * 0.03 - cam.y, o.at.z + Math.sin(g) * 0.27 * open - cam.z);
+            ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
             pour(ps, i, t, o.h.working());
-            float size = (mine ? 0.13f : 0.2f) * open;
+            float size = (mine ? 0.13f : 0.2f) * open * full(o.h.tools().get(glasses[i]));
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(GLASS, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
         }
@@ -263,12 +275,28 @@ final class Floating {
 
     static final ItemStack GLASS = new ItemStack(runo.registry.ModRegistry.HOURGLASS.get());
 
+    /** One for each place that has some, over the tools and the other way round. */
+    private static Vec3 glassAt(Held o, int i, int of, float open, double t) {
+        double g = -t * 0.55 + i * Math.PI * 2 / of;
+        return o.at.add(Math.cos(g) * 0.27 * open, 0.3 + Math.sin(t * 1.5 + i) * 0.03, Math.sin(g) * 0.27 * open);
+    }
+
+    /** The more there are in a place, the larger the one that stands for them. */
+    static float full(ItemStack glasses) {
+        return 0.8f + 0.08f * Math.min(Rack.GLASSES, glasses.getCount());
+    }
+
     /** An hourglass runs out and is turned over, more often while there is work. */
     static void pour(PoseStack ps, int i, double t, boolean working) {
+        ps.mulPose(Axis.YP.rotationDegrees((float) Math.sin(t * 0.7 + i) * 30));
+        ps.mulPose(Axis.ZP.rotationDegrees(180 * turned(i, t, working)));
+    }
+
+    /** How many times it was turned over: 0 or 1, and on the way to the next. */
+    static float turned(int i, double t, boolean working) {
         double c = t * (working ? 0.9 : 0.3) + i * 0.29;
         float k = Mth.clamp((float) (c - Math.floor(c)) * (working ? 3 : 7), 0, 1);
-        ps.mulPose(Axis.YP.rotationDegrees((float) Math.sin(t * 0.7 + i) * 30));
-        ps.mulPose(Axis.ZP.rotationDegrees(180 * (float) (Math.floor(c) % 2 + k * k * (3 - 2 * k))));
+        return (float) (Math.floor(c) % 2 + k * k * (3 - 2 * k));
     }
 
     /** The light around the book: the rune over the page, an aura, a beam to the work. */
@@ -288,6 +316,17 @@ final class Floating {
                 Light.billboard(up, (mine ? 0.085f : 0.15f) * (0.4f + 0.6f * rise), 0, Light.GLYPH + o.page.ordinal(), Light.fade(Light.PALE, k * Math.min(1, rise * 2)));
                 Light.billboard(up, (mine ? 0.2f + flash * 0.12f : 0.34f + flash * 0.3f), 0, Light.DOT, Light.fade(rgb, k * (0.35f + flash)));
                 if (flash > 0) Light.billboard(o.at, mine ? 0.1f + 0.2f * rise : 0.25f + 0.6f * rise, 0, Light.RING, Light.fade(rgb, k * flash));
+            }
+            // A grain of light goes round each hourglass for every one of them that is in that place.
+            int[] glasses = places(o.h.tools(), Rack::isGlass);
+            for (int i = 0; i < glasses.length && k > 0.05f; i++) {
+                var at = glassAt(o, i, glasses.length, open, Light.time());
+                int n = Math.min(Rack.GLASSES, o.h.tools().get(glasses[i]).getCount());
+                for (int j = 0; j < n; j++) {
+                    double g = Light.time() * (o.h.working() ? 3.4 : 1.3) + j * Math.PI * 2 / n + i;
+                    float r = mine ? 0.075f : 0.115f;
+                    Light.billboard(at.add(Math.cos(g) * r, Math.sin(g * 2 + i) * r * 0.3, Math.sin(g) * r), mine ? 0.011f : 0.018f, 0, Light.DOT, Light.fade(Light.PALE, 0.85f * k));
+                }
             }
             // The paid debt leaves a crown of light.
             if (o.h.settled()) for (int i = 0; i < 6; i++) {

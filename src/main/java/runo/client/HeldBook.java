@@ -17,6 +17,7 @@ import org.joml.Vector3f;
 import runo.client.Arm.Grip;
 import runo.client.Motion.Act;
 import runo.client.Motion.Spring;
+import runo.core.Rack;
 
 import static runo.client.Motion.beat;
 import static runo.client.Motion.since;
@@ -102,27 +103,36 @@ final class HeldBook {
         }
     }
 
-    /** The pickaxe, the shovel and the axe go round it, each at its own work. */
+    /** The tools go round it, each at its own work, and over them the hourglasses: one for each place that has some, larger and with more grains of light the more there are. */
     private static void tools(PoseStack ps, MultiBufferSource buffers, int light, Floating.Held held, Vector3f c, float open, double t) {
         var mc = Minecraft.getInstance();
-        for (int i = 0; i < held.h.tools().size(); i++) {
+        int[] all = Floating.places(held.h.tools(), s -> Rack.isTool(s) || Rack.isGift(s)), glasses = Floating.places(held.h.tools(), Rack::isGlass);
+        for (int k = 0; k < all.length; k++) {
+            int i = all[k];
             var s = held.h.tools().get(i);
-            if (s.isEmpty() || held.h.working()) continue;
-            double g = t * 0.8 + i * Math.PI * 2 / 3;
+            if (Rack.isTool(s) && held.h.working()) continue; // it is out, at the work
+            double g = t * 0.8 + k * Math.PI * 2 / all.length;
             ps.pushPose();
             ps.translate(c.x + Math.cos(g) * 0.33 * open, c.y - 0.01 + Math.sin(g) * -0.045 + Math.sin(t * 1.9 + i * 2) * 0.012, c.z + Math.sin(g) * 0.17 * open);
-            Floating.dance(ps, i, t);
+            if (Rack.isTool(s)) Floating.dance(ps, s, i, t);
             float size = 0.135f * open;
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
             ps.popPose();
         }
-        for (int i = 0; i < held.h.glasses(); i++) {
-            double g = -t * 0.5 + i * Math.PI * 2 / held.h.glasses();
+        for (int i = 0; i < glasses.length; i++) {
+            var s = held.h.tools().get(glasses[i]);
+            double g = -t * 0.5 + i * Math.PI * 2 / glasses.length;
+            var at = new Vector3f((float) (c.x + Math.cos(g) * 0.22 * open), (float) (c.y + 0.075 + Math.sin(t * 1.4 + i) * 0.01), (float) (c.z + Math.sin(g) * 0.11 * open));
+            int n = Math.min(Rack.GLASSES, s.getCount());
+            for (int j = 0; j < n; j++) {
+                double a = t * (held.h.working() ? 3.4 : 1.3) + j * Math.PI * 2 / n + i;
+                Kit.halo(ps.last().pose(), buffers, new Vector3f(at).add((float) Math.cos(a) * 0.05f, (float) Math.sin(a * 2 + i) * 0.014f, (float) Math.sin(a) * 0.03f), 0.007f, Light.DOT, Light.PALE, 0.85f * open);
+            }
             ps.pushPose();
-            ps.translate(c.x + Math.cos(g) * 0.22 * open, c.y + 0.075 + Math.sin(t * 1.4 + i) * 0.01, c.z + Math.sin(g) * 0.11 * open);
+            ps.translate(at.x, at.y, at.z);
             Floating.pour(ps, i, t, held.h.working());
-            float size = 0.085f * open;
+            float size = 0.085f * open * Floating.full(s);
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(Floating.GLASS, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
             ps.popPose();

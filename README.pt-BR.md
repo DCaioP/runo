@@ -33,7 +33,7 @@ livro faz a obra na sua frente, bloco por bloco.
 <td>
 
 **Suas ferramentas moram no livro.** Picareta, pá e machado orbitam em volta. Ele escolhe a certa para cada bloco, e valem nível de mineração,
-Fortuna, Toque Suave e durabilidade.
+Fortuna, Toque Suave e durabilidade. Vale também quão boa ela é: netherita com Eficiência V corta mais que o dobro do ferro.
 
 </td>
 </tr>
@@ -133,7 +133,8 @@ Para obra grande existe o **Monólito**: entregue um rascunho e ele trabalha soz
 <td width="96" align="center"><img src="art/readme/hourglass.gif" width="60" alt=""></td>
 <td>
 
-Com pressa? Cada **Ampulheta de Telurita** acelera a obra em metade. Cabem até quatro no livro, e mais quatro num Monólito.
+Com pressa? Cada **Ampulheta de Telurita** deixa a obra 25% mais rápida. O livro tem cinco espaços, e em cada um vai uma ferramenta ou até
+cinco ampulhetas: com três ferramentas cabem dez, e com uma só que faça tudo cabem vinte, seis vezes o ritmo. O Monólito também tem cinco espaços.
 
 </td>
 </tr>

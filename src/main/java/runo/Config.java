@@ -13,8 +13,8 @@ public final class Config {
 
     public static final IntValue CUT, PLACE, PAINT, MOVE, SHARD_ENERGY, DRAFT_DISTANCE, REACH, UNDO_STEPS;
     public static final IntValue[] CAPACITY = new IntValue[3], SIDE = new IntValue[3], BLOCKS = new IntValue[3], SPEED = new IntValue[3];
-    public static final IntValue MONOLITH_CAPACITY, MONOLITH_SIDE, MONOLITH_SPEED, MONOLITH_RANGE, MONOLITH_QUEUE, HEART_SIDE, HEART_RANGE, HEART_SPEED, DEBT, GLASS_BONUS;
-    public static final BooleanValue TOOL_WEAR, MONOLITH_LOADS_CHUNKS;
+    public static final IntValue MONOLITH_CAPACITY, MONOLITH_SIDE, MONOLITH_SPEED, MONOLITH_RANGE, MONOLITH_QUEUE, HEART_SIDE, HEART_RANGE, HEART_SPEED, DEBT, GLASS_SPEED, TICK_TIME;
+    public static final BooleanValue TOOL_WEAR, TOOL_SPEED, MONOLITH_LOADS_CHUNKS;
     public static final DoubleValue SHARD_CHANCE, SHARD_FORTUNE, NEST_CHANCE;
     public static final ForgeConfigSpec SERVER_SPEC;
 
@@ -45,7 +45,9 @@ public final class Config {
         DRAFT_DISTANCE = b.comment("Drawing closer than this to an existing draft continues it; farther starts another one.").defineInRange("draftDistance", 128, 16, 100_000);
         REACH = b.comment("How far the book reaches, in blocks.").defineInRange("reach", 96, 8, 256);
         UNDO_STEPS = b.comment("How many steps can be undone.").defineInRange("undoSteps", 20, 1, 200);
-        GLASS_BONUS = b.comment("How much faster each Telurite Hourglass makes the work, in percent of the speed without any. It counts in the Monolith too.").defineInRange("hourglassBonus", 50, 0, 1_000);
+        // Not called hourglassBonus any more: that was for four of them, and what is written in an old file would win over what is reckoned here for twenty.
+        GLASS_SPEED = b.comment("How much faster each Telurite Hourglass makes the work, in percent of the speed without any. It counts in the Monolith too.").defineInRange("hourglassSpeed", 25, 0, 1_000);
+        TOOL_SPEED = b.comment("A better tool cuts faster, and a worse one slower: iron is the measure, and Efficiency counts. Placing, painting and moving do not depend on it.").define("toolSpeed", true);
         TOOL_WEAR = b.comment("The tools in the book lose durability for every block they break.").define("toolWear", true);
         b.pop().push("monolith");
         MONOLITH_CAPACITY = b.defineInRange("capacity", 4_000_000, 1, Integer.MAX_VALUE);
@@ -57,6 +59,9 @@ public final class Config {
         HEART_SPEED = b.defineInRange("heartBlocksPerSecond", 300, 1, 10_000);
         MONOLITH_QUEUE = b.comment("How many drafts it holds: the one it is working on, and those that wait for their turn.").defineInRange("drafts", 8, 1, 64);
         MONOLITH_LOADS_CHUNKS = b.comment("Keep the area it is working on loaded while it works.").define("loadsChunks", true);
+        b.pop().push("server");
+        // The best tools and twenty hourglasses in a Monolith with its heart are 5400 blocks a second. Measured, that alone took 17 ms of each tick, and up to 45 of the 50 that there are.
+        TICK_TIME = b.comment("Most milliseconds of each tick (there are 50) that all the works together may take. What does not fit waits for the next tick: a work that asks for too much goes slower, and the game does not. 0 for no limit.").defineInRange("workMilliseconds", 15, 0, 1_000);
         b.pop().push("story");
         SHARD_CHANCE = b.comment("Chance of a telurite shard when a full amethyst cluster breaks.").defineInRange("shardChance", 0.125, 0, 1);
         SHARD_FORTUNE = b.comment("How much each level of Fortune adds to that chance, as a part of it: with 0.5, Fortune II doubles it. Past 1, the rest is the chance of one more shard.").defineInRange("shardFortune", 0.5, 0, 10);
@@ -79,7 +84,7 @@ public final class Config {
 
     /** Blocks per second, once the hourglasses have their say. */
     public static double speed(int base, int glasses) {
-        return base * (1 + glasses * GLASS_BONUS.get() / 100.0);
+        return base * (1 + glasses * GLASS_SPEED.get() / 100.0);
     }
 
     private Config() {}

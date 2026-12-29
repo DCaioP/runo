@@ -30,9 +30,12 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
 - **Leque de modos:** um toque na tecla de modo passa ao próximo; segurada, abre todos em leque, cada um com o seu desenho. A roda ou um número escolhe.
 - **Páginas:** prumo, estaca, runas, placa e elo são itens; colocados no livro viram página. Ordem livre, dá para tirar. São duas barras de nove, e só existem 18
   páginas: cabe tudo, e nenhuma fica num lugar de onde não se possa usar. V, ou correr + roda, passa de uma barra para a outra; a que está guardada aparece pequena ao lado.
-- **Três encaixes de ferramenta:** picareta, pá, machado (também paxel e ferramentas dos mods). Orbitam o livro. Ele escolhe a certa por bloco, ou
-  quem joga trava uma. Gasta durabilidade, vale nível de mineração, Fortuna e Toque de Seda. Se nenhuma dá conta, o bloco fica. Ferramenta a 1 de quebrar para a obra.
-- **Quarto encaixe:** até 4 Ampulhetas de Telurita, cada uma +50% de ritmo.
+- **Cinco espaços livres:** cada um leva uma ferramenta (picareta, pá, machado, paxel, as dos mods), uma pilha de até 5 Ampulhetas de Telurita, ou um item de poder, um de
+  cada tipo. A graça é escolher: cada ampulheta dá +25% de ritmo, então quem acha uma ferramenta que faz o trabalho de três ganha lugar para mais pressa, e quem leva poder leva menos.
+- **As ferramentas** orbitam o livro. Ele escolhe a mais rápida por bloco, contando a Eficiência, ou quem joga trava uma. Entre duas iguais, a que tem Fortuna ou Toque de Seda fica com
+  os blocos dela. Gasta durabilidade e vale o nível de mineração. Se nenhuma dá conta, o bloco fica. Ferramenta a 1 de quebrar para a obra.
+- **A ferramenta conta no corte:** raiz de (velocidade dela no bloco / 6, que é o ferro), entre 0,6 e 3. Colocar, pintar e mover não mudam, e desfazer nunca fica mais lento por
+  causa dela. O que quebra num toque (capim, flor) vale 1. O ritmo aparece em cima dos espaços, com a conta ao passar o mouse.
 - **Em cima da barra:** a runa, o tamanho, o modo e as ferramentas em uso com o desgaste. Vida, armadura, fome e XP sobem para dar lugar.
 - **Dono:** só o dono lê. Perdeu: 1 livro + 1 lasca chama de volta com tudo escrito.
 - **Capas:** cobre, diamante (4 diamantes + 4 lascas), netherite (1 netherite + 8 lascas).
@@ -123,7 +126,7 @@ rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um dep
 | 4. O chão lembra | Placa de Memória (página) | copiar, girar, espelhar, colar, uma vez, em fileiras ou semeando um bosque; ou mover a construção | 4 cobres, 4 lascas, livro |
 | | Elo (página) | Applied ou baú | 2 lascas, corrente, pérola do Ender |
 | 5. A obra grande | Monólito | executa rascunho entregue, camada por camada; miniatura flutuando em cima | aço, obsidiana, bloco de telurita |
-| | Ampulheta de Telurita | +50% de ritmo cada; até 4 no livro e 4 no Monólito | 4 diamantes, 2 blocos de telurita, 2 vidros, relógio |
+| | Ampulheta de Telurita | +25% de ritmo cada; até 5 em cada espaço livre, no livro e no Monólito | 4 diamantes, 2 blocos de telurita, 2 vidros, relógio |
 | 6. A montanha de Ilara | Coração da Montanha | melhora o Monólito | estrela do Nether, netherite, telurita |
 | | Runas: Rio, Montanha, Maré | leito com margem natural; morro com erosão; encher ou secar um lago | pedra lisa, 4 lascas, tema |
 
@@ -165,7 +168,28 @@ Régua: Building Gadgets 2 neste pacote cobra 50 (construir, colar), 100 (trocar
 | Capa de netherite | 128 x 128 | 60 blocos/s | 2 milhões |
 | Monólito | 64 x 64 | 100 blocos/s | cabo |
 | Monólito com Coração | 128 x 128 | 300 blocos/s | cabo |
-| Cada Ampulheta (até 4) | | +50% do ritmo da linha dela; 4 triplicam | |
+| Cada Ampulheta (até 5 por espaço, 5 espaços) | | +25% do ritmo da linha dela | |
+
+| O que vai no livro de netherite | Ampulhetas | Ritmo |
+|---|---|---|
+| três ferramentas | 10 | 3,5x: 210 blocos/s |
+| uma ferramenta que faz tudo | 20 | 6x: 360 blocos/s |
+| uma que faz tudo e um poder | 15 | 4,75x: 285 blocos/s |
+| uma que faz tudo e dois poderes | 10 | 3,5x: 210 blocos/s |
+| três ferramentas e dois poderes | 0 | 1x: 60 blocos/s |
+
+| No corte, sobre esse ritmo | Vezes |
+|---|---|
+| mão, ou ferramenta errada para o bloco | 0,6 |
+| pedra | 0,82 |
+| ferro | 1 |
+| diamante | 1,15 |
+| netherite | 1,22 |
+| netherite com Eficiência V | 2,4 |
+| o máximo | 3 |
+
+**Teto:** todas as obras juntas gastam no máximo 15 dos 50 ms de cada tique (`workMilliseconds`); o que não couber espera o próximo. Só o Monólito com Coração, com a melhor ferramenta e 20
+ampulhetas, chega perto (5.400 blocos/s); sem o teto ele sozinho passava de 30 ms em alguns tiques.
 
 Exemplo: nivelar 32 x 32 com 3 blocos de diferença média, metade corte e metade aterro = 3.072 blocos e 230.400 FE.
 Minério no caminho é quebrado com a ferramenta, como se fosse à mão (não tocar deixaria minério flutuando).

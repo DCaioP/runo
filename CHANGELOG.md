@@ -12,7 +12,7 @@ First release.
   and a button there leads back to what one was doing.
 - When a work ends, a wave of light runs over all that was made, around every corner of it, and behind it the drawing comes off the stone and flies back into the book.
 - The books write themselves: every letter is born as a rune and dries into ink, and a leaf made of light turns the pages.
-- The grimoire, in copper, diamond and netherite, with a diary, two bars of nine pages, room for every page there is, and slots for a pickaxe, a shovel and an axe. With the book open,
+- The grimoire, in copper, diamond and netherite, with a diary, two bars of nine pages, room for every page there is, and five free places for tools and what hurries them. With the book open,
   `B` opens its screen, and the end of the bar says so. `V`, or sprint and the wheel, goes from one bar to the other.
 - Pages: Plumb, Stake, fourteen runes (Plain, Wind, Slope, Sprout, Well, Moss, Pebble, Compass, Trail, Seed, Rain, River, Mountain, Tide), Memory Plate and Link.
 - The Memory Plate copies a building or moves it. Held and dragged, it lays a row of copies, or several rows, each on the land under it, with the gap the wheel says; along a wall they also go up. Its last three ways are a brush that sows the copy over natural ground, each one turned its own way, thick or thin: copy a tree and make a forest.
@@ -46,7 +46,11 @@ First release.
 - With the book open, a strip over the bar tells the rune, its size and mode, and the tools in use with their wear; hearts, armour, food and experience make room for it.
 - The player's own hands: the book hangs over the palm in either hand, a page turns into a tool with moving parts, and every action is felt in
   the hand that does it. Seen from outside, the tool is in the hand too, for oneself and for whoever is around. A small piece of land on the open pages shows what the page does.
-- The Telurite Hourglass: each one makes the work half as fast again, up to four in the book and four in a Monolith (`hourglassBonus` in the server config).
+- Five places in the book, and five in a Monolith beside the one of its heart: each takes a tool or up to five Telurite Hourglasses, and each hourglass makes the work 25% faster (`hourglassSpeed` in the server config).
+  Three tools leave room for ten of them; one tool that does the work of three, for twenty. The pace is told over the places, with its reckoning under the pointer.
+- Better tools cut faster, and Efficiency counts: iron is the measure, stone is a little slower, and netherite with Efficiency V goes at 2.4 times its pace (`toolSpeed`). Placing, painting and moving do not depend on it, and
+  undoing is never slower for it.
+- The works never hold the server: together they take at most 15 of the 50 milliseconds of each tick (`workMilliseconds`), and what does not fit waits for the next one.
 - Sounds and music of its own, played by an orchestra: while a work goes on there is music, in three layers that come in as the land grows, and each block
   that settles plays along at the beat. Every rune has the voice of what it does, strokes that follow each other climb a scale, a hand that
   goes on is a soft brush with a tune over it that changes instruments, no recording comes back at once, and the end of a work plays the

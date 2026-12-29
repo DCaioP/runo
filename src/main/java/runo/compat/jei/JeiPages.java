@@ -40,7 +40,7 @@ public final class JeiPages implements IModPlugin {
         for (var b : List.of(ModRegistry.GRIMOIRE, ModRegistry.GRIMOIRE_DIAMOND, ModRegistry.GRIMOIRE_NETHERITE)) info(r, b.get(), Component.translatable("runo.diary.hum.how.1"), Component.translatable("runo.diary.hum.how.2"), Component.translatable("runo.diary.hum.how.3"));
         info(r, ModRegistry.NEST.get().asItem(), Component.translatable("runo.diary.talk.how.3"));
         info(r, ModRegistry.MONOLITH_ITEM.get(), Component.translatable("runo.diary.great.how.0"), Component.translatable("runo.diary.great.how.1"));
-        info(r, ModRegistry.HOURGLASS.get(), Component.translatable("runo.tip.hourglass", Config.GLASS_BONUS.get()), Component.translatable("runo.tip.hourglass.most", runo.core.Rack.GLASSES));
+        info(r, ModRegistry.HOURGLASS.get(), Component.translatable("runo.tip.hourglass", Config.GLASS_SPEED.get()), Component.translatable("runo.tip.hourglass.most", runo.core.Rack.GLASSES));
         info(r, ModRegistry.HEART.get(), Component.translatable("runo.diary.mountain.how.0", Words.number(Config.DEBT.get())), Component.translatable("runo.diary.mountain.how.1"));
     }
 

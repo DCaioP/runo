@@ -8,10 +8,11 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 - `docs/PUBLISHING.md`: lojas e lista de antes de cada versão. O Runo é o projeto de uma pessoa, que pensou a engenharia e responde por tudo, programado com o auxílio de IA: dizer sempre assim, sem esconder a IA. Para o Modrinth, perguntar à moderação antes.
 - `src/main/java/runo/`
   - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`). `Mold` é o molde da trilha, `Cast` o assenta numa linha com curvas, `Joints` liga cercas e muros antes de existirem.
+    `Rack` são os 5 espaços do livro e do Monólito (ferramenta, pilha de ampulhetas ou, só no livro, um `Gift`): escolhe a ferramenta por bloco e diz quanto ela corta.
   - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar.
   - `block/`: Monólito, ninho e brotos de telurita, e o ninho que nasce em geodo (`NestFeature`). `net/`: mensagens. `compat/`: AE2, Curios e JEI, todos opcionais.
   - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`, `MoldScreen` (onde se pinta o molde); `Choosing` é a lista de blocos do desenho (`N`); `Reading` escreve as folhas, `Pen` as letras em
-    runa, `Paper` a virada; `Lesson`/`Lessons`/`Field`/`Plot` são as aulas; `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen` são mão e ferramentas; `Finale` é a luz
+    runa, `Paper` a virada; `Lesson`/`Lessons`/`Field`/`Plot` são as aulas; `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen` são mão e ferramentas; `Pace` é o ritmo e a conta dele, nas duas telas; `Finale` é a luz
     que percorre a obra quando ela acaba; `Chime` escolhe a voz e a nota de cada som, e `Music` toca a música da obra.
 - `src/playtest/`: o robô que joga de verdade. `src/test/`: JUnit. As regras em servidor ficam nos GameTests.
 - `src/generated/`, texturas, sons, idiomas e modelos são **escritos por script**: `tools/lang.py`, `tools/data.py`, `tools/art.py`, `tools/logo.py`,
@@ -25,6 +26,7 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 ./gradlew --offline build                     # compila, JUnit, jar em build/libs
 tools/play/rules.sh                           # GameTests: as quatro leis num servidor
 tools/play/rules.sh -Ptests=runo_mold         # só os do molde, numa pasta à parte (dá para rodar junto com o -Ptests=runo)
+tools/play/rules.sh -Ptests=runo_pace         # só os do ritmo; o log diz, em [pace], quantos ms por tique uma obra rápida custa
 tools/play/play.sh help                       # o robô joga a cena; imagens em run-playtest/playtest
 tools/play/play.sh lessons_a words,wake,lean  # dois jogos ao mesmo tempo
 tools/play/together.sh                        # servidor dedicado e dois jogadores
@@ -52,6 +54,9 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - Geração de mundo: a cena `wild` roda sozinha, num mundo normal, e conta os ninhos em geodo. Mudança ali só vale para terreno novo.
 - Tela inclinada por pacote (Spatial GUI) muda onde o ponteiro está: no robô, mirar com `Hands.aim`, não com a conta.
 - Tecla que muda de sentido muda de nome (`key.runo.pages` virou `key.runo.screen`, que virou `key.runo.leaves`): o `options.txt` de quem já jogou guarda a antiga e venceria o novo padrão.
+- O mesmo vale para opção do `runo-server.toml`: o arquivo antigo vence o novo padrão. `hourglassBonus` (50, para 4 ampulhetas) virou `hourglassSpeed` (25, para até 25).
+- No robô, "a obra acabou" também é verdade quando ela desiste por falta de bloco: conferir que não sobrou rascunho (`drawn() == 0`).
+- O servidor de GameTests que nem abre termina em `BUILD SUCCESSFUL`: `rules.sh` só aprova com "All N required tests passed". O mod de teste (`PlaytestMod`) carrega ali, então não pode tocar em classe de `client/`.
 - Num servidor de GameTests ninguém dá os tiques do livro: chamar `Grimoire.tick(b.player)`. E `tickCount` anda sozinho, então não serve de relógio no teste.
 - `ItemStackHandler.deserializeNBT` usa o tamanho que foi salvo, e `setSize` apaga tudo: para aumentar um inventário, trocar o `Size` do NBT antes de ler.
 - Agachar voando faz descer: no robô, depois de mexer no pincel com a tecla de agachar, chamar `hover` de novo.

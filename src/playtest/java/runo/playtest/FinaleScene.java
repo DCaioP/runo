@@ -313,7 +313,7 @@ final class FinaleScene {
         take("mountain", () -> {
             server(() -> {
                 me().getInventory().setItem(0, book(2));
-                data().glass.setStackInSlot(0, new ItemStack(ModRegistry.HOURGLASS.get(), 4));
+                for (int i = 3; i < 5; i++) data().tools.setStackInSlot(i, new ItemStack(ModRegistry.HOURGLASS.get(), 5));
                 data().changed();
             });
             bag(Items.COBBLESTONE, Items.DIRT);

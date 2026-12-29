@@ -32,6 +32,7 @@ public final class Bill {
         var b = new Bill();
         var view = new View(level, null);
         var drops = new HashMap<BlockState, Object2IntMap<Item>>();
+        var tools = new HashMap<BlockState, java.util.Optional<ItemStack>>();
         var at = new BlockPos.MutableBlockPos();
         for (var e : draft.map.cells.long2ObjectEntrySet()) {
             long p = e.getLongKey();
@@ -55,7 +56,7 @@ public final class Bill {
             }
             boolean cut = !Terrain.isOpen(there) || want.isAir() && !there.isAir() && there.getFluidState().isEmpty();
             if (cut) {
-                var tool = rack.pick(there);
+                var tool = tools.computeIfAbsent(there, s -> java.util.Optional.ofNullable(rack.pick(s))).orElse(null);
                 if (Terrain.isOwned(level, at, there) || tool == null) {
                     b.blocked++;
                     continue;

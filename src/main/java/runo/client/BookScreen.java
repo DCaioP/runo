@@ -76,6 +76,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     private final EnumMap<Tab, Reading> readings = new EnumMap<>(Tab.class);
     private final List<Word> words = new ArrayList<>();
     private final List<Seal> seals = new ArrayList<>();
+    private final Pace pace = new Pace();
     /** The leaf somebody was at when they went to read about something on it, which waits for them; what that was; and where the guide was open before. */
     @Nullable private Tab back;
     @Nullable private Seal about;
@@ -370,16 +371,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         }
         g.fill(leftPos + LEFT, topPos + 78, leftPos + LEFT + WIDE, topPos + 79, 0x308E2A22);
         if (b == null) return;
-        for (int i = 0; i < Rack.SLOTS; i++) {
-            var s = menu.slots.get(BookData.PAGES + i);
-            boolean on = b.lock() == i;
-            g.blit(TEX, leftPos + s.x + 4, topPos + s.y + 19, on ? 372 : 360, 112, 9, 11, SHEET, SHEET);
-            if (hovering(s.x + 2, s.y + 18, 13, 13, mx, my)) setTooltipForNextRenderPass(tr(on ? "screen.tools.locked" : "screen.tools.lock"));
-        }
-        var glass = menu.slots.get(BookMenu.GLASS); // how fast it is with them, and what goes there
-        var speed = Component.literal(Hud.number(Math.round(Config.speed(Config.SPEED[Mth.clamp(b.cover(), 0, 2)].get(), b.glasses()))) + "/s");
-        text(g, speed, glass.x + 8 - font.width(speed) / 2, glass.y + 21, b.glasses() > 0 ? RUST : FAINT);
-        if (hovering(glass.x, glass.y, 16, 30, mx, my) && (!glass.hasItem() || my >= topPos + glass.y + 17)) setTooltipForNextRenderPass(font.split(tr("screen.glass", Rack.GLASSES, Config.GLASS_BONUS.get()), 180));
+        places(g, b, mx, my);
         long have = ClientBook.bills == null ? 0 : ClientBook.bills.power();
         int most = Config.CAPACITY[Mth.clamp(b.cover(), 0, 2)].get();
         text(g, tr("screen.energy"), RIGHT, 65, INK);
@@ -401,6 +393,43 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             if (!has) wrapped(g, tr("screen.link.page"), RIGHT, 113, WIDE, RUST);
             else if (reach != Networks.Reach.NONE) wrapped(g, tr("screen.link." + reach.name().toLowerCase(java.util.Locale.ROOT)), RIGHT, 113, WIDE, good ? FAINT : RUST);
         }
+    }
+
+    /** What does the work and what hurries it, and how fast it goes with them. */
+    private void places(GuiGraphics g, ToClient.Book b, int mx, int my) {
+        var all = menu.slots.subList(BookData.PAGES, BookMenu.OWN);
+        var held = menu.getCarried();
+        for (int i = 0; i < Rack.SLOTS; i++) {
+            var s = all.get(i);
+            var in = s.getItem();
+            if (s.mayPlace(held) && (in.isEmpty() || Rack.isGlass(held) && Rack.isGlass(in) && in.getCount() < Rack.GLASSES)) glow(g, s);
+            if (in.isEmpty()) {
+                Pace.ghost(g, leftPos + s.x, topPos + s.y, i, 0xCDB688);
+                if (hovering(s.x, s.y, 16, 16, mx, my)) setTooltipForNextRenderPass(font.split(Pace.free("glass"), 180));
+            } else if (Rack.isGlass(in)) small(g, "+" + in.getCount() * Config.GLASS_SPEED.get() + "%", s.x + 8, s.y + 20);
+            else if (Rack.isGift(in)) { // it is on for as long as it is there
+                float k = Light.pulse(2.4, i);
+                Pen.mark(g, leftPos + s.x + 8, topPos + s.y + 24, 5 + k, 0, Light.GEM, Light.fade(Pen.AMBER, 0.6f + 0.4f * k));
+                Pen.flush(g);
+            } else {
+                boolean on = b.lock() == i;
+                g.blit(TEX, leftPos + s.x + 4, topPos + s.y + 19, on ? 372 : 360, 112, 9, 11, SHEET, SHEET);
+                if (hovering(s.x + 2, s.y + 18, 13, 13, mx, my)) setTooltipForNextRenderPass(tr(on ? "screen.tools.locked" : "screen.tools.lock"));
+            }
+        }
+        // What is seen here is what counts: the answer of the server would come a little later.
+        var rack = new Rack(all.stream().map(Slot::getItem).toList(), b.lock());
+        int cover = Mth.clamp(b.cover(), 0, 2), base = Config.SPEED[cover].get(), w = pace.draw(g, font, leftPos + RIGHT + WIDE, topPos + 12, Config.speed(base, rack.glasses()), "%s/s", rack.glasses() > 0 ? RUST : FAINT, Pen.EMBER);
+        if (hovering(RIGHT + WIDE - w - 2, 10, w + 4, 12, mx, my)) setTooltipForNextRenderPass(Pace.why(font, Hud.COVERS.get(cover).get().getDescription(), base, rack, rack));
+    }
+
+    /** Words smaller than the others, with their middle there. */
+    private void small(GuiGraphics g, String s, int x, int y) {
+        g.pose().pushPose();
+        g.pose().translate(leftPos + x, topPos + y, 0);
+        g.pose().scale(2 / 3f, 2 / 3f, 1); // five of them side by side, with air between
+        g.drawString(font, s, -font.width(s) / 2, 1, RUST, false);
+        g.pose().popPose();
     }
 
     private static boolean isLink(ItemStack s) {
@@ -678,7 +707,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         if (tab == Tab.PAGES && ClientBook.book != null) {
             for (int i = 0; i < Rack.SLOTS; i++) {
                 var s = menu.slots.get(BookData.PAGES + i);
-                if (!hovering(s.x + 2, s.y + 18, 13, 13, mx, my)) continue;
+                if (!Rack.isTool(s.getItem()) || !hovering(s.x + 2, s.y + 18, 13, 13, mx, my)) continue;
                 click();
                 ClientBook.act(Action.LOCK, i);
                 return true;

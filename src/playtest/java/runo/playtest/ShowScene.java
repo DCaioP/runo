@@ -51,7 +51,7 @@ final class ShowScene {
             var d = data();
             me().getInventory().setItem(0, book(2));
             for (int i = 1; i < 36; i++) me().getInventory().setItem(i, ItemStack.EMPTY);
-            d.glass.setStackInSlot(0, new ItemStack(ModRegistry.HOURGLASS.get(), 4));
+            for (int i = 3; i < 5; i++) d.tools.setStackInSlot(i, new ItemStack(ModRegistry.HOURGLASS.get(), 5));
             d.tools.setStackInSlot(0, new ItemStack(Items.NETHERITE_PICKAXE));
             d.tools.setStackInSlot(1, new ItemStack(Items.NETHERITE_SHOVEL));
             d.tools.setStackInSlot(2, new ItemStack(Items.NETHERITE_AXE));
@@ -793,10 +793,6 @@ final class ShowScene {
             rest(20);
         }, Page.PLAIN);
 
-        server(() -> { // as the other scenes find it
-            for (int i = 0; i < data().glass.getSlots(); i++) data().glass.setStackInSlot(i, ItemStack.EMPTY);
-            data().changed();
-        });
     }
 
     /** The ground as it is now, for land that is not the usual one. */

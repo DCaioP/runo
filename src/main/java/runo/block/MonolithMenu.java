@@ -11,25 +11,21 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 import runo.Config;
+import runo.book.BookMenu;
 import runo.book.Works;
+import runo.core.Rack;
 import runo.registry.ModRegistry;
 
 public final class MonolithMenu extends AbstractContainerMenu {
     @Nullable private final MonolithBlockEntity monolith;
-    /** Energy in thousands, capacity in thousands, progress in thousandths or -1, status, side of the largest draft, what it is tied to, drafts waiting, how far a draft may be, and blocks a second. */
+    /** Energy in thousands, capacity in thousands, progress in thousandths or -1, status, side of the largest draft, what it is tied to, drafts waiting, and how far a draft may be. */
     public final ContainerData data;
 
     public MonolithMenu(int id, Inventory inv, FriendlyByteBuf buf) {
-        this(id, inv, new ItemStackHandler(MonolithBlockEntity.SLOTS) {
-            @Override
-            public int getSlotLimit(int slot) {
-                return MonolithBlockEntity.limit(slot);
-            }
-        }, null, new SimpleContainerData(9));
+        this(id, inv, new MonolithBlockEntity.Places(), null, new SimpleContainerData(8));
         buf.readBlockPos();
     }
 
@@ -47,8 +43,7 @@ public final class MonolithMenu extends AbstractContainerMenu {
                     case 4 -> m.side();
                     case 5 -> supply();
                     case 6 -> m.waiting();
-                    case 7 -> m.range();
-                    default -> (int) m.speed();
+                    default -> m.range();
                 };
             }
 
@@ -66,7 +61,7 @@ public final class MonolithMenu extends AbstractContainerMenu {
 
             @Override
             public int getCount() {
-                return 9;
+                return 8;
             }
         });
     }
@@ -75,9 +70,8 @@ public final class MonolithMenu extends AbstractContainerMenu {
         super(ModRegistry.MONOLITH_MENU.get(), id);
         monolith = m;
         this.data = data;
-        for (int i = 0; i < 3; i++) addSlot(new SlotItemHandler(items, i, 12 + i * 20, 36));
-        addSlot(new SlotItemHandler(items, MonolithBlockEntity.HEART, 118, 36));
-        addSlot(new SlotItemHandler(items, MonolithBlockEntity.GLASS, 146, 36));
+        for (int i = 0; i < Rack.SLOTS; i++) addSlot(new SlotItemHandler(items, i, 9 + i * 20, 36));
+        addSlot(new SlotItemHandler(items, MonolithBlockEntity.HEART, 151, 36));
         for (int y = 0; y < 3; y++) for (int x = 0; x < 9; x++) addSlot(new Slot(inv, 9 + y * 9 + x, 8 + x * 18, 104 + y * 18));
         for (int x = 0; x < 9; x++) addSlot(new Slot(inv, x, 8 + x * 18, 162));
         addDataSlots(data);
@@ -101,10 +95,15 @@ public final class MonolithMenu extends AbstractContainerMenu {
         var s = slot.getItem();
         var was = s.copy();
         int own = MonolithBlockEntity.SLOTS;
-        if (index < own ? !moveItemStackTo(s, own, slots.size(), true) : !moveItemStackTo(s, 0, own, false)) return ItemStack.EMPTY;
+        if (index < own ? !moveItemStackTo(s, own, slots.size(), true) : Rack.isGlass(s) ? !hurry(s) : !moveItemStackTo(s, 0, own, false)) return ItemStack.EMPTY;
         if (s.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();
         return was;
+    }
+
+    /** Without a tool of its own the stone works with the ones of the book, so no place has to be kept for one. */
+    private boolean hurry(ItemStack s) {
+        return BookMenu.pour(slots.subList(0, Rack.SLOTS), s, false);
     }
 
     @Override

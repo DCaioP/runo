@@ -39,7 +39,7 @@ w('runo.tip.apprentice', 'Use it to read the guide, in the language you prefer',
 w('runo.tip.apprentice.next', 'The first telurite shard you find wakes it up', 'A primeira lasca de telurita que você achar vai acordá-lo')
 
 w('runo.tip.hourglass', 'The work goes %s%% faster with each one', 'A obra anda %s%% mais rápido com cada uma')
-w('runo.tip.hourglass.most', 'Up to %s in the grimoire, beside the tools, or in a Monolith', 'Até %s no grimório, ao lado das ferramentas, ou num Monólito')
+w('runo.tip.hourglass.most', 'Up to %s in each place for tools, in the grimoire or in a Monolith', 'Até %s em cada espaço de ferramenta, no grimório ou num Monólito')
 
 # ---- keys
 w('key.categories.runo', 'Runo', 'Runo')
@@ -290,7 +290,9 @@ for k, en, pt in [
     ('choose.any', 'Any of these will do', 'Qualquer um serve'), ('choose.enough', '%s to spare: enough', 'Sobram %s: dá para tudo'), ('choose.some', 'You have %s of the %s it takes', 'Você tem %s dos %s que precisa'), ('choose.have', 'You have %s', 'Você tem %s'), ('choose.none_of', 'You have none', 'Você não tem'),
     ('choose', 'Change %s', 'Trocar %s'), ('choose.search', 'Search', 'Buscar'), ('choose.none', 'Nothing by that name', 'Nada com esse nome'), ('choose.back', '‹ Back', '‹ Voltar'),
     ('palette', 'Blocks of the mix', 'Blocos da mistura'), ('plants', 'What to sow', 'O que semear'), ('palette.add', 'Click to choose', 'Clique para escolher'), ('palette.off', 'Click to take it out', 'Clique para tirar'), ('palette.more', 'Wheel: more or less of it', 'Roda: mais ou menos dele'),
-    ('glass', 'Telurite Hourglass: up to %s, and each one makes the work %s%% faster', 'Ampulheta de Telurita: até %s, e cada uma deixa a obra %s%% mais rápida'), ('speed', '%s blocks/s', '%s blocos/s'),
+    ('glass', 'A tool, up to %s hourglasses (each one +%s%%) or a power', 'Uma ferramenta, até %s ampulhetas (cada uma +%s%%) ou um poder'), ('monolith.glass', 'A tool, or up to %s hourglasses (each one +%s%%)', 'Uma ferramenta, ou até %s ampulhetas (cada uma +%s%%)'), ('speed', '%s blocks/s', '%s blocos/s'),
+    ('pace.cut', 'Cutting, with these tools', 'Cortando, com estas ferramentas'), ('pace.stone', 'Stone', 'Pedra'), ('pace.earth', 'Earth', 'Terra'), ('pace.wood', 'Wood', 'Madeira'), ('pace.none', 'no tool for it', 'falta ferramenta'),
+    ('pace.tip', 'A better tool cuts faster, and Efficiency counts', 'Ferramenta melhor corta mais rápido, e Eficiência conta'),
     ('plans.save', 'Save this plan', 'Salvar esta planta'), ('plans.none', 'No plan remembered', 'Nenhuma planta guardada'), ('plans.size', '%s × %s × %s, %s blocks', '%s × %s × %s, %s blocos'), ('plans.files', 'Schematics folder', 'Pasta schematics'), ('plans.nofiles', 'No files yet', 'Nenhum arquivo ainda'),
     ('plans.move', 'Being moved', 'De mudança'), ('plans.name', 'Name', 'Nome'), ('locked', 'Blank for now', 'Em branco por enquanto'), ('locked.hint', 'The book only writes what you already understood', 'O livro só escreve o que você já entendeu'),
     ('monolith.idle', 'Open your grimoire and touch the stone to hand over a draft', 'Abra o grimório e toque na pedra para entregar um rascunho'), ('monolith.working', 'Working: %s%%', 'Trabalhando: %s%%'), ('monolith.side', 'Drafts up to %s × %s', 'Rascunhos até %s × %s'),
@@ -423,7 +425,7 @@ GUIDE = [
         r('rune_plain'),
         s('With the book open, press {pages} and go to the Pages bookmark.', 'Com o livro aberto, aperte {pages} e vá ao marcador Páginas.'),
         s('Put the rune on the page bar.', 'Ponha a runa na barra de páginas.'),
-        s('Put a pickaxe, a shovel and an axe in Tools. They are what breaks the blocks.', 'Ponha uma picareta, uma pá e um machado em Ferramentas. São eles que quebram os blocos.'),
+        s('Put a pickaxe, a shovel and an axe in Tools. They are what breaks the blocks, and the better they are, the faster it goes.', 'Ponha uma picareta, uma pá e um machado em Ferramentas. São eles que quebram os blocos, e quanto melhores, mais rápido.'),
         s('Close the screen. With the book open, 1 to 9 and the wheel choose the page.', 'Feche a tela. Com o livro aberto, 1 a 9 e a roda do mouse escolhem a página.'),
         t('The rune you choose turns into a tool in your hand. Close the book and your hotbar is back.', 'A runa escolhida vira uma ferramenta na sua mão. Feche o livro e a sua barra de itens volta.'),
         t('There are two page bars, so every page fits. {bar} goes to the other one, and so does {sprint} + wheel.', 'São duas barras de páginas, e cabe tudo. {bar} passa para a outra, e {sprint} + roda também.'),
@@ -574,7 +576,9 @@ GUIDE = [
         t('Netherite: {side2} blocks wide, {speed2} per second, {capacity2} FE.', 'Netherita: {side2} blocos de largura, {speed2} por segundo, {capacity2} FE.'),
         t('The first one: {side0} blocks wide, {speed0} per second, {capacity0} FE.', 'O primeiro: {side0} blocos de largura, {speed0} por segundo, {capacity0} FE.'),
         r('telurite_hourglass'),
-        t('Telurite Hourglass: each one makes the work {hourglass}% faster. Up to {hourglasses} go beside the tools, on the Pages leaf, and as many in a Monolith.', 'Ampulheta de Telurita: cada uma deixa a obra {hourglass}% mais rápida. Cabem até {hourglasses} ao lado das ferramentas, na folha Páginas, e outras tantas num Monólito.')]),
+        t('Telurite Hourglass: each one makes the work {hourglass}% faster. Up to {hourglasses} fit in each free place of Tools, on the Pages leaf, and the Monolith has places like those.', 'Ampulheta de Telurita: cada uma deixa a obra {hourglass}% mais rápida. Cabem até {hourglasses} em cada espaço livre de Ferramentas, na folha Páginas, e o Monólito tem espaços iguais.'),
+        t('There are {places} places, for tools, hourglasses and powers. One tool that does the work of three leaves more of them for hourglasses.', 'São {places} espaços, para ferramentas, ampulhetas e poderes. Uma ferramenta que faz o trabalho de três deixa mais espaço para ampulhetas.'),
+        t('Tools count too: with diamond, netherite and Efficiency the cutting goes faster than with iron. Point at the pace, over the places, to see the reckoning.', 'A ferramenta também conta: com diamante, netherita e Eficiência o corte vai mais rápido que com ferro. Aponte para o ritmo, em cima dos espaços, para ver a conta.')]),
     ('monolith', 'monolith', 'delivered', 'The Monolith', 'O Monólito', [
         r('monolith'),
         t('The Monolith does the big works alone, even when you leave.', 'O Monólito faz as obras grandes sozinho, mesmo quando você sai.'),
@@ -583,7 +587,7 @@ GUIDE = [
         s('Or join it to Applied: put a cable or any other block of the network against it. To do it without cables, choose the Link and press the {use} on the stone: it is tied to the same network as the book.', 'Ou junte com o Applied: encoste um cabo ou outro bloco da rede nele. Para fazer sem cabo, escolha o Elo e aperte o {use} na pedra: ela fica ligada à mesma rede do livro.'),
         s('Draw up to {range} blocks away from it.', 'Desenhe a até {range} blocos dele.'),
         s('With the book open, press the {use} on the Monolith to hand the draft over.', 'Com o livro aberto, aperte o {use} no Monólito para entregar o rascunho.'),
-        t('It has room for its own tools. Empty, it uses the ones in your book. If something is missing, it waits.', 'Ele tem lugar para as próprias ferramentas. Vazio, usa as do seu livro. Se faltar alguma coisa, ele espera.'),
+        t('It has {places} places of its own for tools and hourglasses. With no tool there, it uses the ones in your book. If something is missing, it waits.', 'Ele tem {places} espaços próprios para ferramentas e ampulhetas. Sem ferramenta neles, usa as do seu livro. Se faltar alguma coisa, ele espera.'),
         t('It holds {queue} drafts, and does one after the other. Something huge goes in pieces: draw one, hand it over, and draw the next beside it.', 'Ele guarda {queue} rascunhos e faz um depois do outro. Uma coisa gigante vai em pedaços: desenhe um, entregue, e desenhe o próximo ao lado.'),
         r('heart_of_the_mountain'),
         t('With the Heart of the Mountain it takes drafts {heartside} blocks wide instead of {monolithside}, up to {heartrange} blocks away, and is much faster.', 'Com o Coração da Montanha ele aceita rascunhos de {heartside} blocos de largura em vez de {monolithside}, a até {heartrange} blocos dele, e fica bem mais rápido.')]),

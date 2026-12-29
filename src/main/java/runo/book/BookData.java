@@ -24,7 +24,6 @@ import runo.core.Mold;
 import runo.core.Op;
 import runo.core.Plan;
 import runo.core.Rack;
-import runo.registry.ModRegistry;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -94,32 +93,18 @@ public final class BookData {
             changed();
         }
     };
-    public final ItemStackHandler tools = new ItemStackHandler(Rack.SLOTS) {
+    /** What does the work, what hurries it, and what gives powers: each place takes a tool, some hourglasses or a gift, and of each gift there is one. */
+    public final ItemStackHandler tools = new Rack.Places(Rack.SLOTS) {
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack s) {
-            return Rack.isTool(s);
+            if (!Rack.isGift(s)) return super.isItemValid(slot, s);
+            for (int i = 0; i < getSlots(); i++) if (i != slot && getStackInSlot(i).is(s.getItem())) return false;
+            return true;
         }
 
         @Override
         protected void onContentsChanged(int slot) {
-            changed();
-        }
-    };
-
-    /** The hourglasses that hurry the work. */
-    public final ItemStackHandler glass = new ItemStackHandler(1) {
-        @Override
-        public boolean isItemValid(int slot, @NotNull ItemStack s) {
-            return s.is(ModRegistry.HOURGLASS.get());
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            return Rack.GLASSES;
-        }
-
-        @Override
-        protected void onContentsChanged(int slot) {
+            if (slot == lock && !getStackInSlot(slot).isEmpty() && !Rack.isTool(getStackInSlot(slot))) lock = -1;
             changed();
         }
     };
@@ -242,8 +227,15 @@ public final class BookData {
         return bare ? null : Page.of(pages.getStackInSlot(page));
     }
 
-    public int glasses() {
-        return Math.min(Rack.GLASSES, glass.getStackInSlot(0).getCount());
+    /** The place that is locked. One that was left empty keeps its lock for the tool that comes back, and until then it locks nothing. */
+    public int locked() {
+        return lock >= 0 && Rack.isTool(tools.getStackInSlot(lock)) ? lock : -1;
+    }
+
+    public void lock(int slot) {
+        lock = slot >= 0 && slot < Rack.SLOTS && slot != lock && Rack.isTool(tools.getStackInSlot(slot)) ? slot : -1;
+        bill = null;
+        changed();
     }
 
     public Rack rack() {
@@ -272,7 +264,6 @@ public final class BookData {
         t.putInt("lock", lock);
         t.put("pages", pages.serializeNBT());
         t.put("tools", tools.serializeNBT());
-        t.put("glass", glass.serializeNBT());
         if (link != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, link).result().ifPresent(x -> t.put("link", x));
         if (plan != null) t.put("plan", plan.save());
         if (selection != null) {
@@ -308,9 +299,11 @@ public final class BookData {
         var pages = t.getCompound("pages").copy();
         pages.putInt("Size", PAGES); // a book from when there was less room keeps every page where it was
         d.pages.deserializeNBT(pages);
-        d.tools.deserializeNBT(t.getCompound("tools"));
-        if (d.tools.getSlots() != Rack.SLOTS) d.tools.setSize(Rack.SLOTS);
-        if (t.contains("glass")) d.glass.deserializeNBT(t.getCompound("glass"));
+        var tools = t.getCompound("tools").copy();
+        tools.putInt("Size", Rack.SLOTS);
+        d.tools.deserializeNBT(tools);
+        // The hourglasses of a book from when they had a place of their own, beside three for the tools.
+        for (Tag x : t.getCompound("glass").getList("Items", Tag.TAG_COMPOUND)) Rack.settle(d.tools, ItemStack.of((CompoundTag) x));
         if (t.contains("link")) d.link = GlobalPos.CODEC.parse(NbtOps.INSTANCE, t.get("link")).result().orElse(null);
         if (t.contains("plan")) d.plan = Plan.load(blocks, t.getCompound("plan"));
         int[] s = t.getIntArray("selection");
