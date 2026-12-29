@@ -58,11 +58,6 @@ final class ShapeScene {
         return asked().entrySet().stream().filter(e -> e.getKey() != Blocks.AIR).mapToInt(Map.Entry::getValue).sum();
     }
 
-    /** Asked of the class of the game, whose names the packed mod knows; ours would not be found in a real pack. */
-    private static net.minecraft.world.inventory.AbstractContainerMenu menu() {
-        return ((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) MC.screen).getMenu();
-    }
-
     private static Object field(Object of, String name) {
         try {
             for (Class<?> c = of.getClass(); ; c = c.getSuperclass()) try {

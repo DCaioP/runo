@@ -19,7 +19,7 @@ final class JeiScene {
 
     static void run() {
         fresh();
-        for (var item : List.of(ModRegistry.PRIMER.get(), ModRegistry.SHARD.get(), ModRegistry.GRIMOIRE.get(), ModRegistry.PAGES.get(Page.MOUNTAIN).get())) for (boolean uses : new boolean[]{false, true}) {
+        for (var item : List.of(ModRegistry.PRIMER.get(), ModRegistry.SHARD.get(), ModRegistry.GRIMOIRE.get(), ModRegistry.PAGES.get(Page.MOUNTAIN).get(), ModRegistry.HOURGLASS.get(), ModRegistry.PLUME.get(), ModRegistry.SPYGLASS.get())) for (boolean uses : new boolean[]{false, true}) {
             var s = new ItemStack(item);
             game(() -> {
                 var jei = (IJeiRuntime) Class.forName("mezz.jei.common.Internal").getMethod("getJeiRuntime").invoke(null);

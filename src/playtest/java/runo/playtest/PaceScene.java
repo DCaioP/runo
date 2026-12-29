@@ -1,7 +1,6 @@
 package runo.playtest;
 
 import net.minecraft.client.CameraType;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -21,10 +20,6 @@ import static runo.playtest.Playtest.*;
 /** The five places for tools, hourglasses and gifts, filled with the pointer: three tools against one that does for all of them, and how much faster the same work goes. */
 final class PaceScene {
     private PaceScene() {}
-
-    private static AbstractContainerMenu menu() {
-        return ((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) MC.screen).getMenu();
-    }
 
     /** Where that is in the bag, among all the slots of the screen. */
     private static int bag(Item what) {
@@ -57,6 +52,8 @@ final class PaceScene {
     private static void open() {
         pages();
         until(40, () -> MC.screen instanceof BookScreen);
+        rest(4);
+        press(-10, 18); // the bookmark of the pages: the book opens where it was closed
         rest(12);
     }
 

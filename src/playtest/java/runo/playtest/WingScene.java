@@ -93,7 +93,7 @@ final class WingScene {
 
     private static int find(net.minecraft.world.item.Item item) {
         return game(() -> {
-            var all = ((BookScreen) MC.screen).getMenu().slots;
+            var all = menu().slots;
             for (int i = BookMenu.OWN; i < all.size(); i++) if (all.get(i).getItem().is(item)) return i;
             return -1;
         });
@@ -185,7 +185,7 @@ final class WingScene {
             for (var code : List.of("en_us", "pt_br", "de_de", "es_es", "fr_fr", "pl_pl", "ru_ru", "ja_jp", "zh_cn", "ko_kr")) {
                 game(() -> runo.client.Words.choose(code));
                 rest(2);
-                var at = game(() -> ((BookScreen) MC.screen).getMenu().slots.get(BookData.PAGES + 2));
+                var at = game(() -> menu().slots.get(BookData.PAGES + 2));
                 aim(((BookScreen) MC.screen).getGuiLeft() + at.x + 8, ((BookScreen) MC.screen).getGuiTop() + at.y + 8);
                 rest(1);
                 shot("plume-1-tip" + scale + "-" + code);

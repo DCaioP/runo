@@ -161,6 +161,11 @@ public final class Playtest {
         return BookStore.of(me());
     }
 
+    /** What is in the screen that is open. Asked of the game's own class: by the name of one of ours, the method is not found where the names of the game are the real ones. */
+    static net.minecraft.world.inventory.AbstractContainerMenu menu() {
+        return ((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) MC.screen).getMenu();
+    }
+
     /** Stands on the ground there and looks at a point. */
     static void stand(double x, double z, double lx, double ly, double lz) {
         server(() -> me().teleportTo(level(), x, Land.height((int) Math.floor(x), (int) Math.floor(z)) + 1, z, 0, 0));
@@ -425,7 +430,7 @@ public final class Playtest {
         // Shift-click everything that fits.
         for (int i = runo.book.BookMenu.OWN; i < runo.book.BookMenu.OWN + 36; i++) {
             int n = i;
-            if (!game(() -> ((runo.client.BookScreen) MC.screen).getMenu().slots.get(n).getItem().isEmpty())) slot(i, true);
+            if (!game(() -> menu().slots.get(n).getItem().isEmpty())) slot(i, true);
         }
         rest(4);
         int in = server(() -> {
