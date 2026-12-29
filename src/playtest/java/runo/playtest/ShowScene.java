@@ -66,7 +66,7 @@ final class ShowScene {
         game(() -> MC.getToasts().clear());
         mark(name);
         play.run();
-        rest(24);
+        rest(60); // the music of the work ends after the work
         mark("end");
         page(bar[0]); // as the other scenes find it
         for (int n = 0; n < 9 && ways() != was; n++) {
