@@ -123,7 +123,7 @@ final class Tools {
     Grip grip(Page p) {
         var g = switch (p) {
             case PLATE -> Grip.PLATE;
-            case WELL, MOUNTAIN -> Grip.HOLD;
+            case WELL -> Grip.HOLD;
             default -> Grip.FIST;
         };
         float squeeze = Math.max(hold, beat(since(Act.EXECUTE), 0, 1, 0.5f, 0)) * 5;
@@ -199,7 +199,7 @@ final class Tools {
             case TRAIL -> new float[]{0.56f - 0.02f * h, -0.42f - 0.07f * h + beat(use, 0, 0, 0.09f, 0.08f, 0.2f, -0.05f, 0.4f, 0) + 0.006f * h * Mth.sin(spin * 0.2f), -0.90f - 0.10f * h, -10 - 24 * h, 10, 8 + 2 * h};
             case MOUNTAIN -> {
                 float blow = h * (0.35f + 0.65f * amount);
-                yield new float[]{0.56f - 0.24f * h + Mth.sin(t * 61) * 0.003f * blow, -0.42f + 0.05f * h + Mth.sin(t * 53) * 0.003f * blow, -0.90f + 0.10f * h - beat(use, 0, 0, 0.1f, 0.06f, 0.3f, 0), -4 - 28 * h, 8 + 6 * h, 8 - 4 * h};
+                yield new float[]{0.56f - 0.10f * h + Mth.sin(t * 61) * 0.003f * blow, -0.42f + 0.05f * h + Mth.sin(t * 53) * 0.003f * blow, -0.90f + 0.10f * h - beat(use, 0, 0, 0.1f, 0.06f, 0.3f, 0), -4 - 28 * h, 8 + 6 * h, 8 - 4 * h};
             }
         };
         // What every tool answers the same way.
@@ -903,14 +903,22 @@ final class Tools {
     /** It is blown to raise a mountain, and the bell lights up with it. */
     private void horn(Kit k) {
         var up = k.now();
-        k.push().move(0, -4.2, 1.4).turnX(16);
-        k.rod(COPPER, 1.1, -1.2, 0).rod(IRON, 1.5, -1.6, -1.1);
+        // Straight where the hand is, and closed on like the handle of any other: only over it does it begin to bend.
+        handle(k, -3.2, 2.8);
+        k.rod(HORN, 1.1, -4.1, -3.2).rod(COPPER, 1.5, -4.7, -4.1).rod(IRON, 1.9, -5.1, -4.7);
+        // At rest its mouth is towards whoever holds it, to see what it calls; blown, it turns to the land. The handle stays as it is in the hand.
+        k.push().turnY(16 - 74 * hold).move(0, 2.9, 0);
         for (int i = 0; i < 9; i++) {
-            double w = 1 + i * 0.36, l = 1.55;
-            k.rod(HORN, w, 0, l + 0.12);
-            if (i == 1 || i == 4 || i == 7) k.rod(i == 4 ? GREEN_COPPER : COPPER, w + 0.4, 0.45, 1.1);
-            if (i == 4) k.box(TELURITE, -w / 2 - 0.4, 0.5, -0.35, -w / 2, 1.05, 0.35).box(TELURITE, w / 2, 0.5, -0.35, w / 2 + 0.4, 1.05, 0.35);
-            k.move(0, l, 0).turnX(-9).turnZ(4.5);
+            double w = 1.5 + i * 0.32, l = 1.1, o = w / 2;
+            k.rod(HORN, w, i == 0 ? 0 : -0.2, l + 0.1); // each a little into the one before, or the bend would gape
+            if (i == 3) k.rod(GREEN_COPPER, w + 0.4, 0.2, 0.8).box(TELURITE, -0.4, 0.15, o + 0.2, 0.4, 0.85, o + 0.45).box(TELURITE, -0.4, 0.15, -o - 0.45, 0.4, 0.85, -o - 0.2);
+            if (i == 7) {
+                k.rod(COPPER, w + 0.4, 0.2, 0.8);
+                // A tassel that swings from under the bell, clear of the hand, and hangs down however the horn leans.
+                k.push().move(-o - 0.1, 0.5, 0).like(up).turnX(28 * hold + swingX.x * 0.6).turnZ(swingZ.x * 0.8);
+                k.rod(ROPE, 0.3, -1.6, 0).rod(COPPER, 0.8, -2.1, -1.6).rod(CLOTH, 0.95, -3.8, -2.1).rod(TELURITE, 0.5, -4.4, -3.8).pop();
+            }
+            k.move(0, l, 0).turnZ(6);
         }
         double r = 2.15 + 0.12 * Math.sin(Light.time() * 30) * hold;
         for (int i = 0; i < 4; i++) k.push().turnY(i * 90).box(COPPER, -r - 0.2, 0, r - 0.35, r + 0.2, 0.7, r + 0.25).pop();
@@ -922,8 +930,6 @@ final class Tools {
         heap(k, turn);
         k.pop();
         k.pop();
-        // A tassel that swings.
-        k.push().move(0.2, -2.6, 1.6).turnZ(swingZ.x * 0.8).turnX(swingX.x * 0.6 + 6).rod(ROPE, 0.3, -2, 0).rod(COPPER, 0.8, -2.5, -2).rod(CLOTH, 0.95, -4.2, -2.5).rod(TELURITE, 0.5, -4.8, -4.2).pop();
     }
 
     /** A small one of each kind of mountain. */
