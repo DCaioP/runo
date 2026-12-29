@@ -19,13 +19,13 @@ def asset(path, obj): put('assets/runo/' + path, obj)
 def data(path, obj): put('data/runo/' + path, obj)
 
 
-PAGES = ['plumb', 'stake', 'rune_plain', 'rune_wind', 'rune_slope', 'rune_sprout', 'rune_well', 'rune_moss', 'memory_plate', 'link', 'rune_river', 'rune_mountain']
+PAGES = ['plumb', 'stake', 'rune_plain', 'rune_wind', 'rune_slope', 'rune_sprout', 'rune_well', 'rune_moss', 'memory_plate', 'link', 'rune_river', 'rune_mountain', 'rune_pebble']
 BOOKS = ['grimoire', 'grimoire_diamond', 'grimoire_netherite']
 PRIMER = 'apprentice_grimoire'
 BUDS = ['small_telurite_bud', 'medium_telurite_bud', 'large_telurite_bud', 'telurite_cluster']
 
 # ---- models
-for i in PAGES + ['telurite_shard', 'heart_of_the_mountain']:
+for i in PAGES + ['telurite_shard', 'heart_of_the_mountain', 'telurite_hourglass']:
     m = {'parent': 'item/generated', 'textures': {'layer0': f'{T}item/{i}'}}
     asset(f'models/item/{i}', m)
 for i in BOOKS + [PRIMER]:
@@ -98,8 +98,8 @@ asset('particles/glyph', {'textures': [f'{T}glyph_{i}' for i in range(8)]})
 # The files and which there are come from tools/sound.py. A sound that has no line of its own for those who read instead of listening borrows one.
 SAID = {'grimoire.leaf_next': 'grimoire.page', 'grimoire.leaf_back': 'grimoire.page', 'grimoire.erase': 'grimoire.close', 'work.rewind': 'work.start', 'work.deliver': 'work.start', 'work.done': 'work.finish',
         **{f'grimoire.draw_{r}': 'grimoire.draw' for r in sound.RUNES}}
-SILENT = {'grimoire.note', 'grimoire.write', 'grimoire.touch', 'grimoire.refuse', 'work.note', 'lesson.done', 'work.ground', 'work.pulse', 'work.glory'}
-FAR = {'work.cut': 64, 'work.land': 64, 'work.note': 64, 'monolith.hum': 20}  # blocks away; 16 for the rest. Whoever draws a hill stands far from it
+SILENT = {'grimoire.note', 'grimoire.write', 'grimoire.touch', 'grimoire.refuse', 'work.note', 'lesson.done', 'work.ground', 'work.pulse', 'work.glory', *(f'grimoire.brush_{r}' for r in sound.HELD), *(f'grimoire.tone_{w}' for w in sound.TONES)}
+FAR = {'work.cut': 64, 'work.land': 64, 'work.note': 64, 'monolith.hum': 20, **{f'grimoire.tone_{w}': 64 for w in sound.TONES}}  # blocks away; 16 for the rest. Whoever draws a hill stands far from it
 EARLY = {'work.ground', 'work.pulse', 'work.glory'}  # read when the game starts, for the three have to begin at the same moment
 S = {}
 for path, (_, _, many, ears) in sound.ALL.items():
@@ -108,6 +108,9 @@ for path, (_, _, many, ears) in sound.ALL.items():
     for end in ('', '_wide') if ears == sound.BOTH else ('',):
         files = [f'runo:{path}{n + 1 if many > 1 else ""}{end}' for n in range(many)]
         S[k + end] = ({} if k in SILENT else {'subtitle': 'subtitles.runo.' + SAID.get(k, k)}) | {'sounds': [{'name': f} | more if more else f for f in files]}
+        # Those the game picks one by one, for the same recording never to come twice in a row.
+        if k.startswith(('grimoire.draw_', 'grimoire.brush_')):
+            for n, f in enumerate(files): S[f'{k}.{n}'] = {**S[k + end], 'sounds': [f]}
 asset('sounds', S)
 
 # ---- recipes
@@ -130,7 +133,7 @@ shaped('grimoire_diamond', ['SDS', 'DGD', 'SDS'], {'S': SH, 'D': t('forge:gems/d
 shaped('grimoire_netherite', ['SSS', 'SGS', 'SNS'], {'S': SH, 'N': t('forge:ingots/netherite'), 'G': i(T + 'grimoire_diamond')}, kind=T + 'cover')
 shaped('plumb', [' L ', 'CSC'], {'L': t('forge:string'), 'C': CU, 'S': SH})
 shaped('stake', ['SW', '/ ', '/ '], {'S': SH, 'W': i('red_wool'), '/': t('forge:rods/wooden')})
-THEME = {'plain': i('smooth_stone_slab'), 'wind': t('forge:feathers'), 'slope': i('stone_stairs'), 'sprout': t('minecraft:saplings'), 'well': i('bucket'), 'moss': i('moss_block'), 'river': i('clay_ball'), 'mountain': t('forge:cobblestone/deepslate')}
+THEME = {'plain': i('smooth_stone_slab'), 'wind': t('forge:feathers'), 'slope': i('stone_stairs'), 'sprout': t('minecraft:saplings'), 'well': i('bucket'), 'moss': i('moss_block'), 'river': i('clay_ball'), 'mountain': t('forge:cobblestone/deepslate'), 'pebble': t('forge:gravel')}
 for k, v in THEME.items():
     late = k in ('river', 'mountain')
     shaped('rune_' + k, ['STS', 'SRS'] if late else [' T ', 'SRS'], {'S': SH, 'R': i('smooth_stone'), 'T': v})
@@ -145,6 +148,8 @@ data('recipes/monolith', {'type': 'forge:conditional', 'recipes': [
     {'conditions': [{'type': 'forge:true'}],
      'recipe': {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': ['CTC', 'BOB', 'BOB'], 'key': {'C': CU, 'T': i(T + 'telurite_block'), 'B': t('forge:storage_blocks/iron'), 'O': i('obsidian')}, 'result': {'item': T + 'monolith'}}}]})
 shaped('heart_of_the_mountain', ['STS', 'TNT', 'SXS'], {'S': SH, 'T': i(T + 'telurite_block'), 'N': i('nether_star'), 'X': t('forge:ingots/netherite')})
+
+shaped('telurite_hourglass', ['DTD', 'GCG', 'DTD'], {'D': t('forge:gems/diamond'), 'T': i(T + 'telurite_block'), 'G': t('forge:glass'), 'C': i('clock')})
 
 # ---- loot
 SILK = {'condition': 'minecraft:match_tool', 'predicate': {'enchantments': [{'enchantment': 'minecraft:silk_touch', 'levels': {'min': 1}}]}}

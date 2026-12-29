@@ -21,6 +21,7 @@ import runo.core.Journal;
 import runo.core.Op;
 import runo.core.Plan;
 import runo.core.Rack;
+import runo.registry.ModRegistry;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -79,12 +80,34 @@ public final class BookData {
         }
     };
 
+    /** The hourglasses that hurry the work. */
+    public final ItemStackHandler glass = new ItemStackHandler(1) {
+        @Override
+        public boolean isItemValid(int slot, @NotNull ItemStack s) {
+            return s.is(ModRegistry.HOURGLASS.get());
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return Rack.GLASSES;
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            changed();
+        }
+    };
+
     /** Drafts that came back from a Monolith and found both places taken. They wait for one. */
     public final ArrayDeque<Draft> spare = new ArrayDeque<>();
 
     // ---- only while the game runs
     public boolean open, floating, inHand;
     public int page;
+    /** The tool was put aside for what is in the hand, until a page is chosen again. */
+    public boolean bare;
+    /** How worn the tools were when it was last told. */
+    public int worn;
     /** Counts changes, against what the client already knows. */
     public int stamp, sent = -1;
     /** How many times, in which tick, the others were told what the hands are doing. */
@@ -161,7 +184,11 @@ public final class BookData {
 
     @Nullable
     public Page current() {
-        return Page.of(pages.getStackInSlot(page));
+        return bare ? null : Page.of(pages.getStackInSlot(page));
+    }
+
+    public int glasses() {
+        return Math.min(Rack.GLASSES, glass.getStackInSlot(0).getCount());
     }
 
     public Rack rack() {
@@ -190,6 +217,7 @@ public final class BookData {
         t.putInt("lock", lock);
         t.put("pages", pages.serializeNBT());
         t.put("tools", tools.serializeNBT());
+        t.put("glass", glass.serializeNBT());
         if (link != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, link).result().ifPresent(x -> t.put("link", x));
         if (plan != null) t.put("plan", plan.save());
         if (selection != null) {
@@ -216,6 +244,7 @@ public final class BookData {
         d.pages.deserializeNBT(pages);
         d.tools.deserializeNBT(t.getCompound("tools"));
         if (d.tools.getSlots() != Rack.SLOTS) d.tools.setSize(Rack.SLOTS);
+        if (t.contains("glass")) d.glass.deserializeNBT(t.getCompound("glass"));
         if (t.contains("link")) d.link = GlobalPos.CODEC.parse(NbtOps.INSTANCE, t.get("link")).result().orElse(null);
         if (t.contains("plan")) d.plan = Plan.load(blocks, t.getCompound("plan"));
         int[] s = t.getIntArray("selection");

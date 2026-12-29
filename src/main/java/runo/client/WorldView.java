@@ -12,6 +12,7 @@ import org.joml.Matrix4f;
 import org.jetbrains.annotations.Nullable;
 import runo.book.Page;
 import runo.core.HeightMath;
+import runo.core.Op;
 import runo.core.Terrain;
 import runo.core.View;
 
@@ -167,6 +168,9 @@ final class WorldView {
             case PLATE -> plate(shown, pose, e, cam);
             case SPROUT, WELL, MOUNTAIN -> pull(p, shown);
             case SLOPE, RIVER -> along(p, shown);
+            case PEBBLE -> {
+                if (aim != null) ball(aim.getBlockPos(), aim.getDirection(), Gesture.size(p), shown);
+            }
             default -> {
                 if (aim != null) brush(aim.getBlockPos(), Gesture.size(p), p, shown);
             }
@@ -181,6 +185,7 @@ final class WorldView {
             case MOSS -> 0x9BE07A;
             case RIVER -> 0x6FC3FF;
             case MOUNTAIN -> 0xD9C7A2;
+            case PEBBLE -> Gesture.sculpt == Op.CARVE ? 0xFF8A5C : Gesture.sculpt == Op.GROW ? 0x6FC3FF : 0xF2E6CC; // red leaves, blue comes in
             default -> Light.GOLD;
         };
     }
@@ -191,6 +196,38 @@ final class WorldView {
         if (s != null && c.getX() >= s.minX() && c.getX() <= s.maxX() && c.getZ() >= s.minZ() && c.getZ() <= s.maxZ()) return; // the selection is the brush
         ring(c, radius + 0.5, color(p), 0.85f * shown);
         Light.flat(new Vec3(c.getX() + 0.5, c.getY() + 1.03, c.getZ() + 0.5), 0.6f, (float) Light.time() * 0.7f, Light.GLYPH + p.ordinal(), Light.fade(Light.PALE, 0.8f * shown));
+    }
+
+    /** The brush of the pebble: a dome of light over whatever face is looked at, for it works on walls and ceilings as on the ground. */
+    private static void ball(BlockPos c, Direction f, int radius, float shown) {
+        int rgb = color(Page.PEBBLE);
+        var out = Vec3.atLowerCornerOf(f.getNormal());
+        var u = f.getAxis() == Direction.Axis.X ? new Vec3(0, 0, 1) : new Vec3(1, 0, 0);
+        var w = out.cross(u);
+        var at = Vec3.atCenterOf(c).add(out.scale(0.53));
+        double r = radius + 0.5, t = Light.time();
+        int n = Mth.clamp((int) (r * 8), 16, 96);
+        Vec3 last = null;
+        for (int i = 0; i <= n; i++) {
+            double g = i * Math.PI * 2 / n;
+            var p = at.add(u.scale(Math.cos(g) * r)).add(w.scale(Math.sin(g) * r));
+            float wave = (float) Math.pow(Math.max(0, Math.cos((g - t * 0.5) * 1.5)), 6);
+            if (last != null) Light.line(last, p, 0.05f, Light.fade(Light.mix(rgb, Light.PALE, wave), (0.6f + 0.4f * wave) * shown));
+            last = p;
+        }
+        for (int k = 0; k < 2 && radius > 0; k++) { // two hoops that go round over it
+            double turn = t * 0.35 + k * Math.PI / 2;
+            var side = u.scale(Math.cos(turn)).add(w.scale(Math.sin(turn)));
+            last = null;
+            for (int i = 0; i <= n / 2; i++) {
+                double g = i * Math.PI / (n / 2);
+                var p = at.add(side.scale(Math.cos(g) * r)).add(out.scale(Math.sin(g) * r));
+                if (last != null) Light.line(last, p, 0.03f, Light.fade(rgb, 0.38f * shown));
+                last = p;
+            }
+        }
+        double small = Math.min(0.42, 0.16 + 0.05 * r);
+        Light.quad(Light.GLYPH + Page.PEBBLE.ordinal(), at.subtract(u.scale(small)).subtract(w.scale(small)), at.add(u.scale(small)).subtract(w.scale(small)), at.add(u.scale(small)).add(w.scale(small)), at.subtract(u.scale(small)).add(w.scale(small)), Light.fade(Light.PALE, 0.8f * shown));
     }
 
     /** The eraser: the same brush in red, on the ground or on the wall it goes along. */

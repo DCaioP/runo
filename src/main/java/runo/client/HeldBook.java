@@ -117,6 +117,16 @@ final class HeldBook {
             mc.getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
             ps.popPose();
         }
+        for (int i = 0; i < held.h.glasses(); i++) {
+            double g = -t * 0.5 + i * Math.PI * 2 / held.h.glasses();
+            ps.pushPose();
+            ps.translate(c.x + Math.cos(g) * 0.22 * open, c.y + 0.075 + Math.sin(t * 1.4 + i) * 0.01, c.z + Math.sin(g) * 0.11 * open);
+            Floating.pour(ps, i, t, held.h.working());
+            float size = 0.085f * open;
+            ps.scale(size, size, size);
+            mc.getItemRenderer().renderStatic(Floating.GLASS, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
+            ps.popPose();
+        }
     }
 
     /** The same place and turn seen in a mirror that stands between the hands. */

@@ -26,6 +26,7 @@
       "runo:plumb",
       "runo:rune_moss",
       "runo:rune_mountain",
+      "runo:rune_pebble",
       "runo:rune_plain",
       "runo:rune_river",
       "runo:rune_slope",
@@ -34,6 +35,7 @@
       "runo:rune_wind",
       "runo:stake",
       "runo:telurite_block",
+      "runo:telurite_hourglass",
       "runo:telurite_nest",
       "runo:telurite_shard"
     ]

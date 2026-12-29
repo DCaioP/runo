@@ -62,6 +62,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     }
 
     /** Something to click that is only words on the paper. */
+    private record Shown(int y, ItemStack item) {}
+
     private record Word(int x, int y, int w, Component text, BooleanSupplier on, Runnable go) {}
 
     /** The last leaf read, kept while the game is open. */
@@ -81,7 +83,13 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     @Nullable private Reading leaving;
     private int way;
     private int scroll, rows;
-    private EditBox name;
+    private EditBox name, search;
+    /** A block is being changed for another, on the leaf of the drafts. */
+    @Nullable private Choosing choosing;
+    /** Asked for from the world: the book opens there. */
+    private static boolean wanted;
+    /** The lines of the bill on the leaf, and how far down each is. */
+    private final List<Shown> bill = new ArrayList<>();
     private List<Path> files = List.of();
 
     public BookScreen(BookMenu menu, Inventory inv, Component title) {
@@ -98,11 +106,38 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         name.setMaxLength(40);
         name.setHint(Component.translatable("runo.screen.plans.name"));
         addRenderableWidget(name);
+        var had = search == null ? "" : search.getValue();
+        search = new EditBox(font, leftPos + LEFT + 2, topPos + Choosing.SEARCH, WIDE - 6, 12, tr("screen.choose.search"));
+        search.setMaxLength(40);
+        search.setHint(tr("screen.choose.search"));
+        search.setValue(had);
+        addRenderableWidget(search);
         write();
         // A book with nothing in it yet belongs to somebody who has to be told what to do with it.
         if (last == null) last = ClientBook.book != null && ClientBook.book.pages().stream().allMatch(ItemStack::isEmpty) ? Words.chosen().equals(Words.UNSET) ? Tab.LANGUAGE : Tab.GUIDE : Tab.PAGES;
         tab = last;
+        var was = wanted ? Choosing.palette(true) : choosing;
+        wanted = false;
         show(tab, false);
+        if (tab == Tab.DRAFTS) choosing(was);
+    }
+
+    /** Opens the book where the blocks of the moss are chosen. */
+    static void choose() {
+        last = Tab.DRAFTS;
+        wanted = true;
+        ClientBook.act(Action.SCREEN);
+    }
+
+    private void choosing(@Nullable Choosing c) {
+        choosing = c;
+        search.visible = c != null;
+        if (c == null) search.setValue("");
+        search.setFocused(false);
+    }
+
+    void tip(List<Component> lines) {
+        setTooltipForNextRenderPass(lines.stream().map(Component::getVisualOrderText).toList());
     }
 
     private void write() {
@@ -112,6 +147,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             show(Tab.GUIDE, true); // first, so that what flies away is still in the language it was in
             write();
             name.setHint(Component.translatable("runo.screen.plans.name"));
+            search.setHint(tr("screen.choose.search"));
         }));
         if (back != null) read(back, about);
     }
@@ -128,6 +164,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         menu.slotsShown = to == Tab.PAGES;
         name.visible = to == Tab.PLANS;
         name.setFocused(false);
+        choosing(null);
         if (to == Tab.PLANS) files = Plans.files();
     }
 
@@ -173,6 +210,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     @Override
     protected void containerTick() {
         name.tick();
+        search.tick();
+        if (choosing != null && choosing.over()) choosing(null);
     }
 
     /** Where the bookmarks are, so nothing else is drawn over them. */
@@ -237,6 +276,10 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     private void head(GuiGraphics g, Component c, int x, int y) {
         text(g, c, x, y, RUST);
         g.fill(leftPos + x, topPos + y + 10, leftPos + x + WIDE, topPos + y + 11, 0x508E2A22);
+    }
+
+    void head(GuiGraphics g, Component c, int x, int y, String place, int mx, int my) {
+        head(g, font.width(c) <= WIDE - 14 ? c : Component.literal(font.plainSubstrByWidth(c.getString(), WIDE - 20) + "…"), x, y, place, null, mx, my);
     }
 
     /** A title that leads to where the guide explains what is under it. */
@@ -305,6 +348,10 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             g.blit(TEX, leftPos + s.x + 4, topPos + s.y + 19, on ? 372 : 360, 112, 9, 11, SHEET, SHEET);
             if (hovering(s.x + 2, s.y + 18, 13, 13, mx, my)) setTooltipForNextRenderPass(tr(on ? "screen.tools.locked" : "screen.tools.lock"));
         }
+        var glass = menu.slots.get(BookMenu.GLASS); // how fast it is with them, and what goes there
+        var speed = Component.literal(Hud.number(Math.round(Config.speed(Config.SPEED[Mth.clamp(b.cover(), 0, 2)].get(), b.glasses()))) + "/s");
+        text(g, speed, glass.x + 8 - font.width(speed) / 2, glass.y + 21, b.glasses() > 0 ? RUST : FAINT);
+        if (hovering(glass.x, glass.y, 16, 30, mx, my) && (!glass.hasItem() || my >= topPos + glass.y + 17)) setTooltipForNextRenderPass(font.split(tr("screen.glass", Rack.GLASSES, Config.GLASS_BONUS.get()), 180));
         long have = ClientBook.bills == null ? 0 : ClientBook.bills.power();
         int most = Config.CAPACITY[Mth.clamp(b.cover(), 0, 2)].get();
         text(g, tr("screen.energy"), RIGHT, 65, INK);
@@ -370,6 +417,20 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     // ---- drafts and the bill
 
     private void drafts(GuiGraphics g, int mx, int my) {
+        if (choosing == null) mine(g, mx, my);
+        else {
+            choosing.draw(this, g, search, mx, my);
+            word(LEFT, 204, tr("screen.choose.back"), () -> true, () -> {
+                if (choosing.straight) onClose();
+                else choosing(null);
+            });
+            word(LEFT + WIDE - font.width(tr("screen.undo")), 204, tr("screen.undo"), () -> !ClientBook.working(), () -> ClientBook.act(Action.UNDO));
+        }
+        bill(g, mx, my);
+    }
+
+    /** The two drawings, and what can be done with them. */
+    private void mine(GuiGraphics g, int mx, int my) {
         head(g, tr("screen.tab.draft"), LEFT, 12, "draw.1", null, mx, my);
         var mc = Minecraft.getInstance();
         int y = 30;
@@ -406,14 +467,31 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         word(LEFT, by + 18, tr("screen.order"), () -> any && b.network() && b.lines().stream().anyMatch(l -> l.missing() > 0 && l.craftable()), () -> ClientBook.act(Action.ORDER));
         word(LEFT, by + 32, tr("screen.undo"), () -> !busy, () -> ClientBook.act(Action.UNDO));
         word(LEFT + WIDE - font.width(tr("screen.redo")), by + 32, tr("screen.redo"), () -> !busy, () -> ClientBook.act(Action.REDO));
+        if (!busy && ClientBook.has(Page.MOSS)) { // what the moss paints with, in reach of the mouse
+            word(LEFT, 117, tr("screen.palette"), () -> true, () -> choosing(Choosing.palette(false)));
+            var pal = ClientBook.book.palette();
+            for (int i = 0; i < runo.core.Op.MAX_PALETTE; i++) {
+                int x = leftPos + LEFT + i * 19, at = topPos + 128;
+                g.fill(x, at, x + 18, at + 18, 0x40704A2C);
+                g.fill(x + 1, at + 1, x + 17, at + 17, 0x30FFF3C4);
+                if (i < pal.size()) g.renderItem(new ItemStack(pal.get(i).getBlock()), x + 1, at + 1);
+                if (hovering(LEFT + i * 19, 128, 18, 18, mx, my)) setTooltipForNextRenderPass(i < pal.size() ? pal.get(i).getBlock().getName() : tr("screen.palette.add"));
+            }
+        }
+    }
 
-        if (!any) {
+    private void bill(GuiGraphics g, int mx, int my) {
+        bill.clear();
+        var b = ClientBook.bills;
+        if (b == null || b.slot() < 0) {
             wrapped(g, tr("screen.draft.none"), RIGHT, 30, WIDE, FAINT);
             return;
         }
-        text(g, tr("bill.cuts", Hud.number(b.cuts())), RIGHT, 12, RUST);
+        var cuts = tr("bill.cuts", Hud.number(b.cuts()));
         var fills = tr("bill.fills", Hud.number(b.fills()));
-        text(g, fills, RIGHT + WIDE - font.width(fills), 12, 0xFF2F6FA8);
+        float room = Math.min(1, (WIDE - 6f) / (font.width(cuts) + font.width(fills))); // side by side in any language
+        Hud.fit(g, font, cuts, leftPos + RIGHT, topPos + 12, Mth.ceil(font.width(cuts) * room), 1, RUST);
+        Hud.fit(g, font, fills, leftPos + RIGHT + WIDE - Mth.ceil(font.width(fills) * room), topPos + 12, Mth.ceil(font.width(fills) * room), 1, 0xFF2F6FA8);
         int top = 24;
         if (b.moves() > 0) {
             text(g, tr("bill.moves", Hud.number(b.moves())), RIGHT, top, 0xFF6E4A96);
@@ -430,14 +508,21 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         text(g, e, RIGHT + WIDE - font.width(e), top, poor ? RUST : LEAF);
         top += 13;
         g.fill(leftPos + RIGHT, topPos + top, leftPos + RIGHT + WIDE, topPos + top + 1, 0x508E2A22);
-        top += 4;
+        top += 3;
+        if (b.jobTotal() == 0 && !b.lines().isEmpty()) {
+            Hud.fit(g, font, tr("screen.bill.change"), leftPos + RIGHT, topPos + top - 1, WIDE, 0.75f, FAINT);
+            top += 9;
+        }
         rows = Math.max(1, (TALL - 14 - top) / 18);
         scroll = Mth.clamp(scroll, 0, Math.max(0, b.lines().size() - rows));
         for (int i = scroll; i < Math.min(b.lines().size(), scroll + rows); i++) {
             var l = b.lines().get(i);
             int ry = top + (i - scroll) * 18;
+            boolean hot = hovering(RIGHT, ry, WIDE, 17, mx, my) && Choosing.of(l.item()) != null, on = choosing != null && choosing.isOf(l.item());
+            bill.add(new Shown(ry, l.item()));
+            if (hot || on) g.fill(leftPos + RIGHT - 2, topPos + ry - 1, leftPos + RIGHT + WIDE + 2, topPos + ry + 17, on ? 0x50FFC94A : 0x30B5661A);
             Hud.item(g, l.item(), leftPos + RIGHT, topPos + ry);
-            Hud.fit(g, font, Hud.called(l.item()), leftPos + RIGHT + 21, topPos + ry - 1, WIDE - 21, 0.75f, INK);
+            Hud.fit(g, font, hot ? Hud.called(l.item()).copy().withStyle(net.minecraft.ChatFormatting.UNDERLINE) : Hud.called(l.item()), leftPos + RIGHT + 21, topPos + ry - 1, WIDE - 21, 0.75f, hot ? RUST : INK);
             text(g, Component.literal(Hud.number(l.need())), RIGHT + 21, ry + 8, FAINT);
             var right = l.missing() > 0 ? tr("bill.missing", Hud.number(l.missing())) : tr("bill.ok");
             text(g, right, RIGHT + WIDE - font.width(right), ry + 8, l.missing() > 0 ? l.craftable() ? 0xFFA86A10 : RUST : LEAF);
@@ -544,11 +629,31 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             turned(readings.get(tab).click(leftPos, topPos, mx, my, button, tab == Tab.GUIDE));
             return true;
         }
+        if (tab == Tab.DRAFTS) {
+            if (choosing != null && choosing.click(this, mx, my)) {
+                click();
+                return true;
+            }
+            for (var s : bill) {
+                var c = hovering(RIGHT, s.y, WIDE, 17, mx, my) ? Choosing.of(s.item) : null;
+                if (c == null || ClientBook.working()) continue;
+                click();
+                choosing(c);
+                return true;
+            }
+            if (choosing == null && !ClientBook.working() && ClientBook.has(Page.MOSS) && hovering(LEFT, 128, WIDE, 18, mx, my)) {
+                click();
+                choosing(Choosing.palette(false));
+                return true;
+            }
+        }
         if (tab != Tab.PAGES) {
-            boolean had = name.isFocused();
-            name.setFocused(name.visible && name.isMouseOver(mx, my));
-            if (name.isFocused()) setFocused(name);
-            else if (had) setFocused(null);
+            EditBox in = null;
+            for (var box : List.of(name, search)) {
+                box.setFocused(box.visible && box.isMouseOver(mx, my));
+                if (box.isFocused()) in = box;
+            }
+            setFocused(in);
             return true;
         }
         return super.mouseClicked(mx, my, button);
@@ -587,6 +692,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     public boolean mouseScrolled(double mx, double my, double by) {
         if (readings.containsKey(tab) && readings.get(tab).scroll((int) Math.signum(by))) return true;
         if (readings.containsKey(tab)) turned(readings.get(tab).turn(by > 0 ? -1 : 1));
+        else if (choosing != null && mx < leftPos + RIGHT - 4) choosing.scroll(-(int) Math.signum(by));
         else if (tab != Tab.PAGES) scroll = Math.max(0, scroll - (int) Math.signum(by));
         else return super.mouseScrolled(mx, my, by);
         return true;
@@ -594,8 +700,13 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (name.isFocused() && key != GLFW.GLFW_KEY_ESCAPE) {
-            name.keyPressed(key, scan, mods);
+        for (var box : List.of(name, search))
+            if (box.visible && box.isFocused() && key != GLFW.GLFW_KEY_ESCAPE) {
+                box.keyPressed(key, scan, mods);
+                return true;
+            }
+        if (key == GLFW.GLFW_KEY_ESCAPE && choosing != null && !choosing.straight) {
+            choosing(null);
             return true;
         }
         Lesson.keyDown(InputConstants.getKey(key, scan));

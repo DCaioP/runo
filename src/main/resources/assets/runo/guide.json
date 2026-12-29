@@ -118,6 +118,9 @@
    },
    {
     "t": "runo.guide.rune.7"
+   },
+   {
+    "t": "runo.guide.rune.8"
    }
   ]
  },
@@ -215,6 +218,7 @@
      "bar",
      "book",
      "pages",
+     "pick",
      "sneakbook",
      "execute",
      "undo",
@@ -272,6 +276,9 @@
    },
    {
     "t": "runo.guide.level.3"
+   },
+   {
+    "t": "runo.guide.level.4"
    }
   ]
  },
@@ -320,6 +327,25 @@
   ]
  },
  {
+  "id": "sculpt",
+  "icon": "runo:rune_pebble",
+  "first": false,
+  "body": [
+   {
+    "r": "rune_pebble"
+   },
+   {
+    "t": "runo.guide.sculpt.1"
+   },
+   {
+    "t": "runo.guide.sculpt.2"
+   },
+   {
+    "t": "runo.guide.sculpt.3"
+   }
+  ]
+ },
+ {
   "id": "paint",
   "icon": "runo:rune_moss",
   "first": false,
@@ -335,6 +361,15 @@
    },
    {
     "s": "runo.guide.paint.3"
+   },
+   {
+    "t": "runo.guide.paint.4"
+   },
+   {
+    "h": "runo.guide.paint.5"
+   },
+   {
+    "t": "runo.guide.paint.6"
    }
   ]
  },
@@ -466,6 +501,12 @@
    },
    {
     "t": "runo.guide.covers.5"
+   },
+   {
+    "r": "telurite_hourglass"
+   },
+   {
+    "t": "runo.guide.covers.7"
    }
   ]
  },

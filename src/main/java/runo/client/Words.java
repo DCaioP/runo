@@ -136,6 +136,7 @@ public final class Words {
             case "book" -> key(Keys.BOOK);
             case "pages" -> key(Keys.PAGES);
             case "bar" -> key(Keys.BAR);
+            case "pick" -> key(o.keyPickItem);
             case "sprint" -> key(o.keySprint);
             case "execute" -> key(Keys.EXECUTE);
             case "undo" -> key(Keys.UNDO);
@@ -165,6 +166,8 @@ public final class Words {
             case "range" -> Config.MONOLITH_RANGE.get();
             case "heartrange" -> Config.HEART_RANGE.get();
             case "queue" -> Config.MONOLITH_QUEUE.get();
+            case "hourglass" -> Config.GLASS_BONUS.get();
+            case "hourglasses" -> runo.core.Rack.GLASSES;
             case "monolithside" -> Config.MONOLITH_SIDE.get();
             case "heartside" -> Config.HEART_SIDE.get();
             default -> {

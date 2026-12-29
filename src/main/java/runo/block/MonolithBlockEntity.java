@@ -45,7 +45,7 @@ import java.util.List;
 import java.util.UUID;
 
 public final class MonolithBlockEntity extends BlockEntity implements MenuProvider {
-    public static final int HEART = Rack.SLOTS, SLOTS = Rack.SLOTS + 1;
+    public static final int HEART = Rack.SLOTS, GLASS = HEART + 1, SLOTS = GLASS + 1;
     /** Most dots of the little model floating over it. */
     private static final int DOTS = 700;
     public static final int SPAN = 24;
@@ -53,12 +53,12 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
     public final ItemStackHandler items = new ItemStackHandler(SLOTS) {
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack s) {
-            return slot == HEART ? s.is(ModRegistry.HEART.get()) : Rack.isTool(s);
+            return slot == HEART ? s.is(ModRegistry.HEART.get()) : slot == GLASS ? s.is(ModRegistry.HOURGLASS.get()) : Rack.isTool(s);
         }
 
         @Override
         public int getSlotLimit(int slot) {
-            return 1;
+            return limit(slot);
         }
 
         @Override
@@ -71,6 +71,7 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
 
     // ---- what the client draws
     public boolean working, heart;
+    public int glasses;
     public float progress, charge;
     /** Packed as x, y, z in 0..{@link #SPAN} and a bit saying if the block goes away. */
     public int[] dots = {};
@@ -132,6 +133,15 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
 
     public boolean hasHeart() {
         return !items.getStackInSlot(HEART).isEmpty();
+    }
+
+    public static int limit(int slot) {
+        return slot == GLASS ? Rack.GLASSES : 1;
+    }
+
+    /** Blocks a second. */
+    public double speed() {
+        return Config.speed(hasHeart() ? Config.HEART_SPEED.get() : Config.MONOLITH_SPEED.get(), Math.min(Rack.GLASSES, items.getStackInSlot(GLASS).getCount()));
     }
 
     public int range() {
@@ -205,7 +215,7 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         for (int i = 0; i < Rack.SLOTS; i++) own |= !items.getStackInSlot(i).isEmpty();
         var book = BookStore.of(level.getServer()).get(job.owner);
         var rack = own ? new Rack(new net.minecraftforge.items.wrapper.RangedWrapper(items, 0, Rack.SLOTS), -1) : book.rack();
-        return new Worker(level, actor, new Stock.Of(stocks), new MonolithPower(stocks), rack, worldPosition.above(2), hasHeart() ? Config.HEART_SPEED.get() : Config.MONOLITH_SPEED.get());
+        return new Worker(level, actor, new Stock.Of(stocks), new MonolithPower(stocks), rack, worldPosition.above(2), speed());
     }
 
     private final class MonolithPower implements Power {
@@ -238,6 +248,7 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         boolean was = working;
         working = job != null;
         heart = hasHeart();
+        glasses = items.getStackInSlot(GLASS).getCount();
         status = job == null ? 0 : job.status.ordinal();
         progress = job == null ? 0 : 1 - (float) job.remaining() / job.total;
         charge = (float) energy / battery.getMaxEnergyStored();
@@ -246,7 +257,7 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
             drawn = job.id;
         }
         if (!working) dots = new int[0];
-        int now = (working ? 1 : 0) | (heart ? 2 : 0) | status << 2 | (int) (progress * 200) << 6 | (int) (charge * 60) << 16;
+        int now = (working ? 1 : 0) | (heart ? 2 : 0) | status << 2 | (int) (progress * 200) << 6 | (int) (charge * 60) << 16 | glasses << 24;
         if (now != lastSent) {
             lastSent = now;
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
@@ -314,12 +325,17 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
     @Override
     public void load(CompoundTag t) {
         super.load(t);
-        if (t.contains("items")) items.deserializeNBT(t.getCompound("items"));
+        if (t.contains("items")) {
+            var in = t.getCompound("items").copy();
+            in.putInt("Size", SLOTS); // a stone from when it had less room for things
+            items.deserializeNBT(in);
+        }
         if (t.contains("energy")) energy = t.getInt("energy");
         if (t.contains("link")) link = GlobalPos.CODEC.parse(NbtOps.INSTANCE, t.get("link")).result().orElse(null);
         if (t.contains("working")) {
             working = t.getBoolean("working");
             heart = t.getBoolean("heart");
+            glasses = t.getInt("glasses");
             progress = t.getFloat("progress");
             charge = t.getFloat("charge");
             status = t.getInt("status");
@@ -332,6 +348,7 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         var t = new CompoundTag();
         t.putBoolean("working", working);
         t.putBoolean("heart", heart);
+        t.putInt("glasses", glasses);
         t.putFloat("progress", progress);
         t.putFloat("charge", charge);
         t.putInt("status", status);

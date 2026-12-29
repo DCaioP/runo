@@ -20,16 +20,16 @@ import runo.registry.ModRegistry;
 
 public final class MonolithMenu extends AbstractContainerMenu {
     @Nullable private final MonolithBlockEntity monolith;
-    /** Energy in thousands, capacity in thousands, progress in thousandths or -1, status, side of the largest draft, what it is tied to, drafts waiting, and how far a draft may be. */
+    /** Energy in thousands, capacity in thousands, progress in thousandths or -1, status, side of the largest draft, what it is tied to, drafts waiting, how far a draft may be, and blocks a second. */
     public final ContainerData data;
 
     public MonolithMenu(int id, Inventory inv, FriendlyByteBuf buf) {
         this(id, inv, new ItemStackHandler(MonolithBlockEntity.SLOTS) {
             @Override
             public int getSlotLimit(int slot) {
-                return 1;
+                return MonolithBlockEntity.limit(slot);
             }
-        }, null, new SimpleContainerData(8));
+        }, null, new SimpleContainerData(9));
         buf.readBlockPos();
     }
 
@@ -47,7 +47,8 @@ public final class MonolithMenu extends AbstractContainerMenu {
                     case 4 -> m.side();
                     case 5 -> supply();
                     case 6 -> m.waiting();
-                    default -> m.range();
+                    case 7 -> m.range();
+                    default -> (int) m.speed();
                 };
             }
 
@@ -65,7 +66,7 @@ public final class MonolithMenu extends AbstractContainerMenu {
 
             @Override
             public int getCount() {
-                return 8;
+                return 9;
             }
         });
     }
@@ -74,8 +75,9 @@ public final class MonolithMenu extends AbstractContainerMenu {
         super(ModRegistry.MONOLITH_MENU.get(), id);
         monolith = m;
         this.data = data;
-        for (int i = 0; i < 3; i++) addSlot(new SlotItemHandler(items, i, 26 + i * 20, 36));
-        addSlot(new SlotItemHandler(items, MonolithBlockEntity.HEART, 134, 36));
+        for (int i = 0; i < 3; i++) addSlot(new SlotItemHandler(items, i, 12 + i * 20, 36));
+        addSlot(new SlotItemHandler(items, MonolithBlockEntity.HEART, 118, 36));
+        addSlot(new SlotItemHandler(items, MonolithBlockEntity.GLASS, 146, 36));
         for (int y = 0; y < 3; y++) for (int x = 0; x < 9; x++) addSlot(new Slot(inv, 9 + y * 9 + x, 8 + x * 18, 104 + y * 18));
         for (int x = 0; x < 9; x++) addSlot(new Slot(inv, x, 8 + x * 18, 162));
         addDataSlots(data);

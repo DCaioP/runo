@@ -26,8 +26,8 @@ final class Keys {
     private static final String GROUP = "key.categories.runo";
 
     static final KeyMapping BOOK = new KeyMapping("key.runo.book", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, GROUP),
-            // Not "pages", its name when it had no button: what was saved then would leave it without one.
-            PAGES = new KeyMapping("key.runo.screen", READING, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE, GROUP),
+            // Not "pages" nor "screen", its names when it had no key and when it had the middle button: what was saved then would win over this.
+            PAGES = reading("leaves", GLFW.GLFW_KEY_B),
             EXECUTE = reading("execute", GLFW.GLFW_KEY_X), UNDO = reading("undo", GLFW.GLFW_KEY_Z), REDO = reading("redo", InputConstants.UNKNOWN.getValue()), MODE = reading("mode", GLFW.GLFW_KEY_R), CLEAR = reading("clear", GLFW.GLFW_KEY_C), BAR = reading("bar", GLFW.GLFW_KEY_V);
     static final KeyMapping[] ALL = {BOOK, PAGES, BAR, EXECUTE, UNDO, REDO, MODE, CLEAR};
     private static final KeyMapping[] OWN = {PAGES, BAR, EXECUTE, UNDO, REDO, MODE, CLEAR};
@@ -50,6 +50,7 @@ final class Keys {
         // R reloads the shaders for everybody who has Iris or Oculus, and a big modpack has something on every letter.
         for (var other : mc.options.keyMappings)
             for (var mine : OWN) if (other != mine && other.getKeyModifier() == KeyModifier.NONE && other.getKey().equals(mine.getKey()) && !other.isUnbound()) while (other.consumeClick()) { }
+        while (mc.options.keyPickItem.consumeClick()) Gesture.pick();
         for (int i = 0; i < 9; i++) while (mc.options.keyHotbarSlots[i].consumeClick()) ClientBook.turnTo(ClientBook.bar() * BookData.BAR + i);
     }
 

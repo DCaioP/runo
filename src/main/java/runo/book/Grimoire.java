@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.network.NetworkHooks;
@@ -112,6 +113,12 @@ public final class Grimoire {
             sendDraft(p, d, i);
             break;
         }
+        if (d.open && p.tickCount % 20 == 0) { // a work wears the tools without anybody touching them
+            int worn = 0;
+            for (int i = 0; i < Rack.SLOTS; i++) worn = worn * 31 + d.tools.getStackInSlot(i).getDamageValue();
+            if (worn != d.worn) d.stamp++;
+            d.worn = worn;
+        }
         if (d.stamp != d.sent) {
             d.sent = d.stamp;
             sendBook(p, d, book);
@@ -125,6 +132,7 @@ public final class Grimoire {
     private static void setOpen(ServerPlayer p, BookData d, boolean open) {
         if (d.open == open) return;
         d.open = open;
+        d.bare = false;
         d.stamp++;
         if (open) {
             sendAll(p, d);
@@ -145,7 +153,7 @@ public final class Grimoire {
         for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
         boolean settled = settled(p);
         boolean here = d.selection != null && p.level().dimension().location().toString().equals(d.selectionDim);
-        Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.page, pages, tools, d.lock, d.link == null ? null : d.link.pos(),
+        Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.bare, d.page, pages, tools, d.glasses(), d.lock, d.link == null ? null : d.link.pos(),
                 d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, List.copyOf(d.palette), cover(book), Config.SIDE[cover(book)].get(), chapters(p), settled));
         Net.watching(p, holder(p, d, book));
     }
@@ -153,7 +161,7 @@ public final class Grimoire {
     public static ToClient.Holder holder(ServerPlayer p, BookData d, ItemStack book) {
         var tools = new ArrayList<ItemStack>();
         for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
-        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.pages.getStackInSlot(d.page).copy(), tools, List.copyOf(d.palette), d.link != null, Works.busy(p), settled(p));
+        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.bare ? ItemStack.EMPTY : d.pages.getStackInSlot(d.page).copy(), tools, d.glasses(), List.copyOf(d.palette), d.link != null, Works.busy(p), settled(p));
     }
 
     private static boolean settled(ServerPlayer p) {
@@ -236,7 +244,7 @@ public final class Grimoire {
         var book = find(p);
         if (book.isEmpty()) return null;
         var d = BookStore.of(p);
-        int speed = Config.SPEED[cover(book)].get();
+        double speed = Config.speed(Config.SPEED[cover(book)].get(), d.glasses());
         return new Worker(p.serverLevel(), p, stock(p, d), new BookPower(p, d, book), d.rack(), p.blockPosition().above(), undo ? speed * 2 : speed);
     }
 
@@ -326,8 +334,9 @@ public final class Grimoire {
             }
             case SCREEN -> openPages(p, book);
             case PAGE -> {
-                if (arg < 0 || arg >= BookData.PAGES || arg == d.page) return;
+                if (arg < 0 || arg >= BookData.PAGES || arg == d.page && !d.bare) return;
                 d.page = arg;
+                d.bare = false;
                 d.stamp++;
                 sound(p, ModRegistry.SOUND_PAGE, 0.5f, 0.95f + p.getRandom().nextFloat() * 0.15f);
             }
@@ -457,7 +466,7 @@ public final class Grimoire {
                 return false;
             }
         }
-        if (!erase && draft.map.size() + set.size() > most) {
+        if (!erase && draft.map.size() + set.cells.keySet().longStream().filter(k -> !draft.map.cells.containsKey(k)).count() > most) {
             say(p, Tone.BAD, "too_many", String.format("%,d", most));
             return false;
         }
@@ -581,21 +590,13 @@ public final class Grimoire {
                 if (plan.skipped > 0) say(p, Tone.PLAIN, "skipped", plan.skipped);
                 chapter(p, "remembered");
             }
+            case GRAB -> {
+                if (ready(p, d, null)) grab(p, d, pos, face);
+            }
             case PASTE -> paste(p, d, pos, Rotation.values()[arg & 3], (arg & 4) != 0 ? Mirror.FRONT_BACK : Mirror.NONE);
             case PICK -> {
                 if (!ready(p, d, Page.MOSS)) return;
-                var s = Cost.plain(Terrain.clean(p.level().getBlockState(pos)));
-                if (Cost.of(s).impossible() || Cost.of(s).free() || !Terrain.isGround(s) || s.hasBlockEntity()) {
-                    say(p, Tone.BAD, "bad_palette");
-                    return;
-                }
-                if (!d.palette.remove(s)) {
-                    if (d.palette.size() >= Op.MAX_PALETTE) d.palette.remove(0);
-                    d.palette.add(s);
-                    say(p, Tone.GOOD, "picked", s.getBlock().getName());
-                } else say(p, Tone.PLAIN, "unpicked", s.getBlock().getName());
-                d.changed();
-                sound(p, ModRegistry.SOUND_DRAW, 0.5f, 1.4f);
+                pick(p, new View(p.level(), drawnHere(p, d, pos)).get(pos.getX(), pos.getY(), pos.getZ()));
             }
             case LINK -> {
                 if (!ready(p, d, Page.LINK)) return;
@@ -617,6 +618,86 @@ public final class Grimoire {
                 chapter(p, "linked");
             }
         }
+    }
+
+    /** The drawing a point is in, to see it as it is seen. */
+    @Nullable
+    private static BlockMap drawnHere(ServerPlayer p, BookData d, BlockPos at) {
+        int slot = d.slotNear(p.level().dimension(), at, Config.DRAFT_DISTANCE.get());
+        return slot < 0 ? null : d.drafts[slot].map;
+    }
+
+    /** A block like the one that is seen there goes to the hand: from the bag, or else a stack of it from the base. The tool makes room for it, and the book stays open. */
+    private static void grab(ServerPlayer p, BookData d, BlockPos at, Direction face) {
+        var seen = new View(p.level(), drawnHere(p, d, at)).get(at.getX(), at.getY(), at.getZ());
+        var want = seen == p.level().getBlockState(at) ? seen.getCloneItemStack(new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), face, at, false), p.level(), at, p)
+                : seen.getBlock().getCloneItemStack(p.level(), at, seen);
+        if (want.isEmpty()) return;
+        var inv = p.getInventory();
+        if (p.getAbilities().instabuild) inv.setPickedItem(want);
+        else {
+            int slot = inv.findSlotMatchingItem(want);
+            if (slot < 0) slot = fetch(p, d, want.getItem());
+            var other = new ItemStack(Bill.line(seen)); // grass that nobody has is earth, as on the bill
+            if (slot < 0 && !other.isEmpty() && !other.is(want.getItem()) && (slot = inv.findSlotMatchingItem(other)) < 0) slot = fetch(p, d, other.getItem());
+            if (slot < 0) {
+                say(p, Tone.BAD, "none_of", want.getHoverName());
+                return;
+            }
+            if (net.minecraft.world.entity.player.Inventory.isHotbarSlot(slot)) inv.selected = slot;
+            else inv.pickSlot(slot);
+        }
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(inv.selected));
+        d.bare = true;
+        d.stamp++;
+        p.level().playSound(null, p.getX(), p.getY() + 1, p.getZ(), net.minecraft.sounds.SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.25f, 0.8f + p.getRandom().nextFloat() * 0.3f);
+    }
+
+    /** Brings a stack from the base the book is tied to, if there is a place for it. Gives where it is now, or -1. */
+    private static int fetch(ServerPlayer p, BookData d, net.minecraft.world.item.Item item) {
+        var base = network(p, d);
+        var inv = p.getInventory();
+        int to = inv.getFreeSlot();
+        if (base == null || to < 0) return -1;
+        int got = base.take(item, item.getMaxStackSize());
+        if (got <= 0) return -1;
+        inv.setItem(to, new ItemStack(item, got));
+        return to;
+    }
+
+    /** Puts a block in the palette of the moss, or takes it out. */
+    public static void pick(ServerPlayer p, BlockState seen) {
+        var d = BookStore.of(p);
+        if (find(p).isEmpty() || !d.has(Page.MOSS)) return;
+        var s = Cost.plain(Terrain.clean(seen));
+        if (Cost.of(s).impossible() || Cost.of(s).free() || !Terrain.isGround(s) || s.hasBlockEntity()) {
+            say(p, Tone.BAD, "bad_palette");
+            return;
+        }
+        if (!d.palette.remove(s)) {
+            if (d.palette.size() >= Op.MAX_PALETTE) d.palette.remove(0);
+            d.palette.add(s);
+            say(p, Tone.GOOD, "picked", s.getBlock().getName());
+        } else say(p, Tone.PLAIN, "unpicked", s.getBlock().getName());
+        d.changed();
+        sound(p, ModRegistry.SOUND_DRAW, 0.5f, 1.4f);
+    }
+
+    /** One block for another in the whole drawing around the player. A step like any other, so it can be undone. */
+    public static void swap(ServerPlayer p, boolean loose, net.minecraft.world.level.block.Block from, BlockState to) {
+        var d = BookStore.of(p);
+        if (find(p).isEmpty()) return;
+        int slot = d.slotNear(p.level().dimension(), p.blockPosition(), Config.DRAFT_DISTANCE.get());
+        if (slot < 0) return;
+        var draft = d.drafts[slot];
+        var got = new BlockMap();
+        for (var e : draft.map.cells.long2ObjectEntrySet()) {
+            var was = e.getValue();
+            boolean any = draft.map.loose.contains(e.getLongKey());
+            if (was.isAir() || any != loose || !loose && was.getBlock() != from || draft.isPinned(e.getLongKey()) || !Choice.fits(to, was)) continue;
+            got.put(e.getLongKey(), Choice.dress(to, was), false);
+        }
+        if (!got.isEmpty() && merge(p, d, draft, got, null, null, 0)) say(p, Tone.GOOD, "swapped", got.size(), to.getBlock().getName());
     }
 
     private static void paste(ServerPlayer p, BookData d, BlockPos target, Rotation rot, Mirror mirror) {
@@ -749,7 +830,7 @@ public final class Grimoire {
     /** With the Link open, touching a monolith ties it to where the book is tied, or lets it go. False when another page is open. */
     public static boolean tie(ServerPlayer p, MonolithBlockEntity m) {
         var d = BookStore.of(p);
-        if (find(p).isEmpty() || Page.of(d.pages.getStackInSlot(d.page)) != Page.LINK) return false;
+        if (find(p).isEmpty() || d.current() != Page.LINK) return false;
         if (d.link == null) {
             say(p, Tone.BAD, "link_first");
             return true;

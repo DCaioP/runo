@@ -52,6 +52,8 @@ final class Diorama {
                 float bank = Math.abs(cz - 1.4f * Mth.sin(x * 0.62f));
                 yield 3.2f - (bank < 1.1f ? 2.4f * k * Mth.clamp((k * (W + 4) - x) / 4, 0, 1) : 0);
             }
+            // A square block of stone, and what the water of a river would leave of it.
+            case PEBBLE -> Math.max(1, Mth.lerp(k, Math.abs(cx) <= 3.6f && Math.abs(cz) <= 2.6f ? 6 : 1, 1 + 5.4f * Mth.sqrt(Math.max(0, 1 - cx * cx / 17 - cz * cz / 10))));
             case MOUNTAIN -> 1 + k * Math.max(0, 9.5f - r * 2.1f + 0.9f * Mth.sin(x * 2.3f + z * 1.7f)) * (r > 4.4f ? 0 : 1);
         };
     }
@@ -60,6 +62,7 @@ final class Diorama {
         float cx = x - (W - 1) / 2f, cz = z - (D - 1) / 2f, r = Mth.sqrt(cx * cx + cz * cz);
         return switch (p) {
             case MOSS -> r < k * 7.2f ? new int[]{Kit.MOSS, STONE, Kit.MOSS, GRASS, LEAF}[(x * 5 + z * 3) % 5] : EARTH;
+            case PEBBLE -> h > 1.3f ? STONE : GRASS;
             case MOUNTAIN -> h > 6.6f ? SNOW : h > 3.4f ? STONE : GRASS;
             case WELL -> Math.abs(cx) <= 1.1f && Math.abs(cz) <= 1.1f && k > 0.1f ? STONE : GRASS;
             default -> GRASS;
@@ -152,6 +155,16 @@ final class Diorama {
                     if (c > k * 1.1) break;
                     double x = Mth.lerp(c, -0.18, 0.18), y = 1.6 * STEP + 0.055 + Math.sin(Math.PI * c) * 0.075, big = 0.006 + 0.006 * Math.max(0, 1 - 5 * Math.abs(c - t * 0.7 % 1));
                     kit.box(i % 2 == 0 ? HEART : TELURITE, x - big, y - big, -big, x + big, y + big, big);
+                }
+            }
+            case PEBBLE -> { // what wears it goes round and round over it
+                double g = t * 2.1, x = Math.cos(g) * 0.115, z = Math.sin(g) * 0.075, y = Math.max(1.4, height(p, (int) Math.round(x / CELL + (W - 1) / 2.0), (int) Math.round(z / CELL + (D - 1) / 2.0), k, t)) * STEP + 0.016;
+                kit.push().move(x, y, z).turnY(-Math.toDegrees(g)).turnX(t * 260);
+                for (int i = 0; i < 2; i++) kit.push().turnX(i * 45).box(STONE, -0.016, -0.011, -0.011, 0.016, 0.011, 0.011).box(HEART, -0.004, -0.0135, -0.0135, 0.004, 0.0135, 0.0135).pop();
+                kit.pop();
+                for (int i = 0; i < 5; i++) { // and the dust it leaves
+                    double c = (t * 1.3 + i * 0.2) % 1, b = g - 0.25 - c * 0.9;
+                    if (k < 0.97f) kit.lit(SNOW, 0.6 * (1 - c), Math.cos(b) * 0.115 - 0.003, y + 0.02 * c, Math.sin(b) * 0.075 - 0.003, Math.cos(b) * 0.115 + 0.003, y + 0.02 * c + 0.006, Math.sin(b) * 0.075 + 0.003);
                 }
             }
             case MOUNTAIN -> {

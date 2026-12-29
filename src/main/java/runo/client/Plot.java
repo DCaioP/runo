@@ -71,6 +71,11 @@ final class Plot {
         });
     }
 
+    /** A square block, with nothing round about it. */
+    static Plot block() {
+        return new Plot((x, z) -> Math.abs(x - 4) <= 2 && Math.abs(z - 4) <= 2 ? 6 : 2);
+    }
+
     static Plot rough() {
         return new Plot((x, z) -> Math.round(3.1f + 1.2f * Mth.sin(x * 1.15f + z * 0.6f) + 0.9f * Mth.cos(z * 1.4f - x * 0.5f)));
     }
@@ -164,6 +169,11 @@ final class Plot {
     void pull(int cx, int cz, float r, int by) {
         int from = high[cx][cz];
         around(cx, cz, r, (x, z) -> want[x][z] = Mth.clamp(from + by, 1, MOST));
+    }
+
+    /** One layer less, or one more. */
+    void layer(int cx, int cz, float r, int by) {
+        around(cx, cz, r, (x, z) -> want[x][z] = Mth.clamp(want[x][z] + by, 1, MOST));
     }
 
     void mountain(int cx, int cz, float r, int by) {

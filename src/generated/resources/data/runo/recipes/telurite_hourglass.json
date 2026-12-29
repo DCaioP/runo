@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DTD",
+    "GCG",
+    "DTD"
+  ],
+  "key": {
+    "D": {
+      "tag": "forge:gems/diamond"
+    },
+    "T": {
+      "item": "runo:telurite_block"
+    },
+    "G": {
+      "tag": "forge:glass"
+    },
+    "C": {
+      "item": "minecraft:clock"
+    }
+  },
+  "result": {
+    "item": "runo:telurite_hourglass",
+    "count": 1
+  }
+}

@@ -247,6 +247,27 @@ final class Floating {
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, down > 0.5f ? LightTexture.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
         }
+        for (int i = 0; i < o.h.glasses(); i++) { // over it, the other way round
+            double g = -t * 0.55 + i * Math.PI * 2 / o.h.glasses();
+            var ps = new PoseStack();
+            ps.last().pose().set(base.last().pose());
+            ps.last().normal().set(base.last().normal());
+            ps.translate(o.at.x + Math.cos(g) * 0.27 * open - cam.x, o.at.y + 0.3 + Math.sin(t * 1.5 + i) * 0.03 - cam.y, o.at.z + Math.sin(g) * 0.27 * open - cam.z);
+            pour(ps, i, t, o.h.working());
+            float size = (mine ? 0.13f : 0.2f) * open;
+            ps.scale(size, size, size);
+            mc.getItemRenderer().renderStatic(GLASS, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
+        }
+    }
+
+    static final ItemStack GLASS = new ItemStack(runo.registry.ModRegistry.HOURGLASS.get());
+
+    /** An hourglass runs out and is turned over, more often while there is work. */
+    static void pour(PoseStack ps, int i, double t, boolean working) {
+        double c = t * (working ? 0.9 : 0.3) + i * 0.29;
+        float k = Mth.clamp((float) (c - Math.floor(c)) * (working ? 3 : 7), 0, 1);
+        ps.mulPose(Axis.YP.rotationDegrees((float) Math.sin(t * 0.7 + i) * 30));
+        ps.mulPose(Axis.ZP.rotationDegrees(180 * (float) (Math.floor(c) % 2 + k * k * (3 - 2 * k))));
     }
 
     /** The light around the book: the rune over the page, an aura, a beam to the work. */

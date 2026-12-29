@@ -15,7 +15,7 @@ import java.util.Locale;
 
 /** The stone: its tools, its heart, its charge, and how the work is going. */
 public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
-    private static final int LINK_X = 100, LINK_Y = 36;
+    private static final int LINK_X = 86, LINK_Y = 36;
     private static final int GOLD = 0xFFFFE6A0, GRAY = 0xFFB9B6C2;
 
     public MonolithScreen(MonolithMenu menu, Inventory inv, Component title) {
@@ -65,11 +65,11 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
         g.drawString(font, title, x + 8, y + 5, GOLD, false);
         for (int i = 0; i < MonolithBlockEntity.SLOTS; i++) {
             var s = menu.slots.get(i);
-            boolean heart = i == MonolithBlockEntity.HEART;
-            g.setColor(heart ? 0.75f : 0.5f, heart ? 0.45f : 0.48f, heart ? 0.3f : 0.55f, 1);
+            boolean heart = i == MonolithBlockEntity.HEART, glass = i == MonolithBlockEntity.GLASS;
+            g.setColor(heart ? 0.75f : glass ? 0.72f : 0.5f, heart ? 0.45f : glass ? 0.62f : 0.48f, heart || glass ? 0.3f : 0.55f, 1);
             g.blit(BookScreen.TEX, x + s.x - 1, y + s.y - 1, 300, 0, 18, 18, BookScreen.SHEET, BookScreen.SHEET);
             g.setColor(1, 1, 1, 1);
-            if (!s.hasItem() && isHovering(s.x, s.y, 16, 16, mx, my)) setTooltipForNextRenderPass(font.split(Component.translatable(heart ? "runo.screen.monolith.heart" : "runo.screen.monolith.tools"), 180));
+            if (!s.hasItem() && isHovering(s.x, s.y, 16, 16, mx, my)) setTooltipForNextRenderPass(font.split(heart ? Component.translatable("runo.screen.monolith.heart") : glass ? Component.translatable("runo.screen.glass", runo.core.Rack.GLASSES, runo.Config.GLASS_BONUS.get()) : Component.translatable("runo.screen.monolith.tools"), 180));
         }
         // idle: what to do; working: how it goes
         int status = Mth.clamp(menu.data.get(3), 0, Job.Status.values().length - 1);
@@ -86,6 +86,8 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
             if (menu.data.get(6) > 0) g.drawString(font, Component.translatable("runo.screen.monolith.queue", menu.data.get(6)), x + 8, y + 77, GRAY, false);
         }
         supply(g, mx, my);
+        var speed = Component.translatable("runo.screen.speed", menu.data.get(8));
+        if (!working()) g.drawString(font, speed, x + 167 - font.width(speed), y + 5, GRAY, false);
         if (working()) {
             var s = stop();
             boolean over = overStop(mx, my);

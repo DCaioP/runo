@@ -89,7 +89,11 @@ public final class ClientEvents {
 
         @SubscribeEvent
         public static void overlays(RegisterGuiOverlaysEvent e) {
-            e.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "grimoire", (gui, g, partial, w, h) -> Hud.draw(g, partial, w, h));
+            e.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "grimoire", (gui, g, partial, w, h) -> {
+                Hud.draw(g, partial, w, h);
+                gui.leftHeight += Hud.lift(partial); // hearts, armour, food, air, and whatever other mods pile over them
+                gui.rightHeight += Hud.lift(partial);
+            });
         }
     }
 
@@ -167,6 +171,24 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void overlay(RenderGuiOverlayEvent.Pre e) {
             if (Hud.instead() && (e.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id()) || e.getOverlay().id().equals(VanillaGuiOverlay.ITEM_NAME.id()))) e.setCanceled(true);
+        }
+
+        /** The two that the game writes at a height of their own. */
+        private static final java.util.Set<net.minecraft.resources.ResourceLocation> FIXED = java.util.Set.of(VanillaGuiOverlay.EXPERIENCE_BAR.id(), VanillaGuiOverlay.JUMP_BAR.id());
+        private static int lifted;
+
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public static void lift(RenderGuiOverlayEvent.Pre e) {
+            if (!FIXED.contains(e.getOverlay().id())) return;
+            lifted = Hud.lift(e.getPartialTick());
+            e.getGuiGraphics().pose().translate(0, -lifted, 0);
+        }
+
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void letDown(RenderGuiOverlayEvent.Post e) {
+            if (!FIXED.contains(e.getOverlay().id())) return;
+            e.getGuiGraphics().pose().translate(0, lifted, 0);
+            lifted = 0;
         }
 
         @SubscribeEvent

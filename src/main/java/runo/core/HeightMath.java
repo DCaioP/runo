@@ -4,8 +4,21 @@ package runo.core;
 public final class HeightMath {
     private HeightMath() {}
 
-    /** One Gaussian pass (sigma about 1.2 blocks). Cells marked NaN are holes and are ignored. */
-    public static double[] smooth(double[] h, int w, int d) {
+    /** How far apart the blocks are that each pass of the wind looks at, from a breeze to a gale. The wider it looks, the larger the hills it takes away. */
+    private static final int[][] WIND = {{1}, {1}, {1, 2}, {1, 2, 3, 1}, {1, 2, 4, 5, 3, 1}};
+    public static final int STRONGEST = WIND.length;
+
+    /** The land after the wind, {@code strength} from 1 to {@link #STRONGEST}. */
+    public static double[] blow(double[] h, int w, int d, int strength) {
+        int k = Math.max(1, Math.min(STRONGEST, strength));
+        var out = h;
+        for (int step : WIND[k - 1]) out = smooth(out, w, d, step);
+        if (k == 1) for (int i = 0; i < h.length; i++) out[i] = (out[i] + h[i]) / 2;
+        return out;
+    }
+
+    /** One Gaussian pass (sigma about 1.2 blocks, times the step). Cells marked NaN are holes and are ignored. */
+    public static double[] smooth(double[] h, int w, int d, int step) {
         var out = new double[h.length];
         for (int z = 0; z < d; z++)
             for (int x = 0; x < w; x++) {
@@ -17,9 +30,9 @@ public final class HeightMath {
                 double sum = 0, weight = 0;
                 for (int dz = -2; dz <= 2; dz++)
                     for (int dx = -2; dx <= 2; dx++) {
-                        int nx = x + dx, nz = z + dz;
+                        int nx = x + dx * step, nz = z + dz * step;
                         if (nx < 0 || nz < 0 || nx >= w || nz >= d || Double.isNaN(h[nz * w + nx])) continue;
-                        double k = Math.exp(-(dx * dx + dz * dz) / 3.0);
+                        double k = NEAR[dx * dx + dz * dz];
                         sum += k * h[nz * w + nx];
                         weight += k;
                     }
@@ -27,6 +40,29 @@ public final class HeightMath {
             }
         return out;
     }
+
+    private static final double[] NEAR = new double[9];
+
+    static {
+        for (int i = 0; i < NEAR.length; i++) NEAR[i] = Math.exp(-i / 3.0);
+    }
+
+    /** How solid each cell of a cube is once it is blurred along its three axes, 0 to 1. A flat wall is over half on one side and under it on the other, at any slope. */
+    public static double[] soften(boolean[] solid, int side) {
+        var in = new double[solid.length];
+        for (int i = 0; i < in.length; i++) in[i] = solid[i] ? 1 : 0;
+        for (int step = 1; step < in.length; step *= side) {
+            var out = new double[in.length];
+            for (int i = 0; i < in.length; i++) {
+                int at = i / step % side, first = i - at * step;
+                for (int d = -2; d <= 2; d++) out[i] += in[first + Math.max(0, Math.min(side - 1, at + d)) * step] * BELL[d + 2];
+            }
+            in = out;
+        }
+        return in;
+    }
+
+    private static final double[] BELL = {1 / 16.0, 4 / 16.0, 6 / 16.0, 4 / 16.0, 1 / 16.0};
 
     /** 1 in the middle of a brush, easing to 0 at the edge. */
     public static double falloff(double distance, double radius) {

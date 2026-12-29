@@ -22,15 +22,17 @@ import java.util.List;
  * @param a      block the stroke starts on
  * @param b      block it ends on (slope and river)
  * @param face   side of the block that was grabbed
- * @param amount blocks to pull or push, passes of smoothing, height of a mountain, depth of a river
+ * @param amount blocks to pull or push, strength of the wind, height of a mountain, depth of a river, what the pebble does
  * @param radius brush radius, when there is no selection around {@code a}
  * @param alt    the rune's second mode
  * @param erase  takes back what is drawn under the brush, instead of drawing
  */
 public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, boolean alt,
                  @Nullable BoundingBox selection, List<BlockState> palette, boolean erase) {
-    public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN }
+    public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE }
 
+    /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
+    public static final int POLISH = 0, CARVE = 1, GROW = 2;
     public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PALETTE = 6;
 
     public Op {
@@ -100,8 +102,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         } else for (var it = drawn.cells.keySet().iterator(); it.hasNext(); ) {
             long k = it.nextLong();
             int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
-            // Paint is on the surface; everything else shapes whole columns, and half a column would be left hanging.
-            if (type == Type.MOSS ? a.distToCenterSqr(x + 0.5, y + 0.5, z + 0.5) <= (radius + 0.5) * (radius + 0.5) : inBrush(x, z)) gone.add(k);
+            // These two work with a ball, on any side of a shape; everything else shapes whole columns, and half a column would be left hanging.
+            if (type == Type.MOSS || type == Type.PEBBLE ? inBall(a, x, y, z) : inBrush(x, z)) gone.add(k);
         }
         for (var it = gone.iterator(); it.hasNext(); ) {
             long k = it.nextLong();
@@ -154,6 +156,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             case MOSS -> paint(v, out);
             case SPROUT, WELL -> pull(v, out);
             case RIVER -> river(v, out);
+            case PEBBLE -> sculpt(v, out);
             default -> land(v, out);
         }
         return out;
@@ -172,6 +175,11 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         return dx * dx + dz * dz <= (radius + 0.5) * (radius + 0.5);
     }
 
+    private boolean inBall(BlockPos c, int x, int y, int z) {
+        double dx = x - c.getX(), dy = y - c.getY(), dz = z - c.getZ();
+        return dx * dx + dy * dy + dz * dz <= (radius + 0.5) * (radius + 0.5);
+    }
+
     private void land(View v, BlockMap out) {
         var r = reach();
         var p = new Patch(v, r.minX(), r.minZ(), r.maxX(), r.maxZ(), type == Type.WIND ? 3 : 1, a.getY());
@@ -179,7 +187,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         int from = Terrain.surface(v, a.getX(), a.getZ(), a.getY()), to = type == Type.SLOPE ? Terrain.surface(v, b.getX(), b.getZ(), b.getY()) : 0;
         if (from == Terrain.NONE || to == Terrain.NONE) return;
         double[] soft = p.now;
-        if (type == Type.WIND) for (int k = 0; k < Math.max(1, amount); k++) soft = HeightMath.smooth(soft, p.w, p.d);
+        if (type == Type.WIND) soft = HeightMath.blow(soft, p.w, p.d, amount);
         long seed = a.asLong() * 31 + radius;
         for (int i = 0; i < p.now.length; i++) {
             int x = p.x(i), z = p.z(i);
@@ -315,7 +323,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             for (int z = r.minZ(); z <= r.maxZ(); z++) {
                 if (!v.loaded(x, z)) continue;
                 for (int y = Math.max(r.minY(), v.minY()); y <= Math.min(r.maxY(), v.maxY()); y++) {
-                    if (!sel && a.distToCenterSqr(x + 0.5, y + 0.5, z + 0.5) > (radius + 0.5) * (radius + 0.5)) continue;
+                    if (!sel && !inBall(a, x, y, z)) continue;
                     var s = v.get(x, y, z);
                     if (!Terrain.isGround(s) || !exposed(v, x, y, z)) continue;
                     var pick = palette.get((int) (HeightMath.noise(x * 0.71 + y * 0.37, z * 0.71 - y * 0.29, 977) * 7919) % palette.size());
@@ -327,6 +335,124 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     private static boolean exposed(View v, int x, int y, int z) {
         for (var d : Direction.values()) if (!v.get(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ()).canOcclude()) return true;
         return false;
+    }
+
+    // ---- pebble
+
+    /** The blocks around a ball, as nothing but solid or not, before and after. */
+    private final class Lump {
+        final View v;
+        final int x0, y0, z0, side = 2 * (radius + 2) + 1;
+        final boolean[] was = new boolean[side * side * side], now;
+        /** What each cell that is filled will be made of. */
+        final BlockState[] made = new BlockState[was.length];
+
+        Lump(View v, BlockPos c) {
+            this.v = v;
+            x0 = c.getX() - radius - 2;
+            y0 = c.getY() - radius - 2;
+            z0 = c.getZ() - radius - 2;
+            for (int i = 0; i < was.length; i++) was[i] = Terrain.isGround(state(i));
+            now = was.clone();
+        }
+
+        int x(int i) { return x0 + i % side; }
+
+        int z(int i) { return z0 + i / side % side; }
+
+        int y(int i) { return y0 + i / (side * side); }
+
+        int next(int i, Direction d) { return i + d.getStepX() + d.getStepZ() * side + d.getStepY() * side * side; }
+
+        BlockState state(int i) { return v.get(x(i), y(i), z(i)); }
+
+        /** Whether it has a neighbour across a face that is solid, or that is not. */
+        boolean beside(boolean[] in, int i, boolean solid) {
+            for (var d : Direction.values()) if (in[next(i, d)] == solid) return true;
+            return false;
+        }
+
+        boolean inside(int i) {
+            int x = i % side, z = i / side % side, y = i / (side * side);
+            return x > 0 && y > 0 && z > 0 && x < side - 1 && y < side - 1 && z < side - 1;
+        }
+    }
+
+    /** The brush is a ball: it goes over walls, ceilings and what is only drawn as well as over the ground. In a selection, it stays inside. */
+    private void sculpt(View v, BlockMap out) {
+        var c = amount == GROW ? a.relative(face) : a;
+        var l = new Lump(v, c);
+        boolean only = selection != null && selection.isInside(a);
+        var soft = amount == CARVE || amount == GROW ? null : HeightMath.soften(l.was, l.side);
+        for (int i = 0; i < l.was.length; i++) {
+            int x = l.x(i), y = l.y(i), z = l.z(i);
+            if (!inBall(c, x, y, z) || y < v.minY() || y > v.maxY() || !v.loaded(x, z) || only && !selection.isInside(new BlockPos(x, y, z))) continue;
+            boolean solid = amount == CARVE ? l.was[i] && !l.beside(l.was, i, false) : amount == GROW ? l.was[i] || l.beside(l.was, i, true) : soft[i] == 0.5 ? l.was[i] : soft[i] > 0.5;
+            if (solid == l.was[i]) continue;
+            if (solid) {
+                var there = l.state(i);
+                if (!Terrain.isOpen(there) && !(Terrain.isGrowth(there) && !there.blocksMotion()) || (l.made[i] = like(l, i)) == null) continue;
+            }
+            l.now[i] = solid;
+        }
+        // What grows there goes first, and then the shape.
+        for (int i = 0; i < l.was.length; i++) {
+            if (l.now[i] == l.was[i]) continue;
+            if (l.now[i] && Terrain.isGrowth(l.state(i))) Terrain.clearGrowth(v, out, l.x(i), l.y(i) - 1, l.z(i));
+            else if (!l.now[i] && Terrain.isGrowth(v.get(l.x(i), l.y(i) + 1, l.z(i)))) Terrain.clearGrowth(v, out, l.x(i), l.y(i), l.z(i));
+        }
+        for (int i = l.was.length - 1; i >= 0; i--) { // from the top down, so that the skin of the ground goes down with it
+            if (!l.now[i] && l.was[i]) {
+                out.put(l.x(i), l.y(i), l.z(i), BlockMap.AIR, false);
+                var skin = skin(l, i);
+                int under = l.next(i, Direction.DOWN);
+                if (skin != null && l.now[under] && l.was[under] && l.state(under).is(Terrain.NATURAL)) out.put(l.x(under), l.y(under), l.z(under), skin, false);
+            } else if (l.now[i] && l.inside(i)) skinned(l, i, out);
+        }
+    }
+
+    /** The topsoil that lies over a cell that goes away, or is that cell, when nothing but cells that go away is in between. */
+    @Nullable
+    private static BlockState skin(Lump l, int i) {
+        for (int k = i; k < l.was.length && l.was[k] && !l.now[k]; k += l.side * l.side) {
+            var s = l.state(k);
+            if (s.is(Terrain.TOPSOIL)) return Terrain.clean(s);
+        }
+        return null;
+    }
+
+    /** Puts a cell that is filled now, and sets right one that was drawn before: grass is only on top, and only what is buried can be just any block. */
+    private static void skinned(Lump l, int i, BlockMap out) {
+        long k = BlockPos.asLong(l.x(i), l.y(i), l.z(i));
+        boolean fresh = !l.was[i], buried = !l.beside(l.now, i, false);
+        var drawn = l.v.over();
+        if (!fresh && (drawn == null || !drawn.cells.containsKey(k)) || out.cells.containsKey(k) && !fresh) return;
+        var s = fresh ? l.made[i] : drawn.get(k);
+        boolean covered = s.is(Terrain.TOPSOIL) && l.now[l.next(i, Direction.UP)];
+        if (covered) s = Terrain.under(s);
+        if (fresh || covered) out.put(k, s, buried && s.is(Terrain.NATURAL));
+        else if (!buried && drawn.loose.contains(k)) out.put(k, s, false);
+    }
+
+    /** What to fill a cell with: the block there is most of around it, with grass over it when there is grass around. */
+    @Nullable
+    private static BlockState like(Lump l, int i) {
+        var many = new it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap<BlockState>();
+        BlockState skin = null;
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++) {
+                    int n = i + dx + dz * l.side + dy * l.side * l.side;
+                    if (!l.was[n]) continue;
+                    var s = Cost.plain(Terrain.clean(l.state(n)));
+                    if (s.hasBlockEntity() || Cost.of(s).impossible() || Cost.of(s).free() || s.is(net.minecraftforge.common.Tags.Blocks.ORES)
+                            || !s.isCollisionShapeFullBlock(l.v.level, new BlockPos(l.x(n), l.y(n), l.z(n)))) continue;
+                    if (s.is(Terrain.TOPSOIL)) skin = s;
+                    many.addTo(Terrain.under(s), dx == 0 && dy == 0 || dx == 0 && dz == 0 || dy == 0 && dz == 0 ? 3 : 1); // what touches it counts for more
+                }
+        BlockState best = null;
+        for (var e : many.object2IntEntrySet()) if (best == null || e.getIntValue() > many.getInt(best)) best = e.getKey();
+        return skin != null && best == Terrain.under(skin) ? skin : best;
     }
 
     // ---- river

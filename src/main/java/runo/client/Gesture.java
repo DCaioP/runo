@@ -16,6 +16,7 @@ import runo.Config;
 import runo.block.MonolithBlock;
 import runo.book.Page;
 import runo.core.BlockMap;
+import runo.core.HeightMath;
 import runo.core.Op;
 import runo.core.Terrain;
 import runo.core.View;
@@ -31,6 +32,10 @@ final class Gesture {
     private static final Map<Page, Integer> SIZE = new EnumMap<>(Page.class);
     /** River without water, plate mirrored. */
     static boolean dry, mirror;
+    /** What the pebble does: {@link Op#POLISH}, {@link Op#CARVE} or {@link Op#GROW}. */
+    static int sculpt;
+    /** How strong the wind blows, from 1 to {@link HeightMath#STRONGEST}. */
+    static int wind = 3;
     /** Sprout and well move the whole face, and not only what the brush covers. */
     private static boolean whole;
     /** The face that would move, or null: what it was worked out from, and when. */
@@ -135,7 +140,8 @@ final class Gesture {
     static int amount() {
         var p = ClientBook.page();
         if (p == Page.RIVER) return Mth.clamp(3 + wheel, 1, 12);
-        if (p == Page.WIND) return 1;
+        if (p == Page.WIND) return wind;
+        if (p == Page.PEBBLE) return sculpt;
         if (p == null || !p.pulls()) return 0;
         return Mth.clamp((int) Math.round(p == Page.WELL ? -pull : pull) + wheel, 0, Op.MAX_AMOUNT);
     }
@@ -273,7 +279,13 @@ final class Gesture {
     /** Where the brush is. The land rises and sinks as it comes back, so it goes along the plane the gesture began on, not over the land. */
     @Nullable
     private static BlockPos under(Page p) {
-        if (p == Page.MOSS) return aim == null ? null : aim.getBlockPos();
+        if (p == Page.MOSS || p == Page.PEBBLE) {
+            if (aim == null) return null;
+            var at = aim.getBlockPos();
+            var d = p == Page.PEBBLE && size(p) == 0 ? ClientBook.draftAt(at) : null;
+            // One block that was taken away cannot be pointed at: what is seen is the one behind it.
+            return d != null && !d.map.cells.containsKey(at.asLong()) && d.map.cells.containsKey(at.relative(aim.getDirection()).asLong()) ? at.relative(aim.getDirection()) : at;
+        }
         var mc = Minecraft.getInstance();
         var e = mc.player.getEyePosition(1);
         var look = mc.player.getViewVector(1);
@@ -299,6 +311,10 @@ final class Gesture {
     static boolean scroll(int by, boolean sneak, boolean sprint) {
         var p = ClientBook.page();
         if (!ClientBook.open()) return false;
+        if (ClientBook.book.bare()) { // the first thing that comes back is the tool that was put aside
+            ClientBook.turnTo(ClientBook.book.page());
+            return true;
+        }
         if (pressing && p != null && (p.pulls() || p == Page.RIVER)) wheel += by;
         else if (sneak && p != null && p != Page.PLATE && p.max > 0) {
             if (whole(p)) whole = false; // whoever asks for a size wants the brush
@@ -315,15 +331,32 @@ final class Gesture {
         return true;
     }
 
+    /** The button that picks blocks in the game: also from afar, and from what is only drawn. In the air it gives the tool back. */
+    static void pick() {
+        if (busy()) return;
+        if (aim != null) ClientBook.grab(aim.getBlockPos(), aim.getDirection());
+        else if (ClientBook.book != null && ClientBook.book.bare()) ClientBook.turnTo(ClientBook.book.page());
+    }
+
     /** The mode key. */
     static void mode(boolean sneak) {
         var p = ClientBook.page();
         if (p == Page.RIVER) dry = !dry;
+        else if (p == Page.PEBBLE) sculpt = (sculpt + (sneak ? 2 : 1)) % 3;
+        else if (p == Page.WIND) wind = 1 + Math.floorMod(wind - 1 + (sneak ? -1 : 1), HeightMath.STRONGEST);
+        else if (p == Page.MOSS) BookScreen.choose();
         else if (p == Page.SPROUT || p == Page.WELL) whole = !whole;
         else if (p == Page.PLATE) {
             if (sneak) mirror = !mirror;
             else turn = turn + 1 & 3;
         }
+    }
+
+    /** What is there, as it is drawn. */
+    static BlockState seen(BlockPos at) {
+        var d = ClientBook.draftAt(at);
+        var s = d == null ? null : d.map.get(at.asLong());
+        return s != null ? s : Minecraft.getInstance().level.getBlockState(at);
     }
 
     /** Where a remembered building goes: on top of the ground, or against the face pointed at. */
@@ -489,17 +522,18 @@ final class Gesture {
         letGo = -1;
     }
 
-    /** Runes that paint while the button is held: level, smooth, moss. */
+    /** Runes that paint while the button is held: level, smooth, moss, pebble. */
     private static void dab(@Nullable Page p) {
         if (!pressing || start == null || p == null || p.op == null || p.dragsAlong() || p.pulls() || aim == null) return;
         if (wait > 0) wait--;
         var at = aim.getBlockPos();
-        boolean whole = inSelection(start);
-        if (whole && lastDab != null && p != Page.WIND) return;
+        boolean whole = p != Page.PEBBLE && inSelection(start); // the pebble works by hand in there too, and only stays inside
+        if (whole && lastDab != null && !p.wears()) return;
         double step = Math.max(1, size(p) * 0.5);
-        if (lastDab != null && (p == Page.WIND ? wait > 0 : lastDab.distSqr(at) < step * step)) return;
+        boolean layer = p == Page.PEBBLE && sculpt != Op.POLISH; // one after the other where the hand rests, and at once where it has not been yet
+        if (lastDab != null && (p.wears() ? wait > 0 && !(layer && lastDab.distSqr(at) > size(p) * size(p) + 1) : lastDab.distSqr(at) < step * step)) return;
         if (p == Page.PLAIN) at = at.atY(start.getY()); // the height is the one of the first block touched
-        wait = 5;
+        wait = layer ? 12 : 5;
         lastDab = aim.getBlockPos();
         Motion.did(Motion.Act.STROKE);
         Net.toServer(new ToServer.Stroke(make(p, whole ? start : at, at, aim.getDirection()), id));

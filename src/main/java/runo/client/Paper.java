@@ -74,7 +74,7 @@ final class Paper {
         g.setColor(1, 1, 1, 1);
         g.pose().popPose();
         if (!Config.STEADY_LIGHT.get()) {
-            for (int i = 0; i < 12; i++) { // the twelve runes, written on it
+            for (int i = 0; i < 12; i++) { // twelve runes, written on it
                 float x = mid + wide * (0.24f + 0.26f * (i % 3)), yy = y + tall * (0.15f + 0.235f * (i / 3));
                 Pen.mark(g, x, yy, 13 * Math.abs(k), 13, 0, Light.GLYPH + i, Light.fade(Pen.AMBER, 0.85f * shown));
             }

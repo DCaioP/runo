@@ -34,6 +34,7 @@ import runo.block.NestFeature;
 import runo.block.TeluriteBudBlock;
 import runo.book.BookItem;
 import runo.book.BookMenu;
+import runo.book.HourglassItem;
 import runo.book.Page;
 import runo.book.PrimerItem;
 import runo.book.ShardItem;
@@ -72,6 +73,7 @@ public final class ModRegistry {
     public static final RegistryObject<Item> GRIMOIRE_DIAMOND = ITEMS.register("grimoire_diamond", () -> new BookItem(1, one().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> GRIMOIRE_NETHERITE = ITEMS.register("grimoire_netherite", () -> new BookItem(2, one().rarity(Rarity.EPIC).fireResistant()));
     public static final Map<Page, RegistryObject<Item>> PAGES = new EnumMap<>(Page.class);
+    public static final RegistryObject<Item> HOURGLASS = ITEMS.register("telurite_hourglass", () -> new HourglassItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> HEART, MONOLITH_ITEM;
 
     static {

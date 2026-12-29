@@ -4,6 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 import runo.book.Grimoire;
@@ -95,6 +97,8 @@ public final class ToServer {
         COPY,
         /** The same, to take it somewhere else. */
         TAKE,
+        /** A block like that one for the hand, to be put by hand. */
+        GRAB,
         /** Draw the remembered building here; the argument is turns plus 4 when mirrored. */
         PASTE,
         /** Add this block to the moss palette. */
@@ -114,6 +118,40 @@ public final class ToServer {
 
         void handle(ServerPlayer p) {
             Grimoire.point(p, use, pos, face, arg);
+        }
+    }
+
+    /** In the drawing around the player, one block for another: everywhere there is one of the first, or wherever just anything would do. */
+    public record Swap(boolean loose, Block from, BlockState to) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeVarInt(Block.getId(from.defaultBlockState())).writeVarInt(Block.getId(to)).writeBoolean(loose);
+        }
+
+        static Swap read(FriendlyByteBuf b) {
+            var from = Block.stateById(b.readVarInt()).getBlock();
+            var to = Block.stateById(b.readVarInt());
+            return new Swap(b.readBoolean(), from, to);
+        }
+
+        void handle(ServerPlayer p) {
+            Grimoire.swap(p, loose, from, to);
+        }
+    }
+
+    /** Puts a block in the moss palette, or takes it out, without having one to touch. */
+    public record Pick(BlockState block) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeVarInt(Block.getId(block));
+        }
+
+        static Pick read(FriendlyByteBuf b) {
+            return new Pick(Block.stateById(b.readVarInt()));
+        }
+
+        void handle(ServerPlayer p) {
+            Grimoire.pick(p, block);
         }
     }
 

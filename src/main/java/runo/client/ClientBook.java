@@ -157,7 +157,13 @@ public final class ClientBook {
 
     @Nullable
     static Page page() {
-        return !open() ? null : Page.of(book.pages().get(book.page()));
+        return !open() || book.bare() ? null : Page.of(book.pages().get(book.page()));
+    }
+
+    /** The block pointed at goes to the hand. The server answers when it is there, and until then the last page asked for no longer counts. */
+    static void grab(BlockPos at, net.minecraft.core.Direction face) {
+        asked = -1;
+        Net.toServer(new ToServer.Point(ToServer.Use.GRAB, at, face, 0));
     }
 
     static boolean has(Page p) {
@@ -210,7 +216,7 @@ public final class ClientBook {
 
     /** Turns the page right away here; the server hears about it at the same time. */
     static void turnTo(int page) {
-        if (!open() || page < 0 || page >= BookData.PAGES || page == book.page()) return;
+        if (!open() || page < 0 || page >= BookData.PAGES || page == book.page() && !book.bare()) return;
         int from = book.page();
         book = at(book, page);
         asked = page;
@@ -221,7 +227,7 @@ public final class ClientBook {
     }
 
     private static ToClient.Book at(ToClient.Book b, int page) {
-        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), page, b.pages(), b.tools(), b.lock(), b.link(), b.linkDim(), b.selection(), b.palette(), b.cover(), b.side(), b.chapters(), b.settled());
+        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), false, page, b.pages(), b.tools(), b.glasses(), b.lock(), b.link(), b.linkDim(), b.selection(), b.palette(), b.cover(), b.side(), b.chapters(), b.settled());
     }
 
     /** Which of the two bars is in use. */

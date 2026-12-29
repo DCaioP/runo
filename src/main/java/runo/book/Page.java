@@ -25,7 +25,8 @@ public enum Page {
     PLATE("memory_plate", null, 0, 0, 3),
     LINK("link", null, 0, 0, 0),
     RIVER("rune_river", Op.Type.RIVER, 3, 1, 10),
-    MOUNTAIN("rune_mountain", Op.Type.MOUNTAIN, 12, 4, 40);
+    MOUNTAIN("rune_mountain", Op.Type.MOUNTAIN, 12, 4, 40),
+    PEBBLE("rune_pebble", Op.Type.PEBBLE, 3, 0, 12);
 
     public final String item;
     @Nullable public final Op.Type op;
@@ -64,6 +65,11 @@ public enum Page {
     /** Drawn by pressing in one place and letting go in another. */
     public boolean dragsAlong() {
         return this == STAKE || this == SLOPE || this == RIVER;
+    }
+
+    /** Goes on for as long as the button is held, even in the same place: each time it does a little more. */
+    public boolean wears() {
+        return this == WIND || this == PEBBLE;
     }
 
     /** Drawn by grabbing a face and pulling it. */

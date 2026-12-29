@@ -41,7 +41,7 @@ final class MonolithRenderer implements BlockEntityRenderer<MonolithBlockEntity>
         double t = Light.time(), dt = Mth.clamp(t - o.last, 0, 0.1);
         o.last = t;
         boolean stuck = m.working && m.status != Job.Status.WORKING.ordinal();
-        float want = m.working ? stuck ? 0.15f : m.heart ? 3.4f : 2.2f : m.charge > 0 ? 0.35f : 0;
+        float want = m.working ? stuck ? 0.15f : (m.heart ? 3.4f : 2.2f) * (1 + 0.2f * m.glasses) : m.charge > 0 ? 0.35f : 0;
         if (m.working) Chime.hum(m);
         o.speed += (float) ((want - o.speed) * Math.min(1, dt * 1.5));
         o.model += (float) (((m.working ? 1 : 0) - o.model) * Math.min(1, dt * 2.5));

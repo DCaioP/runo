@@ -1,0 +1,27 @@
+package runo.book;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import runo.Config;
+import runo.core.Rack;
+
+import java.util.List;
+
+/** Hurries the work of the book or the monolith it is put in. */
+public final class HourglassItem extends Item {
+    public HourglassItem(Properties p) {
+        super(p);
+    }
+
+    @Override
+    public void appendHoverText(@NotNull ItemStack s, @Nullable Level level, @NotNull List<Component> tip, @NotNull TooltipFlag flag) {
+        tip.add(Component.translatable("runo.tip.hourglass", Config.SERVER_SPEC.isLoaded() ? Config.GLASS_BONUS.get() : Config.GLASS_BONUS.getDefault()).withStyle(ChatFormatting.GOLD));
+        tip.add(Component.translatable("runo.tip.hourglass.most", Rack.GLASSES).withStyle(ChatFormatting.GRAY));
+    }
+}

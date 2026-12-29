@@ -381,6 +381,7 @@ abstract class Lesson {
             case "book" -> book >= 0 && !sneak ? 1 : 0;
             case "bar" -> held(Keys.BAR) >= 0 ? 1 : held(o.keySprint) >= 0 && !sneak ? Math.max(0.4f, wheel) : 0;
             case "pages" -> held(Keys.PAGES) >= 0 ? 1 : 0;
+            case "pick" -> held(o.keyPickItem) >= 0 ? 1 : 0;
             case "sneakbook" -> book >= 0 && sneak ? 1 : 0;
             case "execute" -> held(Keys.EXECUTE) >= 0 ? 1 : 0;
             case "undo" -> held(Keys.UNDO) >= 0 && !net.minecraft.client.gui.screens.Screen.hasControlDown() ? 1 : 0;

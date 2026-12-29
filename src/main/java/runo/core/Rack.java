@@ -9,6 +9,8 @@ import org.jetbrains.annotations.Nullable;
 /** The three tools that really do the breaking. */
 public final class Rack {
     public static final int SLOTS = 3;
+    /** The most hourglasses that count, in a book or in a monolith. */
+    public static final int GLASSES = 4;
     private final IItemHandler tools;
     /** Slot the owner insists on, or -1 to let the book choose. */
     private final int locked;
