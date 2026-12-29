@@ -52,12 +52,12 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     public static final int MIXED = 0, BY_HEIGHT = 1, BY_SLOPE = 2, ONLY = 3;
     /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
     public static final int POLISH = 0, CARVE = 1, GROW = 2, CHIP = 3;
-    public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PALETTE = 6, MAX_PATH = 24;
+    public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PATH = 24;
 
     public Op {
         amount = Mth.clamp(amount, 0, type == Type.MOSS ? 512 : MAX_AMOUNT);
         radius = Mth.clamp(radius, 0, MAX_RADIUS);
-        palette = List.copyOf(palette.subList(0, Math.min(palette.size(), MAX_PALETTE)));
+        palette = List.copyOf(palette.subList(0, Math.min(palette.size(), Mix.MOST)));
         path = List.copyOf(path.subList(0, Math.min(path.size(), MAX_PATH)));
     }
 
@@ -91,7 +91,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     public static Op read(FriendlyByteBuf buf) {
         return new Op(buf.readEnum(Type.class), buf.readBlockPos(), buf.readBlockPos(), buf.readEnum(Direction.class),
                 buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), readBox(buf),
-                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PALETTE)), f -> Block.stateById(f.readVarInt())), buf.readBoolean(),
+                buf.readCollection(n -> new ArrayList<>(Math.min(n, Mix.MOST)), f -> Block.stateById(f.readVarInt())), buf.readBoolean(),
                 buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PATH)), FriendlyByteBuf::readBlockPos), readKind(buf));
     }
 

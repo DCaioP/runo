@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import runo.core.Bill;
 import runo.core.Choice;
+import runo.core.Mix;
 import runo.core.Op;
 import runo.core.Terrain;
 import runo.net.Net;
@@ -152,12 +153,12 @@ final class Choosing {
         var font = Minecraft.getInstance().font;
         on.head(g, palette ? tr(plants ? "screen.plants" : "screen.palette") : tr("screen.choose", loose ? Hud.called(ItemStack.EMPTY) : from.getName()), Reading.LEFT, 12, "paint.1", mx, my);
         int i = 0;
-        if (palette) for (; i < Op.MAX_PALETTE; i++) {
-            var pal = mix();
+        if (palette) for (; i < Mix.KINDS; i++) {
+            var pal = Mix.kinds(mix());
             place(g, x0 + i * STEP, y0 + 28, false);
             if (i >= pal.size()) continue;
-            g.renderItem(new ItemStack(pal.get(i).getBlock()), x0 + i * STEP, y0 + 28);
-            if (over(on, i, 28, mx, my)) on.tip(List.of(pal.get(i).getBlock().getName(), tr("screen.palette.off").copy().withStyle(net.minecraft.ChatFormatting.GRAY)));
+            part(g, pal.get(i), x0 + i * STEP, y0 + 28);
+            if (over(on, i, 28, mx, my)) on.tip(told(pal.get(i), true));
         }
         else for (var e : there.entrySet()) {
             if (i == COLS) break;
@@ -204,6 +205,44 @@ final class Choosing {
         g.pose().popPose();
     }
 
+    /** A block of the mix, and how many parts of it there are. */
+    static void part(GuiGraphics g, BlockState s, int x, int y) {
+        g.renderItem(new ItemStack(s.getBlock()), x, y);
+        int n = Mix.parts(ClientBook.mix(), s);
+        if (n > 1) tiny(g, "× " + n, x + 17, y + 12);
+    }
+
+    static List<Component> told(BlockState s, boolean here) {
+        var mix = ClientBook.mix();
+        var l = new ArrayList<Component>();
+        var name = s.getBlock().getName();
+        if (Mix.kinds(mix).size() > 1) {
+            name.append(Component.literal("  " + Math.round(100f * Mix.parts(mix, s) / mix.size()) + "%").withStyle(net.minecraft.ChatFormatting.GOLD));
+            l.add(tr("screen.palette.more").copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+        l.add(0, name);
+        if (here) l.add(tr("screen.palette.off").copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+        return l;
+    }
+
+    static void weigh(BlockState s, int by) {
+        int n = Mix.parts(ClientBook.mix(), s);
+        if (n + by < 1 || n + by > Mix.PARTS) return;
+        Net.toServer(new ToServer.Weigh(s, by));
+        Chime.note(n + by, 0.5f);
+    }
+
+    /** The wheel over a block of the mix. */
+    boolean weigh(BookScreen on, double mx, double my, int by) {
+        if (!palette) return false;
+        var pal = Mix.kinds(mix());
+        for (int i = 0; i < pal.size(); i++) if (over(on, i, 28, mx, my)) {
+            weigh(pal.get(i), by);
+            return true;
+        }
+        return false;
+    }
+
     private static Component tr(String key, Object... with) {
         return Component.translatable("runo." + key, with);
     }
@@ -220,8 +259,9 @@ final class Choosing {
         for (int c = 0; c < COLS; c++) {
             if (over(on, c, 28, mx, my)) {
                 if (palette) {
-                    if (c >= mix().size()) return false;
-                    Net.toServer(new ToServer.Pick(mix().get(c)));
+                    var pal = Mix.kinds(mix());
+                    if (c >= pal.size()) return false;
+                    Net.toServer(new ToServer.Pick(pal.get(c)));
                     return true;
                 }
                 if (c >= there.size()) return false;

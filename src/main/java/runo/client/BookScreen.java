@@ -469,13 +469,15 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         word(LEFT + WIDE - font.width(tr("screen.redo")), by + 32, tr("screen.redo"), () -> !busy, () -> ClientBook.act(Action.REDO));
         if (!busy && ClientBook.mixes()) { // what the moss paints with, in reach of the mouse
             word(LEFT, 117, tr(ClientBook.page() == Page.SEED ? "screen.plants" : "screen.palette"), () -> true, () -> choosing(Choosing.palette(false)));
-            var pal = ClientBook.mix();
-            for (int i = 0; i < runo.core.Op.MAX_PALETTE; i++) {
+            var pal = runo.core.Mix.kinds(ClientBook.mix());
+            for (int i = 0; i < runo.core.Mix.KINDS; i++) {
                 int x = leftPos + LEFT + i * 19, at = topPos + 128;
                 g.fill(x, at, x + 18, at + 18, 0x40704A2C);
                 g.fill(x + 1, at + 1, x + 17, at + 17, 0x30FFF3C4);
-                if (i < pal.size()) g.renderItem(new ItemStack(pal.get(i).getBlock()), x + 1, at + 1);
-                if (hovering(LEFT + i * 19, 128, 18, 18, mx, my)) setTooltipForNextRenderPass(i < pal.size() ? pal.get(i).getBlock().getName() : tr("screen.palette.add"));
+                if (i < pal.size()) Choosing.part(g, pal.get(i), x + 1, at + 1);
+                if (!hovering(LEFT + i * 19, 128, 18, 18, mx, my)) continue;
+                if (i < pal.size()) tip(Choosing.told(pal.get(i), false));
+                else setTooltipForNextRenderPass(tr("screen.palette.add"));
             }
         }
     }
@@ -692,7 +694,13 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     public boolean mouseScrolled(double mx, double my, double by) {
         if (readings.containsKey(tab) && readings.get(tab).scroll((int) Math.signum(by))) return true;
         if (readings.containsKey(tab)) turned(readings.get(tab).turn(by > 0 ? -1 : 1));
+        else if (choosing != null && choosing.weigh(this, mx, my, (int) Math.signum(by))) return true;
         else if (choosing != null && mx < leftPos + RIGHT - 4) choosing.scroll(-(int) Math.signum(by));
+        else if (tab == Tab.DRAFTS && choosing == null && !ClientBook.working() && ClientBook.mixes() && hovering(LEFT, 128, WIDE, 18, mx, my)) {
+            var pal = runo.core.Mix.kinds(ClientBook.mix());
+            int i = (int) (mx - leftPos - LEFT) / 19;
+            if (i < pal.size()) Choosing.weigh(pal.get(i), (int) Math.signum(by));
+        }
         else if (tab != Tab.PAGES) scroll = Math.max(0, scroll - (int) Math.signum(by));
         else return super.mouseScrolled(mx, my, by);
         return true;

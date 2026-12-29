@@ -58,6 +58,7 @@ a direção é a do momento em que se começa, e uma linha no chão a mostra ant
 aos paredões; ou só no lugar do tipo de bloco tocado primeiro. A ordem é a ordem em que os blocos foram escolhidos. Onde dois se encontram, a borda é irregular.
 **Espelho:** o Prumo também é espelho, um ou dois. O traço é feito de novo do outro lado, sobre o terreno de lá, e cada lado paga a própria conta. Mudar de lugar continua um só.
 **Marcar:** arrastar a Estaca marca uma área; um clique numa construção ou numa árvore marca ela inteira (`Whole`): tudo que encosta no bloco e não é terreno. Folha que nasceu fica com o tronco dela, então a árvore do lado não vem junto. Outro clique marca só o bloco.
+**Mistura:** até seis blocos, cada um com uma a nove partes (`Mix`): a roda em cima do bloco, no livro, muda a parte dele. Vale para tudo que usa mistura (Musgo, Compasso, Trilha, Semente); por altura e por inclinação, quem tem mais partes fica com a faixa mais larga.
 **Formas:** a Runa do Compasso ergue linha, parede, piso, caixa, disco, torre, cúpula, esfera e cone. Aperta-se num ponto (o centro, nas redondas) e arrasta-se até o outro;
 a roda, arrastando, muda a altura, e na linha a curva: arco para cima, corda para baixo. Agachar + roda deixa cheia ou oca, e cada forma lembra a sua espessura e a sua altura.
 O material é o bloco em que se começou, ou a mistura escolhida com o botão esquerdo, a mesma do Musgo. Ela só ocupa ar, folha e mato: nunca cava e não troca tronco, que pode ser

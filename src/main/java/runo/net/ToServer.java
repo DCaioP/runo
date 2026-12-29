@@ -197,6 +197,23 @@ public final class ToServer {
         }
     }
 
+    /** So many parts more of a block of the mix, or fewer. */
+    public record Weigh(BlockState block, int by) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeVarInt(Block.getId(block));
+            b.writeByte(by);
+        }
+
+        static Weigh read(FriendlyByteBuf b) {
+            return new Weigh(Block.stateById(b.readVarInt()), b.readByte());
+        }
+
+        void handle(ServerPlayer p) {
+            Grimoire.weigh(p, block, by);
+        }
+    }
+
     /** A building read from a file of the player's own computer, in parts. */
     public record Import(boolean first, boolean last, BlockPos size, BlockMap part) implements Net.Packet {
         /** Client packets are limited to 32 KiB. */

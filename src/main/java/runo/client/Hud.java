@@ -326,12 +326,18 @@ final class Hud {
         if (Gesture.mixes(p) && ClientBook.book != null) {
             var pal = p == Page.COMPASS || p == Page.TRAIL || p == Page.SLOPE ? Gesture.stuff() : p == Page.SEED && Gesture.sown == runo.core.Op.FELL ? List.<net.minecraft.world.level.block.state.BlockState>of() : ClientBook.mix();
             int band = pal.size() > 1 ? Gesture.band() : -1;
+            var kinds = runo.core.Mix.kinds(pal);
+            if (band >= 0) band = kinds.indexOf(pal.get(band));
             if (band >= 0) { // the one that belongs here
-                int x = w / 2 - pal.size() * 9 + band * 18;
+                int x = w / 2 - kinds.size() * 9 + band * 18;
                 g.fill(x - 2, h / 2 + 22, x + 18, h / 2 + 42, 0xC0FFD060);
                 g.fill(x - 1, h / 2 + 23, x + 17, h / 2 + 41, 0xB0241810);
             }
-            for (int i = 0; i < pal.size(); i++) g.renderItem(new ItemStack(pal.get(i).getBlock()), w / 2 - pal.size() * 9 + i * 18, h / 2 + 24);
+            for (int i = 0; i < kinds.size(); i++) {
+                var one = new ItemStack(kinds.get(i).getBlock(), runo.core.Mix.parts(pal, kinds.get(i)));
+                g.renderItem(one, w / 2 - kinds.size() * 9 + i * 18, h / 2 + 24);
+                g.renderItemDecorations(mc.font, one, w / 2 - kinds.size() * 9 + i * 18, h / 2 + 24);
+            }
         }
     }
 

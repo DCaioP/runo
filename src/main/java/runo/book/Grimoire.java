@@ -704,13 +704,21 @@ public final class Grimoire {
             say(p, Tone.BAD, d.current() == Page.SEED ? "bad_plant" : "bad_palette");
             return;
         }
-        if (!list.remove(s)) {
-            if (list.size() >= Op.MAX_PALETTE) list.remove(0);
-            list.add(s);
-            say(p, Tone.GOOD, "picked", s.getBlock().getName());
-        } else say(p, Tone.PLAIN, "unpicked", s.getBlock().getName());
+        if (Mix.pick(list, s)) say(p, Tone.GOOD, "picked", s.getBlock().getName());
+        else say(p, Tone.PLAIN, "unpicked", s.getBlock().getName());
         d.changed();
         sound(p, ModRegistry.SOUND_DRAW, 0.5f, 1.4f);
+    }
+
+    /** More of that block in the mix it is in, or less. */
+    public static void weigh(ServerPlayer p, BlockState of, int by) {
+        var d = BookStore.of(p);
+        if (find(p).isEmpty()) return;
+        var list = d.plants.contains(of) ? d.plants : d.palette;
+        int had = Mix.parts(list, of);
+        if (had == 0) return;
+        Mix.parts(list, of, had + by);
+        if (Mix.parts(list, of) != had) d.changed();
     }
 
     /** One block for another in the whole drawing around the player. A step like any other, so it can be undone. */

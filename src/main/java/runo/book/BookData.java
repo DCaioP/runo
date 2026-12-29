@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import runo.core.BlockMap;
 import runo.core.Draft;
 import runo.core.Journal;
+import runo.core.Mix;
 import runo.core.Op;
 import runo.core.Plan;
 import runo.core.Rack;
@@ -286,8 +287,8 @@ public final class BookData {
         }
         d.flip = runo.core.Flip.load(t.getIntArray("flip"));
         d.flipDim = t.getString("flipDim");
-        for (Tag x : t.getList("palette", Tag.TAG_COMPOUND)) if (d.palette.size() < Op.MAX_PALETTE) d.palette.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
-        for (Tag x : t.getList("plants", Tag.TAG_COMPOUND)) if (d.plants.size() < Op.MAX_PALETTE) d.plants.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
+        for (Tag x : t.getList("palette", Tag.TAG_COMPOUND)) if (d.palette.size() < Mix.MOST) d.palette.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
+        for (Tag x : t.getList("plants", Tag.TAG_COMPOUND)) if (d.plants.size() < Mix.MOST) d.plants.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
         for (int i = 0; i < DRAFTS; i++) if (t.contains("draft" + i)) d.drafts[i] = Draft.load(blocks, t.getCompound("draft" + i));
         for (Tag x : t.getList("spare", Tag.TAG_COMPOUND)) {
             var draft = Draft.load(blocks, (CompoundTag) x);

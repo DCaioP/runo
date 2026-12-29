@@ -448,10 +448,10 @@
     "t": "runo.guide.paint.6"
    },
    {
-    "r": "rune_seed"
+    "t": "runo.guide.paint.7"
    },
    {
-    "t": "runo.guide.paint.8"
+    "r": "rune_seed"
    },
    {
     "t": "runo.guide.paint.9"
@@ -460,10 +460,13 @@
     "t": "runo.guide.paint.10"
    },
    {
-    "h": "runo.guide.paint.11"
+    "t": "runo.guide.paint.11"
    },
    {
-    "t": "runo.guide.paint.12"
+    "h": "runo.guide.paint.12"
+   },
+   {
+    "t": "runo.guide.paint.13"
    }
   ]
  },

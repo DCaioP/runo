@@ -1990,6 +1990,34 @@ public final class WorkTests {
         });
     }
 
+    /** What has three parts of four is on about three places of four, and in the bands it has the wider one. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void a_mix_has_parts(GameTestHelper t) {
+        var b = new Bench(t);
+        b.land((x, z) -> 8);
+        var stone = Blocks.STONE.defaultBlockState();
+        var moss = Blocks.MOSS_BLOCK.defaultBlockState();
+        b.page(Page.MOSS);
+        Grimoire.pick(b.player, stone);
+        Grimoire.pick(b.player, moss);
+        Grimoire.weigh(b.player, stone, 2);
+        b.same(b.data.palette, java.util.List.of(stone, stone, stone, moss), "three to one");
+        Grimoire.weigh(b.player, stone, 100);
+        b.same(b.data.palette.size(), 10, "nine at the most");
+        Grimoire.weigh(b.player, stone, -6);
+        Grimoire.weigh(b.player, Blocks.DIRT.defaultBlockState(), 3);
+        b.same(b.data.palette.size(), 4, "and nothing that was not there");
+        var again = runo.book.BookData.load(b.level.holderLookup(net.minecraft.core.registries.Registries.BLOCK), b.data.save(), () -> { });
+        b.same(again.palette, b.data.palette, "kept with the book");
+        b.op(Page.MOSS, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 0, 12);
+        var all = b.drawing().values();
+        double part = all.stream().filter(stone::equals).count() / (double) all.size();
+        b.check(all.size() > 300 && part > 0.65 && part < 0.85, "three of four: " + part + " of " + all.size());
+        for (var s : java.util.List.of(Blocks.DIRT, Blocks.SAND, Blocks.GRAVEL, Blocks.ANDESITE, Blocks.DIORITE)) Grimoire.pick(b.player, s.defaultBlockState());
+        b.check(!b.data.palette.contains(stone) && b.data.palette.size() == 6, "a seventh kind takes the place of the first: " + b.data.palette);
+        b.done();
+    }
+
     /** The plain that only cuts leaves the hollows, the one that only fills leaves the bumps, and one after the other they are the plain. */
     @GameTest(template = T, timeoutTicks = 100)
     public static void a_plain_may_only_cut_or_only_fill(GameTestHelper t) {

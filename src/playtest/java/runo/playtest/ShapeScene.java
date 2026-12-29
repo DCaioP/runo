@@ -343,9 +343,22 @@ final class ShapeScene {
         point(4, 4);
         rest(2);
         shot("choose-8-palette");
+        // The wheel over one of them gives it more parts, and only that one.
+        var open = (BookScreen) MC.screen;
+        aim(open.getGuiLeft() + 14 + 2 + 8, open.getGuiTop() + 28 + 8);
+        wheel(1);
+        wheel(1);
+        rest(5);
+        shot("choose-9-parts");
+        check("three parts of one to one of the other", data().palette.size() == 4 && runo.core.Mix.parts(data().palette, data().palette.get(0)) == 3, data().palette);
+        for (int i = 0; i < 5; i++) wheel(-1);
+        rest(5);
+        check("and never fewer than one", data().palette.size() == 2, data().palette);
+        wheel(1);
+        rest(5);
         press(14 + 2 + 8, 28 + 8);
         rest(4);
-        check("one is taken out", data().palette.size() == 1, data().palette);
+        check("one is taken out, with all its parts", data().palette.size() == 1, data().palette);
         tap(GLFW.GLFW_KEY_ESCAPE);
         check("and it closes at once, as it came", until(20, () -> MC.screen == null), MC.screen);
         int had = drawn();
@@ -354,6 +367,24 @@ final class ShapeScene {
         button(USE, false);
         rest(6);
         check("the moss paints with it", drawn() > had, had + " to " + drawn());
+        // In the drafts, and what is next to the pointer.
+        server(() -> {
+            data().palette.clear();
+            for (var b : List.of(Blocks.STONE, Blocks.MOSS_BLOCK, Blocks.ANDESITE)) data().palette.add(b.defaultBlockState());
+            data().changed();
+        });
+        var in = drafts();
+        aim(in.getGuiLeft() + 14 + 9 + 19, in.getGuiTop() + 128 + 9);
+        for (int i = 0; i < 12; i++) wheel(1);
+        rest(5);
+        shot("choose-10-drafts");
+        check("nine parts are the most", runo.core.Mix.parts(data().palette, Blocks.MOSS_BLOCK.defaultBlockState()) == 9 && data().palette.size() == 11, data().palette);
+        for (int i = 0; i < 6; i++) wheel(-1);
+        rest(4);
+        tap(GLFW.GLFW_KEY_ESCAPE);
+        until(20, () -> MC.screen == null);
+        rest(8);
+        shot("choose-11-pointer");
     }
 
     static void glass() {
