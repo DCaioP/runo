@@ -32,6 +32,7 @@ public final class Net {
         server(ToServer.Stroke.class, ToServer.Stroke::read, ToServer.Stroke::handle);
         server(ToServer.Select.class, ToServer.Select::read, ToServer.Select::handle);
         server(ToServer.Point.class, ToServer.Point::read, ToServer.Point::handle);
+        server(ToServer.Lay.class, ToServer.Lay::read, ToServer.Lay::handle);
         server(ToServer.Import.class, ToServer.Import::read, ToServer.Import::handle);
         server(ToServer.Doing.class, ToServer.Doing::read, ToServer.Doing::handle);
         server(ToServer.Swap.class, ToServer.Swap::read, ToServer.Swap::handle);

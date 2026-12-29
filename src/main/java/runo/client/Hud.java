@@ -289,7 +289,11 @@ final class Hud {
         else if (p == Page.PEBBLE) c = Component.translatable("runo.mode.pebble." + Gesture.sculpt);
         else if (p == Page.MOUNTAIN) c = Component.translatable("runo.mode.mountain." + Gesture.heap);
         else if (p == Page.WIND) c = Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST);
-        else if (p == Page.PLATE && !ClientBook.plan.isEmpty()) {
+        else if (Gesture.laying() && Gesture.rows().size() > 1) {
+            int[] n = Gesture.rowCount();
+            c = Component.literal(n[1] == 1 || n[0] == 1 ? "× " + n[0] * n[1] : n[0] + " × " + n[1]).append("  ").append(Component.translatable("runo.hud.gap", Gesture.gap).withStyle(ChatFormatting.GOLD)).append("  ")
+                    .append(Component.translatable("runo.hud.pull", number(n[0] * n[1] * ClientBook.plan.size())).withStyle(ChatFormatting.GRAY));
+        } else if (p == Page.PLATE && !ClientBook.plan.isEmpty()) {
             var s = ClientBook.planSize;
             var m = Component.translatable("runo.hud.area", s.getX(), s.getZ(), s.getY());
             if (Gesture.turn > 0) m.append(" · ").append(Component.translatable("runo.mode.turn", Gesture.turn * 90));

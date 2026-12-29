@@ -528,15 +528,24 @@ final class WorldView {
     private static void plate(float shown, Matrix4f pose, RenderLevelStageEvent e, Vec3 cam) {
         if (ClientBook.plan.isEmpty() || Gesture.aim == null) return;
         ClientBook.planMesh.build(Minecraft.getInstance().level, ClientBook.plan, BUDGET * 2);
-        var at = Gesture.pasteAt();
-        var m = new Matrix4f().translate((float) (at.getX() + 0.5 - cam.x), (float) (at.getY() - cam.y), (float) (at.getZ() + 0.5 - cam.z)).rotateY(-Gesture.turn * Mth.HALF_PI);
-        if (Gesture.mirror) m.scale(-1, 1, 1);
-        m.translate(-(ClientBook.planSize.getX() / 2) - 0.5f, 0, -(ClientBook.planSize.getZ() / 2) - 0.5f);
-        ClientBook.planMesh.draw(pose, e.getProjectionMatrix(), cam, null, m, 1, 1, 1, (0.6f + 0.15f * Light.pulse(2, 0)) * shown);
-        boolean side = (Gesture.turn & 1) == 1;
-        double w = (side ? ClientBook.planSize.getZ() : ClientBook.planSize.getX()) / 2.0 + 0.6, d = (side ? ClientBook.planSize.getX() : ClientBook.planSize.getZ()) / 2.0 + 0.6;
-        var c = new Vec3(at.getX() + 0.5, at.getY() + 0.04, at.getZ() + 0.5);
-        Light.quad(Light.RING, c.add(-w, 0, -d), c.add(w, 0, -d), c.add(w, 0, d), c.add(-w, 0, d), Light.fade(Light.GOLD, 0.5f * shown));
+        var size = ClientBook.planSize;
+        var all = Gesture.rows();
+        int i = 0, across = Gesture.rowCount()[0];
+        Vec3 last = null;
+        for (var s : all) {
+            var at = s.at();
+            var m = new Matrix4f().translate((float) (at.getX() + 0.5 - cam.x), (float) (at.getY() - cam.y), (float) (at.getZ() + 0.5 - cam.z)).rotateY(-s.turn() * Mth.HALF_PI);
+            if (s.mirror()) m.scale(-1, 1, 1);
+            m.translate(-(size.getX() / 2) - 0.5f, 0, -(size.getZ() / 2) - 0.5f);
+            ClientBook.planMesh.draw(pose, e.getProjectionMatrix(), cam, null, m, 1, 1, 1, (0.6f + 0.15f * Light.pulse(2, -0.5f * i)) * shown); // light goes along the row
+            boolean side = (s.turn() & 1) == 1;
+            double w = (side ? size.getZ() : size.getX()) / 2.0 + 0.6, d = (side ? size.getX() : size.getZ()) / 2.0 + 0.6;
+            var c = new Vec3(at.getX() + 0.5, at.getY() + 0.04, at.getZ() + 0.5);
+            Light.quad(Light.RING, c.add(-w, 0, -d), c.add(w, 0, -d), c.add(w, 0, d), c.add(-w, 0, d), Light.fade(Light.GOLD, 0.5f * shown));
+            if (last != null && i % Math.max(1, across) != 0) Light.line(last.add(0, 0.05, 0), c.add(0, 0.05, 0), 0.05f, Light.fade(Light.GOLD, 0.8f * shown));
+            last = c;
+            i++;
+        }
     }
 
     // ---- the Plumb as a mirror

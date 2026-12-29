@@ -62,6 +62,18 @@ public final class Plan {
         return p.offset(target);
     }
 
+    public BlockPos place(BlockPos local, Row.Spot s) {
+        return place(local, s.at(), s.rotation(), s.flipped());
+    }
+
+    /** The building in each of these places. */
+    public BlockMap lay(java.util.List<Row.Spot> spots) {
+        var m = new BlockMap();
+        for (var s : spots)
+            for (var e : blocks.cells.long2ObjectEntrySet()) m.put(place(BlockPos.of(e.getLongKey()), s).asLong(), turn(e.getValue(), s.rotation(), s.flipped()), false);
+        return m;
+    }
+
     public static BlockState turn(BlockState s, Rotation rot, Mirror mirror) {
         return s.mirror(mirror).rotate(rot);
     }

@@ -136,6 +136,7 @@ GRAIN = {
     'mountain': lambda s: s.hit('drum', 0, .8, D_DRUM, 1.4).hit('slam', 0, .3, .75, high=2500).hit('stones fall', .03, .4, .75, 1.0, .2, high=5000),
     'pebble': lambda s: s.hit('pebbles', 0, .42, O.R.uniform(.7, .9), .9, -.15, .3).hit('stones', .16, .2, 1.25, .5, .25, high=6000),
     'chip': lambda s: s.hit('chop', 0, .34, O.R.uniform(1.05, 1.25), .3, -.1, .3).hit('anvil soft', .0, .12, O.R.uniform(1.5, 1.7), .4, .2, .4).hit('stones fall', .06, .36, O.R.uniform(1, 1.2), .8, -.2, .3, high=6500),
+    'plate': lambda s: s.hit('slab', 0, .4, O.R.uniform(.9, 1.05), .4, -.1, .3).hit('log high', .01, .2, O.R.uniform(.8, .95), .4, .2, .3).hit('drum soft', 0, .3, D_DRUM, .9, far=.5),
     'compass': lambda s: s.hit('click', 0, .34, O.R.uniform(.9, 1.1), .3).hit('anvil soft', .02, .16, 1.3, .5, .2, .4).hit('slab', .12, .3, O.R.uniform(1, 1.2), .6, -.2, .3),
     'trail': lambda s: s.hit('stones', 0, .3, O.R.uniform(.9, 1.1), .3, -.15, .3).hit('stones', .22, .24, O.R.uniform(1, 1.2), .3, .15, .3),
     'seed': lambda s: s.hit('pebbles', 0, .26, O.R.uniform(1.4, 1.6), .3, -.2, .3).hit('pebbles', .13, .2, O.R.uniform(1.5, 1.8), .3, .2, .3).hit('leaves', .05, .26, 1.3, .5, .2),
@@ -211,6 +212,11 @@ def stroke(rune=None):
     elif rune == 'chip':  # three blows of the chisel, and what they broke off comes down
         for i in range(3): s.hit('chop', i * .13, .36 - .04 * i, 1.1 + .08 * i, .3, -.2 + .2 * i, .3).hit('anvil soft', i * .13, .13, 1.5 + .1 * i, .4, .2 - .2 * i, .4)
         s.hit('stones fall', .3, .42, 1.05, 1.1, .2, .3, high=6500).run('violins short', 'D4 A4 G4', 0, .13, .42, .5, wide=.4).run('harp', 'C5 A4 G4 E4 D4', .36, .06, .34, 1.3, wide=-.6, far=.6).play('cellos', 'D3 A3', .3, 1.0, .3, .06, .8, FALL, -.2)
+    elif rune == 'plate':  # pressed once, and then again a little farther away: the same tune each time
+        for i, (who, far) in enumerate((('harp', .4), ('violins short', .6), ('tree', .9))):
+            s.hit('slab', i * .3, .42 - .12 * i, .95 + .06 * i, .4, -.25 + .25 * i, far).hit('log high', i * .3, .2 - .05 * i, .85 + .06 * i, .4, .2, far)
+            s.run(who, 'D4 A4 E5' if i < 2 else 'D6 A6 E6', i * .3 + .02, .075, .48 - .14 * i, 1.1, wide=.4, far=far)
+        s.play('cellos', 'D3 A3', .02, 1.2, .3, .08, .8, FALL, -.2)
     elif rune == 'compass':  # the needle goes in, and the other leg goes round until it comes home
         s.hit('click', 0, .34, 1, .3).hit('anvil soft', .0, .16, 1.3, .5, .2, .4).run('harp', 'A4 C5 E5 D5 A4', .02, .07, .38, 1.3, wide=.8, far=.5).play('psaltery', 'A5', .04, 1.2, .16, .1, .7, HILL, .3, .8).play('cellos', 'A3', .02, 1.1, .32, .05, .8, FALL, -.2).run('violins short', 'A4', .3, 0, .3, .5)
     elif rune == 'trail':  # four steps on gravel, and a tune to walk to
@@ -562,7 +568,7 @@ def learnt():
 
 # name: (how it is made, how loud its loudest moment is, how many there are, for one ear / both)
 BOTH, ONE, WIDE = 'both', 'one', 'wide'
-RUNES = ('plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain', 'pebble', 'chip', 'compass', 'trail', 'seed', 'reap', 'rain', 'tide')
+RUNES = ('plate', 'plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain', 'pebble', 'chip', 'compass', 'trail', 'seed', 'reap', 'rain', 'tide')
 HELD = ('plain', 'wind', 'moss', 'pebble', 'chip', 'seed', 'reap', 'rain', 'rub')  # what goes on for as long as the button is down; the last one is the eraser
 TONES = ('harp', 'glass', 'pluck', 'flute', 'bow')
 ALL = {

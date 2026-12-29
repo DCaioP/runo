@@ -19,6 +19,7 @@ import runo.core.BlockMap;
 import runo.core.Flip;
 import runo.core.HeightMath;
 import runo.core.Op;
+import runo.core.Row;
 import runo.core.Shape;
 import runo.core.Terrain;
 import runo.core.Tide;
@@ -298,6 +299,7 @@ final class Gesture {
 
     /** For the tool in the hand: how much is pulled, or how far apart its legs are. */
     static int pulled() {
+        if (ClientBook.page() == Page.PLATE) return laying() ? spots.size() : 1;
         return ClientBook.page() == Page.COMPASS ? pressing ? Math.min(across(), 100) : 0 : amount();
     }
 
@@ -360,7 +362,16 @@ final class Gesture {
                     marked = true;
                 }
             }
-            case PLATE -> Net.toServer(new ToServer.Point(ToServer.Use.PASTE, pasteAt(), aim.getDirection(), turn | (mirror ? 4 : 0)));
+            case PLATE -> {
+                if (ClientBook.plan.isEmpty() || ClientBook.planMoves) Net.toServer(new ToServer.Point(ToServer.Use.PASTE, pasteAt(), aim.getDirection(), turn | (mirror ? 4 : 0)));
+                else { // from here to wherever the button is let go
+                    pressing = true;
+                    start = pasteAt();
+                    face = aim.getDirection();
+                    row = null;
+                    spots = List.of();
+                }
+            }
             case LINK -> Net.toServer(new ToServer.Point(ToServer.Use.LINK, at, aim.getDirection(), 0));
             default -> {
                 ahead = ahead(BlockPos.ZERO);
@@ -378,7 +389,7 @@ final class Gesture {
                 if (p == Page.TRAIL) mark(foot());
             }
         }
-        if (p == Page.PLUMB || p == Page.PLATE || p == Page.LINK) {
+        if (p == Page.PLUMB || p == Page.PLATE && !pressing || p == Page.LINK) {
             pressing = true; // one click, one action
             start = null;
         }
@@ -519,6 +530,7 @@ final class Gesture {
             else SIZE.put(p, Mth.clamp(size(p) + by, p.min, p.max));
         }
         else if (sneak && p == Page.PLATE) turn = turn + by & 3;
+        else if (laying()) gap = Mth.clamp(gap + by, 1 - Math.min(ClientBook.planSize.getX(), ClientBook.planSize.getZ()), Row.WIDEST);
         else {
             int bar = runo.book.BookData.BAR, page = ClientBook.book.page();
             if (sprint && !sneak && ClientBook.otherBar()) ClientBook.swapBar();
@@ -554,6 +566,41 @@ final class Gesture {
     /** Where a remembered building goes: on top of the ground, or against the face pointed at. */
     static BlockPos pasteAt() {
         return aim == null ? BlockPos.ZERO : aim.getBlockPos().relative(aim.getDirection());
+    }
+
+    /** Whether a row of buildings is being pulled out. */
+    static boolean laying() {
+        return pressing && start != null && ClientBook.page() == Page.PLATE;
+    }
+
+    /** Blocks between one building of a row and the next. */
+    static int gap;
+    /** The row there is now, the land it was counted on, and where each building goes. */
+    @Nullable private static Row row;
+    private static long rowAt;
+    private static List<Row.Spot> spots = List.of();
+
+    /** Where the remembered building goes: in one place, or for as long as the button is held in a row. */
+    static List<Row.Spot> rows() {
+        if (aim == null) return laying() ? spots : List.of();
+        var at = pasteAt();
+        boolean many = laying();
+        var now = new Row(many ? start : at, many ? aim.getBlockPos().relative(face) : at, many ? face : aim.getDirection(), turn, mirror, gap, many && Minecraft.getInstance().player.isShiftKeyDown());
+        if (now.equals(row) && rowAt >= ClientBook.changedAt) return spots;
+        int was = spots.size();
+        row = now;
+        rowAt = ClientBook.ticks;
+        spots = now.spots(view(now.from()), ClientBook.planSize, ClientBook.plan.size(), ClientBook.side(), ClientBook.most());
+        if (many && was > 0 && spots.size() != was) { // one more, or one less
+            Motion.did(Motion.Act.STROKE);
+            Chime.note(Math.min(8, spots.size()), 0.5f);
+        }
+        return spots;
+    }
+
+    /** How many there are each way. */
+    static int[] rowCount() {
+        return row == null ? new int[]{1, 1} : row.count(ClientBook.planSize, ClientBook.plan.size(), ClientBook.side(), ClientBook.most());
     }
 
     // ---- selection faces
@@ -860,6 +907,7 @@ final class Gesture {
     }
 
     private static void release(@Nullable Page p) {
+        if (laying()) rows(); // as it is at the very end
         pressing = false;
         Motion.did(Motion.Act.LET_GO);
         if (p == null || start == null) return;
@@ -867,7 +915,9 @@ final class Gesture {
             if (aim != null && flat(aim.getBlockPos(), path.get(path.size() - 1)) > 1) path.add(foot());
             pave();
         }
-        if (p == Page.STAKE) {
+        if (p == Page.PLATE) {
+            if (row != null) Net.toServer(new ToServer.Lay(row));
+        } else if (p == Page.STAKE) {
             if (box != null) Net.toServer(new ToServer.Select(box));
             letGo = -1;
         } else if (p.op != null && (p.dragsAlong() || p.pulls())) {

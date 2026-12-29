@@ -49,6 +49,9 @@ final class Field extends Lesson {
     /** The columns the trail passed so far. */
     private final List<Integer> route = new ArrayList<>();
     private final List<float[]> houses = new ArrayList<>();
+    /** The row that is being pulled out, and how many it had. */
+    private final List<int[]> row = new ArrayList<>();
+    private int many;
     private boolean copied, moving;
     private double tied, flash;
 
@@ -128,6 +131,7 @@ final class Field extends Lesson {
         tied = flash = -10;
         palette.clear();
         houses.clear();
+        row.clear();
         zero = 2;
         if (p == Page.PLATE) houses.add(new float[]{0, 0, 1});
         if (p == Page.MOSS) {
@@ -213,15 +217,8 @@ final class Field extends Lesson {
                 return false;
             }
             case PLATE -> {
-                if (copied && fits(place(c))) {
-                    var to = place(c);
-                    if (moving) houses.clear();
-                    houses.add(new float[]{to[0], to[1], 0});
-                    copied = false;
-                    Paper.play(ModRegistry.SOUND_LET_DOWN.get(), 1, 0.7f);
-                    did();
-                }
-                return false;
+                many = 0;
+                return copied && fits(place(c));
             }
             case LINK -> {
                 if (x >= 1 && x <= 3 && z >= 3 && z <= 6 && Light.time() - tied > 3) {
@@ -251,6 +248,16 @@ final class Field extends Lesson {
         start = -1;
         if (page() == Page.STAKE) {
             chime();
+            did();
+            return;
+        }
+        if (page() == Page.PLATE) {
+            if (row.isEmpty()) return;
+            if (moving) houses.clear();
+            for (int i = 0; i < row.size(); i++) houses.add(new float[]{row.get(i)[0], row.get(i)[1], -0.35f * i}); // one after the other
+            copied = false;
+            row.clear();
+            Paper.play(ModRegistry.SOUND_LET_DOWN.get(), 1, 0.7f);
             did();
             return;
         }
@@ -321,7 +328,8 @@ final class Field extends Lesson {
                 }
                 float lit = 1 - (float) (Light.time() - flash) / 0.8f;
                 if (lit > 0) Plot.ghost(g, houses.get(0)[0], 2, houses.get(0)[1], 0xFFE7A8, 0.8f * lit);
-                if (copied && c >= 0) {
+                if (down && start >= 0) for (var to : row) Plot.ghost(g, to[0], 2, to[1], moving ? Light.VIOLET : 0x5FB4FF, 0.6f);
+                else if (copied && c >= 0) {
                     var to = place(c);
                     Plot.ghost(g, to[0], 2, to[1], fits(to) ? moving ? Light.VIOLET : 0x5FB4FF : 0xFF4030, 0.6f);
                 }
@@ -348,6 +356,10 @@ final class Field extends Lesson {
             return;
         }
         if (hitting) return;
+        if (p == Page.PLATE) {
+            row();
+            return;
+        }
         if (p.pulls() || p.dragsAlong() || p == Page.TRAIL) land.forget();
         switch (p) {
             case PLAIN -> {
@@ -445,6 +457,20 @@ final class Field extends Lesson {
         return new int[]{Mth.clamp(c / Plot.W - 1, 0, Plot.W - 3), Mth.clamp(c % Plot.W - 1, 0, Plot.W - 3)};
     }
 
+    /** The houses from where the button went down to where the pointer is, as many as there is room for. */
+    private void row() {
+        row.clear();
+        int[] a = place(start);
+        int dx = aim / Plot.W - start / Plot.W, dz = aim % Plot.W - start % Plot.W, n = moving ? 0 : (Math.max(Math.abs(dx), Math.abs(dz)) + 1) / 3;
+        for (int i = 0; i <= n; i++) {
+            var to = Math.abs(dx) >= Math.abs(dz) ? new int[]{a[0] + 3 * i * Integer.signum(dx), a[1]} : new int[]{a[0], a[1] + 3 * i * Integer.signum(dz)};
+            if (to[0] < 0 || to[1] < 0 || to[0] > Plot.W - 3 || to[1] > Plot.W - 3 || !fits(to)) break;
+            row.add(to);
+        }
+        if (row.size() != many && many > 0) Chime.note(row.size(), 0.5f);
+        many = row.size();
+    }
+
     private boolean fits(int[] to) {
         for (var h : houses) if (Math.abs(h[0] - to[0]) < 3 && Math.abs(h[1] - to[1]) < 3) return false;
         return true;
@@ -536,7 +562,7 @@ final class Field extends Lesson {
             }
             case PLATE -> {
                 if (!copied) mouse(g, 44, 44, HIT, t % 0.5f > 0.25f, 1);
-                else mouse(g, 74, 70, USE, t % 0.5f > 0.25f, 1);
+                else sweep(g, t, USE, 48, 84, 92, 64);
             }
             case LINK -> mouse(g, 50, 74, USE, t % 0.5f > 0.25f, 1);
             default -> sweep(g, t, USE, 30, 62, 86, 56);

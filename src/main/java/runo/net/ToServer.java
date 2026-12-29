@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import runo.book.Grimoire;
 import runo.core.BlockMap;
 import runo.core.Op;
+import runo.core.Row;
 
 /** What the player asks. The server checks everything again. */
 public final class ToServer {
@@ -120,6 +121,26 @@ public final class ToServer {
 
         void handle(ServerPlayer p) {
             Grimoire.point(p, use, pos, face, arg);
+        }
+    }
+
+    /** Copies of the remembered building, from one place to another. */
+    public record Lay(Row row) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeBlockPos(row.from()).writeBlockPos(row.to()).writeEnum(row.face()).writeByte(row.turn() & 3 | (row.mirror() ? 4 : 0) | (row.level() ? 8 : 0)).writeByte(row.gap());
+        }
+
+        static Lay read(FriendlyByteBuf b) {
+            var from = b.readBlockPos();
+            var to = b.readBlockPos();
+            var face = b.readEnum(Direction.class);
+            int bits = b.readByte();
+            return new Lay(new Row(from, to, face, bits & 3, (bits & 4) != 0, b.readByte(), (bits & 8) != 0));
+        }
+
+        void handle(ServerPlayer p) {
+            Grimoire.lay(p, row);
         }
     }
 

@@ -638,11 +638,11 @@ final class LessonScene {
         over(6, 6);
         rest(2);
         shot("field-plate-1");
-        click(USE);
-        rest(24);
-        shot("field-plate-2");
-        var m = lesson();
-        check("the house is copied", game(() -> ((List<?>) field(m, "houses")).size()) == 2, null);
+        drag(USE, () -> over(1, 7), () -> over(4, 7), () -> over(7, 7), () -> rest(3), () -> shot("field-plate-2"));
+        rest(40);
+        shot("field-plate-3");
+        var row = lesson();
+        check("three houses in a row", game(() -> ((List<?>) field(row, "houses")).size()) == 4, game(() -> ((List<?>) field(row, "houses")).size()));
         open("stock");
         rest(24);
         over(2, 5);

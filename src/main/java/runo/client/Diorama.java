@@ -85,6 +85,13 @@ final class Diorama {
         return (Gesture.heap + (int) (t / ROUND)) % 5;
     }
 
+    /** The house of the Memory Plate. */
+    private static void small(Kit kit) {
+        kit.box(PLANK, -0.05, 0, -0.04, 0.05, 0.05, 0.04).box(WOOD, -0.055, 0, -0.045, -0.045, 0.055, -0.035).box(WOOD, 0.045, 0, 0.035, 0.055, 0.055, 0.045).box(WOOD, -0.055, 0, 0.035, -0.045, 0.055, 0.045).box(WOOD, 0.045, 0, -0.045, 0.055, 0.055, -0.035);
+        for (int i = 0; i < 4; i++) kit.box(ROOF, -0.062, 0.05 + i * 0.011, -0.054 + i * 0.013, 0.062, 0.062 + i * 0.011, 0.054 - i * 0.013);
+        kit.lit(HEART, 0.7, -0.051, 0.018, -0.012, 0.051, 0.036, 0.012).box(WOOD, -0.01, 0, 0.0395, 0.01, 0.028, 0.0415);
+    }
+
     /** How far the board of the plain has gone, twice in each round. */
     private static float sweep(float u) {
         return Motion.beat(u, 0.03f, 0, 0.24f, 1, 0.42f, 1, 0.49f, 0, 0.55f, 0, 0.76f, 1, 0.94f, 1, 1, 0);
@@ -202,15 +209,16 @@ final class Diorama {
                 }
             }
             case PLATE -> {
-                double arc = Math.sin(Math.PI * k) * 0.12, x = Mth.lerp(k, -0.15, 0.15);
-                for (int i = 0; i < 2; i++) { // where it stood and where it goes
-                    double q = i == 0 ? -0.15 : 0.15;
-                    kit.lit(HEART, i == 0 ? 0.25 : 0.25 + 0.5 * k, q - 0.07, 1.6 * STEP + 0.001, -0.06, q + 0.07, 1.6 * STEP + 0.003, 0.06);
+                double fold = Motion.beat(u, 0.92f, 1, 1, 0);
+                for (int i = -1; i < 3; i++) { // one stands at the back; its copy comes to the front, and goes on into a row
+                    float come = i < 0 ? 1 : i == 0 ? Motion.beat(u, 0.08f, 0, 0.3f, 1) : Motion.beat(u, 0.34f + 0.16f * i, 0, 0.46f + 0.16f * i, 1);
+                    if (come * fold < 0.02) continue;
+                    double arc = Math.sin(Math.PI * come) * (i == 0 ? 0.12 : 0.03), x = i < 0 ? -0.15 : i == 0 ? -0.15 : -0.15 + 0.15 * (i - 1 + come), z = i < 0 ? -0.075 : i == 0 ? Mth.lerp(come, -0.075, 0.07) : 0.07;
+                    if (i >= 0) kit.lit(HEART, 0.6 * come * fold, -0.15 + 0.15 * i - 0.062, 1.6 * STEP + 0.001, 0.015, -0.15 + 0.15 * i + 0.062, 1.6 * STEP + 0.003, 0.125);
+                    kit.push().move(x, 1.6 * STEP + arc, z).turnY(i < 0 ? 0 : i == 0 ? come * 360 : 0).turnZ(i == 0 ? Math.sin(Math.PI * come) * 8 : 0).scale(i < 0 ? 0.92 : 0.92 * fold * (i == 0 ? 1 : 0.4 + 0.6 * come));
+                    small(kit);
+                    kit.pop();
                 }
-                kit.push().move(x, 1.6 * STEP + arc, 0).turnY(k * 90).turnZ(Math.sin(Math.PI * k) * 8);
-                kit.box(PLANK, -0.05, 0, -0.04, 0.05, 0.05, 0.04).box(WOOD, -0.055, 0, -0.045, -0.045, 0.055, -0.035).box(WOOD, 0.045, 0, 0.035, 0.055, 0.055, 0.045).box(WOOD, -0.055, 0, 0.035, -0.045, 0.055, 0.045).box(WOOD, 0.045, 0, -0.045, 0.055, 0.055, -0.035);
-                for (int i = 0; i < 4; i++) kit.box(ROOF, -0.062, 0.05 + i * 0.011, -0.054 + i * 0.013, 0.062, 0.062 + i * 0.011, 0.054 - i * 0.013);
-                kit.lit(HEART, 0.7, -0.051, 0.018, -0.012, 0.051, 0.036, 0.012).box(WOOD, -0.01, 0, 0.0395, 0.01, 0.028, 0.0415).pop();
             }
             case LINK -> {
                 for (int s = -1; s <= 1; s += 2) kit.box(s < 0 ? PLANK : COPPER, s * 0.2 - 0.035, 1.6 * STEP, -0.03, s * 0.2 + 0.035, 1.6 * STEP + 0.05, 0.03).box(s < 0 ? IRON : TELURITE, s * 0.2 - 0.008, 1.6 * STEP + 0.02, 0.029, s * 0.2 + 0.008, 1.6 * STEP + 0.036, 0.034);

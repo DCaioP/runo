@@ -114,7 +114,7 @@ public final class ClientBook {
     private static void plan(ToClient.PlanPart p) {
         if (p.first()) {
             if (!p.size().equals(planSize) || !p.from().equals(planFrom)) { // another building starts straight
-                Gesture.turn = 0;
+                Gesture.turn = Gesture.gap = 0;
                 Gesture.mirror = false;
             }
             plan = new BlockMap();
@@ -193,6 +193,11 @@ public final class ClientBook {
 
     static int side() {
         return book == null ? 32 : book.side();
+    }
+
+    /** How many blocks a drawing can have in this book. */
+    static int most() {
+        return runo.Config.BLOCKS[net.minecraft.util.Mth.clamp(book == null ? 0 : book.cover(), 0, 2)].get();
     }
 
     @Nullable

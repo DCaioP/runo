@@ -247,6 +247,51 @@ public final class WorkTests {
         });
     }
 
+    /** Side by side, apart, in rows, on the land there is or all level; and paid for one by one. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_plate_that_is_dragged_lays_a_row(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(6);
+        for (int x = 2; x <= 4; x++) for (int z = 2; z <= 4; z++) b.set(x, 7, z, Blocks.STONE_BRICKS);
+        b.set(3, 8, 3, Blocks.GLOWSTONE);
+        b.select(2, 7, 2, 4, 8, 4);
+        b.page(Page.PLATE);
+        Grimoire.point(b.player, Use.COPY, b.abs(3, 7, 3), Direction.UP, 0);
+        b.same(b.data.plan.blocks.size(), 10, "remembered");
+        var from = b.abs(8, 7, 10);
+        Grimoire.lay(b.player, new Row(from, b.abs(15, 7, 11), Direction.UP, 0, false, 0, false));
+        b.same(b.draftSize(), 30, "three, side by side");
+        b.same(b.drawing().get(b.abs(14, 8, 10).asLong()), Blocks.GLOWSTONE.defaultBlockState(), "the third is where it should be");
+        b.act(Action.UNDO);
+        b.same(b.draftSize(), 0, "and one step");
+        Grimoire.lay(b.player, new Row(from, b.abs(15, 7, 11), Direction.UP, 0, false, -1, false));
+        b.same(b.draftSize(), 5 * 10 - 4 * 3, "with a shared wall there are five, and four walls less");
+        b.act(Action.UNDO);
+        for (int x = 11; x <= 13; x++) for (int z = 9; z <= 19; z++) b.set(x, 7, z, Blocks.DIRT); // a step in the land
+        Grimoire.lay(b.player, new Row(from, b.abs(16, 7, 18), Direction.UP, 0, false, 1, false));
+        b.same(b.draftSize(), 9 * 10, "three rows of three");
+        b.same(b.drawing().get(b.abs(12, 9, 14).asLong()), Blocks.GLOWSTONE.defaultBlockState(), "the one on the step is higher");
+        b.same(b.drawing().get(b.abs(16, 8, 14).asLong()), Blocks.GLOWSTONE.defaultBlockState(), "and the next is not");
+        b.act(Action.UNDO);
+        Grimoire.lay(b.player, new Row(from, b.abs(16, 7, 10), Direction.UP, 0, false, 1, true));
+        b.same(b.drawing().get(b.abs(12, 8, 10).asLong()), Blocks.GLOWSTONE.defaultBlockState(), "all level");
+        b.act(Action.UNDO);
+        int side = runo.Config.SIDE[2].get();
+        int[] n = new Row(from, from.offset(5000, 0, 5000), Direction.UP, 0, false, 0, false).count(b.data.plan.size, 10, side, 1000);
+        b.check(n[0] * n[1] * 10 <= 1000 && n[0] * 3 <= side, "never more than the book holds: " + n[0] + " by " + n[1]);
+        Grimoire.lay(b.player, new Row(from, b.abs(16, 7, 10), Direction.UP, 0, false, 1, false));
+        b.give(Items.STONE_BRICKS, 30);
+        b.give(Items.GLOWSTONE, 5);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.at(16, 8, 10), Blocks.GLOWSTONE.defaultBlockState(), "made");
+            b.same(b.has(Items.STONE_BRICKS), 3, "bricks left");
+            b.same(b.has(Items.GLOWSTONE), 2, "lamps left");
+            b.done();
+        });
+    }
+
     @GameTest(template = T, timeoutTicks = LONG)
     public static void moving_spends_no_blocks(GameTestHelper t) {
         var b = new Bench(t);

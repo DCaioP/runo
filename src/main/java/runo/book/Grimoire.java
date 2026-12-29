@@ -621,7 +621,7 @@ public final class Grimoire {
                 d.changed();
                 sound(p, ModRegistry.SOUND_STAKE, 0.7f, d.flip == null ? 0.8f : 1.2f);
             }
-            case PASTE -> paste(p, d, pos, Rotation.values()[arg & 3], (arg & 4) != 0 ? Mirror.FRONT_BACK : Mirror.NONE);
+            case PASTE -> lay(p, new Row(pos, pos, Direction.UP, arg & 3, (arg & 4) != 0, 0, true));
             case PICK -> {
                 if (!ready(p, d, null) || d.current() == null || !d.current().mixes()) return;
                 pick(p, new View(p.level(), drawnHere(p, d, pos)).get(pos.getX(), pos.getY(), pos.getZ()));
@@ -730,43 +730,47 @@ public final class Grimoire {
         if (!got.isEmpty() && merge(p, d, draft, got, null, null, 0)) say(p, Tone.GOOD, "swapped", got.size(), to.getBlock().getName());
     }
 
-    private static void paste(ServerPlayer p, BookData d, BlockPos target, Rotation rot, Mirror mirror) {
-        if (!ready(p, d, Page.PLATE)) return;
+    /** Draws the remembered building, once or many times. */
+    public static void lay(ServerPlayer p, Row row) {
+        var d = BookStore.of(p);
+        if (!ready(p, d, Page.PLATE) || !near(p, row.from()) || !near(p, row.to())) return;
         var plan = d.plan;
         if (plan == null) {
             say(p, Tone.BAD, "no_plan");
             return;
         }
+        var draft = draftHere(p, d, row.from());
+        if (draft == null) return;
+        int cover = cover(find(p)), side = Config.SIDE[cover].get(), most = Config.BLOCKS[cover].get();
+        var land = new View(p.level(), draft.map);
+        if (!plan.move) {
+            var got = Flip.draw(row.from(), v -> plan.lay(row.spots(v, plan.size, plan.blocks.size(), side, most)), land, flipHere(p, d), side);
+            int[] n = row.count(plan.size, plan.blocks.size(), side, most);
+            if (merge(p, d, draft, got, null, null, 0)) say(p, Tone.GOOD, n[0] * n[1] > 1 ? "pasted_many" : "pasted", n[0] * n[1]);
+            return;
+        }
+        // What is taken away to another place stays one.
+        var spot = new Row.Spot(row.from(), row.turn(), row.mirror());
         var got = new BlockMap();
-        var moves = plan.move ? new HashMap<Long, Draft.Move>() : null;
+        var moves = new HashMap<Long, Draft.Move>();
         var sources = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
         for (var e : plan.blocks.cells.long2ObjectEntrySet()) {
             var local = BlockPos.of(e.getLongKey());
-            long dst = plan.place(local, target, rot, mirror).asLong();
-            got.put(dst, Plan.turn(e.getValue(), rot, mirror), false);
-            if (moves != null) {
-                long src = plan.from.offset(local).asLong();
-                sources.add(src);
-                moves.put(dst, new Draft.Move(src, rot, mirror));
-            }
+            long dst = plan.place(local, spot).asLong(), src = plan.from.offset(local).asLong();
+            got.put(dst, Plan.turn(e.getValue(), spot.rotation(), spot.flipped()), false);
+            sources.add(src);
+            moves.put(dst, new Draft.Move(src, spot.rotation(), spot.flipped()));
         }
-        if (moves != null) {
-            boolean overlap = sources.longStream().anyMatch(got.cells::containsKey);
-            if (overlap) {
-                say(p, Tone.BAD, "overlap");
-                return;
-            }
-            for (long s : sources) got.put(s, BlockMap.AIR, false);
+        if (sources.longStream().anyMatch(got.cells::containsKey)) {
+            say(p, Tone.BAD, "overlap");
+            return;
         }
-        var draft = draftHere(p, d, target);
-        if (draft == null) return;
-        var one = got; // and what is taken away to another place stays one
-        if (moves == null) got = Flip.draw(target, v -> one, new View(p.level(), draft.map), flipHere(p, d), Config.SIDE[cover(find(p))].get());
-        if (moves != null && !draft.moves.isEmpty()) {
+        for (long s : sources) got.put(s, BlockMap.AIR, false);
+        if (!draft.moves.isEmpty()) {
             say(p, Tone.BAD, "one_move");
             return;
         }
-        if (merge(p, d, draft, got, moves, null, 0)) say(p, Tone.GOOD, plan.move ? "will_move" : "pasted");
+        if (merge(p, d, draft, got, moves, null, 0)) say(p, Tone.GOOD, "will_move");
     }
 
     private static final HashMap<UUID, BlockMap> IMPORTING = new HashMap<>();

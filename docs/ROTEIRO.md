@@ -106,7 +106,7 @@ rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um dep
 | | Estaca (página) | clique e arraste; quatro estacas de luz e o fio | 1 lasca, 2 gravetos, lã vermelha |
 | 3. A primeira conversa | Ninho de telurita (bloco) | cresce telurita; vira farm. Muito raro, um geodo novo já nasce com um (mais ou menos 1 em 20, `nestChance`) | 4 blocos de ametista, 4 lascas, gravado com o livro |
 | | Runas: Planície, Vento, Ladeira, Broto, Poço, Musgo, Seixo, Compasso, Trilha, Semente, Chuva | nivelar, suavizar, rampa, erguer (extrude), afundar (intrude), pintar, lapidar, formas, estradas, semear, erosão | pedra lisa, 2 lascas, tema |
-| 4. O chão lembra | Placa de Memória (página) | copiar, girar, espelhar, colar; ou mover a construção | 4 cobres, 4 lascas, livro |
+| 4. O chão lembra | Placa de Memória (página) | copiar, girar, espelhar, colar, uma vez ou em fileiras; ou mover a construção | 4 cobres, 4 lascas, livro |
 | | Elo (página) | Applied ou baú | 2 lascas, corrente, pérola do Ender |
 | 5. A obra grande | Monólito | executa rascunho entregue, camada por camada; miniatura flutuando em cima | aço, obsidiana, bloco de telurita |
 | | Ampulheta de Telurita | +50% de ritmo cada; até 4 no livro e 4 no Monólito | 4 diamantes, 2 blocos de telurita, 2 vidros, relógio |
@@ -177,6 +177,7 @@ Vale a régua do Natureza Viva: bonito com e sem shader, sem esconder a visão, 
 - Holograma: malha guardada por pedaço, refeita só quando o rascunho muda, desenhada só com o livro aberto e por perto.
 - Rascunho guarda a diferença (bloco novo por posição). Na hora de executar, confere o mundo de novo: o que mudou nesse meio tempo entra na conta.
 - Quebra e colocação disparam os eventos normais do Forge (proteção de terreno, registro, outros mods).
+- Placa segurada e arrastada repete a cópia em fileiras (`Row`, a mesma conta no servidor e na prévia). Cada uma pousa no chão que tem embaixo; com agachar, todas na altura da primeira. O que foi pego para mudar de lugar continua sendo um só.
 - Placa grava `.nbt` do jogo, o mesmo formato das plantas do Create. Conteúdo de baú nunca é copiado (senão duplica item).
 - Estudo e reaproveitamento: WorldEdit (GPL-3: suavização por mapa de altura, formas, máscaras), FastAsyncWorldEdit (GPL: trabalho em
   fatias), VoxelSniper-Reimagined (LGPL-2.1: erosão), Litematica (LGPL-3: holograma e lista de material), Building Gadgets 2 (MIT: custo

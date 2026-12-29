@@ -60,7 +60,7 @@ P = {
     'sprout': (('Pulls the face you grab outwards', 'Puxa para fora a face que você pegar'), ('Hold {use} and pull: raise   {sneak} + wheel: size', 'Segurar {use} e puxar: erguer   {sneak} + roda: tamanho')),
     'well': (('Pushes the face you grab inwards', 'Empurra para dentro a face que você pegar'), ('Hold {use} and push: sink   {sneak} + wheel: size', 'Segurar {use} e empurrar: afundar   {sneak} + roda: tamanho')),
     'moss': (('Repaints the surface with a mix of blocks', 'Repinta a superfície com uma mistura de blocos'), ('{hit}: pick a block   Hold {use}: paint   {sneak} + {hit}: forget all', '{hit}: escolher bloco   Segurar {use}: pintar   {sneak} + {hit}: esquecer todos')),
-    'plate': (('Remembers a building', 'Guarda uma construção'), ('{hit}: copy the area   {sneak} + {hit}: take it to move   {use}: place', '{hit}: copiar a área   {sneak} + {hit}: levar embora   {use}: colocar')),
+    'plate': (('Remembers a building', 'Guarda uma construção'), ('{hit}: copy the area   {sneak} + {hit}: take it to move   {use}: place   Hold {use} and drag: a row', '{hit}: copiar a área   {sneak} + {hit}: levar embora   {use}: colocar   Segurar {use} e arrastar: fileira')),
     'link': (('Ties the book to a network or a chest', 'Liga o livro a uma rede ou a um baú'), ('{use} on a network block or a chest   {use} on a Monolith: tie it too', '{use} num bloco da rede ou num baú   {use} num Monólito: ligar ele também')),
     'river': (('Carves a river bed with natural banks', 'Cava um leito de rio com margem natural'), ('{use} and drag: from here to there   {sneak} + wheel: width', '{use} e arrastar: daqui até lá   {sneak} + roda: largura')),
     'pebble': (('The brush to sculpt with: rounds, carves, adds or roughens, on any side', 'O pincel de lapidar: arredonda, tira, põe ou lasca, de qualquer lado'), ('Hold {use}: sculpt   {sneak} + wheel: brush size', 'Segurar {use}: lapidar   {sneak} + roda: tamanho')),
@@ -156,6 +156,7 @@ w('runo.hud.close', '%s close', '%s fechar')
 w('runo.hud.height', 'height %s', 'altura %s')
 w('runo.hud.area', '%s × %s × %s', '%s × %s × %s')
 w('runo.hud.depth', 'depth %s', 'profundidade %s')
+w('runo.hud.gap', 'gap %s', 'espaço %s')
 w('runo.hud.pull', '%s blocks', '%s blocos')
 w('runo.hud.mirror.set', 'mirror here', 'espelho aqui')
 w('runo.hud.mirror.off', 'take the mirror away', 'tirar o espelho')
@@ -207,7 +208,7 @@ SAY = {
     'no_plan': ('Nothing remembered yet. Hit to copy the marked area', 'Nada guardado ainda. Bata para copiar a área marcada'),
     'overlap': ('The new place overlaps the old one. Move it a bit farther', 'O lugar novo encosta no antigo. Leve um pouco mais longe'),
     'one_move': ('One move at a time in each draft', 'Uma mudança por vez em cada rascunho'),
-    'will_move': ('Drawn. The building goes when you do the work', 'Desenhado. A construção vai quando você executar'), 'pasted': ('Drawn', 'Desenhado'),
+    'will_move': ('Drawn. The building goes when you do the work', 'Desenhado. A construção vai quando você executar'), 'pasted': ('Drawn', 'Desenhado'), 'pasted_many': ('%s drawn', '%s desenhadas'),
     'imported': ('Plan read: %s blocks', 'Planta lida: %s blocos'), 'import_failed': ('This file could not be read', 'Não deu para ler esse arquivo'), 'exported': ('Saved as %s', 'Salvo como %s'),
     'no_draft': ('There is no draft around here', 'Não há rascunho por perto'), 'started': ('The land is listening', 'A terra está ouvindo'),
     'monolith_busy': ('The monolith already holds %s drafts', 'O Monólito já está com %s rascunhos'), 'no_draft_monolith': ('No draft near enough to this monolith', 'Nenhum rascunho perto o bastante deste Monólito'),
@@ -489,6 +490,8 @@ GUIDE = [
         s('With the Memory Plate, the {hit} copies it. {sneak} + {hit} takes it, to move it.', 'Com a Placa de Memória, o {hit} copia. {sneak} + {hit} pega a construção, para mudar de lugar.'),
         s('Aim at the new place and press the {use}. {mode} turns it, {sneak} + {mode} mirrors it.', 'Mire no lugar novo e aperte o {use}. {mode} gira, {sneak} + {mode} espelha.'),
         s('{execute} does the work.', '{execute} faz a obra.'),
+        t('Hold the {use} and drag, and the building repeats itself in a row. Drag to the side too, and there are several rows. The wheel sets the gap meanwhile.', 'Segure o {use} e arraste, e a construção se repete em fileira. Arraste também para o lado, e são várias fileiras. A roda, enquanto isso, muda o espaço entre elas.'),
+        t('Each one stands on the land it is over. With {sneak} held, all stay as high as the first. Along a wall they also go up.', 'Cada uma fica no chão onde cai. Com {sneak} apertado, todas ficam na altura da primeira. Numa parede, elas também sobem.'),
         t('A copy costs all of its blocks. A move costs only energy.', 'Copiar custa todos os blocos. Mudar custa só energia.'),
         t('Chests, machines and anything that keeps things inside stay where they are.', 'Baús, máquinas e tudo que guarda coisas dentro ficam onde estão.'),
         t('The Plans bookmark saves the building to a file, and opens the ones you download into the schematics folder.', 'O marcador Plantas salva a construção num arquivo e abre as que você baixar na pasta schematics.')]),

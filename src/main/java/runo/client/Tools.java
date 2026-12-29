@@ -253,6 +253,7 @@ final class Tools {
                 float want = turn * -90;
                 part.x += Math.round((want - part.x) / 360) * 360; // the short way round
                 part.to(want, 13, 0.4f, dt);
+                third.to(Mth.clamp(pulled - 1, 0, 3), 12, 0.5f, dt); // the others of the row
                 second.to(beat(use, 0, 1, 0.16f, 1, 0.24f, 0, 0.6f, 0, 0.95f, 1) * beat(since(Act.HIT), 0, 1, 0.12f, 0, 0.35f, 0, 0.7f, 1), 18, 0.55f, dt);
             }
             case LINK -> part.to(beat(use, 0, 0, 0.12f, -0.5f, 0.24f, 1, 0.5f, 1, 0.9f, 0), 18, 0.35f, dt);
@@ -722,6 +723,12 @@ final class Tools {
             // Four leaves that close over it to take a building.
             if (shut > 0.02f) k.box(COPPER, -4.1 * shut, 4.1 - 4.1 * shut, 0.4 + i * 0.03, 4.1 * shut, 4.1, 0.62 + i * 0.03);
             k.pop();
+        }
+        for (int i = 1; i <= 3; i++) { // the same plate over again, of light, one behind the other
+            float there = Mth.clamp(third.x - i + 1, 0, 1);
+            if (there < 0.03f) continue;
+            double x = -2.6 * i * there, z = -1.3 * i * there, r = 4.9 * (1 - 0.08 * i), a = (0.6 - 0.15 * i) * there;
+            for (int j = 0; j < 4; j++) k.push().move(x, 0.5 * i * there, z).turnZ(j * 90).lit(HEART, a, -r, r - 0.4, -0.12, r, r, 0.12).pop();
         }
         // A needle that shows which way it will face.
         k.push().turnZ(part.x).box(HEART, -0.3, 4.4, 0.6, 0.3, 5.6, 1).pop();
