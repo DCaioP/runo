@@ -41,13 +41,15 @@ public final class Words {
     // ---- which language
 
     static String chosen() {
-        return Config.CLIENT_SPEC.isLoaded() ? Config.LANGUAGE.get() : UNSET;
+        if (!Config.CLIENT_SPEC.isLoaded()) return UNSET;
+        var code = Config.LANGUAGE.get();
+        return code == null ? laid : code; // when the file changes it is read again on a thread of its own, and for a moment there is nothing in it
     }
 
     public static void choose(String code) {
         Config.LANGUAGE.set(code);
         Config.LANGUAGE.save();
-        lay();
+        lay(code);
     }
 
     /** Every language there are words in, resource packs included: the two it was written in, then the others by name. */
@@ -67,10 +69,13 @@ public final class Words {
 
     /** Lays the chosen words over the game's. Called whenever either of the two may have changed. */
     static void lay() {
+        lay(chosen());
+    }
+
+    private static void lay(String code) {
         var now = Language.getInstance();
         boolean fresh = now != ours; // the game has just read its own again
         if (fresh) game = now;
-        var code = chosen();
         if (code.isEmpty()) code = GAME;
         if (!fresh && code.equals(laid)) return;
         laid = code;
