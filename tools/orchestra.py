@@ -154,6 +154,7 @@ VOICES = {
     'harp': ('VCSL/**/Concert Harp/*', 0), 'psaltery': ('VCSL/**/LongBow/*', 12), 'vibes': ('VCSL/**/Vibes_bowed*', 12), 'glasses': ('VCSL/**/Wine Glasses/**/*.wav', 12),
     'bells': ('VCSL/**/Tubular Bells 1/*', 12), 'tree': ('VCSL/**/Bell Tree/Individual/*', 12)}
 SHARP = {}
+SUNG = set()  # the keys that were asked for, for `fits` in sound.py
 
 
 def tuned(path, midi):
@@ -194,6 +195,7 @@ def pitched(path, k, start, sec):
 
 def held(name, midi, sec, start=.0, turn=None):
     """That instrument on that note, evened out so that one recording is as loud as the next."""
+    SUNG.add(midi)
     near = sorted(voices(name), key=lambda v: abs(v[0] - midi))
     near = [v for v in near if abs(v[0] - midi) <= abs(near[0][0] - midi)]
     at, path = near[(int(R.integers(len(near))) if turn is None else turn) % len(near)]
@@ -289,6 +291,7 @@ def choir(notes, sec, rise=.5, fall=.8, say='oa', each=6):
     """The only instrument here that nobody recorded: voices behind the others, never alone."""
     t = clock(sec)
     out, turn = np.zeros((len(t), 2)), ease(t / (sec * .55))
+    SUNG.update(notes)
     for midi in notes:
         f0 = 440 * 2 ** ((midi - 69) / 12)
         for v in range(each):
@@ -438,6 +441,7 @@ def struck(who, midi, turn):
 
 
 def load_plucked(who, midi, sec):
+    SUNG.add(midi)
     x = struck(who, midi, int(R.integers(4)))[:int(sec * SR)]
     m = int(min(.6 * sec, .5) * SR)
     x = x.copy()

@@ -353,6 +353,8 @@ public final class Playtest {
         m.put("fields_a", LessonScene::fieldsA);
         m.put("fields_b", LessonScene::fieldsB);
         m.put("sounds", SoundScene::run);
+        m.put("music", SoundScene::music);
+        m.put("concert", SoundScene::concert);
         m.put("nest", NestScene::run);
         m.put("leak", LeakScene::run);
         if (WHAT.equals("wild")) m.put("wild", NestScene::wild); // alone: it asks for a world with hills and caves of its own

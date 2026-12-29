@@ -171,6 +171,8 @@ Vale a régua do Natureza Viva: bonito com e sem shader, sem esconder a visão, 
 - **Cortar:** rachaduras de luz na grade, ferramentas descem girando, blocos voam em arco até onde serão usados ou para dentro do livro.
 - **Aterrar:** blocos saem do livro, crescem no caminho, assentam com poeira.
 - **Som:** nada se repete logo: cada traço, corte e assento tem de 6 a 9 gravações; o botão segurado vira um pincel baixo com uma melodia que troca de instrumento.
+- **Música da obra:** cinco, sorteadas, e nunca uma das duas últimas: a marcha, a roda, a procissão, a corrida e a manhã. O toque de ordem já é tocado por quem vai tocar a música, então a diferença se ouve no próprio X.
+  Ela cresce com a terra; numa obra curta já começa cheia, numa comprida uma passa a vez para outra. Se a obra para por falta de bloco e é mandada de novo dentro de um minuto, é a mesma obra, e a música é a mesma.
 - **Suavizar:** onda como vento no mato; o chão assenta atrás dela.
 - **Copiar / mover:** a cópia encolhe e dobra para dentro da página / a construção sobe com torrão de terra e pousa.
 - **Monólito:** miniatura da obra se completando; anéis giram conforme a energia.

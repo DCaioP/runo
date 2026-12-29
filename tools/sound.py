@@ -4,10 +4,12 @@
   python3 tools/sound.py                 all of them
   python3 tools/sound.py finish open     only those
   python3 tools/sound.py --wav DIR ...   also leaves WAV files there, to look at or listen to
+  JOBS=4 python3 tools/sound.py ...      no more than four at the same time
 
 Everything is in D, and what sounds over something else keeps to five notes that fit any chord used here (D E G A C). The name of the mod has four notes, one
 for each letter: A D E A. The order to work plays the first two; the end of it, the whole name, over the three chords that open the sky: B flat, C, D.
 While the land is made there is music, in three layers that turn round together: the ground, the pulse and the glory. How far the work is decides which are heard.
+There are five of them, the march, the dance, the procession, the chase and the morning, and no work has the one of the last two.
 
 What happens to whoever is playing is heard wide, in both ears (name_wide.ogg). What happens in the world is a single point in it, and the game only knows
 how to place a sound with one channel (name.ogg)."""
@@ -512,6 +514,366 @@ def glory():
     return s.out(2.6, .5, drive=.35)
 
 
+# ---- the other musics of the work. Each has its own measure, its own hands and its own tune, and says who it is in its first bar, with the ground alone:
+# most works are over before the first turn is. Their chords keep to D E F G A Bb C, for the blocks sing over all of them (`fits`).
+
+def song(s, notes, unit, who, size=1.0, pan=-.15, far=.55, up=0, over=.05):
+    """A tune written as 'D4:6 E4:2 -:8': notes and how many units each lasts; `up` in octaves."""
+    at, out = 0, []
+    for n, long in (w.split(':') for w in notes.split()):
+        if n != '-': out.append((n[:-1] + str(int(n[-1]) + up), at * unit, float(long) * unit + over))
+        at += float(long)
+    return theme(s, out, size, who, pan, far)
+
+
+KETTLES = {'D': 146.8, 'F': 174.6, 'G': 196, 'A': 110, 'B': 116.5, 'C': 130.8}
+
+
+def kettle(s, low, at, gain, sec):
+    """The timpani, on the root of the chord."""
+    big = low[0] in 'DFG'
+    return s.hit('timpani D' if big else 'timpani A', at, gain, KETTLES[low[0]] / (146.8 if big else 110) * (D_TIMPANI if big else A_TIMPANI), sec, far=.45)
+
+
+def old(late):
+    """The didgeridoo on D, taken up where it already sounds."""
+    x = O.bend(O.load(O.find(O.NOISES['didgeridoo'])[0]).astype(float), D_DIDGERIDOO)[int(O.R.uniform(.5, late) * SR):]
+    return x / np.abs(x[:SR * 3]).max()
+
+
+def sheet(unit, many): return Score(many * unit[0] * unit[1], True)
+
+
+def bars(s, unit):
+    """For each bar of a measure, (how long its unit is, how many there are): which it is, when it begins, and when each unit of it does."""
+    for i in range(int(round(s.n / SR / unit[0] / unit[1]))): yield i, i * unit[0] * unit[1], lambda k, i=i: (i * unit[1] + k) * unit[0]
+
+
+# The dance, in six eighths: hands on skins, cellos that skip and a fiddle drone that sways.
+DANCE = (.16, 6)
+DANCED = ['D2 A2 D3 E3', 'D2 A2 D3 F3', 'C2 G2 C3 D3', 'C2 G2 C3 E3', 'F2 C3 F3 G3', 'C2 G2 C3 E3', 'D2 A2 D3 F3', 'D2 A2 D3 E3',
+          'F2 C3 F3 A3', 'F2 C3 F3 G3', 'C2 G2 C3 E3', 'C2 G2 C3 D3', 'Bb1 F2 Bb2 D3', 'C2 G2 C3 E3', 'D2 A2 D3 F3', 'D2 A2 D3 E3']
+REEL = 'A4:2 G4:1 A4:2 C5:1 D5:3 A4:3 G4:2 E4:1 G4:2 A4:1 C5:3 G4:3 A4:2 C5:1 A4:2 F4:1 G4:2 E4:1 G4:3 A4:2 D5:1 E5:2 D5:1 D5:6 ' \
+       'C5:2 D5:1 C5:2 A4:1 C5:3 A4:3 G4:2 C5:1 E5:2 D5:1 C5:3 G4:3 D5:2 E5:1 F5:2 D5:1 E5:2 D5:1 C5:2 G4:1 A4:2 C5:1 D5:2 E5:1 D5:5 -:1'
+
+
+def dance_ground():
+    s = sheet(DANCE, 16)
+    for i, t, at in bars(s, DANCE):
+        a = DANCED[i].split()
+        lifted = [n[:-1] + str(int(n[-1]) + 1) for n in a]
+        for k, n, z in ((0, 0, 1), (2, 1, .62), (3, 2, .9), (4, 3, .6), (5, 2, .66)) if i % 2 == 0 else ((0, 0, 1), (2, 2, .66), (3, 1, .85), (5, 3, .7)):
+            s.run('cellos short', a[n], at(k), 0, .62 * z, .4, .25, far=.3)
+        s.play('bass', a[0], at(0), .40, .8, .02, .14, STAB, far=.3, loose=0).play('bass', a[1] if i % 2 else a[0], at(3), .36, .6, .02, .14, STAB, far=.3, loose=0)
+        for k, long, z in ((0, 2, 1), (2, 1, .5), (3, 2, .8), (5, 1, .55)):  # long and short, as a bow that rocks over two strings
+            s.play('violas', f'{lifted[1]} {lifted[2]}', at(k), long * .16 + .03, .50 * z, .02, .05, STAB, -.25, .4, start=.1, loose=0)
+        s.hit('drum soft', at(0), .75, D_DRUM, 1.0, far=.3).hit('dum', at(0), .55, 1, .6, .1, .3).hit('tom low soft', at(3), .5, D_TOM, .7, far=.3).hit('dum', at(3), .36, 1.12, .5, .1, .3)
+        for k, z in ((1, .10), (2, .26), (4, .13), (5, .30)): s.hit('tek' if k in (2, 5) else 'ka', at(k), z * O.R.uniform(.85, 1.15), 1, .35, .4, .3)
+        for k, z in ((2, .30), (5, .22)): s.hit('log low', at(k), z, 146.8 / 108.3, .4, -.45, .4)
+        s.hit('frame', at(0), .34, .95, .9, -.3, .35).hit('frame small', at(3), .3, 1, .5, -.3, .35)
+        if i % 4 == 3:
+            for k in (3.5, 4, 4.5, 5, 5.5): s.hit('dum' if k == 4 else 'tek', at(k), .2 + .04 * k, 1, .3, .3, .3)
+    for i, tune in ((0, 'A3:1 C4:1 D4:1 E4:2 D4:1 A3:2 C4:1 D4:3'), (4, 'C4:1 D4:1 F4:1 G4:2 F4:1 E4:2 D4:1 C4:3'), (8, 'C4:1 D4:1 F4:1 A4:2 G4:1 F4:2 D4:1 C4:3'), (12, 'D4:1 F4:1 D4:1 C4:2 D4:1 E4:2 D4:1 C4:3')):
+        x = ' '.join(f'-:{6}' for _ in range(i)) + ' ' + tune
+        song(s, x, .16, 'cellos', .8, .2, .4, over=.02)
+        song(s, x, .16, 'violas', .5, -.2, .4, over=.02)
+        for k, n in zip(np.cumsum([0] + [int(w[-1]) for w in tune.split()]), tune.split()): s.run('harp', n[:2], (i * 6 + k) * .16, 0, .36, .9, .1, far=.45)
+    return s.out(1.7, .36, drive=.3)
+
+
+def dance_pulse():
+    s = sheet(DANCE, 16)
+    for i, t, at in bars(s, DANCE):
+        a = [n[:-1] for n in DANCED[i].split()]
+        for k, n, o, z in ((0, 0, 5, 1), (1, 1, 4, .5), (2, 3, 5, .62), (2.5, 0, 5, .4), (3, 1, 5, .9), (4, 0, 5, .5), (5, 3, 5, .62), (5.5, 1, 4, .4)):
+            s.run('violins short', a[n] + str(o), at(k), 0, .36 * z, .34, -.4, far=.4)
+        for k, z in ((2, 1), (5, .8)): s.run('harp', f'{a[0]}4 {a[1]}4 {a[3]}5 {a[0]}5', at(k), .009, .30 * z, .7, .35, .3, .5)  # the chord falls where nobody steps
+        for k in range(12):
+            z = (1, .3, .45, .35, .7, .4)[k % 6]
+            s.hit('frame tap' if k % 2 else 'frame small', at(k / 2), .22 * z, 1.1, .3, .5, .3)
+        for k, z in ((0, .5), (3, .42)): s.hit('wood', at(k), .16 * z, 1.3, .2, -.5, .5).hit('stones', at(k), .3 * z, 1.5, .25, -.5, .4, high=7000)
+        s.play('cellos', a[1] + '3', at(0), .96, .28, .05, .2, STAB, .3)
+    return s.out(1.7, .4, drive=.25)
+
+
+def dance_glory():
+    s = sheet(DANCE, 16)
+    for i, t, at in bars(s, DANCE):
+        a = DANCED[i].split()
+        lifted = [n[:-1] + str(int(n[-1]) + 1) for n in a]
+        for k, z in ((0, 1), (3, .7), (5, .5)): s.play('trombones', f'{a[1]} {a[2]}', at(k), .30 if k < 5 else .16, .55 * z, .02, .08, STAB, .35, .45, loose=0).play('horns', f'{lifted[0]} {a[3]}', at(k), .30 if k < 5 else .16, .46 * z, .02, .08, STAB, -.35, .6, loose=0)
+        s.play('tuba', a[0], at(0), .7, .5, .03, .2, STAB, .2, loose=0)
+        kettle(s, a[0], t, .42, 1.2)
+        if i % 2 == 0: s.add(choir(keys(f'{lifted[0]} {lifted[1]} {a[3][:-1]}4'), 12 * .16 + .3, .2, .4, 'oa', 5), t, .32, far=.8)
+        if i % 8 == 0: s.hit('crash soft', t, .24, 1, 2.6, far=.5)
+        if i % 8 == 7: s.rise('cymbal grows', at(6) - .02, 1.0, .3)
+    song(s, REEL, .16, 'violins', .85, -.35, .5)
+    song(s, REEL, .16, 'violins', .4, -.3, .6, up=1)
+    song(s, REEL, .16, 'flute', .5, .2, .6, up=1)
+    song(s, REEL, .16, 'horns', .62, .1, .55, up=-1)
+    return s.out(2.0, .44, drive=.35)
+
+
+# The procession, in a slow three: one step of a giant for each beat, and a chant in fifths, as old as the stone.
+MARCHED = (.9, 3)
+STATIONS = [('D2', 'D3 A3'), ('D2', 'D3 A3'), ('C2', 'C3 G3'), ('D2', 'D3 A3'), ('Bb1', 'Bb2 F3'), ('F2', 'C3 F3'), ('G2', 'G2 D3'), ('A2', 'A2 E3')]
+CHANT = 'D3:2 E3:1 F3:2 E3:1 G3:2 E3:1 D3:3 F3:2 D3:1 C4:2 A3:1 G3:2 A3:1 E3:3'
+ABOVE = 'A3:2 A3:1 C4:2 A3:1 D4:2 G3:1 A3:3 C4:2 A3:1 F4:2 C4:1 D4:2 D4:1 A3:3'
+HYMN = 'A4:3 C5:2 A4:1 G4:2 E4:1 A4:3 D5:2 C5:1 A4:2 C5:1 D5:2 E5:1 E5:1.5 D5:.5 C5:1'
+
+
+def procession_ground():
+    s, b = sheet(MARCHED, 8), .9
+    for i, t, at in bars(s, MARCHED):
+        low, mid = STATIONS[i]
+        s.play('bass', low, t, 3 * b + .4, .85, .1, .4, far=.35).play('tuba', low, t, 3 * b + .2, .42, .12, .5, lambda k: 1 - .5 * k, .2, .45).play('cellos', mid.split()[0], t, 3 * b + .3, .3, .2, .4, None, .3)
+        s.hit('drum', at(0), 1.5, D_DRUM, 2.2, far=.5).hit('timpani D', at(0), .3, D_TIMPANI / 2, 2.0, far=.5).hit('slab', at(0), .4, .5, .9, far=.6, high=3000).hit('gong warm' if i % 2 == 0 else 'gong soft', at(0), .5 if i % 4 == 0 else .3, D_GONG / 2, 5.2, far=.5)
+        for k, z in ((1, .42), (2, .55)): s.hit('drum soft', at(k), z * 1.7, D_DRUM, 1.4, far=.5).hit('slab', at(k), .32, .55 + .05 * k, .7, -.3 + .3 * k, .6, high=2500).hit('chain', at(k) + .03, .10, .7, .7, .45 - .3 * k, .6)
+        s.hit('tom low', at(2 + 2 / 3), .62, D_TOM, .9, far=.4)
+        if i % 2 == 0: s.add(lift(old(3.5), 4.8, .15, 1.0), t, .42, -.15, .35)
+        else: s.hit('temple bell', at(1), .15, .505, 2.8, .5, .9)
+        s.run('bells', 'D4' if i in (0, 1, 3, 4) else 'A4' if i in (5, 7) else 'G4', at(0), 0, .70, 5, -.3, far=.8)
+    for tune, z in ((CHANT, 1), (ABOVE, .8)):
+        song(s, tune, b, 'trombones', .80 * z, .3, .55, over=.18)
+        song(s, tune, b, 'cellos', .62 * z, .1, .5, over=.18)
+        song(s, tune, b, 'horns', .56 * z, -.35, .7, over=.18)
+        k = 0
+        for n, long in (w.split(':') for w in tune.split()):  # and behind them, who walks
+            s.add(choir(keys(n), float(long) * b + .5, .18, .5, 'ou', 9), k * b, .34 * z, far=.8)
+            k += float(long)
+    return s.out(3.2, .5, 1.2, drive=.35)
+
+
+def procession_pulse():
+    s, e = sheet(MARCHED, 8), .3
+    for i, t, at in bars(s, MARCHED):
+        low, mid = STATIONS[i]
+        root, five = mid.split()[0][:-1], mid.split()[1][:-1]
+        if root == 'C' and five == 'F': root, five = 'F', 'C'
+        for k in range(9):
+            z = (1, .5, .62)[k % 3] * (1.15 if k == 0 else 1)
+            s.run('cellos short', (low, five + ('2' if five not in 'CDE' else '3'), root + '3')[k % 3], t + k * e, 0, .66 * z, .6, .3, far=.4)
+            s.run('harp', (root + '3', five + '4', root + '4', five + '4', root + '5', five + '5', root + '5', five + '4', root + '4')[k], t + k * e, 0, .34 * z, 1.8, -.3, far=.6)
+            if k in (0, 2, 3, 5, 6, 8): s.hit('tom low soft' if k % 3 == 0 else 'tom soft', t + k * e, .62 * z, D_TOM * (1 if k % 3 == 0 else 1.12), .8, .15, .45)
+            s.hit('frame tap', t + k * e, .12 * z, .8, .4, .5, .4)
+        s.play('violins trem', f'{root}5 {five}5', t, 2.7 + .2, .36, .5, .4, lambda k: .5 + .5 * np.sin(np.pi * k), -.3, .7, wide=.4).play('violas', f'{root}4 {five}4', t, 2.7 + .2, .30, .4, .4, None, .1, .6, wide=.3)
+        s.hit('temple bell small', at(1.5 + i % 2), .07, D_GONG, 1.5, .55, .9)
+        if i % 2 == 1: s.hit('cymbal bowed', at(1), .10, 1, 2.2, -.4, .8)
+        if i % 4 == 3: s.hit('drum roll', at(1), .3, D_DRUM, 1.75, far=.5)
+    return s.out(2.8, .48, drive=.25)
+
+
+def procession_glory():
+    s, b = sheet(MARCHED, 8), .9
+    for i, t, at in bars(s, MARCHED):
+        low, mid = STATIONS[i]
+        s.play('trombones', mid, t, 3 * b + .1, .6, .05, .3, lambda k: .6 + .4 * np.exp(-k * 4) + .1 * k, .35, .5, wide=.15).play('tuba', low, t, 3 * b, .5, .05, .3, STAB, .25)
+        kettle(s, low, t, .5, 2.0)
+        s.add(choir([k + 12 for k in keys(mid)] + keys(mid)[1:], 3 * b + .5, .25, .5, 'oa', 6), t, .42, far=.8)
+        if i % 4 == 0: s.hit('crash', t, .22, .9, 4, far=.55)
+        if i % 4 == 3: s.rise('cymbal grows slowly', at(3) - .02, 2.4, .36).rise('drum grows', at(3), 1.6, .3, D_DRUM)
+    song(s, HYMN, b, 'horns', 1.0, -.15, .55, over=.08)
+    song(s, HYMN, b, 'violins', .62, -.4, .6, over=.1)
+    song(s, HYMN, b, 'violins', .34, -.3, .6, up=1, over=.1)
+    song(s, HYMN, b, 'violas', .5, .15, .5, over=.1)
+    for i, n in enumerate((NAME + ' ' + NAME).split()): s.run('bells', n, i * 3 * b, 0, .26, 4, .4, far=.8).run('tree', n[0] + '6', i * 3 * b, 0, .10, 2, .4, far=.9)  # it carries the name, a letter for each station
+    return s.out(3.0, .5, drive=.35)
+
+
+# The chase: sixteen quick steps to the bar, leaning on three, three, three, three, two and two, and brass that answers.
+CHASE = (.1, 16)
+CHASED = ['D2 D3 E3 F3 E3 G3 A3', 'D2 D3 E3 F3 E3 A3 G3', 'C2 C3 D3 E3 D3 G3 E3', 'C2 C3 D3 E3 G3 E3 D3', 'Bb1 Bb2 C3 D3 C3 F3 D3', 'Bb1 Bb2 D3 F3 D3 F3 A3', 'F2 F3 G3 A3 G3 C4 A3', 'C2 C3 E3 G3 E3 G3 E3',
+          'D2 D3 E3 F3 E3 G3 A3', 'D2 D3 F3 A3 F3 D4 A3', 'G2 G3 A3 D4 A3 G3 A3', 'A2 A3 D4 E4 D4 E4 A3']
+LEAN = (0, 3, 6, 9, 12, 14)
+FLIGHT = 'D4:6 F4:6 E4:4 A4:10 G4:6 E4:6 G4:6 C5:4 D5:12 C5:4 D5:6 A4:6 F4:4 D4:10 F4:6 A4:6 G4:6 F4:4 G4:12 E4:4 D4:6 F4:6 A4:4 D5:10 C5:6 A4:6 D5:6 C5:4 D5:8 E5:8'
+
+
+def chase_ground():
+    s = sheet(CHASE, 12)
+    for i, t, at in bars(s, CHASE):
+        low, *run = CHASED[i].split()
+        root = low.replace('1', '2')
+        for k in range(16):
+            if k in LEAN:
+                n, z = run[LEAN.index(k)], 1.12 if k == 0 else .95
+                s.run('cellos short', n, at(k), 0, .72 * z, .34, .25, far=.3).run('violins short', n[:-1] + str(int(n[-1]) + 1), at(k), 0, .46 * z, .3, -.4, far=.4)
+            else: s.run('cellos short', root.replace('2', '3') if root[0] in 'DC' else root, at(k), 0, .32 * (1, .85)[k % 2], .24, .3, far=.25)
+            s.hit('frame dry' if k % 2 == 0 else 'frame tap', at(k), (.22, .12, .16, .12)[k % 4], 1.15, .22, .5, .25)
+        s.play('bass', low, t, 1.6 + .1, .62, .03, .12, lambda k: .6 + .4 * np.exp(-k * 6), far=.3).play('cellos trem', root, t, 1.6 + .1, .42, .05, .12, lambda k: .6 + .4 * k, .15, .4)
+        for k, w, z, p in ((0, 'tom low', .85, 1), (3, 'tom low', .55, 1), (6, 'tom', .6, 1.12), (9, 'tom low', .55, 1), (12, 'tom', .66, 1.12), (14, 'tom', .72, 1.26)): s.hit(w, at(k), z, D_TOM * p, .5, -.1 + .05 * k, .3)
+        s.hit('drum', at(0), .75, D_DRUM, .9, far=.3).hit('drum soft', at(9), .5, D_DRUM, .7, far=.3)
+        if i % 4 == 3:
+            for k in (8, 10, 11, 13, 15): s.hit('tom' if k % 2 else 'tom low', at(k), .35 + .03 * k, D_TOM * (1.12 if k % 2 else 1), .4, far=.3)
+        # the brass: a blow with the first step, and an answer at the end of every other bar
+        if i % 4 == 0: s.play('trombones', f'{run[0]} {run[0][:-1]}2', t, .5, 1.05, .015, .2, STAB, .35, .45, loose=0).play('horns', run[0], t, .5, .5, .015, .2, STAB, -.3, .6, loose=0)
+        if i % 2 == 1:
+            for k, n, z in ((10, run[4], .8), (12, run[4], .95), (14, run[5], 1.1)): s.play('trombones', n, at(k), .19, 1.15 * z, .012, .05, STAB, .35, .45, loose=0).play('horns', n, at(k), .19, .85 * z, .012, .05, STAB, -.3, .55, loose=0)
+            s.play('tuba', low, at(12), .36, .6, .02, .1, STAB, .2, loose=0)
+    return s.out(1.5, .34, drive=.35)
+
+
+def chase_pulse():
+    s = sheet(CHASE, 12)
+    for i, t, at in bars(s, CHASE):
+        low, *run = CHASED[i].split()
+        a = [n[:-1] for n in run]
+        high = [a[0] + '5', a[2] + '5', a[4] + '5', a[2] + '5']
+        for k in range(16):
+            z = 1 if k in LEAN else .45
+            s.run('violins short', high[k % 4] if k % 8 < 6 else a[1] + '5', at(k), 0, .34 * z, .26, -.4, far=.4)
+            if k % 2 == 0: s.run('violins short', a[0] + '4', at(k), 0, .22 * z, .26, -.2, far=.35)
+            if k in LEAN: s.hit('dum', at(k), .34, 1.1, .4, .35, .3)
+            else: s.hit('ka' if k % 2 else 'tek', at(k), .13, 1.05, .25, .45, .3)
+        for k in (4, 12): s.hit('frame small', at(k), .42, 1.05, .5, -.45, .4).hit('anvil soft', at(k), .09, 1.5, .5, -.4, .6)
+        if i % 2 == 0:  # the horns call over the hill
+            for k, long, n in ((0, 3, a[0] + '4'), (3, 3, a[2] + '4'), (6, 8, a[4] + '4')): s.play('horns', n, at(k), long * .1 + .04, .62, .02, .1, STAB if long < 8 else FALL, -.2, .65, loose=0)
+        s.play('violas', f'{a[0]}4 {a[4]}4', t, 1.7, .34, .05, .15, lambda k: .6 + .4 * k, .1, .5, wide=.3)
+    return s.out(1.6, .4, drive=.25)
+
+
+def chase_glory():
+    s = sheet(CHASE, 12)
+    for i, t, at in bars(s, CHASE):
+        low, *run = CHASED[i].split()
+        a = [n[:-1] for n in run]
+        mid = {'D': 'A2 D3 F3', 'C': 'G2 C3 E3', 'B': 'Bb2 D3 F3', 'F': 'A2 C3 F3', 'G': 'G2 D3 A3', 'A': 'A2 D3 E3'}[low[0]]
+        for k, long in ((0, 6), (6, 6), (12, 4)): s.play('trombones', mid, at(k), long * .1 + .02, .58, .015, .08, STAB, .35, .5, wide=.15, loose=0)
+        s.play('tuba', low, t, 1.6, .5, .03, .2, STAB, .25)
+        for k in (0, 6, 12): kettle(s, low, at(k), .42 if k == 0 else .3, .8)
+        s.play('violins trem', f'{a[0]}5 {a[4]}5', t, 1.7, .34, .05, .15, lambda k: .6 + .4 * k, -.35, .6, wide=.35)
+        s.add(choir(keys(mid)[1:] + keys(a[4] + '4'), 1.6 + .4, .12, .4, 'oa', 5), t, .34, far=.8)
+        if i % 4 == 0: s.hit('crash soft', t, .3, 1, 2.6, far=.5)
+        if i % 4 == 3: s.rise('cymbal grows', at(16) - .02, 1.4, .34)
+    song(s, FLIGHT, .1, 'horns', 1.0, -.15, .55, over=.03)
+    song(s, FLIGHT, .1, 'violins', .6, -.4, .5, over=.04)
+    song(s, FLIGHT, .1, 'violins', .36, -.3, .5, up=1, over=.04)
+    return s.out(2.1, .44, drive=.4)
+
+
+# The morning: a harp that never stops, wide strings and a flute, with hardly a drum. All its chords are bright or open.
+MORNING = (.165, 16)
+SKY = [('D2', 'D3 A3 D4 E4 A4 D5 E5 A5'), ('F2', 'F3 C4 F4 G4 A4 C5 F5 A5'), ('C2', 'C3 G3 C4 E4 G4 C5 E5 G5'), ('G2', 'G3 D4 G4 A4 D5 G5 A5 D6'),
+       ('D2', 'D3 A3 D4 E4 A4 D5 E5 A5'), ('Bb1', 'Bb2 F3 Bb3 D4 F4 A4 D5 F5'), ('C2', 'C3 G3 C4 E4 G4 C5 E5 G5'), ('A2', 'A2 E3 A3 D4 E4 G4 A4 D5')]
+LIGHT = 'E4:6 D4:2 A4:8 G4:4 A4:4 C5:8 G4:6 E4:2 D4:4 E4:4 D4:6 G4:2 A4:8 D5:6 C5:2 A4:8 D5:6 C5:2 A4:4 F4:4 G4:4 E4:4 G4:4 C5:4 D5:8 A4:8'
+
+
+def morning_ground():
+    s, e = sheet(MORNING, 8), MORNING[0]
+    for i, t, at in bars(s, MORNING):
+        low, tones = SKY[i]
+        a, bar = tones.split(), 16 * e
+        way = (0, 1, 2, 3, 4, 5, 6, 7, 6, 4, 5, 3, 4, 2, 3, 1)
+        for k, n in enumerate(way):
+            z = (1, .72, .8, .72)[k % 4]
+            s.run('harp', a[n], at(k), 0, 1.0 * z, 1.5, -.35 + .1 * n, far=.4)
+            if k % 2 == 0: s.run('harp', [q + 12 for q in keys(a[(n + 3) % 8])], at(k), 0, .55 * z, 1.4, .5 - .1 * n, far=.5).run('violins short', a[n], at(k), 0, .30 * z, .3, -.4, far=.6)
+        s.run('harp', low, at(0), 0, .9, 2.6, 0, far=.4).play('bass', low, t, bar + .5, .75, .12, .5, far=.35).play('cellos', f'{a[0]} {a[1]}', t, bar + .5, .6, .15, .5, lambda k: .75 + .25 * np.sin(np.pi * k), .25, .5, wide=.2)
+        s.play('violas', f'{a[3]} {a[4]}', t, bar + .5, .42, .3, .5, HILL, -.1, .55, wide=.3).play('violins', f'{a[5]} {a[7]}', t, bar + .5, .44, .3, .5, HILL, -.35, .6, wide=.3)
+        s.hit('drum soft', at(0), .62, D_DRUM, 1.8, far=.45).hit('drum soft', at(10), .24, D_DRUM, 1.2, far=.45)
+        for k, n in ((0, 4), (6, 5), (12, 7)): s.run('tree', a[n][:-1] + '6', at(k), 0, .28, 1.2, .45 - .06 * k, far=.8)  # dew
+        if i % 4 == 0: s.hit('chimes up', at(0), .24, 1, 3, .35, .7).hit('timpani D', at(0), .26, D_TIMPANI, 1.8, far=.55)
+        if i % 4 == 3: s.rise('cymbal grows', at(16), 1.3, .13)
+    for i, tune in ((0, 'A5:6 G5:2 E5:8 -:4 D5:2 E5:2 G5:4 A5:4'), (2, 'G5:8 E5:4 D5:4 A4:12'), (4, 'A5:6 G5:2 E5:8 -:4 D5:2 E5:2 F5:4 A5:4'), (6, 'G5:6 E5:2 C5:4 D5:4 E5:12')):
+        song(s, f'-:{i * 16} ' + tune, e, 'flute', 1.0, .2, .6, over=.06)
+        song(s, f'-:{i * 16} ' + tune, e, 'violins', .26, -.2, .6, over=.06)
+    return s.out(2.6, .5, .9, drive=.25)
+
+
+def morning_pulse():
+    s, e = sheet(MORNING, 8), MORNING[0]
+    for i, t, at in bars(s, MORNING):
+        low, tones = SKY[i]
+        a = tones.split()
+        for k in range(16):
+            z = (1, .4, .6, .45)[k % 4] * (1.1 if k in (0, 6, 12) else 1)
+            s.run('violins short', a[(4, 5, 6, 5, 7, 5, 6, 5)[k % 8]], at(k), 0, .30 * z, .36, -.4, far=.45)
+            if k % 2 == 0: s.run('cellos short', a[(0, 1, 2, 1)[k // 2 % 4]], at(k), 0, .46 * z, .45, .3, far=.35)
+            s.hit('pebbles', at(k), .10 * z, 1.9, .16, .55, .3)
+        for k, z in ((0, 1), (6, .7), (10, .55), (12, .8)): s.hit('frame', at(k), .42 * z, .95, .9, .2, .4).hit('dum', at(k), .22 * z, 1, .5, .2, .35)
+        for k in (4, 12): s.hit('frame small', at(k), .26, 1, .4, -.35, .4).hit('log high', at(k), .16, .94, .4, -.5, .5)
+        s.play('horns', [k - (12 if k > 62 else 0) for k in keys(f'{a[2]} {a[4]}')], t, 16 * e + .2, .34, .25, .5, lambda k: .6 + .4 * np.sin(np.pi * k), -.3, .7, wide=.2).play('vibes', a[5], t, 2.6, .12, .3, 1.0, HILL, .4, .8)
+    return s.out(2.2, .45, drive=.2)
+
+
+def morning_glory():
+    s, e = sheet(MORNING, 8), MORNING[0]
+    for i, t, at in bars(s, MORNING):
+        low, tones = SKY[i]
+        a, bar = tones.split(), 16 * e
+        mid = [k - (12 if k > 60 else 0) for k in keys(' '.join(a[1:4]))]
+        s.play('trombones', mid, t, bar + .15, .5, .08, .3, lambda k: .65 + .35 * np.exp(-k * 4) + .1 * k, .35, .5, wide=.15).play('tuba', low, t, bar + .1, .44, .06, .3, STAB, .25)
+        s.play('violins trem', f'{a[5]} {a[6]}', t, bar + .2, .34, .15, .3, lambda k: .6 + .4 * np.sin(np.pi * k), -.35, .6, wide=.35)
+        kettle(s, low, t, .4, 1.8)
+        s.add(choir(keys(' '.join(a[2:5])), bar + .5, .3, .5, 'aa', 5), t, .34, far=.8)
+        if i % 4 == 0: s.hit('crash soft', t, .26, 1, 3.4, far=.55)
+        if i % 4 == 3: s.rise('cymbal grows slowly', at(16) - .02, 2.2, .32).run('harp', up(0, 10), at(16) - 10 * .06, .06, .34, 1.8, .2, .6, .6, .06)
+    song(s, LIGHT, e, 'horns', 1.0, -.15, .55, over=.06)
+    song(s, LIGHT, e, 'violins', .72, -.4, .55, up=1, over=.08)
+    song(s, LIGHT, e, 'cellos', .4, .25, .5, over=.08)
+    return s.out(2.6, .5, drive=.3)
+
+
+# ---- and how each of them is called: the two blows and the two letters of `start`, but the hands of the music that comes, which is there at 1.2 s
+
+def letters(s, size=.95, second=.30, long=.85): return theme(s, [('A3', 0, second + .02), ('D4', second, long)], size)
+
+
+def start_dance():
+    s, e, at = Score(3.4), .16, 1.2
+    letters(blow(s, 0, .95)).hit('stones fall', .02, .4, .7, 1.0, .2, .4, high=5000)
+    tutti(s, 0, .5, 'D1 D2', 'A2 D3', 'D5 A5', .75, STAB, .02, 1.1, .2)
+    for k, (n, z) in enumerate((('D3', .6), ('E3', .5), ('F3', .7), ('G3', .6), ('A3', .8))):  # five eighths, and the sixth is the first of the dance
+        t = at - (5 - k) * e
+        s.run('cellos short', n, t, 0, .8 * z, .4, .25).run('violins short', n[0] + '4', t, 0, .5 * z, .35, -.35).hit('dum', t, .6 * z, 1 + .12 * (k % 2), .5, .1, .3).hit('tek', t + e / 2, .3 * z, 1, .3, .35, .3)
+        if k % 2 == 0: s.hit('tom low', t, .5 * z, D_TOM, .6).hit('log low', t, .4 * z, 146.8 / 108.3, .4, -.4, .4)
+    s.rise('cymbal grows', at, .6, .18).hit('dum', at, .5, 1, .6).hit('drum', at, .6, D_DRUM, 1.0).hit('frame', at, .4, .95, .9, -.3).run('cellos short', 'D2 D3', at, 0, .6, .5).play('violas', 'A3 D4', at, .8, .3, .02, .5, FALL, -.2)
+    return s.out(2.0, .5, drive=.35)
+
+
+def start_procession():
+    s, at = Score(5.0), 1.2
+    letters(blow(s, 0, 1.2, .5), 1.0, .6, 1.5).hit('gong', 0, .5, D_GONG / 2, 4.5, far=.5).hit('thunder', 0, .45, .7, 3.6, high=700, start=.75).hit('stones fall', .02, .4, .6, 1.4, .2, .5, high=4000)
+    tutti(s, 0, 1.0, 'D1 D2', 'A2 D3', 'D4 A4', .75, STAB, .02, 1.2, .4)
+    s.hit('drum', .6, 1.0, D_DRUM, 1.6, far=.5).hit('slab', .6, .5, .55, .8, far=.6, high=3000).hit('chain', .63, .2, .7, .7, .3, .6).play('trombones', 'D3 A2', .6, 1.2, .55, .03, .6, STAB, .3)
+    s.back(O.bend(O.load(O.find(O.NOISES['gong warm'])[0])[:int(2 * SR)].astype(float), D_GONG / 2), at, .6, far=.5).run('bells', 'D4', at, 0, .3, 3.5, far=.8).hit('drum', at, .8, D_DRUM, 2, far=.5)
+    s.add(choir(keys('D2 A2 D3'), 3.4, .3, 2.0, 'ou', 8), .1, .5, far=.8).play('tuba', 'D2', .02, 2.2, .5, .1, 1.2, FALL, .2)
+    return s.out(3.4, .58, 1.2, .35)
+
+
+def start_chase():
+    s, e, at = Score(3.2), .1, 1.2
+    letters(blow(s, 0, 1.0), .95, .25, .6).hit('crash soft', 0, .22, .9, 1.6, far=.5)
+    tutti(s, 0, .4, 'D1 D2', 'A2 D3', 'D5 A5', .8, STAB, .02, 1.2, .12)
+    for k, n in enumerate('D3 D3 E3 F3 G3 A3 C4 E4'.split()):  # eight quick steps that climb
+        t, z = at - (8 - k) * e, .5 + .07 * k
+        s.run('cellos short', n, t, 0, .9 * z, .3, .25).run('violins short', n[0] + str(int(n[1]) + 1), t, 0, .75 * z, .28, -.35).hit('tom' if k % 2 else 'tom low', t, .75 * z, D_TOM * (1.12 if k % 2 else 1), .4).hit('frame dry', t, .3 * z, 1.1, .2, .4)
+    for k, n in ((4, 'D3'), (6, 'E3')): s.play('trombones', n, at - (8 - k) * e, .18, .9, .012, .05, STAB, .35, .45, loose=0).play('horns', n, at - (8 - k) * e, .18, .7, .012, .05, STAB, -.3, .5, loose=0)
+    s.rise('cymbal grows', at, .8, .32).hit('drum', at, .8, D_DRUM, .9).hit('tom low', at, .6, D_TOM, .6).play('trombones', 'D3 D2', at, .5, .8, .015, .3, STAB, .3).run('cellos short', 'D2 D3', at, 0, .6, .4)
+    return s.out(1.8, .45, drive=.4)
+
+
+def start_morning():
+    s, at = Score(4.2), 1.2
+    letters(blow(s, 0, .7), .85)
+    tutti(s, 0, .9, 'D2', 'A2 D3', 'D5 E5 A5', .7, STAB, .02, .8, .5)
+    s.run('harp', 'D3 A3 D4 E4 G4 A4 C5 D5 E5 G5 A5 D6', .3, .075, .6, 2.0, wide=.7, far=.55, up=.06).run('harp', 'A3 D4 E4 A4 D5 E5 A5', .62, .08, .4, 1.8, wide=-.6, far=.6, up=.06)
+    s.play('violins trem', 'D5 E5 A5', .25, at - .2, .5, .3, .06, SWELL, -.3, wide=.4).play('violas', 'D4 A4', .25, at - .15, .4, .3, .1, SWELL, .15).rise('cymbal grows', at, 1.0, .3).hit('chimes up', at - .35, .36, 1, 2.6, .35, .7)
+    s.hit('drum soft', at, .8, D_DRUM, 1.6).hit('timpani D', at, .4, D_TIMPANI, 1.4, far=.5).run('harp', 'D3 A3 D4 A4 E5', at, .012, .5, 2.0, far=.5).play('cellos', 'D3 A3', at, 1.6, .4, .05, 1.0, FALL, .2).play('violins', 'E5 A5', at, 1.7, .4, .08, 1.1, FALL, -.3).hit('crash soft', at, .14, 1, 2, far=.6)
+    return s.out(2.8, .58, drive=.25)
+
+
+def turn():
+    """In a long work one music gives way to another: the hall breathes in for 1.2 s, and the other one is there."""
+    s, at = Score(3.6), 1.2
+    s.rise('cymbal grows', at, 1.15, .5).rise('drum grows', at, 1.15, .55, D_DRUM).hit('timpani roll', 0, .34, D_TIMPANI * 142.8 / 141.4, 1.25, far=.4).back(O.bend(O.load(O.find(O.NOISES['gong warm'])[0])[:int(1.6 * SR)].astype(float), D_GONG), at, .5, far=.5)
+    s.play('violins trem', 'A4 D5 E5', 0, at + .02, .6, .3, .04, SWELL, -.3, wide=.4).play('cellos trem', 'D3 A3', 0, at + .02, .6, .3, .04, SWELL, .3).play('horns', 'D3 A3', .1, at - .08, .5, .3, .05, SWELL, -.2)
+    s.run('harp', 'D4 E4 G4 A4 C5 D5 E5 G5 A5 C6 D6 E6', .2, .082, .4, 1.6, wide=.7, far=.6, up=.07)
+    for k in range(4): s.hit('tom' if k % 2 else 'tom low', at - .4 + .1 * k, .4 + .08 * k, D_TOM * (1.12 if k % 2 else 1), .5)
+    blow(s, at, .8).hit('crash soft', at, .26, .95, 2.2, far=.5)
+    tutti(s, at, 1.1, 'D2', 'A2 D3', 'A4 D5', .5, FALL, .02, .8, .8)
+    return s.hush(at, .05, .4).out(2.4, .52, drive=.35)
+
+
 # ---- what is always there
 
 def hum():
@@ -583,9 +945,23 @@ ALL = {
     'work/start': (start, -13, 1, BOTH), 'work/rewind': (rewind, -15.5, 1, BOTH), 'work/deliver': (deliver, -13, 1, BOTH), 'work/finish': (finish, -11.5, 1, BOTH), 'work/done': (done, -16, 1, WIDE), 'work/fail': (fail, -16.5, 1, BOTH),
     'work/cut': (cut, -21, 9, ONE), 'work/land': (land, -20.5, 9, ONE), 'work/note': (tone, -20, 3, ONE), 'work/lift': (house_lifts, -14, 1, ONE), 'work/let_down': (house_lands, -12, 1, ONE),
     'work/ground': (ground, -20, 1, WIDE), 'work/pulse': (pulse, -21.5, 1, WIDE), 'work/glory': (glory, -18, 1, WIDE),
+    # The other musics of the work, how each is called, and how one gives way to another. client/Music.java knows how long a turn of each is, and its step.
+    'work/dance_ground': (dance_ground, -19.5, 1, WIDE), 'work/dance_pulse': (dance_pulse, -21.5, 1, WIDE), 'work/dance_glory': (dance_glory, -18, 1, WIDE),
+    'work/procession_ground': (procession_ground, -19, 1, WIDE), 'work/procession_pulse': (procession_pulse, -21, 1, WIDE), 'work/procession_glory': (procession_glory, -17, 1, WIDE),
+    'work/chase_ground': (chase_ground, -19, 1, WIDE), 'work/chase_pulse': (chase_pulse, -22, 1, WIDE), 'work/chase_glory': (chase_glory, -18, 1, WIDE),
+    'work/morning_ground': (morning_ground, -18, 1, WIDE), 'work/morning_pulse': (morning_pulse, -21.5, 1, WIDE), 'work/morning_glory': (morning_glory, -17.5, 1, WIDE),
+    'work/start_dance': (start_dance, -13, 1, WIDE), 'work/start_procession': (start_procession, -13, 1, WIDE), 'work/start_chase': (start_chase, -13, 1, WIDE), 'work/start_morning': (start_morning, -13.5, 1, WIDE),
+    'work/turn': (turn, -17.5, 1, WIDE),
     'monolith/hum': (hum, -21, 1, ONE), 'geode/hum': (geode, -23, 3, ONE), 'story/debt_settled': (debt, -11, 1, BOTH), 'lesson/done': (learnt, -15.5, 1, WIDE),
 }
-ROUND = {'work/ground', 'work/pulse', 'work/glory', 'monolith/hum'}  # they turn round, so nothing may be added at their ends
+MUSIC = {f'work/{who}{kind}' for who in ('', 'dance_', 'procession_', 'chase_', 'morning_') for kind in ('ground', 'pulse', 'glory')}
+ROUND = MUSIC | {'monolith/hum'}  # they turn round, so nothing may be added at their ends
+
+
+def fits(name):
+    """The blocks sing D E G A C over all of the music: nothing in it may lie half a tone under one of those. Half a tone over is a seventh with it, and does no harm."""
+    wrong = sorted(k for k in O.SUNG if (k + 1) % 12 in {2, 4, 7, 9, 0})
+    if wrong: raise ValueError(f'{name}: these keys clash with the five notes: {wrong}')
 
 
 # ---- to the file
@@ -619,7 +995,9 @@ def make(job):
     TAKE = i
     how, goal, many, ears = ALL[name]
     O.sow(zlib.crc32(f'{name} {i}'.encode()))
+    O.SUNG.clear()
     x, tail, told = how(), str(i + 1) if many > 1 else '', []
+    if name in MUSIC: fits(name)
     for wide in ([False, True] if ears == BOTH else [ears == WIDE]):
         path = os.path.join(OUT, name + tail + ('_wide' if wide and ears == BOTH else '') + '.ogg')
         y = polish(x if wide else x.mean(1), goal, name in ROUND)
@@ -636,5 +1014,5 @@ if __name__ == '__main__':
     O.fetch()
     jobs = [(n, i, wav) for n, (_, _, many, _) in ALL.items() for i in range(many) if not args or n in args or n.split('/')[1] in args]
     if not jobs: sys.exit('none of that name; there are: ' + ' '.join(ALL))
-    with ProcessPoolExecutor(min(8, os.cpu_count() or 1)) as ex:
+    with ProcessPoolExecutor(int(os.environ.get('JOBS', min(8, os.cpu_count() or 1)))) as ex:
         for told in ex.map(make, jobs): print(told, flush=True)
