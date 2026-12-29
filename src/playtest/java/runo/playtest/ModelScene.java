@@ -104,7 +104,7 @@ final class ModelScene {
         int pulled = drawn();
         check("the wall is pulled out", pulled >= 50, pulled);
         down(sneak());
-        rest(1);
+        rest(3);
         wheel(-1);
         up(sneak());
         rest(2);
