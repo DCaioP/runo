@@ -30,7 +30,7 @@ tools/play/together.sh                        # servidor dedicado e dois jogador
 HEAR=som.wav tools/play/play.sh sounds        # o mesmo, gravando o que sairia na caixa de som
 tools/play/sheet.sh saida.png 1100x740+250+80 3 run-playtest/playtest/help-*.png
 ```
-Cenas: a lista está em `Playtest.scenes()`. `./gradlew playtestJar reobfPlaytestJar` faz o robô para um pacote de verdade (`-Druno.playtest=cena`).
+Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põe cada página a trabalhar para quem filma a tela (`SHOW=river,tide` só essas), e o log diz onde cortar. `./gradlew playtestJar reobfPlaytestJar` faz o robô para um pacote de verdade (`-Druno.playtest=cena`).
 
 ## Como se trabalha aqui
 - **Testar jogando**, e olhar as imagens. Toda função nova ganha uma cena do robô que a usa com tecla e mouse; depois, com shader e com a tela inclinada.

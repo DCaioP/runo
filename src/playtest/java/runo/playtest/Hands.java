@@ -105,18 +105,23 @@ final class Hands {
         return MC.getSingleplayerServer().getPlayerList().getPlayers().get(0);
     }
 
+    /** Asked from inside the server it is done at once: queued, it would wait for itself forever. */
     static <T> T server(Callable<T> c) {
-        return MC.getSingleplayerServer().submit(() -> {
+        java.util.function.Supplier<T> s = () -> {
             try {
                 return c.call();
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
-        }).join();
+        };
+        var here = MC.getSingleplayerServer();
+        return here.isSameThread() ? s.get() : here.submit(s).join();
     }
 
     static void server(Runnable r) {
-        MC.getSingleplayerServer().submit(r).join();
+        var here = MC.getSingleplayerServer();
+        if (here.isSameThread()) r.run();
+        else here.submit(r).join();
     }
 
     // ---- hands

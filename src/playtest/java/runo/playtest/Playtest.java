@@ -355,6 +355,7 @@ public final class Playtest {
         m.put("leak", LeakScene::run);
         if (WHAT.equals("wild")) m.put("wild", NestScene::wild); // alone: it asks for a world with hills and caves of its own
         if (WHAT.contains("studio")) m.put("studio", StudioScene::run); // pictures for the README, not a test
+        if (WHAT.contains("show")) m.put("show", ShowScene::run); // for whoever films the screen: every page at work
         return m;
     }
 
