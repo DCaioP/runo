@@ -154,7 +154,7 @@ public final class Grimoire {
         for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
         boolean settled = settled(p);
         boolean here = d.selection != null && p.level().dimension().location().toString().equals(d.selectionDim);
-        Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.bare, d.page, pages, tools, d.glasses(), d.lock, d.link == null ? null : d.link.pos(),
+        Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.bare, d.page, pages, tools, d.locked(), d.link == null ? null : d.link.pos(),
                 d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, flipHere(p, d), List.copyOf(d.palette), List.copyOf(d.plants), cover(book), Config.SIDE[cover(book)].get(), chapters(p), settled));
         Net.watching(p, holder(p, d, book));
     }
@@ -162,7 +162,7 @@ public final class Grimoire {
     public static ToClient.Holder holder(ServerPlayer p, BookData d, ItemStack book) {
         var tools = new ArrayList<ItemStack>();
         for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
-        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.bare ? ItemStack.EMPTY : d.pages.getStackInSlot(d.page).copy(), tools, d.glasses(), List.copyOf(d.mix()), d.link != null, Works.busy(p), settled(p));
+        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.bare ? ItemStack.EMPTY : d.pages.getStackInSlot(d.page).copy(), tools, List.copyOf(d.mix()), d.link != null, Works.busy(p), settled(p));
     }
 
     private static boolean settled(ServerPlayer p) {
@@ -249,8 +249,9 @@ public final class Grimoire {
         var book = find(p);
         if (book.isEmpty()) return null;
         var d = BookStore.of(p);
-        double speed = Config.speed(Config.SPEED[cover(book)].get(), d.glasses());
-        return new Worker(p.serverLevel(), p, stock(p, d), new BookPower(p, d, book), d.rack(), p.blockPosition().above(), undo ? speed * 2 : speed);
+        var rack = d.rack();
+        double speed = Config.speed(Config.SPEED[cover(book)].get(), rack.glasses());
+        return new Worker(p.serverLevel(), p, stock(p, d), new BookPower(p, d, book), rack, p.blockPosition().above(), undo ? speed * 2 : speed);
     }
 
     // ---- the bill
@@ -365,11 +366,7 @@ public final class Grimoire {
                 if (job != null) Works.of(p.server).stop(p.server, job, true);
             }
             case ORDER -> order(p, d);
-            case LOCK -> {
-                d.lock = arg >= 0 && arg < Rack.SLOTS && arg != d.lock ? arg : -1;
-                d.bill = null;
-                d.changed();
-            }
+            case LOCK -> d.lock(arg);
             case PALETTE_CLEAR -> {
                 d.mix().clear();
                 d.changed();

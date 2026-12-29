@@ -7,16 +7,20 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.NotNull;
+import runo.Config;
 import runo.block.MonolithBlockEntity;
 import runo.block.MonolithMenu;
 import runo.core.Job;
+import runo.core.Rack;
 
 import java.util.Locale;
 
 /** The stone: its tools, its heart, its charge, and how the work is going. */
 public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
-    private static final int LINK_X = 86, LINK_Y = 36;
+    private static final int LINK_X = 121, LINK_Y = 36;
     private static final int GOLD = 0xFFFFE6A0, GRAY = 0xFFB9B6C2;
+
+    private final Pace pace = new Pace();
 
     public MonolithScreen(MonolithMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -63,13 +67,16 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
         g.blit(BookScreen.TEX, x, y, 300, 140, 176, 100, BookScreen.SHEET, BookScreen.SHEET);
         g.blit(BookScreen.TEX, x, y + 99, 300, 20, 176, 88, BookScreen.SHEET, BookScreen.SHEET);
         g.drawString(font, title, x + 8, y + 5, GOLD, false);
+        var own = new Rack(menu.slots.subList(0, Rack.SLOTS).stream().map(net.minecraft.world.inventory.Slot::getItem).toList(), -1);
         for (int i = 0; i < MonolithBlockEntity.SLOTS; i++) {
             var s = menu.slots.get(i);
-            boolean heart = i == MonolithBlockEntity.HEART, glass = i == MonolithBlockEntity.GLASS;
+            boolean heart = i == MonolithBlockEntity.HEART, glass = !heart && Rack.isGlass(s.getItem());
             g.setColor(heart ? 0.75f : glass ? 0.72f : 0.5f, heart ? 0.45f : glass ? 0.62f : 0.48f, heart || glass ? 0.3f : 0.55f, 1);
             g.blit(BookScreen.TEX, x + s.x - 1, y + s.y - 1, 300, 0, 18, 18, BookScreen.SHEET, BookScreen.SHEET);
             g.setColor(1, 1, 1, 1);
-            if (!s.hasItem() && isHovering(s.x, s.y, 16, 16, mx, my)) setTooltipForNextRenderPass(font.split(heart ? Component.translatable("runo.screen.monolith.heart") : glass ? Component.translatable("runo.screen.glass", runo.core.Rack.GLASSES, runo.Config.GLASS_BONUS.get()) : Component.translatable("runo.screen.monolith.tools"), 180));
+            if (s.hasItem()) continue;
+            if (!heart) Pace.ghost(g, x + s.x, y + s.y, i, 0x676270);
+            if (isHovering(s.x, s.y, 16, 16, mx, my)) setTooltipForNextRenderPass(font.split(heart ? Component.translatable("runo.screen.monolith.heart") : own.hasTools() ? Pace.free("monolith.glass") : Pace.free("monolith.glass").copy().append("\n").append(Component.translatable("runo.screen.monolith.tools").withStyle(net.minecraft.ChatFormatting.GRAY)), 180));
         }
         // idle: what to do; working: how it goes
         int status = Mth.clamp(menu.data.get(3), 0, Job.Status.values().length - 1);
@@ -86,8 +93,11 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
             if (menu.data.get(6) > 0) g.drawString(font, Component.translatable("runo.screen.monolith.queue", menu.data.get(6)), x + 8, y + 77, GRAY, false);
         }
         supply(g, mx, my);
-        var speed = Component.translatable("runo.screen.speed", menu.data.get(8));
-        if (!working()) g.drawString(font, speed, x + 167 - font.width(speed), y + 5, GRAY, false);
+        boolean heart = menu.slots.get(MonolithBlockEntity.HEART).hasItem();
+        int base = heart ? Config.HEART_SPEED.get() : Config.MONOLITH_SPEED.get();
+        int wide = pace.draw(g, font, x + 167, y + 5, Config.speed(base, own.glasses()), Component.translatable("runo.screen.speed", "%s").getString(), GRAY, GOLD);
+        if (isHovering(167 - wide, 3, wide, 11, mx, my))
+            setTooltipForNextRenderPass(Pace.why(font, heart ? Component.translatable("runo.screen.monolith.heart") : title, base, own, own.hasTools() || ClientBook.book == null ? own : new Rack(ClientBook.book.tools(), ClientBook.book.lock())));
         if (working()) {
             var s = stop();
             boolean over = overStop(mx, my);

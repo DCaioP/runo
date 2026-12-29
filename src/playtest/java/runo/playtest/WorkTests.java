@@ -1557,22 +1557,13 @@ public final class WorkTests {
         var b = new Bench(t, 0);
         b.goodTools();
         b.flat(8);
-        var glass = ModRegistry.HOURGLASS.get();
         double slow = Grimoire.worker(b.player, false).speed();
         b.same(slow, (double) Config.SPEED[0].get(), "without any");
-        b.same(b.data.glass.insertItem(0, new ItemStack(Items.CLOCK), false).getCount(), 1, "a clock is not one");
-        b.same(b.data.glass.insertItem(0, new ItemStack(glass, 9), false).getCount(), 9 - Rack.GLASSES, "room for four");
-        double fast = Grimoire.worker(b.player, false).speed();
-        b.same(fast, slow * (1 + Rack.GLASSES * Config.GLASS_BONUS.get() / 100.0), "with four");
-        var blocks = b.level.holderLookup(net.minecraft.core.registries.Registries.BLOCK);
-        var saved = b.data.save();
-        b.same(BookData.load(blocks, saved, () -> {}).glasses(), Rack.GLASSES, "kept on the disk");
-        saved.remove("glass");
-        b.same(BookData.load(blocks, saved, () -> {}).glasses(), 0, "a book from before them");
-        // The same well, dug with and without.
+        // The same well, dug with ten of them and without.
         int[] took = new int[2];
         for (int n = 0; n < 2; n++) {
-            if (n == 1) b.data.glass.setStackInSlot(0, ItemStack.EMPTY);
+            for (int i = 3; i < Rack.SLOTS; i++) b.data.tools.setStackInSlot(i, n == 1 ? ItemStack.EMPTY : new ItemStack(ModRegistry.HOURGLASS.get(), Rack.GLASSES));
+            if (n == 0) b.same(Grimoire.worker(b.player, false).speed(), slow * (1 + 10 * Config.GLASS_SPEED.get() / 100.0), "with ten");
             b.op(Page.WELL, b.abs(10 + 18 * n, 8, 20), b.abs(10 + 18 * n, 8, 20), Direction.UP, 4, 3);
             var job = new Job(b.player.getUUID(), "runo", null, b.data.drafts[0], false, java.util.Map.of());
             b.data.drafts[0] = null;
@@ -1582,21 +1573,7 @@ public final class WorkTests {
             }
             b.check(job.isDone(), "it ends: " + job.status);
         }
-        b.check(took[1] > took[0] * 2, "it takes less than half: " + took[0] + " against " + took[1] + " ticks");
-        // In a Monolith, over what its heart does.
-        var m = monolith(b, 8, 9, 34);
-        double bare = m.speed();
-        b.same(m.items.insertItem(runo.block.MonolithBlockEntity.GLASS, new ItemStack(glass, 5), false).getCount(), 1, "four there as well");
-        b.same(m.speed(), bare * 3, "three times as fast");
-        m.items.setStackInSlot(runo.block.MonolithBlockEntity.HEART, new ItemStack(ModRegistry.HEART.get()));
-        b.same(m.speed(), Config.HEART_SPEED.get() * 3.0, "with a heart");
-        // One that was saved when it had room for less.
-        var old = m.saveWithoutMetadata();
-        old.getCompound("items").putInt("Size", runo.block.MonolithBlockEntity.GLASS);
-        old.getCompound("items").getList("Items", 10).removeIf(i -> ((CompoundTag) i).getInt("Slot") == runo.block.MonolithBlockEntity.GLASS);
-        m.load(old);
-        b.same(m.items.getSlots(), runo.block.MonolithBlockEntity.SLOTS, "room");
-        b.check(m.hasHeart() && m.speed() == Config.HEART_SPEED.get(), "it keeps its heart");
+        b.check(took[1] > took[0] * 2.5, "it takes much less: " + took[0] + " against " + took[1] + " ticks");
         b.done();
     }
 

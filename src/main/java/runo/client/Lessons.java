@@ -429,7 +429,7 @@ final class Lessons {
             for (int i = 0; i < 5; i++) {
                 g.blit(Paper.TEX, 8 + i * 20, 13, 300, 0, 18, 18, 512, 512);
                 if (i > 0) g.drawString(font, String.valueOf(i + 1), 8 + i * 20 + 6, 18, 0x808A6A45, false);
-                if (i < 3) g.blit(Paper.TEX, 8 + i * 20, 48, 300, 0, 18, 18, 512, 512);
+                g.blit(Paper.TEX, 8 + i * 20, 48, 300, 0, 18, 18, 512, 512);
             }
             g.fill(4, 75, WIDE - 4, 76, 0x308E2A22);
             g.flush();

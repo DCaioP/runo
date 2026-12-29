@@ -45,22 +45,32 @@ import java.util.List;
 import java.util.UUID;
 
 public final class MonolithBlockEntity extends BlockEntity implements MenuProvider {
-    public static final int HEART = Rack.SLOTS, GLASS = HEART + 1, SLOTS = GLASS + 1;
+    /** After the places for tools and hourglasses, the one of the heart. */
+    public static final int HEART = Rack.SLOTS, SLOTS = HEART + 1;
+    /** Where the heart and the hourglasses were in a stone that had three places for tools. */
+    private static final int OLD_HEART = 3, OLD_GLASS = 4;
     /** Most dots of the little model floating over it. */
     private static final int DOTS = 700;
     public static final int SPAN = 24;
 
-    public final ItemStackHandler items = new ItemStackHandler(SLOTS) {
+    /** The places of a stone, here and on the screen. */
+    public static class Places extends Rack.Places {
+        public Places() {
+            super(SLOTS);
+        }
+
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack s) {
-            return slot == HEART ? s.is(ModRegistry.HEART.get()) : slot == GLASS ? s.is(ModRegistry.HOURGLASS.get()) : Rack.isTool(s);
+            return slot == HEART ? s.is(ModRegistry.HEART.get()) : super.isItemValid(slot, s);
         }
 
         @Override
         public int getSlotLimit(int slot) {
-            return limit(slot);
+            return slot == HEART ? 1 : super.getSlotLimit(slot);
         }
+    }
 
+    public final ItemStackHandler items = new Places() {
         @Override
         protected void onContentsChanged(int slot) {
             changed();
@@ -135,13 +145,13 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         return !items.getStackInSlot(HEART).isEmpty();
     }
 
-    public static int limit(int slot) {
-        return slot == GLASS ? Rack.GLASSES : 1;
+    private Rack rack() {
+        return new Rack(items, -1);
     }
 
     /** Blocks a second. */
     public double speed() {
-        return Config.speed(hasHeart() ? Config.HEART_SPEED.get() : Config.MONOLITH_SPEED.get(), Math.min(Rack.GLASSES, items.getStackInSlot(GLASS).getCount()));
+        return Config.speed(hasHeart() ? Config.HEART_SPEED.get() : Config.MONOLITH_SPEED.get(), rack().glasses());
     }
 
     public int range() {
@@ -211,10 +221,8 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         ServerPlayer actor = online != null && online.level() == level ? online : FakePlayerFactory.get(level, new GameProfile(job.owner, job.ownerName));
         if (actor != online) actor.setPos(worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5);
         var stocks = stocks(actor, level);
-        boolean own = false;
-        for (int i = 0; i < Rack.SLOTS; i++) own |= !items.getStackInSlot(i).isEmpty();
-        var book = BookStore.of(level.getServer()).get(job.owner);
-        var rack = own ? new Rack(new net.minecraftforge.items.wrapper.RangedWrapper(items, 0, Rack.SLOTS), -1) : book.rack();
+        var rack = rack();
+        if (!rack.hasTools()) rack = BookStore.of(level.getServer()).get(job.owner).rack();
         return new Worker(level, actor, new Stock.Of(stocks), new MonolithPower(stocks), rack, worldPosition.above(2), speed());
     }
 
@@ -248,7 +256,7 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         boolean was = working;
         working = job != null;
         heart = hasHeart();
-        glasses = items.getStackInSlot(GLASS).getCount();
+        glasses = rack().glasses();
         status = job == null ? 0 : job.status.ordinal();
         progress = job == null ? 0 : 1 - (float) job.remaining() / job.total;
         charge = (float) energy / battery.getMaxEnergyStored();
@@ -327,8 +335,17 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         super.load(t);
         if (t.contains("items")) {
             var in = t.getCompound("items").copy();
-            in.putInt("Size", SLOTS); // a stone from when it had less room for things
+            boolean old = in.getInt("Size") < SLOTS; // a stone from when it had less room for things
+            in.putInt("Size", SLOTS);
             items.deserializeNBT(in);
+            if (old) {
+                var heart = items.getStackInSlot(OLD_HEART);
+                var glass = items.getStackInSlot(OLD_GLASS);
+                items.setStackInSlot(OLD_HEART, ItemStack.EMPTY);
+                items.setStackInSlot(OLD_GLASS, ItemStack.EMPTY);
+                items.setStackInSlot(HEART, heart);
+                Rack.settle(items, glass.copy());
+            }
         }
         if (t.contains("energy")) energy = t.getInt("energy");
         if (t.contains("link")) link = GlobalPos.CODEC.parse(NbtOps.INSTANCE, t.get("link")).result().orElse(null);

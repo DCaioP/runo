@@ -21,6 +21,7 @@ import net.minecraftforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 import runo.Config;
 import runo.core.Job;
+import runo.core.Rack;
 import runo.net.ToClient;
 import runo.registry.ModRegistry;
 
@@ -32,6 +33,8 @@ import java.util.Map;
 /** Blocks on their way: out of the ground, over the land, into the book, down to where they are needed. */
 final class Flight {
     private static final int MOST = 480, SEEN = 96;
+    /** Most blocks that take off in one tick, so that a fast work is a steady stream and not a burst whenever there is room again; and most that raise dust. */
+    private static final int STREAM = 28, DUSTY = 24;
 
     private static final class Flying {
         BlockState state;
@@ -74,21 +77,24 @@ final class Flight {
         var home = Vec3.atCenterOf(w.home());
         int cuts = w.cutAt().length, fills = w.fillAt().length, pairs = Math.min(cuts, fills);
         var r = mc.level.random;
+        float share = (float) STREAM / Math.max(STREAM, cuts + fills - pairs), dusty = (float) DUSTY / Math.max(DUSTY, cuts);
+        var o = Floating.HOLDERS.get(w.entity());
+        var rack = o == null ? null : new Rack(o.h.tools(), w.entity() == mc.player.getId() && ClientBook.book != null ? ClientBook.book.lock() : -1);
         for (int i = 0; i < Math.min(cuts, w.cutState().size()); i++) {
             var p = BlockPos.of(w.cutAt()[i]);
             var s = w.cutState().get(i);
             var c = Vec3.atCenterOf(p);
             if (c.distanceToSqr(eye) > SEEN * SEEN) continue;
             SOON.remove(w.cutAt()[i]);
-            dust(p, s, 5);
-            hand(w.entity(), r.nextInt(3), c);
-            if (cuts > 30 && !wanted(30f / cuts)) continue;
+            if (dusty >= 1 || r.nextFloat() < dusty) dust(p, s, 5);
+            if (rack != null) hand(w.entity(), rack.best(s), c);
+            if (share < 1 && !wanted(share)) continue;
             boolean pair = i < pairs;
             fly(s, c, pair ? Vec3.atCenterOf(BlockPos.of(w.fillAt()[i])) : home, w.entity(), pair ? Job.FLIGHT : 16 + r.nextInt(6), false, !pair);
         }
         for (int i = pairs; i < Math.min(fills, w.fillState().size()); i++) {
             var c = Vec3.atCenterOf(BlockPos.of(w.fillAt()[i]));
-            if (c.distanceToSqr(eye) <= SEEN * SEEN) fly(w.fillState().get(i), Floating.homeOf(w.entity(), home), c, w.entity(), Job.FLIGHT, true, false);
+            if (c.distanceToSqr(eye) <= SEEN * SEEN && (share >= 1 || wanted(share))) fly(w.fillState().get(i), Floating.homeOf(w.entity(), home), c, w.entity(), Job.FLIGHT, true, false);
         }
         for (int i = 0; i < pairs && i < Math.min(8, w.fillState().size()); i++) land(w.fillState().get(i), BlockPos.of(w.fillAt()[i]));
         for (long s : w.soon()) SOON.putIfAbsent(s, (int) ClientBook.ticks);
@@ -176,8 +182,10 @@ final class Flight {
 
     // ---- tools at work
 
+    /** The tool in that place goes to what it has just cut. */
     private static void hand(int entity, int i, Vec3 at) {
-        var hs = HANDS.computeIfAbsent(entity, k -> new Hand[]{new Hand(), new Hand(), new Hand()});
+        if (i < 0) return;
+        var hs = HANDS.computeIfAbsent(entity, k -> java.util.stream.Stream.generate(Hand::new).limit(Rack.SLOTS).toArray(Hand[]::new));
         if (ClientBook.ticks - hs[i].last < 4) return;
         hs[i].goal = at.add(0, 0.9, 0);
         hs[i].last = (int) ClientBook.ticks;

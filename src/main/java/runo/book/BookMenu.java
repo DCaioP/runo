@@ -18,7 +18,7 @@ import runo.registry.ModRegistry;
 public final class BookMenu extends AbstractContainerMenu {
     /** Where the open book sits on the screen, and the inventory under it. */
     public static final int WIDTH = 288, HEIGHT = 238, INV_X = 64, INV_Y = 155;
-    public static final int GLASS = BookData.PAGES + Rack.SLOTS, OWN = GLASS + 1;
+    public static final int OWN = BookData.PAGES + Rack.SLOTS;
     @Nullable private final BookData data;
     /** Client side: whether the leaf with the slots is the one showing. */
     public boolean slotsShown = true;
@@ -59,8 +59,7 @@ public final class BookMenu extends AbstractContainerMenu {
         IItemHandler pages = d.pages, tools = d.tools;
         // Each bar in two rows, five pages and four, with its number where the tenth would be.
         for (int i = 0; i < BookData.PAGES; i++) addSlot(new LeafSlot(pages, i, 16 + i % BookData.BAR % 5 * 24, 33 + i % BookData.BAR / 5 * 26 + i / BookData.BAR * 56));
-        for (int i = 0; i < Rack.SLOTS; i++) addSlot(new LeafSlot(tools, i, 160 + i * 29, 28));
-        addSlot(new LeafSlot(d.glass, 0, 254, 28));
+        for (int i = 0; i < Rack.SLOTS; i++) addSlot(new LeafSlot(tools, i, 160 + i * 24, 28));
         for (int y = 0; y < 3; y++) for (int x = 0; x < 9; x++) addSlot(new BagSlot(inv, 9 + y * 9 + x, INV_X + x * 18, INV_Y + y * 18));
         for (int x = 0; x < 9; x++) addSlot(new BagSlot(inv, x, INV_X + x * 18, INV_Y + 58));
     }
@@ -73,10 +72,33 @@ public final class BookMenu extends AbstractContainerMenu {
         var was = s.copy();
         if (index < OWN) {
             if (!moveItemStackTo(s, OWN, slots.size(), true)) return ItemStack.EMPTY;
-        } else if (!moveItemStackTo(s, 0, OWN, false)) return ItemStack.EMPTY;
+        } else if (Rack.isGlass(s) ? !pour(slots.subList(BookData.PAGES, OWN), s, true) : Rack.isGift(s) ? !settle(slots.subList(BookData.PAGES, OWN), s) : !moveItemStackTo(s, 0, OWN, false)) return ItemStack.EMPTY;
         if (s.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();
         return was;
+    }
+
+    /**
+     * Shift and click on hourglasses: they spread over the places, some in each, those that already have some first. While there is no tool, one place may be kept for it:
+     * a book that hurries and cannot break anything is no use. By hand they go there all the same. False when none went in.
+     */
+    public static boolean pour(java.util.List<Slot> places, ItemStack s, boolean keep) {
+        int had = s.getCount();
+        for (var p : places) if (p.hasItem()) p.safeInsert(s);
+        long free = places.stream().filter(p -> !p.hasItem()).count();
+        if (keep && places.stream().noneMatch(p -> Rack.isTool(p.getItem()))) free--;
+        for (var p : places) if (!p.hasItem() && free-- > 0) p.safeInsert(s);
+        return s.getCount() < had;
+    }
+
+    /** A gift goes to the first free place, one of it and no more, if the book has none like it. */
+    private static boolean settle(java.util.List<Slot> places, ItemStack s) {
+        for (var p : places)
+            if (!p.hasItem() && p.mayPlace(s)) {
+                p.safeInsert(s, 1);
+                return true;
+            }
+        return false;
     }
 
     @Override

@@ -404,9 +404,11 @@ final class ShapeScene {
         check("it is in the bag", from >= 0, from);
         slot(from, true);
         rest(4);
-        check("shift-click puts four in the book", data().glasses() == 4, data().glasses());
-        shot("glass-1-four");
-        var s = game(() -> menu().slots.get(BookMenu.GLASS));
+        check("shift-click puts five in one place and four in the other", server(() -> data().tools.getStackInSlot(3).getCount() == 5 && data().tools.getStackInSlot(4).getCount() == 4), data().rack().glasses());
+        shot("glass-1-nine");
+        server(() -> data().tools.setStackInSlot(4, ItemStack.EMPTY));
+        rest(4);
+        var s = game(() -> menu().slots.get(BookMenu.OWN - 1));
         var on = (BookScreen) MC.screen;
         aim(on.getGuiLeft() + s.x + 8, on.getGuiTop() + s.y + 8);
         rest(2);
@@ -423,12 +425,14 @@ final class ShapeScene {
         rest(20);
         film("glass-4-floating", 3, 8);
 
-        // The same work with four of them is over in a third of the time.
+        // The same work with ten of them is over in less than a third of the time.
         stand(-10, -14, 0.5, Land.height(0, 0) + 1, 0.5);
         int[] took = new int[2];
         for (int n = 0; n < 2; n++) {
-            int left = n == 0 ? 4 : 0;
-            server(() -> data().glass.setStackInSlot(0, left == 0 ? ItemStack.EMPTY : new ItemStack(ModRegistry.HOURGLASS.get(), left)));
+            int left = n == 0 ? 10 : 0;
+            server(() -> {
+                for (int i = 3; i < 5; i++) data().tools.setStackInSlot(i, left == 0 ? ItemStack.EMPTY : new ItemStack(ModRegistry.HOURGLASS.get(), left / 2));
+            });
             page(Page.PLAIN);
             look(1.5, Land.height(1, 0) + 1, 0.5);
             button(USE, true);
@@ -449,9 +453,10 @@ final class ShapeScene {
             finish(1200);
             rest(10);
         }
-        check("four make it much faster", took[0] * 1.6 < took[1], took[0] + " against " + took[1]);
+        check("ten make it much faster", took[0] * 1.6 < took[1], took[0] + " against " + took[1]);
 
-        // The Monolith has a place for them too.
+        // The Monolith has places for them too.
+        give(new ItemStack(ModRegistry.HOURGLASS.get(), 9));
         var c = new BlockPos(-4, Land.height(-4, -6) + 1, -6);
         server(() -> {
             for (int i = 0; i < 3; i++) level().setBlock(c.above(i), ModRegistry.MONOLITH.get().defaultBlockState().setValue(runo.block.MonolithBlock.PART, i), 3);
@@ -471,11 +476,21 @@ final class ShapeScene {
         });
         slot(bag, true);
         rest(6);
-        check("four go into the stone", server(() -> ((runo.block.MonolithBlockEntity) level().getBlockEntity(c)).items.getStackInSlot(runo.block.MonolithBlockEntity.GLASS).getCount()) == 4, "no");
+        check("all nine go into the stone", server(() -> ((runo.block.MonolithBlockEntity) level().getBlockEntity(c)).speed()) == runo.Config.MONOLITH_SPEED.get() * 3.25, "no");
         for (var code : new String[]{"game", "pt_br", "de_de", "fr_fr", "ru_ru", "ja_jp", "zh_cn", "ko_kr", "pl_pl", "es_es"}) {
             game(() -> runo.client.Words.choose(code));
             rest(3);
             shot("glass-7-" + code);
+        }
+        var on2 = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) MC.screen;
+        for (var code : new String[]{"game", "pt_br", "ru_ru"}) {
+            game(() -> runo.client.Words.choose(code));
+            aim(on2.getGuiLeft() + 150, on2.getGuiTop() + 9);
+            rest(3);
+            shot("glass-7-why-" + code);
+            aim(on2.getGuiLeft() + 9 + 4 * 20 + 8, on2.getGuiTop() + 44);
+            rest(3);
+            shot("glass-7-tip-" + code);
         }
         game(() -> runo.client.Words.choose("game"));
         tap(GLFW.GLFW_KEY_ESCAPE);
@@ -499,7 +514,7 @@ final class ShapeScene {
             me().setHealth(13);
             me().getFoodData().setFoodLevel(15);
             me().giveExperienceLevels(27);
-            data().glass.setStackInSlot(0, new ItemStack(ModRegistry.HOURGLASS.get(), 3));
+            data().tools.setStackInSlot(3, new ItemStack(ModRegistry.HOURGLASS.get(), 3));
             data().tools.getStackInSlot(0).setDamageValue(900);
             data().tools.getStackInSlot(2).setDamageValue(Items.DIAMOND_AXE.getMaxDamage() - 4);
             data().changed();
@@ -597,7 +612,7 @@ final class ShapeScene {
             me().setHealth(20);
             me().getFoodData().setFoodLevel(20);
             for (var s : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS}) me().setItemSlot(s, ItemStack.EMPTY);
-            data().glass.setStackInSlot(0, ItemStack.EMPTY);
+            for (int i = 3; i < 5; i++) data().tools.setStackInSlot(i, ItemStack.EMPTY);
             data().changed();
         });
         rest(6);

@@ -33,7 +33,7 @@ its pages, and `1` to `9` and the wheel pick one. Your items stay where they wer
 <td>
 
 **Your tools live in the book.** Pickaxe, shovel and axe orbit it. It picks the right one for each block, and mining level, Fortune, Silk Touch
-and durability all count.
+and durability all count. So does how good it is: netherite with Efficiency V cuts more than twice as fast as iron.
 
 </td>
 </tr>
@@ -132,7 +132,8 @@ For the big jobs there is the **Monolith**: hand it a draft and it works alone, 
 <td width="96" align="center"><img src="art/readme/hourglass.gif" width="60" alt=""></td>
 <td>
 
-In a hurry? Each **Telurite Hourglass** makes the work half as fast again. Up to four go in the book, and four more in a Monolith.
+In a hurry? Each **Telurite Hourglass** makes the work 25% faster. The book has five places, and each takes one tool or up to five
+hourglasses: with three tools there is room for ten, and with one tool that does it all, for twenty, which is six times the pace. The Monolith has five places too.
 
 </td>
 </tr>

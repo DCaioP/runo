@@ -230,6 +230,7 @@ public final class Playtest {
             d.tools.setStackInSlot(0, new ItemStack(Items.DIAMOND_PICKAXE));
             d.tools.setStackInSlot(1, new ItemStack(Items.DIAMOND_SHOVEL));
             d.tools.setStackInSlot(2, new ItemStack(Items.DIAMOND_AXE));
+            for (int i = 3; i < d.tools.getSlots(); i++) d.tools.setStackInSlot(i, ItemStack.EMPTY);
             d.changed();
             me().getInventory().selected = 4;
             me().connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(4));
@@ -295,6 +296,7 @@ public final class Playtest {
         m.put("sculpt", ShapeScene::sculpt);
         m.put("chip", ShapeScene::chip);
         m.put("choose", ShapeScene::choose);
+        m.put("pace", PaceScene::run);
         m.put("glass", ShapeScene::glass);
         m.put("strip", ShapeScene::strip);
         m.put("gale", ShapeScene::gale);

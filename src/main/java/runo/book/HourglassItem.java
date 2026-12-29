@@ -21,7 +21,7 @@ public final class HourglassItem extends Item {
 
     @Override
     public void appendHoverText(@NotNull ItemStack s, @Nullable Level level, @NotNull List<Component> tip, @NotNull TooltipFlag flag) {
-        tip.add(Component.translatable("runo.tip.hourglass", Config.SERVER_SPEC.isLoaded() ? Config.GLASS_BONUS.get() : Config.GLASS_BONUS.getDefault()).withStyle(ChatFormatting.GOLD));
+        tip.add(Component.translatable("runo.tip.hourglass", Config.SERVER_SPEC.isLoaded() ? Config.GLASS_SPEED.get() : Config.GLASS_SPEED.getDefault()).withStyle(ChatFormatting.GOLD));
         tip.add(Component.translatable("runo.tip.hourglass.most", Rack.GLASSES).withStyle(ChatFormatting.GRAY));
     }
 }

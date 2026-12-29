@@ -19,6 +19,7 @@ import runo.Runo;
 import runo.book.BookData;
 import runo.book.Page;
 import runo.core.Job;
+import runo.core.Rack;
 import runo.registry.ModRegistry;
 
 import java.util.ArrayList;
@@ -29,7 +30,7 @@ import java.util.Locale;
 final class Hud {
     static final ResourceLocation TEX = Runo.id("textures/gui/hud.png");
     private static final int STEP = 21, ROW = 21, STRIP = 16, LIFT = STRIP + 2, TOOL = 16, PANEL = 0xC0201512, EDGE = 0xFF7D3A22;
-    private static final List<net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item>> COVERS = List.of(ModRegistry.GRIMOIRE, ModRegistry.GRIMOIRE_DIAMOND, ModRegistry.GRIMOIRE_NETHERITE);
+    static final List<net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item>> COVERS = List.of(ModRegistry.GRIMOIRE, ModRegistry.GRIMOIRE_DIAMOND, ModRegistry.GRIMOIRE_NETHERITE);
     /** One page of the bar that is not in use. */
     private static final int SMALL = 10;
     private static int namedPage = -1, namedSize = -1, barred;
@@ -156,7 +157,7 @@ final class Hud {
         return Math.round(LIFT * k * k * (3 - 2 * k));
     }
 
-    /** Over the bar, always: the rune in the hand and how it is set, the three tools that do the breaking, and what hurries them. */
+    /** Over the bar, always: the rune in the hand and how it is set, the tools that do the breaking, the gifts, and what hurries the work. */
     private static void active(GuiGraphics g, Minecraft mc, float shown, float partial, int w, int h) {
         var b = ClientBook.book;
         var f = mc.font;
@@ -174,33 +175,44 @@ final class Hud {
         g.fill(x, y, x + wide, y + 1, edge);
         g.fill(x, y + STRIP - 1, x + wide, y + STRIP, edge);
 
-        // From the right: the hourglasses, and before them the tools.
-        int at = x + wide - 3;
-        if (b.glasses() > 0) {
-            var n = "×" + b.glasses();
+        // From the right: the hourglasses, all of them together, and before them the tools there are.
+        int at = x + wide - 3, glasses = new Rack(b.tools(), -1).glasses();
+        if (glasses > 0) {
+            var n = "×" + glasses;
             at -= f.width(n) + 12;
-            small(g, Floating.GLASS, at, y + 2, 0.75f);
+            g.pose().pushPose();
+            g.pose().translate(at + 6, y + 8, 0);
+            g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180 * Floating.turned(0, Light.time(), ClientBook.working())));
+            small(g, Floating.GLASS, -6, -6, 0.75f);
+            g.pose().popPose();
             g.drawString(f, n, at + 12, y + 4, 0xFFE6A0, false);
             at -= 3;
         }
-        boolean none = b.tools().stream().allMatch(ItemStack::isEmpty);
-        if (none) {
+        int[] tools = Floating.places(b.tools(), Rack::isTool), gifts = Floating.places(b.tools(), Rack::isGift);
+        boolean many = tools.length + gifts.length > 3; // a little closer together, or the rune would have no room for its name
+        int step = many ? TOOL - 3 : TOOL;
+        for (int k = gifts.length - 1; k >= 0; k--) {
+            at -= step;
+            g.fill(at, y + 1, at + step - 1, y + STRIP - 1, Light.fade(0xFFC94A, 0.12f + 0.1f * Light.pulse(2.4, gifts[k])));
+            small(g, b.tools().get(gifts[k]), many ? at : at + 1, many ? y + 2 : y + 1, many ? 0.75f : 0.875f);
+        }
+        if (tools.length == 0) {
             var c = Component.translatable("runo.hud.no_tools");
             int room = Math.min(84, f.width(c));
             fit(g, f, c, at -= room, y + 4, room, 1, 0xFF9A80);
         } else {
-            at -= b.tools().size() * TOOL;
-            for (int i = 0; i < b.tools().size(); i++) {
+            at -= tools.length * step;
+            for (int k = 0; k < tools.length; k++) {
+                int i = tools[k], tx = at + k * step;
                 var s = b.tools().get(i);
-                int tx = at + i * TOOL;
-                boolean off = b.lock() >= 0 && b.lock() != i, worn = runo.core.Rack.isWorn(s);
+                boolean off = b.lock() >= 0 && b.lock() != i, worn = Rack.isWorn(s);
                 float busy = ClientBook.working() ? Flight.reach(mc.player.getId(), i, true, partial) : 0;
-                g.fill(tx, y + 1, tx + TOOL - 1, y + STRIP - 1, worn ? 0x80A02018 : busy > 0 ? Light.fade(0xFFC94A, 0.1f + 0.5f * busy) : 0x30E6D8B4);
-                if (s.isEmpty()) continue;
+                g.fill(tx, y + 1, tx + step - 1, y + STRIP - 1, worn ? 0x80A02018 : busy > 0 ? Light.fade(0xFFC94A, 0.1f + 0.5f * busy) : 0x30E6D8B4);
                 if (off) g.setColor(0.35f, 0.33f, 0.32f, 1);
-                small(g, s, tx + 1, y + 1, 0.875f);
+                if (many) small(g, s, tx, y + 2, 0.75f);
+                else small(g, s, tx + 1, y + 1, 0.875f);
                 g.setColor(1, 1, 1, 1);
-                if (b.lock() == i) g.fill(tx, y + STRIP - 2, tx + TOOL - 1, y + STRIP - 1, 0xFFFFC94A);
+                if (b.lock() == i) g.fill(tx, y + STRIP - 2, tx + step - 1, y + STRIP - 1, 0xFFFFC94A);
             }
         }
         at -= 5;

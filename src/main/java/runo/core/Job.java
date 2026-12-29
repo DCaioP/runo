@@ -101,6 +101,8 @@ public final class Job {
     private long moveBill = -1;
     private int liftedAt = -1;
     private double budget;
+    /** How fast the last block that was broken came out, for the tool that took it: what it costs of the time there is. */
+    private double bite = 1;
     private int clock;
 
     public Job(UUID owner, String ownerName, @Nullable BlockPos monolith, Draft todo, boolean undo, Map<BlockState, Item> swaps) {
@@ -339,7 +341,7 @@ public final class Job {
         todo.map.remove(p);
         journal.after.put(p, BlockMap.AIR, false);
         cut++;
-        budget--;
+        budget -= 1 / (undo ? Math.max(1, bite) : bite); // the land remembers as fast as it did, whatever the tools are
         return true;
     }
 
@@ -370,6 +372,7 @@ public final class Job {
             int xp = there.getExpDrop(w.level(), w.level().random, pos, EnchantmentHelper.getTagEnchantmentLevel(Enchantments.BLOCK_FORTUNE, tool), EnchantmentHelper.getTagEnchantmentLevel(Enchantments.SILK_TOUCH, tool));
             if (xp > 0) w.actor().giveExperiencePoints(xp);
         }
+        bite = there.getDestroySpeed(w.level(), pos) == 0 ? 1 : Rack.bite(tool, there); // what goes at a touch does not ask for a tool
         if (!tool.isEmpty() && Config.TOOL_WEAR.get() && !w.actor().getAbilities().instabuild) tool.mineBlock(w.level(), there, pos, w.actor());
         if (!journal.before.cells.containsKey(p)) journal.before.put(p, there, false);
         w.level().setBlock(pos, there.getFluidState().createLegacyBlock(), 3);
