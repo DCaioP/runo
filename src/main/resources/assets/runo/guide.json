@@ -406,10 +406,19 @@
     "t": "runo.guide.paint.4"
    },
    {
-    "h": "runo.guide.paint.5"
+    "r": "rune_seed"
    },
    {
     "t": "runo.guide.paint.6"
+   },
+   {
+    "t": "runo.guide.paint.7"
+   },
+   {
+    "h": "runo.guide.paint.8"
+   },
+   {
+    "t": "runo.guide.paint.9"
    }
   ]
  },

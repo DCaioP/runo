@@ -137,6 +137,7 @@ GRAIN = {
     'pebble': lambda s: s.hit('pebbles', 0, .42, O.R.uniform(.7, .9), .9, -.15, .3).hit('stones', .16, .2, 1.25, .5, .25, high=6000),
     'compass': lambda s: s.hit('click', 0, .34, O.R.uniform(.9, 1.1), .3).hit('anvil soft', .02, .16, 1.3, .5, .2, .4).hit('slab', .12, .3, O.R.uniform(1, 1.2), .6, -.2, .3),
     'trail': lambda s: s.hit('stones', 0, .3, O.R.uniform(.9, 1.1), .3, -.15, .3).hit('stones', .22, .24, O.R.uniform(1, 1.2), .3, .15, .3),
+    'seed': lambda s: s.hit('pebbles', 0, .26, O.R.uniform(1.4, 1.6), .3, -.2, .3).hit('pebbles', .13, .2, O.R.uniform(1.5, 1.8), .3, .2, .3).hit('leaves', .05, .26, 1.3, .5, .2),
 }
 # And who sings over it, from the third recording on: whoever draws for an hour does not hear the same harp for an hour.
 SINGERS = [
@@ -161,6 +162,7 @@ def brush(rune):
     elif rune == 'wind': s.hit('air', 0, .26, p, .4, side, .5).add(wind(.42, 700 * p, 2400 * p, .8, .4), 0, .4, side, far=.5)
     elif rune == 'moss': s.hit(('cloth', 'leaves')[TAKE % 2], 0, .4, 1.25 * p, .35, side, .3).hit('log high', .03, .1, p, .25)
     elif rune == 'pebble': s.hit(('pebbles', 'stones', 'pebbles')[TAKE % 3], 0, .4, 1.05 * p, .4, side, .3, high=7000).hit('stone', .05, .14, 1.2 * p, .3, -side)
+    elif rune == 'seed': s.hit('pebbles', 0, .24, 1.6 * p, .22, side, .3).hit('pebbles', .09, .16, 1.8 * p, .2, -side, .3).hit('leaves', .02, .2, 1.3 * p, .3, side, .4)  # a rattle
     else: s.hit('paper', 0, .3, .8 * p, .35, side, .3).hit('leaf', .02, .3, 1.1 * p, .35, -side, .4)
     return s.out(.75, .35)
 
@@ -204,6 +206,9 @@ def stroke(rune=None):
     elif rune == 'trail':  # four steps on gravel, and a tune to walk to
         for i in range(4): s.hit('stones', i * .19, .3 - .03 * i, 1 + .06 * (i % 2), .3, -.25 + .5 * (i % 2), .3)
         s.run('harp', 'D4 A4 G4 C5', .02, .19, .42, 1.5, wide=.5, far=.45).play('violas', 'D4', .05, 1.2, .3, .06, .8, FALL, -.2).play('flute', 'A5', .59, .9, .18, .05, .6, HILL, .3, .6).hit('chimes', .6, .1, 1.1, .8, .3, .7)
+    elif rune == 'seed':  # two shakes of the gourd, and what was sown comes up
+        for i in range(2): s.hit('pebbles', i * .13, .28 - .06 * i, 1.5 + .15 * i, .3, -.25 + .5 * i, .3)
+        s.hit('leaves', .08, .26, 1.25, .5, .2).run('harp', 'A3 D4 E4 A4 D5', .06, .08, .34, 1.4, wide=.7, far=.5, up=.12).play('flute', 'D5', .3, 1.0, .2, .12, .7, HILL, .2, .7).play('violas', 'D4 A4', .1, 1.2, .26, .14, .8, HILL, -.2).hit('chimes up', .36, .08, 1.1, .8, .3, .7)
     else:
         s.hit('whip', 0, .1, .8, .3, far=.4).hit('frame tap', 0, .3, 1, .5).run('harp', 'A4', 0, 0, .5, 1.5, far=.5).run('violins short', 'A4', 0, 0, .34, .6).play('violas', 'A4', .03, 1.1, .26, .06, .8, FALL, -.2).play('vibes', 'A5', .02, 1.2, .1, .08, .8, FALL, .3, .9)
     return s.out(1.8, .5)
@@ -528,8 +533,8 @@ def learnt():
 
 # name: (how it is made, how loud its loudest moment is, how many there are, for one ear / both)
 BOTH, ONE, WIDE = 'both', 'one', 'wide'
-RUNES = ('plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain', 'pebble', 'compass', 'trail')
-HELD = ('plain', 'wind', 'moss', 'pebble', 'rub')  # what goes on for as long as the button is down; the last one is the eraser
+RUNES = ('plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain', 'pebble', 'compass', 'trail', 'seed')
+HELD = ('plain', 'wind', 'moss', 'pebble', 'seed', 'rub')  # what goes on for as long as the button is down; the last one is the eraser
 TONES = ('harp', 'glass', 'pluck', 'flute', 'bow')
 ALL = {
     'grimoire/open': (open_, -18, 1, BOTH), 'grimoire/close': (close, -18, 1, BOTH), 'grimoire/float': (float_, -20, 1, BOTH), 'grimoire/page': (page, -23, 4, ONE),

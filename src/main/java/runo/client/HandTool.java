@@ -54,7 +54,7 @@ final class HandTool {
         MINE.mirror = Gesture.mirror;
         MINE.dry = Gesture.dry;
         MINE.tied = ClientBook.book != null && ClientBook.book.link() != null;
-        MINE.palette = ClientBook.book == null ? List.of() : ClientBook.book.palette();
+        MINE.palette = ClientBook.mix();
         MINE.frame(Motion.dt, Motion.turning, Motion.nodding);
     }
 

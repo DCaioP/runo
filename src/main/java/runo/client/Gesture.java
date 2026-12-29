@@ -50,6 +50,8 @@ final class Gesture {
     private static boolean loose;
     /** How the trail goes on: on the ground, as a bridge or as a tunnel. */
     static int way;
+    /** How much is sown. */
+    static int sown = Op.EVEN;
     private static long pressedAt;
     static List<Vec3> middle = List.of();
     /** The face that would move, or null: what it was worked out from, and when. */
@@ -309,9 +311,21 @@ final class Gesture {
             else grabFace();
         } else if (p.mixes()) {
             if (sneak) ClientBook.act(ToServer.Action.PALETTE_CLEAR);
-            else if (aim != null) Net.toServer(new ToServer.Point(ToServer.Use.PICK, aim.getBlockPos(), aim.getDirection(), 0));
+            else {
+                var at = p == Page.SEED ? plant() : aim == null ? null : aim.getBlockPos();
+                if (at != null) Net.toServer(new ToServer.Point(ToServer.Use.PICK, at, Direction.UP, 0));
+            }
         } else Net.toServer(new ToServer.Point(sneak ? ToServer.Use.TAKE : ToServer.Use.COPY, mc.player.blockPosition(), Direction.UP, 0));
         return true;
+    }
+
+    /** The plant pointed at, which the pointer of the other tools goes through; or else whatever is there. */
+    @Nullable
+    private static BlockPos plant() {
+        var mc = Minecraft.getInstance();
+        var from = mc.player.getEyePosition();
+        var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(from, from.add(mc.player.getViewVector(1).scale(64)), net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+        return hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos() : aim == null ? null : aim.getBlockPos();
     }
 
     // ---- the eraser: the attack button over what is drawn
@@ -322,7 +336,7 @@ final class Gesture {
         if (p.op == null || aim == null || pressing || mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) return false;
         var at = aim.getBlockPos();
         var d = ClientBook.draftAt(at);
-        if (d == null || p.mixes() && !d.map.cells.containsKey(at.asLong())) return false; // beside the paint, the button picks a block
+        if (d == null || p.mixes() && !d.map.cells.containsKey((p == Page.SEED ? at.above() : at).asLong())) return false; // beside the paint, the button picks a block
         boolean wall = (p == Page.SPROUT || p == Page.WELL) && aim.getDirection().getAxis() != Direction.Axis.Y && !view(at).get(at).is(Terrain.NATURAL);
         rubFace = wall ? aim.getDirection() : Direction.UP;
         rubFrom = aim.getLocation();
@@ -418,7 +432,7 @@ final class Gesture {
     /** A tap of the mode key. */
     static void mode(boolean sneak) {
         var p = ClientBook.page();
-        if (p == Page.MOSS) BookScreen.choose();
+        if (p == Page.MOSS || p == Page.SEED && sneak) BookScreen.choose();
         else if (p == Page.PLATE && sneak) mirror = !mirror;
         else if (p != null) Modes.step(p, sneak ? -1 : 1);
     }
@@ -604,7 +618,6 @@ final class Gesture {
         return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
     }
 
-    /** Whether a click here would end the trail: on its last point again. From far away that is a small thing to hit. */
     /** Where a post would stand. Against a wall a tunnel begins at the foot of it. */
     @Nullable
     private static BlockPos foot() {
@@ -628,6 +641,7 @@ final class Gesture {
         return middle.size() < 2 ? Op.MAX_AMOUNT : Op.bend(l, middle.get(middle.size() - 1).y - middle.get(0).y);
     }
 
+    /** Whether a click here would end the trail: on its last point again. From far away that is a small thing to hit. */
     static boolean closes() {
         if (aim == null || path.size() < 2 || pressing && loose) return false;
         var last = path.get(path.size() - 1);
@@ -728,8 +742,8 @@ final class Gesture {
     }
 
     private static Op make(Page p, BlockPos a, BlockPos b, Direction f) {
-        return new Op(p.op, a, b, f, amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : 0,
-                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.book == null ? List.of() : ClientBook.book.palette(), false);
+        return new Op(p.op, a, b, f, amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : 0,
+                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false);
     }
 
     private static void release(@Nullable Page p) {

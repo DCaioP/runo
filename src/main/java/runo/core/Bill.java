@@ -22,6 +22,8 @@ public final class Bill {
     /** Buried cells that take any filler block. */
     public int loose;
     /** Things that cannot be made: no item, an owner, or no tool for them. */
+    /** The plants that bone meal could stand in for: how many of each. */
+    public final Object2IntOpenHashMap<Item> grown = new Object2IntOpenHashMap<>();
     public int blocked;
     public int cuts, fills, moves;
     public long energy;
@@ -72,7 +74,11 @@ public final class Bill {
             if (price.free()) continue;
             if (draft.map.loose.contains(p)) b.loose++;
             else if (Cost.isBorrowed(price.item())) b.need.put(price.item().getItem(), 1);
-            else b.need.mergeInt(payer(want, price), price.item().getCount(), Integer::sum);
+            else {
+                var payer = payer(want, price);
+                b.need.mergeInt(payer, price.item().getCount(), Integer::sum);
+                if (payer == net.minecraft.world.item.Items.BONE_MEAL && payer != price.item().getItem()) b.grown.addTo(price.item().getItem(), 1);
+            }
         }
         return b;
     }

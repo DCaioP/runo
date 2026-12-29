@@ -24,7 +24,7 @@ public final class ToClient {
 
     /** Everything of the player's own grimoire except the drafts. */
     public record Book(boolean present, boolean open, boolean floating, boolean inHand, boolean bare, int page, List<ItemStack> pages, List<ItemStack> tools, int glasses, int lock,
-                       @Nullable BlockPos link, String linkDim, @Nullable BoundingBox selection, List<BlockState> palette, int cover, int side, int chapters, boolean settled) implements Net.Packet {
+                       @Nullable BlockPos link, String linkDim, @Nullable BoundingBox selection, List<BlockState> palette, List<BlockState> plants, int cover, int side, int chapters, boolean settled) implements Net.Packet {
         @Override
         public void write(FriendlyByteBuf b) {
             b.writeBoolean(present).writeBoolean(open).writeBoolean(floating).writeBoolean(inHand).writeBoolean(bare);
@@ -36,13 +36,14 @@ public final class ToClient {
             b.writeUtf(linkDim);
             Op.writeBox(b, selection);
             b.writeCollection(palette, (f, s) -> f.writeVarInt(Block.getId(s)));
+            b.writeCollection(plants, (f, s) -> f.writeVarInt(Block.getId(s)));
             b.writeVarInt(cover).writeVarInt(side).writeVarInt(chapters);
             b.writeBoolean(settled);
         }
 
         static Book read(FriendlyByteBuf b) {
             return new Book(b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readList(FriendlyByteBuf::readItem), b.readList(FriendlyByteBuf::readItem),
-                    b.readVarInt(), b.readVarInt() - 1, b.readNullable(FriendlyByteBuf::readBlockPos), b.readUtf(), Op.readBox(b), b.readList(f -> Block.stateById(f.readVarInt())), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean());
+                    b.readVarInt(), b.readVarInt() - 1, b.readNullable(FriendlyByteBuf::readBlockPos), b.readUtf(), Op.readBox(b), b.readList(f -> Block.stateById(f.readVarInt())), b.readList(f -> Block.stateById(f.readVarInt())), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean());
         }
     }
 

@@ -21,7 +21,7 @@ final class Modes {
     private static final ResourceLocation SHEET = Runo.id("textures/gui/modes.png");
     /** The pictures of tools/art.py, in the same order: it checks. */
     private static final List<String> PICTURES = List.of("brush", "whole", "water", "dry", "wind1", "wind2", "wind3", "wind4", "wind5", "polish", "carve", "grow", "turn0", "turn1", "turn2", "turn3",
-            "line", "wall", "floor", "box", "disc", "tower", "dome", "sphere", "cone", "ground", "bridge", "tunnel");
+            "line", "wall", "floor", "box", "disc", "tower", "dome", "sphere", "cone", "ground", "bridge", "tunnel", "sow0", "sow1", "sow2");
     /** Milliseconds the key is down before the fan opens, and those it has to be open to have been seen. Not ticks: a game that lags runs many at once, and a tap would last as long as a hold. */
     private static final int HOLD = 240, SEEN = 160;
     private static final int WIDE = 24;
@@ -69,6 +69,9 @@ final class Modes {
             case TRAIL -> {
                 for (int i = 0; i < 3; i++) l.add(new Mode(List.of("ground", "bridge", "tunnel").get(i), Component.translatable("runo.mode.trail." + i)));
             }
+            case SEED -> {
+                for (int i = 0; i < 3; i++) l.add(new Mode("sow" + i, Component.translatable("runo.mode.seed." + i)));
+            }
             default -> { }
         }
         return l;
@@ -84,6 +87,7 @@ final class Modes {
             case PLATE -> Gesture.turn;
             case COMPASS -> Gesture.shape;
             case TRAIL -> Gesture.way;
+            case SEED -> Gesture.sown;
             default -> 0;
         };
     }
@@ -97,6 +101,7 @@ final class Modes {
             case PLATE -> Gesture.turn = i;
             case COMPASS -> Gesture.shape = i;
             case TRAIL -> Gesture.way = i;
+            case SEED -> Gesture.sown = i;
             default -> { }
         }
     }

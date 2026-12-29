@@ -189,6 +189,7 @@ final class WorldView {
             case MOUNTAIN -> 0xD9C7A2;
             case COMPASS -> 0x9BE0D0;
             case TRAIL -> 0xF0C27A;
+            case SEED -> 0xC4EE7C;
             case PEBBLE -> Gesture.sculpt == Op.CARVE ? 0xFF8A5C : Gesture.sculpt == Op.GROW ? 0x6FC3FF : 0xF2E6CC; // red leaves, blue comes in
             default -> Light.GOLD;
         };

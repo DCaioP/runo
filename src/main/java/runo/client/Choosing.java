@@ -39,6 +39,8 @@ final class Choosing {
     /** Asked for with the key of the tool, so there is no other leaf to go back to. */
     final boolean straight;
     private final boolean palette;
+    /** For the seed it is plants. */
+    private final boolean plants = ClientBook.page() == runo.book.Page.SEED;
     /** The line of the bill: loose, or an item. */
     private boolean loose;
     private Item line;
@@ -48,7 +50,7 @@ final class Choosing {
     private long thereAt = -1;
     private double gone = -1;
 
-    private final List<Block> all = Choice.all();
+    private final List<Block> all = plants ? runo.core.Plants.all() : Choice.all();
     private final Map<Item, Integer> bag = new HashMap<>();
     private List<Block> found = List.of();
     @Nullable private String asked;
@@ -78,6 +80,10 @@ final class Choosing {
     /** There has been nothing left to change for a while. */
     boolean over() {
         return gone >= 0 && Light.time() - gone > 1.5;
+    }
+
+    private List<BlockState> mix() {
+        return ClientBook.book == null ? List.of() : plants ? ClientBook.book.plants() : ClientBook.book.palette();
     }
 
     // ---- what there is
@@ -128,7 +134,7 @@ final class Choosing {
         var out = new ArrayList<Block>();
         for (var b : all) {
             var s = b.defaultBlockState();
-            if (palette ? !Terrain.isGround(s) : b == from || !loose && !Choice.fits(s, from.defaultBlockState())) continue;
+            if (palette ? plants ? !runo.core.Plants.isPlant(s) : !Terrain.isGround(s) : b == from || !loose && !Choice.fits(s, from.defaultBlockState())) continue;
             if (!text.isEmpty() && !b.getName().getString().toLowerCase(Locale.ROOT).contains(text) && !BuiltInRegistries.BLOCK.getKey(b).toString().contains(text.replace(' ', '_'))) continue;
             out.add(b);
             rank.put(b, bag.containsKey(b.asItem()) ? -bag.get(b.asItem()) : from != Blocks.AIR && words(b).stream().anyMatch(like::contains) ? 1 : 2);
@@ -144,10 +150,10 @@ final class Choosing {
         search(box.getValue());
         int x0 = on.getGuiLeft() + X, y0 = on.getGuiTop();
         var font = Minecraft.getInstance().font;
-        on.head(g, palette ? tr("screen.palette") : tr("screen.choose", loose ? Hud.called(ItemStack.EMPTY) : from.getName()), Reading.LEFT, 12, "paint.1", mx, my);
+        on.head(g, palette ? tr(plants ? "screen.plants" : "screen.palette") : tr("screen.choose", loose ? Hud.called(ItemStack.EMPTY) : from.getName()), Reading.LEFT, 12, "paint.1", mx, my);
         int i = 0;
         if (palette) for (; i < Op.MAX_PALETTE; i++) {
-            var pal = ClientBook.book == null ? List.<BlockState>of() : ClientBook.book.palette();
+            var pal = mix();
             place(g, x0 + i * STEP, y0 + 28, false);
             if (i >= pal.size()) continue;
             g.renderItem(new ItemStack(pal.get(i).getBlock()), x0 + i * STEP, y0 + 28);
@@ -166,7 +172,7 @@ final class Choosing {
         for (int n = scroll * COLS; n < Math.min(found.size(), (scroll + ROWS) * COLS); n++) {
             var b = found.get(n);
             int c = n % COLS, y = TOP + (n / COLS - scroll) * STEP;
-            boolean hot = over(on, c, y, mx, my), in = palette && ClientBook.book != null && ClientBook.book.palette().stream().anyMatch(s -> s.is(b));
+            boolean hot = over(on, c, y, mx, my), in = palette && mix().stream().anyMatch(s -> s.is(b));
             if (hot || in) place(g, x0 + c * STEP, y0 + y, true);
             g.renderItem(new ItemStack(b), x0 + c * STEP, y0 + y);
             int own = bag.getOrDefault(b.asItem(), 0);
@@ -214,8 +220,8 @@ final class Choosing {
         for (int c = 0; c < COLS; c++) {
             if (over(on, c, 28, mx, my)) {
                 if (palette) {
-                    if (ClientBook.book == null || c >= ClientBook.book.palette().size()) return false;
-                    Net.toServer(new ToServer.Pick(ClientBook.book.palette().get(c)));
+                    if (c >= mix().size()) return false;
+                    Net.toServer(new ToServer.Pick(mix().get(c)));
                     return true;
                 }
                 if (c >= there.size()) return false;
@@ -235,7 +241,7 @@ final class Choosing {
     private void choose(Block b) {
         var to = b.defaultBlockState();
         if (palette) {
-            var had = ClientBook.book == null ? null : ClientBook.book.palette().stream().filter(s -> s.is(b)).findFirst().orElse(null);
+            var had = mix().stream().filter(s -> s.is(b)).findFirst().orElse(null);
             Net.toServer(new ToServer.Pick(had == null ? to : had));
             return;
         }

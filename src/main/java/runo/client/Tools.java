@@ -158,6 +158,10 @@ final class Tools {
                 float s = Mth.sin(t * 9.5f) * h, dip = beat(hit, 0, 0, 0.14f, 1, 0.3f, 1, 0.6f, 0);
                 yield new float[]{0.54f - 0.10f * h + 0.10f * s, -0.44f + 0.03f * h - 0.04f * dip, -0.92f - 0.12f * h - 0.18f * dip, -14 - 26 * h - 46 * dip, 6 + 22 * s, 10 - 14 * s + 40 * dip * Mth.sin(hit * 14)};
             }
+            case SEED -> { // shaken over the ground, from side to side
+                float s = Mth.sin(t * 7.5f) * h, r = Mth.sin(t * 27) * h;
+                yield new float[]{0.55f - 0.08f * h + 0.09f * s, -0.43f + 0.05f * h + 0.012f * r, -0.92f - 0.12f * h, -12 - 44 * h - 30 * beat(hit, 0, 0, 0.14f, 1, 0.5f, 0), 8 + 16 * s, 8 - 10 * s + 3 * r};
+            }
             case PLATE -> {
                 float out = beat(use, 0, 0, 0.08f, -0.3f, 0.22f, 1, 0.42f, 0.7f, 0.8f, 0), in = beat(hit, 0, 0, 0.12f, 1, 0.3f, 1, 0.6f, 0);
                 yield new float[]{0.72f - 0.10f * out - 0.14f * in, -0.40f + 0.07f * out + 0.08f * in, -0.98f - 0.18f * out - 0.10f * in, -10 - 16 * out + 6 * in, 16 - 8 * in, -3 + beat(since(Act.MODE), 0, 0, 0.12f, 9, 0.4f, 0)};
@@ -226,6 +230,10 @@ final class Tools {
             case LINK -> part.to(beat(use, 0, 0, 0.12f, -0.5f, 0.24f, 1, 0.5f, 1, 0.9f, 0), 18, 0.35f, dt);
             case RIVER -> part.to(dry ? 180 : 0, 11, 0.45f, dt);
             case COMPASS -> part.to(hold > 0.3f ? 12 + 58 * amount : 15 + 6 * idle + 45 * go + beat(since(Act.LET_GO), 0, 18, 0.5f, 0), 11, 0.36f, dt);
+            case SEED -> {
+                part.to(hold * 13 * Mth.sin(t * 27) + 16 * go, 24, 0.25f, dt);
+                second.to(hold, 9, 0.45f, dt);
+            }
             case PEBBLE -> {
                 part.to(pulled == runo.core.Op.CARVE ? 1 : 0, 13, 0.45f, dt);
                 second.to(pulled == runo.core.Op.GROW ? 1 : 0, 13, 0.45f, dt);
@@ -290,6 +298,7 @@ final class Tools {
             case SPROUT -> sprout(k, t);
             case WELL -> drill(k);
             case MOSS -> brush(k);
+            case SEED -> gourd(k, t);
             case PLATE -> plate(k, t);
             case LINK -> rings(k);
             case RIVER -> oar(k, t);
@@ -467,6 +476,29 @@ final class Tools {
                 k.box(BRISTLE, -0.3, 0, -0.34, 0.3, 1, 0.34).tint(Light.mix(0xFFFFFF, c, 0.55f)).box(BRISTLE, -0.29, 1, -0.32, 0.29, 1.7, 0.32).tint(c == 0 ? 0x86B75A : c).box(WHITE, -0.25, 1.7, -0.27, 0.25, 2.3 + 0.2 * (i % 2), 0.27).tint(0xFFFFFF).pop();
             }
         head.set(k.where(0, 8, 0));
+    }
+
+    /** A dried gourd full of seeds: it rattles as it goes, and what falls out of it already shines. The flower on it opens while it is at work. */
+    private void gourd(Kit k, float t) {
+        handle(k, -4.6, 4.2);
+        pommel(k, -4.6);
+        k.push().move(0, 4.1, 0).turnZ(part.x * 0.5).rod(COPPER, 1.5, 0, 0.7).rod(ROPE, 1.72, 0.7, 1.2);
+        k.rod(PLANK, 1.9, 1.2, 1.9).rod(PLANK, 2.6, 1.9, 4.2).rod(PLANK, 2.1, 4.2, 5).rod(PLANK, 1.2, 5, 5.7).rod(GREEN_COPPER, 2.72, 2.8, 3.3);
+        for (int i = 0; i < 6; i++) k.push().turnY(i * 60 + 30).box(HEART, 2.45, 3.5, -0.24, 2.68, 3.95, 0.24).pop();
+        for (int i = 0; i < 3; i++) k.push().turnY(i * 120).box(TELURITE, 2.6, 2.6, -0.4, 2.9, 3.5, 0.4).pop();
+        double open = second.x;
+        k.rod(LEAF, 0.34, 5.6, 7);
+        leaf(k, 5.8, 40 + 30 * open, t, 0);
+        leaf(k, 5.8, 220 + 30 * open, t, 1.7);
+        k.push().move(0, 7, 0).turnY(t * 30 * open);
+        for (int i = 0; i < 6; i++) k.push().turnY(i * 60).turnZ(-14 - 58 * open).box(PETAL, -0.1, 0, -0.42, 0.12, 1.5, 0.42).pop();
+        k.rod(HEART, 0.42, 0, 0.55 + 0.25 * open).pop();
+        for (int i = 0; i < 7 && open > 0.05; i++) { // seeds, on their way down
+            double c = (t * 1.8 + i / 7.0) % 1, g = i * 2.4;
+            k.push().move(Math.cos(g) * (2.7 + 1.6 * c), 3.7 + 1.1 * Math.sin(c * 3.1), Math.sin(g) * (2.7 + 1.6 * c)).turnZ(c * 300).lit(HEART, 0.9 * open * (1 - c), -0.12, -0.2, -0.12, 0.12, 0.2, 0.12).pop();
+        }
+        head.set(k.where(0, 7.5f, 0));
+        k.pop();
     }
 
     // ---- the plate and what it remembers

@@ -7,6 +7,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
@@ -31,11 +32,13 @@ import java.util.List;
  */
 public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt,
                  @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path) {
-    public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL }
+    public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL, SEED }
 
     /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
     /** Ways of the trail: on the ground, over what is between its ends, or through it. */
     public static final int GROUND = 0, BRIDGE = 1, TUNNEL = 2;
+    /** How much the seed sows. */
+    public static final int THIN = 0, EVEN = 1, THICK = 2;
     public static final int POLISH = 0, CARVE = 1, GROW = 2;
     public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PALETTE = 6, MAX_PATH = 24;
 
@@ -113,6 +116,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         } else for (var it = drawn.cells.keySet().iterator(); it.hasNext(); ) {
             long k = it.nextLong();
             int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
+            if (type == Type.SEED && !Plants.isPlant(drawn.get(k))) continue; // what was sown goes, and the ground under it stays
             // These work with a ball, on any side of a shape; everything else shapes whole columns, and half a column would be left hanging.
             if (type == Type.MOSS || type == Type.PEBBLE || type == Type.COMPASS ? inBall(a, x, y, z) : inBrush(x, z)) gone.add(k);
         }
@@ -170,6 +174,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             case PEBBLE -> sculpt(v, out);
             case COMPASS -> build(v, out);
             case TRAIL -> trail(v, out);
+            case SEED -> sow(v, out);
             default -> land(v, out);
         }
         return out;
@@ -353,6 +358,54 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     private static boolean exposed(View v, int x, int y, int z) {
         for (var d : Direction.values()) if (!v.get(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ()).canOcclude()) return true;
         return false;
+    }
+
+    // ---- seed
+
+    /** Of a hundred places, how many have something growing; and how far one tree is from the next. */
+    private static final double[] SOWN = {0.09, 0.24, 0.55};
+    private static final int[] APART = {11, 8, 6};
+
+    /** Only where the ground is bare and would take it. A place always gets the same plant, so passing twice is the same as once. */
+    private void sow(View v, BlockMap out) {
+        var all = palette.isEmpty() ? Plants.MEADOW : palette;
+        var trees = all.stream().filter(Plants::isTree).toList();
+        var low = all.stream().filter(s -> !Plants.isTree(s)).toList();
+        int how = Mth.clamp(mode, 0, SOWN.length - 1), apart = APART[how];
+        var r = reach();
+        for (int x = r.minX(); x <= r.maxX(); x++)
+            for (int z = r.minZ(); z <= r.maxZ(); z++) {
+                if (!usesSelection() && !inBrush(x, z)) continue;
+                if (!trees.isEmpty()) {
+                    int cx = Math.floorDiv(x, apart), cz = Math.floorDiv(z, apart);
+                    // One place in each square, away from its edges, or two of them could end up side by side.
+                    int tx = cx * apart + 1 + (int) (HeightMath.noise(cx, cz, 41) * (apart - 2)), tz = cz * apart + 1 + (int) (HeightMath.noise(cx, cz, 43) * (apart - 2));
+                    if (x == tx && z == tz) {
+                        var tree = Plants.of(trees, x * 3, z * 3);
+                        boolean big = tree.is(Blocks.DARK_OAK_SAPLING); // the one that only grows in fours
+                        if (!big || root(v, x + 1, z, tree) != Terrain.NONE && root(v, x, z + 1, tree) != Terrain.NONE && root(v, x + 1, z + 1, tree) != Terrain.NONE)
+                            for (int i = 0; i < (big ? 4 : 1); i++) plant(v, out, x + i % 2, z + i / 2, tree);
+                        continue;
+                    }
+                }
+                if (low.isEmpty() || HeightMath.noise(x, z, 401) >= SOWN[how] * (0.35 + 1.3 * HeightMath.noise(x * 0.13, z * 0.13, 733))) continue;
+                plant(v, out, x, z, Plants.of(low, x, z));
+            }
+    }
+
+    /** Height of the ground where that plant would grow, or none. */
+    private int root(View v, int x, int z, BlockState s) {
+        int y = Terrain.surface(v, x, z, a.getY());
+        return y == Terrain.NONE || y >= v.maxY() || !v.get(x, y + 1, z).isAir() || !Plants.suits(s, v.get(x, y, z)) ? Terrain.NONE : y;
+    }
+
+    private void plant(View v, BlockMap out, int x, int z, BlockState s) {
+        int y = root(v, x, z, s);
+        if (y == Terrain.NONE || out.get(BlockPos.asLong(x, y + 1, z)) != null) return;
+        boolean tall = s.hasProperty(DoublePlantBlock.HALF);
+        if (tall && !v.get(x, y + 2, z).isAir()) return;
+        out.put(x, y + 1, z, s, false);
+        if (tall) out.put(x, y + 2, z, s.setValue(DoublePlantBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), false);
     }
 
     // ---- compass

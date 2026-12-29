@@ -897,6 +897,56 @@ public final class WorkTests {
         });
     }
 
+    /** Only on bare earth, once in each place, for bone meal; and saplings never side by side. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void what_is_sown_takes(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> 8 + Bench.bump(x, z, 14, 14, 50, 4));
+        for (int x = 24; x < 34; x++) for (int z = 5; z < 15; z++) b.set(x, 8, z, x < 29 ? Blocks.STONE : Blocks.WATER);
+        b.set(20, 9, 30, Blocks.POPPY);
+        b.give(Items.BONE_MEAL, 640);
+        b.give(Items.POPPY, 10);
+        int before = b.matter();
+        b.op(Page.SEED, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 0, 16);
+        var plan = b.drawing();
+        b.check(plan.size() > 40 && plan.size() < 200, "neither bare nor full: " + plan.size());
+        for (var e : plan.entrySet()) {
+            var at = BlockPos.of(e.getKey());
+            b.check(Plants.isPlant(e.getValue()), "only plants: " + e.getValue());
+            b.check(b.level.getBlockState(at).isAir(), "nothing is taken out for them");
+            var under = plan.containsKey(at.below().asLong()) ? plan.get(at.below().asLong()) : b.level.getBlockState(at.below());
+            b.check(under.is(Blocks.GRASS_BLOCK) || under.hasProperty(net.minecraft.world.level.block.DoublePlantBlock.HALF), "on earth: " + under);
+        }
+        b.op(Page.SEED, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 0, 16);
+        b.same(b.draftSize(), plan.size(), "twice is once");
+        b.rub(Page.SEED, b.abs(12, 8, 12), Direction.UP, 3);
+        b.check(b.draftSize() < plan.size(), "and some of it can be taken back");
+        int left = b.draftSize(), poppies = (int) b.drawing().values().stream().filter(s -> s.is(Blocks.POPPY)).count(), halves = (int) b.drawing().values().stream().filter(s -> s.hasProperty(net.minecraft.world.level.block.DoublePlantBlock.HALF)).count() / 2;
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            b.same(b.matter(), before, "earth in the world");
+            b.same(640 - b.has(Items.BONE_MEAL) + 10 - b.has(Items.POPPY), left - halves, "each was paid, a tall one once");
+            b.same(b.has(Items.POPPY), Math.max(0, 10 - poppies), "with its own item while there was one");
+            // What is touched is what is sown, and saplings want room.
+            b.set(5, 9, 35, Blocks.OAK_SAPLING);
+            b.set(5, 9, 5, Blocks.TALL_GRASS);
+            Grimoire.pick(b.player, b.at(5, 9, 35));
+            b.same(b.data.plants.size(), 1, "a sapling was picked");
+            b.same(b.data.palette.size(), 0, "and the mix of the moss is another one");
+            Grimoire.pick(b.player, Blocks.STONE.defaultBlockState());
+            b.same(b.data.plants.size(), 1, "stone is not sown");
+            for (int x = 0; x < Bench.SIZE; x++) for (int z = 0; z < Bench.SIZE; z++) for (int y = 9; y < 15; y++) if (Plants.isPlant(b.at(x, y, z))) b.set(x, y, z, Blocks.AIR);
+            b.op(Page.SEED, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 0, 16);
+            var trees = b.drawing().keySet().stream().map(BlockPos::of).toList();
+            b.check(trees.size() > 6 && trees.size() < 40, "a few trees: " + trees.size());
+            for (var x : trees) for (var y : trees) b.check(x == y || Math.max(Math.abs(x.getX() - y.getX()), Math.abs(x.getZ() - y.getZ())) > 1, "side by side: " + x + ", " + y);
+            b.act(Action.CLEAR);
+            b.done();
+        });
+    }
+
     /** On uneven land a wall reaches the ground, a line bends to both sides, and nothing is drawn beyond what the book can hold. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void the_compass_minds_the_land(GameTestHelper t) {
@@ -1386,7 +1436,7 @@ public final class WorkTests {
         b.give(Items.DIRT, 1400);
         b.give(Items.COBBLESTONE, 500);
         int before = b.matter();
-        var pages = new Page[]{Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS, Page.TRAIL};
+        var pages = new Page[]{Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS, Page.TRAIL, Page.SEED};
         for (int n = 0; n < 50; n++) {
             var pick = new ItemStack(Items.NETHERITE_PICKAXE);
             b.tools(pick, new ItemStack(Items.NETHERITE_SHOVEL));

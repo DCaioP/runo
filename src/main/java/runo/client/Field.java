@@ -59,7 +59,7 @@ final class Field extends Lesson {
             case "pull" -> new Field(id, Page.SPROUT, Page.WELL);
             case "sculpt" -> new Field(id, Page.PEBBLE);
             case "shape" -> new Field(id, Page.COMPASS);
-            case "paint" -> new Field(id, Page.MOSS);
+            case "paint" -> new Field(id, Page.MOSS, Page.SEED);
             case "mountain" -> new Field(id, Page.MOUNTAIN);
             case "copy" -> new Field(id, Page.PLATE);
             case "stock" -> new Field(id, Page.LINK);
@@ -347,6 +347,7 @@ final class Field extends Lesson {
                 if (aim != start) land.shape(runo.core.Shape.Kind.of(way), x0, z0, x1, z1);
             }
             case RIVER -> land.river(x0, z0, x1, z1, size);
+            case SEED -> land.sow(x1, z1, size);
             case SPROUT -> land.pull(x0, z0, size, Math.max(0, Math.round((fromY - my) / 6)));
             case WELL -> land.pull(x0, z0, size, -Math.max(0, Math.round((my - fromY) / 6)));
             case MOUNTAIN -> land.mountain(x0, z0, size, Math.max(0, Math.round((fromY - my) / 6)));

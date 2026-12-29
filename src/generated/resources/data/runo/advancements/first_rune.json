@@ -146,6 +146,18 @@
           }
         ]
       }
+    },
+    "has_11": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runo:rune_seed"
+            ]
+          }
+        ]
+      }
     }
   },
   "parent": "runo:listen",
@@ -161,7 +173,8 @@
       "has_7",
       "has_8",
       "has_9",
-      "has_10"
+      "has_10",
+      "has_11"
     ]
   ]
 }

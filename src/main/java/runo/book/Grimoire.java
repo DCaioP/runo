@@ -154,14 +154,14 @@ public final class Grimoire {
         boolean settled = settled(p);
         boolean here = d.selection != null && p.level().dimension().location().toString().equals(d.selectionDim);
         Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.bare, d.page, pages, tools, d.glasses(), d.lock, d.link == null ? null : d.link.pos(),
-                d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, List.copyOf(d.palette), cover(book), Config.SIDE[cover(book)].get(), chapters(p), settled));
+                d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, List.copyOf(d.palette), List.copyOf(d.plants), cover(book), Config.SIDE[cover(book)].get(), chapters(p), settled));
         Net.watching(p, holder(p, d, book));
     }
 
     public static ToClient.Holder holder(ServerPlayer p, BookData d, ItemStack book) {
         var tools = new ArrayList<ItemStack>();
         for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
-        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.bare ? ItemStack.EMPTY : d.pages.getStackInSlot(d.page).copy(), tools, d.glasses(), List.copyOf(d.palette), d.link != null, Works.busy(p), settled(p));
+        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.bare ? ItemStack.EMPTY : d.pages.getStackInSlot(d.page).copy(), tools, d.glasses(), List.copyOf(d.mix()), d.link != null, Works.busy(p), settled(p));
     }
 
     private static boolean settled(ServerPlayer p) {
@@ -282,6 +282,11 @@ public final class Grimoire {
                 inBag += bag.count(twin);
                 if (net != null) inNet += net.count(twin);
             }
+            if (item == Items.BONE_MEAL) for (var g : b.grown.object2IntEntrySet()) { // the plants themselves are used first
+                int own = Math.min(g.getIntValue(), bag.count(g.getKey()) > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) bag.count(g.getKey()));
+                inBag += own;
+                if (net != null) inNet += Math.min(g.getIntValue() - own, net.count(g.getKey()));
+            }
             lines.add(new ToClient.Line(new ItemStack(item), e.getIntValue(), fromCut, inBag, inNet, net != null && Networks.canCraft(p, d.link, item)));
         }
         if (b.loose > 0) {
@@ -361,7 +366,7 @@ public final class Grimoire {
                 d.changed();
             }
             case PALETTE_CLEAR -> {
-                d.palette.clear();
+                d.mix().clear();
                 d.changed();
             }
             case UNLINK -> {
@@ -401,7 +406,7 @@ public final class Grimoire {
             return;
         }
         int radius = op.whole() ? (Config.SIDE[cover(find(p))].get() - 1) / 2 : op.radius(); // a whole face is as wide as the cover allows
-        op = new Op(op.type(), op.a(), op.b(), op.face(), op.amount(), radius, op.mode(), op.alt(), sel, d.palette, false, op.path());
+        op = new Op(op.type(), op.a(), op.b(), op.face(), op.amount(), radius, op.mode(), op.alt(), sel, op.type() == Op.Type.SEED ? d.plants : d.palette, false, op.path());
         if (op.type() == Op.Type.MOSS && d.palette.isEmpty()) {
             say(p, Tone.BAD, "no_palette");
             return;
@@ -672,18 +677,20 @@ public final class Grimoire {
         return to;
     }
 
-    /** Puts a block in the palette of the moss, or takes it out. */
+    /** Puts a block in the palette of the moss, or a plant among those of the seed; or takes it out. */
     public static void pick(ServerPlayer p, BlockState seen) {
         var d = BookStore.of(p);
         if (find(p).isEmpty() || java.util.Arrays.stream(Page.values()).noneMatch(q -> q.mixes() && d.has(q))) return;
-        var s = Cost.plain(Terrain.clean(seen));
-        if (Cost.of(s).impossible() || Cost.of(s).free() || !Terrain.isGround(s) || s.hasBlockEntity()) {
-            say(p, Tone.BAD, "bad_palette");
+        boolean plant = Plants.isPlant(seen) && d.has(Page.SEED);
+        var s = plant ? Plants.young(seen) : Cost.plain(Terrain.clean(seen));
+        var list = plant ? d.plants : d.palette;
+        if (Cost.of(s).impossible() || Cost.of(s).free() || !plant && (!Terrain.isGround(s) || d.current() == Page.SEED) || s.hasBlockEntity()) {
+            say(p, Tone.BAD, d.current() == Page.SEED ? "bad_plant" : "bad_palette");
             return;
         }
-        if (!d.palette.remove(s)) {
-            if (d.palette.size() >= Op.MAX_PALETTE) d.palette.remove(0);
-            d.palette.add(s);
+        if (!list.remove(s)) {
+            if (list.size() >= Op.MAX_PALETTE) list.remove(0);
+            list.add(s);
             say(p, Tone.GOOD, "picked", s.getBlock().getName());
         } else say(p, Tone.PLAIN, "unpicked", s.getBlock().getName());
         d.changed();

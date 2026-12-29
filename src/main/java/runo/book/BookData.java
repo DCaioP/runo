@@ -45,6 +45,8 @@ public final class BookData {
     @Nullable public BoundingBox selection;
     @Nullable public String selectionDim;
     public final List<BlockState> palette = new ArrayList<>();
+    /** What the seed sows. */
+    public final List<BlockState> plants = new ArrayList<>();
     public final Draft[] drafts = new Draft[DRAFTS];
     private final Runnable dirty;
 
@@ -177,6 +179,11 @@ public final class BookData {
         returning = null;
     }
 
+    /** What the page in use works with. */
+    public List<BlockState> mix() {
+        return current() == Page.SEED ? plants : palette;
+    }
+
     public boolean has(Page p) {
         for (int i = 0; i < PAGES; i++) if (Page.of(pages.getStackInSlot(i)) == p) return true;
         return false;
@@ -227,6 +234,9 @@ public final class BookData {
         var pal = new ListTag();
         palette.forEach(s -> pal.add(NbtUtils.writeBlockState(s)));
         t.put("palette", pal);
+        var sown = new ListTag();
+        plants.forEach(s -> sown.add(NbtUtils.writeBlockState(s)));
+        t.put("plants", sown);
         for (int i = 0; i < DRAFTS; i++) if (drafts[i] != null && !drafts[i].isEmpty()) t.put("draft" + i, drafts[i].save());
         var more = new ListTag();
         spare.forEach(x -> more.add(x.save()));
@@ -253,6 +263,7 @@ public final class BookData {
             d.selectionDim = t.getString("selectionDim");
         }
         for (Tag x : t.getList("palette", Tag.TAG_COMPOUND)) if (d.palette.size() < Op.MAX_PALETTE) d.palette.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
+        for (Tag x : t.getList("plants", Tag.TAG_COMPOUND)) if (d.plants.size() < Op.MAX_PALETTE) d.plants.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
         for (int i = 0; i < DRAFTS; i++) if (t.contains("draft" + i)) d.drafts[i] = Draft.load(blocks, t.getCompound("draft" + i));
         for (Tag x : t.getList("spare", Tag.TAG_COMPOUND)) {
             var draft = Draft.load(blocks, (CompoundTag) x);

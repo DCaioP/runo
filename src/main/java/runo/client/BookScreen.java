@@ -468,8 +468,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         word(LEFT, by + 32, tr("screen.undo"), () -> !busy, () -> ClientBook.act(Action.UNDO));
         word(LEFT + WIDE - font.width(tr("screen.redo")), by + 32, tr("screen.redo"), () -> !busy, () -> ClientBook.act(Action.REDO));
         if (!busy && ClientBook.mixes()) { // what the moss paints with, in reach of the mouse
-            word(LEFT, 117, tr("screen.palette"), () -> true, () -> choosing(Choosing.palette(false)));
-            var pal = ClientBook.book.palette();
+            word(LEFT, 117, tr(ClientBook.page() == Page.SEED ? "screen.plants" : "screen.palette"), () -> true, () -> choosing(Choosing.palette(false)));
+            var pal = ClientBook.mix();
             for (int i = 0; i < runo.core.Op.MAX_PALETTE; i++) {
                 int x = leftPos + LEFT + i * 19, at = topPos + 128;
                 g.fill(x, at, x + 18, at + 18, 0x40704A2C);

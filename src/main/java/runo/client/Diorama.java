@@ -40,7 +40,7 @@ final class Diorama {
     private static float height(Page p, int x, int z, float k, float t) {
         float b = Math.round(bumps(x, z)), cx = x - (W - 1) / 2f, cz = z - (D - 1) / 2f, r = Mth.sqrt(cx * cx + cz * cz);
         return switch (p) {
-            case PLUMB, MOSS -> b;
+            case PLUMB, MOSS, SEED -> b;
             case TRAIL -> { // the land gives way under it
                 float off = Math.abs(cz - way(x)), done = Mth.clamp((k * (W + 3) - x) / 2, 0, 1);
                 yield Mth.lerp(off < 0.8f ? done : off < 1.8f ? done * 0.5f : 0, b, 2.4f + 1.1f * Mth.sin(x * 0.45f));
@@ -182,6 +182,19 @@ final class Diorama {
                     double a = c * Math.PI * 2 / 28, near = Math.pow(Math.max(0, Math.cos((a - g) * 0.5)), 12);
                     kit.lit(HEART, 0.35 + 0.6 * near, Math.cos(a) * 0.135 - 0.004, y + 0.001, Math.sin(a) * 0.135 - 0.004, Math.cos(a) * 0.135 + 0.004, y + 0.005 + 0.02 * near, Math.sin(a) * 0.135 + 0.004);
                 }
+            }
+            case SEED -> { // from the middle outwards, one after another
+                for (int x = 0; x < W; x++)
+                    for (int z = 0; z < D; z++) {
+                        int kind = (x * 7 + z * 13 + x * z * 3) % 9;
+                        double cx = (x - (W - 1) / 2.0), cz = (z - (D - 1) / 2.0), g = Mth.clamp((k * 8.4 - Math.hypot(cx, cz)) * 0.9, 0, 1);
+                        if (kind > 4 || g <= 0) continue;
+                        g = g < 1 ? g * (1 + 0.5 * Math.sin(g * Math.PI)) : 1; // up, a little too far, and back
+                        kit.push().move(cx * CELL, Math.round(bumps(x, z)) * STEP, cz * CELL).turnY(kind * 40 + x * 17).turnZ(4 * Math.sin(t * 2 + x * 0.8 + z * 0.5));
+                        if (kind < 2) for (int i = 0; i < 3; i++) kit.push().turnY(i * 120).turnZ(18).box(LEAF, -0.002, 0, -0.004, 0.002, 0.026 * g, 0.004).pop();
+                        else kit.box(LEAF, -0.0018, 0, -0.0018, 0.0018, 0.024 * g, 0.0018).box(kind == 2 ? PETAL : kind == 3 ? HEART : SNOW, -0.0075 * g, 0.022 * g, -0.0075 * g, 0.0075 * g, 0.033 * g, 0.0075 * g);
+                        kit.pop();
+                    }
             }
             case TRAIL -> { // somebody goes along it with a light, and the posts are lit one after another
                 double x = Mth.clamp(k * (W + 3) - 1.5, 0, W - 1), y = (2.4 + 1.1 * Math.sin(x * 0.45) + 0.2) * STEP, hop = 0.008 * Math.abs(Math.sin(t * 9)) * (u < 0.55f ? 1 : 0);

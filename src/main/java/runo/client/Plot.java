@@ -37,7 +37,7 @@ final class Plot {
     @Nullable BlockState stuff;
     private final int[][] built = new int[W][W];
     /** What grows on it. */
-    final BlockState[][] grown = new BlockState[W][W];
+    BlockState[][] grown = new BlockState[W][W], sow = new BlockState[W][W];
     private final int[][] coming = new int[W][W];
     private final List<Flight> air = new ArrayList<>();
     private final ArrayDeque<Memory> past = new ArrayDeque<>();
@@ -52,7 +52,7 @@ final class Plot {
 
     private record Flight(float x0, float y0, float z0, float x1, float y1, float z1, double start, float time, BlockState what, boolean from, boolean to, Runnable land) {}
 
-    private record Memory(int[][] high, BlockState[][] skin, boolean[][] wet) {}
+    private record Memory(int[][] high, BlockState[][] skin, boolean[][] wet, BlockState[][] grown) {}
 
     Plot(Shape s) {
         for (int x = 0; x < W; x++)
@@ -97,11 +97,13 @@ final class Plot {
     private Memory now() {
         var s = new BlockState[W][];
         var w = new boolean[W][];
+        var p = new BlockState[W][];
         for (int i = 0; i < W; i++) {
+            p[i] = grown[i].clone();
             s[i] = skin[i].clone();
             w[i] = wet[i].clone();
         }
-        return new Memory(copy(high), s, w);
+        return new Memory(copy(high), s, w, p);
     }
 
     // ---- drawing on it
@@ -120,6 +122,16 @@ final class Plot {
 
     void level(int cx, int cz, float r, int to) {
         around(cx, cz, r, (x, z) -> want[x][z] = to);
+    }
+
+    private static final BlockState[] WILD = {Blocks.GRASS.defaultBlockState(), Blocks.POPPY.defaultBlockState(), Blocks.FERN.defaultBlockState(), Blocks.CORNFLOWER.defaultBlockState(), Blocks.DANDELION.defaultBlockState()};
+
+    /** Here and there, where nothing grows yet. */
+    void sow(int cx, int cz, float r) {
+        around(cx, cz, r, (x, z) -> {
+            int n = x * 37 + z * 17 + x * z * 5;
+            if (n % 5 < 2 && grown[x][z] == null && !wet[x][z]) sow[x][z] = WILD[n / 3 % WILD.length];
+        });
     }
 
     /** What was drawn there is given up. */
@@ -216,7 +228,7 @@ final class Plot {
     }
 
     boolean drawn() {
-        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (want[x][z] != high[x][z] || paint[x][z] != null || soak[x][z] != wet[x][z]) return true;
+        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (want[x][z] != high[x][z] || paint[x][z] != null || sow[x][z] != null || soak[x][z] != wet[x][z]) return true;
         return false;
     }
 
@@ -234,6 +246,7 @@ final class Plot {
     void forget() {
         want = copy(high);
         paint = new BlockState[W][W];
+        sow = new BlockState[W][W];
         for (int i = 0; i < W; i++) soak[i] = wet[i].clone();
     }
 
@@ -251,6 +264,7 @@ final class Plot {
         var m = past.pop();
         want = m.high;
         paint = m.skin;
+        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (m.grown[x][z] == null) grown[x][z] = null;
         for (int i = 0; i < W; i++) soak[i] = m.wet[i].clone();
         working = true;
         return true;
@@ -329,6 +343,13 @@ final class Plot {
                     return true;
                 }
                 paint[x][z] = null;
+                if (sow[x][z] != null) {
+                    grown[x][z] = sow[x][z];
+                    sow[x][z] = null;
+                    moved++;
+                    rustle(false);
+                    return true;
+                }
                 if (soak[x][z] != wet[x][z]) {
                     wet[x][z] = soak[x][z];
                     return true;
@@ -379,6 +400,7 @@ final class Plot {
                 int h = high[x][z], low = Math.min(h - 1, Math.min(x < W - 1 ? high[x + 1][z] : 0, z < W - 1 ? high[x][z + 1] : 0)); // only what can be seen from here
                 for (int y = Math.max(0, low); y < h; y++) block(ps, buffers, y >= built[x][z] ? stuff : y == Math.min(h, built[x][z]) - 1 ? skin[x][z] : y >= h - 3 ? DIRT : ROCK, x, y, z, 1);
                 if (grown[x][z] != null) block(ps, buffers, grown[x][z], x, h, z, 1);
+                else if (sow[x][z] != null) block(ps, buffers, sow[x][z], x, h - 0.15f, z, 0.6f + 0.08f * Light.pulse(3, x + z));
             }
         for (var f : air) {
             float t = Mth.clamp((float) ((now - f.start) / f.time), 0, 1), e = t * t * (3 - 2 * t), size = 0.86f * Math.min(f.from ? 1 : 0.25f + 0.75f * t, f.to ? 1 : 1 - 0.75f * t);
@@ -415,6 +437,7 @@ final class Plot {
                 for (int y = w; y < high[x][z]; y++) Pen.box(g, Light.CUT, Light.fade(0xFF4030, 0.85f * k), x - 0.02f, y, z - 0.02f, x + 1.02f, y + 1.02f, z + 1.02f);
                 for (int y = h; y < w; y++) Pen.box(g, Light.FILL, Light.fade(0x5FB4FF, 0.8f * k), x + 0.03f, y + 0.03f, z + 0.03f, x + 0.97f, y + 0.97f, z + 0.97f);
                 if (paint[x][z] != null && paint[x][z] != skin[x][z]) top(g, x, z, Light.FILL, Light.fade(Light.GREEN, 0.8f * k));
+                if (sow[x][z] != null) top(g, x, z, Light.FILL, Light.fade(Light.GREEN, 0.8f * k));
                 if (soak[x][z] && !wet[x][z]) top(g, x, z, Light.FILL, Light.fade(0x2F6FE0, 0.5f * k));
             }
         Pen.flush(g);

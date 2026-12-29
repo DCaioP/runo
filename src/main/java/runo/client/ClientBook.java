@@ -170,6 +170,11 @@ public final class ClientBook {
         return book != null && book.pages().stream().anyMatch(s -> Page.of(s) == p);
     }
 
+    /** What the page in use works with: blocks, or plants for the seed. */
+    static java.util.List<net.minecraft.world.level.block.state.BlockState> mix() {
+        return book == null ? java.util.List.of() : page() == Page.SEED ? book.plants() : book.palette();
+    }
+
     /** Whether some page of the book works with blocks that are picked. */
     static boolean mixes() {
         return java.util.Arrays.stream(Page.values()).anyMatch(p -> p.mixes() && has(p));
@@ -232,7 +237,7 @@ public final class ClientBook {
     }
 
     private static ToClient.Book at(ToClient.Book b, int page) {
-        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), false, page, b.pages(), b.tools(), b.glasses(), b.lock(), b.link(), b.linkDim(), b.selection(), b.palette(), b.cover(), b.side(), b.chapters(), b.settled());
+        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), false, page, b.pages(), b.tools(), b.glasses(), b.lock(), b.link(), b.linkDim(), b.selection(), b.palette(), b.plants(), b.cover(), b.side(), b.chapters(), b.settled());
     }
 
     /** Which of the two bars is in use. */

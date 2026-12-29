@@ -28,7 +28,8 @@ public enum Page {
     MOUNTAIN("rune_mountain", Op.Type.MOUNTAIN, 12, 4, 40),
     PEBBLE("rune_pebble", Op.Type.PEBBLE, 3, 0, 12),
     COMPASS("rune_compass", Op.Type.COMPASS, 1, 0, 5),
-    TRAIL("rune_trail", Op.Type.TRAIL, 1, 0, 4);
+    TRAIL("rune_trail", Op.Type.TRAIL, 1, 0, 4),
+    SEED("rune_seed", Op.Type.SEED, 4, 0, 16);
 
     public final String item;
     @Nullable public final Op.Type op;
@@ -76,7 +77,7 @@ public enum Page {
 
     /** Works with blocks that are picked with the other button. */
     public boolean mixes() {
-        return this == MOSS || this == COMPASS || this == TRAIL;
+        return this == MOSS || this == COMPASS || this == TRAIL || this == SEED;
     }
 
     /** Drawn by grabbing a face and pulling it. */

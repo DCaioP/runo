@@ -48,7 +48,13 @@ public final class Cost {
 
     public static ItemStack substitute(BlockState s) {
         var i = REGROWS.get(s.getBlock());
-        return i == null ? ItemStack.EMPTY : new ItemStack(i);
+        return i != null ? new ItemStack(i) : sprouts(s) ? new ItemStack(Items.BONE_MEAL) : ItemStack.EMPTY;
+    }
+
+    /** Wild grass and common flowers, which bone meal brings out of the ground anywhere. */
+    private static boolean sprouts(BlockState s) {
+        if (s.is(Blocks.WITHER_ROSE) || s.is(Blocks.TORCHFLOWER) || s.is(Blocks.PITCHER_PLANT)) return false;
+        return s.is(Blocks.GRASS) || s.is(Blocks.FERN) || s.is(Blocks.TALL_GRASS) || s.is(Blocks.LARGE_FERN) || s.is(net.minecraft.tags.BlockTags.SMALL_FLOWERS) || s.is(net.minecraft.tags.BlockTags.TALL_FLOWERS);
     }
 
     /** The other item that pays for the same ground: grass where dirt is asked, stone where cobblestone is. */

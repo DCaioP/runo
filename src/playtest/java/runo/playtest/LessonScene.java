@@ -450,7 +450,11 @@ final class LessonScene {
         return game(() -> {
             var high = (int[][]) field(field(l, "land"), "high");
             var copy = new int[9][];
-            for (int i = 0; i < 9; i++) copy[i] = high[i].clone();
+            var grown = (Object[][]) field(field(l, "land"), "grown");
+            for (int i = 0; i < 9; i++) {
+                copy[i] = high[i].clone();
+                for (int k = 0; k < 9; k++) if (grown[i][k] != null) copy[i][k] += 100; // what grows there counts too
+            }
             return copy;
         });
     }
@@ -560,6 +564,8 @@ final class LessonScene {
         drag(USE, () -> over(2, 3), () -> over(4, 4), () -> over(6, 4), () -> over(5, 2));
         shot("field-moss-1");
         check("moss settles", until(200, LessonScene::still), null);
+        other();
+        tried("seed", 4, () -> drag(USE, () -> over(2, 3), () -> over(4, 4), () -> over(6, 5)));
         rest(4);
         shot("field-moss-3");
         open("mountain");
