@@ -415,7 +415,9 @@ public final class Grimoire {
         }
         var draft = draftHere(p, d, op.a());
         if (draft == null) return;
-        var got = Flip.draw(op, new View(p.level(), draft.map), flipHere(p, d), Config.SIDE[cover(find(p))].get());
+        boolean chips = op.type() == Op.Type.PEBBLE && op.amount() == Op.CHIP;
+        if (!chips) d.forget();
+        var got = Flip.draw(op, new View(p.level(), chips ? d.before(draft, gesture) : draft.map), flipHere(p, d), Config.SIDE[cover(find(p))].get());
         merge(p, d, draft, got, null, op, gesture);
     }
 

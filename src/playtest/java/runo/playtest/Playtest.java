@@ -288,6 +288,7 @@ public final class Playtest {
         m.put("moss", Playtest::moss);
         m.put("names", Playtest::names);
         m.put("sculpt", ShapeScene::sculpt);
+        m.put("chip", ShapeScene::chip);
         m.put("choose", ShapeScene::choose);
         m.put("glass", ShapeScene::glass);
         m.put("strip", ShapeScene::strip);

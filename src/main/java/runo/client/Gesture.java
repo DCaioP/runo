@@ -35,7 +35,7 @@ final class Gesture {
     private static final Map<Page, Integer> SIZE = new EnumMap<>(Page.class);
     /** River without water, plate mirrored. */
     static boolean dry, mirror;
-    /** What the pebble does: {@link Op#POLISH}, {@link Op#CARVE} or {@link Op#GROW}. */
+    /** What the pebble does: {@link Op#POLISH}, {@link Op#CARVE}, {@link Op#GROW} or {@link Op#CHIP}. */
     static int sculpt;
     /** How strong the wind blows, from 1 to {@link HeightMath#STRONGEST}. */
     static int wind = 3;
@@ -835,8 +835,9 @@ final class Gesture {
         boolean whole = p != Page.PEBBLE && inSelection(start); // the pebble works by hand in there too, and only stays inside
         if (whole && lastDab != null && !p.wears()) return;
         double step = Math.max(1, size(p) * 0.5);
-        boolean layer = p == Page.PEBBLE && sculpt != Op.POLISH; // one after the other where the hand rests, and at once where it has not been yet
-        if (lastDab != null && (p.wears() ? wait > 0 && !(layer && lastDab.distSqr(at) > size(p) * size(p) + 1) : lastDab.distSqr(at) < step * step)) return;
+        boolean again = p.wears() && !(p == Page.PEBBLE && sculpt == Op.CHIP); // where the hand rests, it goes on
+        boolean layer = p == Page.PEBBLE && (sculpt == Op.CARVE || sculpt == Op.GROW); // one after the other where the hand rests, and at once where it has not been yet
+        if (lastDab != null && (again ? wait > 0 && !(layer && lastDab.distSqr(at) > size(p) * size(p) + 1) : lastDab.distSqr(at) < step * step)) return;
         if (p == Page.PLAIN) at = at.atY(start.getY()); // the height is the one of the first block touched
         wait = layer ? 12 : p == Page.RAIN ? 8 : 5;
         lastDab = aim.getBlockPos();
@@ -895,7 +896,7 @@ final class Gesture {
                 var at = pressing ? start : aim == null ? null : aim.getBlockPos();
                 now = at == null ? null : make(p, at, at, Direction.UP);
             } else if (p.pulls()) now = pressing && start != null && amount() > 0 ? make(p, start, start, face) : null;
-            else if (aim != null && !(p == Page.MOSS && ClientBook.book.palette().isEmpty())) {
+            else if (aim != null && !(p == Page.MOSS && ClientBook.book.palette().isEmpty()) && !(pressing && p == Page.PEBBLE && sculpt == Op.CHIP)) { // chipped once in each gesture
                 var at = aim.getBlockPos();
                 now = make(p, p == Page.PLAIN && pressing && start != null ? at.atY(start.getY()) : at, at, aim.getDirection());
             }

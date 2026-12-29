@@ -52,6 +52,21 @@ public final class BookData {
     public final List<BlockState> plants = new ArrayList<>();
     public final Draft[] drafts = new Draft[DRAFTS];
     private final Runnable dirty;
+    /** The draft as it was when the gesture that goes on began. */
+    @Nullable private Before before;
+
+    private record Before(Draft draft, int gesture, runo.core.BlockMap map) {}
+
+    /** What a gesture started from: chipping looks at that and not at what it has done since, or a hand that rests would eat a hole. */
+    public runo.core.BlockMap before(Draft draft, int gesture) {
+        if (gesture == 0) return draft.map;
+        if (before == null || before.draft != draft || before.gesture != gesture) before = new Before(draft, gesture, draft.map.copy());
+        return before.map;
+    }
+
+    public void forget() {
+        before = null;
+    }
 
     public final ItemStackHandler pages = new ItemStackHandler(PAGES) {
         @Override

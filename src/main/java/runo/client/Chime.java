@@ -255,8 +255,9 @@ final class Chime {
         return lesson != null ? lesson : ClientBook.page();
     }
 
-    /** The seed that cuts sounds like a blade. */
+    /** The seed that cuts sounds like a blade, and the pebble that chips like a chisel. */
     private static String voice(Page p) {
+        if (p == Page.PEBBLE && (lesson != null ? lessonCuts : Gesture.sculpt == runo.core.Op.CHIP)) return "chip";
         return p == Page.SEED && (lesson != null ? lessonCuts : Gesture.reaping()) ? "reap" : p.name().toLowerCase(Locale.ROOT);
     }
 

@@ -66,8 +66,10 @@ final class Diorama {
                 float bank = Math.abs(cz - 1.4f * Mth.sin(x * 0.62f));
                 yield 3.2f - (bank < 1.1f ? 2.4f * k * Mth.clamp((k * (W + 4) - x) / 4, 0, 1) : 0);
             }
-            // A square block of stone, and what the water of a river would leave of it.
-            case PEBBLE -> Math.max(1, Mth.lerp(k, Math.abs(cx) <= 3.6f && Math.abs(cz) <= 2.6f ? 6 : 1, 1 + 5.4f * Mth.sqrt(Math.max(0, 1 - cx * cx / 17 - cz * cz / 10))));
+            case PEBBLE -> { // a square block of stone, what the water of a river would leave of it, and what a chisel would
+                float round = 1 + 5.4f * Mth.sqrt(Math.max(0, 1 - cx * cx / 17 - cz * cz / 10)), rough = chipped(t), h = Mth.lerp(worn(t), Math.abs(cx) <= 3.6f && Math.abs(cz) <= 2.6f ? 6 : 1, round);
+                yield Math.max(1, h > 1.3f ? h + rough * 4.6f * (float) (runo.core.HeightMath.noise(x / 1.3, z / 1.3, 21) - 0.5) : h);
+            }
             case MOUNTAIN -> switch (heap(t)) { // one after the other, from the one that is chosen
                 case Op.RANGE -> 1 + k * Math.max(0, 6.4f - Math.abs(cz - 0.7f * Mth.sin(x * 0.9f)) * 2.6f + 1.5f * Mth.sin(x * 1.5f + 0.4f)) * (Math.abs(cx) > 4.6f ? 0.3f : 1);
                 case Op.MESA -> 1 + k * (r < 2.9f ? 5.6f : r < 3.6f ? 3 : r < 4.4f ? 1 : 0);
@@ -86,6 +88,15 @@ final class Diorama {
     /** How far the board of the plain has gone, twice in each round. */
     private static float sweep(float u) {
         return Motion.beat(u, 0.03f, 0, 0.24f, 1, 0.42f, 1, 0.49f, 0, 0.55f, 0, 0.76f, 1, 0.94f, 1, 1, 0);
+    }
+
+    /** How round the stone is by now, and how much of that the chisel has broken again. */
+    private static float worn(float t) {
+        return Motion.beat(t % ROUND / ROUND, 0.06f, 0, 0.36f, 1, 0.92f, 1, 1, 0);
+    }
+
+    private static float chipped(float t) {
+        return Motion.beat(t % ROUND / ROUND, 0.5f, 0, 0.72f, 1, 0.92f, 1, 1, 0);
     }
 
     /** Where the small trail goes. */
@@ -263,13 +274,18 @@ final class Diorama {
                 }
             }
             case PEBBLE -> { // what wears it goes round and round over it
+                float rough = chipped(t);
                 double g = t * 2.1, x = Math.cos(g) * 0.115, z = Math.sin(g) * 0.075, y = Math.max(1.4, height(p, (int) Math.round(x / CELL + (W - 1) / 2.0), (int) Math.round(z / CELL + (D - 1) / 2.0), k, t)) * STEP + 0.016;
                 kit.push().move(x, y, z).turnY(-Math.toDegrees(g)).turnX(t * 260);
                 for (int i = 0; i < 2; i++) kit.push().turnX(i * 45).box(STONE, -0.016, -0.011, -0.011, 0.016, 0.011, 0.011).box(HEART, -0.004, -0.0135, -0.0135, 0.004, 0.0135, 0.0135).pop();
+                if (rough > 0.02f) for (int i = 0; i < 5; i++) kit.push().turnX(i * 72).box(IRON, -0.005, 0.008, -0.005, 0.005, 0.011 + 0.009 * rough, 0.005).pop();
                 kit.pop();
                 for (int i = 0; i < 5; i++) { // and the dust it leaves
                     double c = (t * 1.3 + i * 0.2) % 1, b = g - 0.25 - c * 0.9;
-                    if (k < 0.97f) kit.lit(SNOW, 0.6 * (1 - c), Math.cos(b) * 0.115 - 0.003, y + 0.02 * c, Math.sin(b) * 0.075 - 0.003, Math.cos(b) * 0.115 + 0.003, y + 0.02 * c + 0.006, Math.sin(b) * 0.075 + 0.003);
+                    if (rough > 0.02f && rough < 0.98f) { // or the chips that jump off
+                        double far = 0.6 + 0.6 * c, a = g - 0.2 + i * 1.3, up = y + 0.07 * c * (1.4 - c * 1.6);
+                        kit.push().move(Math.cos(a) * 0.115 * far, up, Math.sin(a) * 0.075 * far).turnX(c * 400).turnY(i * 70).box(STONE, -0.006, -0.004, -0.005, 0.006, 0.004, 0.005).pop();
+                    } else if (worn(t) < 0.97f) kit.lit(SNOW, 0.6 * (1 - c), Math.cos(b) * 0.115 - 0.003, y + 0.02 * c, Math.sin(b) * 0.075 - 0.003, Math.cos(b) * 0.115 + 0.003, y + 0.02 * c + 0.006, Math.sin(b) * 0.075 + 0.003);
                 }
             }
             case MOUNTAIN -> {

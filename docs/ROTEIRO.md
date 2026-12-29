@@ -48,8 +48,8 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
 refazer andam pela mesma fila (Z ou Ctrl+Z volta, Ctrl+Shift+Z avança); um traço novo apaga o que havia para refazer. Broto e Poço têm o modo **face
 inteira**: anda junto tudo que está no mesmo plano do bloco pego, até o lado que a capa aceita, e a face de uma casa acaba onde começa o morro ao lado.
 
-**Lapidar:** a Runa do Seixo trabalha em volume, não em altura: pole cantos, tira uma camada ou põe uma, em chão, parede e teto, no mundo e no que só está
-desenhado. No menor tamanho é bloco por bloco. O Vento só mexe na altura do chão, e tem força de 1 a 5 (a 2 é a de antes de haver escolha; começa na 3).
+**Lapidar:** a Runa do Seixo trabalha em volume, não em altura: pole cantos, tira uma camada, põe uma ou lasca, em chão, parede e teto, no mundo e no que só está
+desenhado. Lascar é o contrário de polir: mordidas e saliências que são do lugar, contadas a partir de como estava quando o botão foi apertado: segurar não afunda, apertar de novo vai além. No menor tamanho é bloco por bloco. O Vento só mexe na altura do chão, e tem força de 1 a 5 (a 2 é a de antes de haver escolha; começa na 3).
 **Terraços:** a Runa da Planície nivela tudo na altura do primeiro bloco, ou leva cada coluna ao degrau mais próximo, de 2, 3, 4 ou 6 blocos, contado desse mesmo bloco. O morro
 continua morro e a borda segue as curvas de nível. Passar de novo não muda o que já está no degrau.
 **Montanhas:** pico, serra, mesa, duna e cratera, todas na altura pedida e dentro do tamanho do pincel. A serra vai da esquerda à direita de quem ergue e a duna tem o lado íngreme à frente;

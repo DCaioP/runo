@@ -403,6 +403,7 @@ MODES = {
     'mesa': {(x, y, z): 'c' if y > 1 else 'g' if y == h - 1 else 'e' for x in range(7) for z in range(7) for h in [4 if math.hypot(x - 3, z - 3) < 2.6 else 2 if math.hypot(x - 3, z - 3) < 3.3 else 1] for y in range(h)},
     'dune': {(x, y, z): 'm' if h > 1 else 'g' for x in range(7) for z in range(7) for h in [max(1, round(1 + (x + .4) * .85 * (1 - ((z - 3) / 3.6) ** 2))) if x < 4 + abs(z - 3) * .5 else 1] for y in range(h)},
     'crater': {(x, y, z): 'r' if h == 1 and r < 1.5 else 's' if y > 1 else 'g' if y == h - 1 else 'e' for x in range(7) for z in range(7) for r in [math.hypot(x - 3, z - 3)] for h in [1 if r < 1.5 else 3 if r < 2.9 else 2 if r < 3.7 else 1] for y in range(h)},
+    'chip': {(x, y, z): 's' for x in range(1, 6) for z in range(1, 6) for h in [(5, 3, 6, 4, 2, 5, 2, 4, 6, 3, 3, 5, 3, 1, 4, 6, 4, 2, 3, 1, 4, 2, 3, 1, 2)[(x - 1) * 5 + z - 1]] for y in range(h)},
 }
 known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
 assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'

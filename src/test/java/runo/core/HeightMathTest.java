@@ -129,6 +129,19 @@ class HeightMathTest {
 
     /** As high as asked where it was asked, and nothing outside the brush: no foot that ends as a wall. */
     @Test
+    void theNoiseOfAVolumeHasNoSteps() {
+        double low = 1, high = 0;
+        for (int i = 0; i < 4000; i++) {
+            double x = i * 0.037, y = i * 0.071 - 90, z = i * -0.053;
+            double n = HeightMath.noise(x, y, z, 7);
+            low = Math.min(low, n);
+            high = Math.max(high, n);
+            assertTrue(Math.abs(n - HeightMath.noise(x, y + 0.01, z, 7)) < 0.05, "a step at " + y);
+        }
+        assertTrue(low >= 0 && high <= 1 && high - low > 0.6, low + " to " + high);
+    }
+
+    @Test
     void everyMountainStandsWhereItWasAsked() {
         for (long seed = 0; seed < 20; seed++) for (int radius : new int[]{6, 12, 20, 40}) {
             assertEquals(16, HeightMath.range(0, 0, radius, radius * 0.45, 16, seed), 0.01);

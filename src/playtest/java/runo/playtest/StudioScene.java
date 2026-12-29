@@ -374,7 +374,7 @@ final class StudioScene {
             case LINK -> new float[]{8, 14, 0, 34, 0.090f};
             case RIVER -> new float[]{10, 10, -26, 34, 0.062f};
             case MOUNTAIN -> new float[]{14, 40, -6, 36, 0.080f};
-            case PEBBLE -> new float[]{12, 20, -14, 34, 0.088f};
+            case PEBBLE -> new float[]{12, 20, -14, 34, 0.071f};
             case TIDE -> new float[]{8, 14, -14, 28, 0.066f};
             case RAIN -> new float[]{8, 10, -18, 30, 0.068f};
             case SEED -> new float[]{10, 20, -16, 36, 0.066f};
@@ -403,6 +403,7 @@ final class StudioScene {
             set(tool, "dry", p == Page.RIVER && u > 0.5f && u < 0.86f || p == Page.TIDE && u > 0.5f && u < 0.72f || p == Page.PLUMB && u > 0.42f && u < 0.86f);
             if (p == Page.PLAIN) set(tool, "turn", u < 0.45f ? 0 : u < 0.72f ? 2 : 4); // the steps under its board
             if (p == Page.MOUNTAIN) set(tool, "turn", (int) (u * 5) % 5); // what it calls
+            if (p == Page.PEBBLE) set(tool, "pulled", u < 0.3f ? 0 : u < 0.5f ? 1 : u < 0.7f ? 2 : 3); // each of its ways
             if (p == Page.MOSS) set(tool, "turn", u < 0.25f ? 0 : u < 0.5f ? 1 : u < 0.75f ? 2 : 3); // each of its ways
             if (p == Page.PLUMB) set(tool, "turn", u > 0.64f && u < 0.86f ? 2 : 1);
             if (Math.abs(t - 0.22f * 3.9f) < step / 2) call(tool, "did", acts[p == Page.PLATE ? 6 : 0]); // a mode, or a use

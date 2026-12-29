@@ -135,6 +135,7 @@ GRAIN = {
     'river': lambda s: s.hit('sea', 0, .5, 1.3, 1.5, -.2, .5, start=O.R.uniform(1, 4)),
     'mountain': lambda s: s.hit('drum', 0, .8, D_DRUM, 1.4).hit('slam', 0, .3, .75, high=2500).hit('stones fall', .03, .4, .75, 1.0, .2, high=5000),
     'pebble': lambda s: s.hit('pebbles', 0, .42, O.R.uniform(.7, .9), .9, -.15, .3).hit('stones', .16, .2, 1.25, .5, .25, high=6000),
+    'chip': lambda s: s.hit('chop', 0, .34, O.R.uniform(1.05, 1.25), .3, -.1, .3).hit('anvil soft', .0, .12, O.R.uniform(1.5, 1.7), .4, .2, .4).hit('stones fall', .06, .36, O.R.uniform(1, 1.2), .8, -.2, .3, high=6500),
     'compass': lambda s: s.hit('click', 0, .34, O.R.uniform(.9, 1.1), .3).hit('anvil soft', .02, .16, 1.3, .5, .2, .4).hit('slab', .12, .3, O.R.uniform(1, 1.2), .6, -.2, .3),
     'trail': lambda s: s.hit('stones', 0, .3, O.R.uniform(.9, 1.1), .3, -.15, .3).hit('stones', .22, .24, O.R.uniform(1, 1.2), .3, .15, .3),
     'seed': lambda s: s.hit('pebbles', 0, .26, O.R.uniform(1.4, 1.6), .3, -.2, .3).hit('pebbles', .13, .2, O.R.uniform(1.5, 1.8), .3, .2, .3).hit('leaves', .05, .26, 1.3, .5, .2),
@@ -165,6 +166,7 @@ def brush(rune):
     elif rune == 'wind': s.hit('air', 0, .26, p, .4, side, .5).add(wind(.42, 700 * p, 2400 * p, .8, .4), 0, .4, side, far=.5)
     elif rune == 'moss': s.hit(('cloth', 'leaves')[TAKE % 2], 0, .4, 1.25 * p, .35, side, .3).hit('log high', .03, .1, p, .25)
     elif rune == 'pebble': s.hit(('pebbles', 'stones', 'pebbles')[TAKE % 3], 0, .4, 1.05 * p, .4, side, .3, high=7000).hit('stone', .05, .14, 1.2 * p, .3, -side)
+    elif rune == 'chip': s.hit('chop', 0, .34, 1.15 * p, .25, side, .3).hit(('pebbles', 'stones', 'stones fall')[TAKE % 3], .05, .26, 1.2 * p, .4, -side, .3, high=7500).hit('anvil soft', 0, .06, 1.6 * p, .3, side, .5)  # the point, and what it breaks off
     elif rune == 'seed': s.hit('pebbles', 0, .24, 1.6 * p, .22, side, .3).hit('pebbles', .09, .16, 1.8 * p, .2, -side, .3).hit('leaves', .02, .2, 1.3 * p, .3, side, .4)  # a rattle
     elif rune == 'rain': s.add(wind(.6, 5600 * p, 4200 * p, .9, .4), 0, .22, side, far=.4).hit('pebbles', .03, .10, 1.95 * p, .3, -side, .5, high=9000).hit('gem', .12 * p, .05, 1.5 * p, .3, side, .6)  # falling on leaves and stone
     elif rune == 'reap': s.add(wind(.26, 1100 * p, 3800 * p, .8, .35), 0, .26, side, far=.4).hit('leaves', .07, .34, p, .35, -side, .3).hit(('log high', 'whip', 'cloth')[TAKE % 3], .06, .1, 1.1 * p, .25)  # through the stalks
@@ -206,6 +208,9 @@ def stroke(rune=None):
         s.play('cellos trem', 'A2', .01, 1.0, .4, .03, .6, FALL, .2).run('harp', 'A4', 0, 0, .3, 1.4)
     elif rune == 'pebble':  # one stone turning over another
         s.hit('pebbles', 0, .42, .75, .9, -.15, .3).hit('stones', .16, .2, 1.25, .5, .25, high=6000).run('harp', 'A4 G4 A4 D5', .02, .06, .36, 1.3, wide=.5, far=.6).play('vibes', 'A5', .05, 1.2, .18, .08, .8, FALL, .2, .9).play('cellos', 'D3', .02, 1.1, .3, .06, .8, FALL, -.2)
+    elif rune == 'chip':  # three blows of the chisel, and what they broke off comes down
+        for i in range(3): s.hit('chop', i * .13, .36 - .04 * i, 1.1 + .08 * i, .3, -.2 + .2 * i, .3).hit('anvil soft', i * .13, .13, 1.5 + .1 * i, .4, .2 - .2 * i, .4)
+        s.hit('stones fall', .3, .42, 1.05, 1.1, .2, .3, high=6500).run('violins short', 'D4 A4 G4', 0, .13, .42, .5, wide=.4).run('harp', 'C5 A4 G4 E4 D4', .36, .06, .34, 1.3, wide=-.6, far=.6).play('cellos', 'D3 A3', .3, 1.0, .3, .06, .8, FALL, -.2)
     elif rune == 'compass':  # the needle goes in, and the other leg goes round until it comes home
         s.hit('click', 0, .34, 1, .3).hit('anvil soft', .0, .16, 1.3, .5, .2, .4).run('harp', 'A4 C5 E5 D5 A4', .02, .07, .38, 1.3, wide=.8, far=.5).play('psaltery', 'A5', .04, 1.2, .16, .1, .7, HILL, .3, .8).play('cellos', 'A3', .02, 1.1, .32, .05, .8, FALL, -.2).run('violins short', 'A4', .3, 0, .3, .5)
     elif rune == 'trail':  # four steps on gravel, and a tune to walk to
@@ -557,8 +562,8 @@ def learnt():
 
 # name: (how it is made, how loud its loudest moment is, how many there are, for one ear / both)
 BOTH, ONE, WIDE = 'both', 'one', 'wide'
-RUNES = ('plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain', 'pebble', 'compass', 'trail', 'seed', 'reap', 'rain', 'tide')
-HELD = ('plain', 'wind', 'moss', 'pebble', 'seed', 'reap', 'rain', 'rub')  # what goes on for as long as the button is down; the last one is the eraser
+RUNES = ('plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain', 'pebble', 'chip', 'compass', 'trail', 'seed', 'reap', 'rain', 'tide')
+HELD = ('plain', 'wind', 'moss', 'pebble', 'chip', 'seed', 'reap', 'rain', 'rub')  # what goes on for as long as the button is down; the last one is the eraser
 TONES = ('harp', 'glass', 'pluck', 'flute', 'bow')
 ALL = {
     'grimoire/open': (open_, -18, 1, BOTH), 'grimoire/close': (close, -18, 1, BOTH), 'grimoire/float': (float_, -20, 1, BOTH), 'grimoire/page': (page, -23, 4, ONE),

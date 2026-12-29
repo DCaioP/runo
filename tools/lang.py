@@ -63,7 +63,7 @@ P = {
     'plate': (('Remembers a building', 'Guarda uma construção'), ('{hit}: copy the area   {sneak} + {hit}: take it to move   {use}: place', '{hit}: copiar a área   {sneak} + {hit}: levar embora   {use}: colocar')),
     'link': (('Ties the book to a network or a chest', 'Liga o livro a uma rede ou a um baú'), ('{use} on a network block or a chest   {use} on a Monolith: tie it too', '{use} num bloco da rede ou num baú   {use} num Monólito: ligar ele também')),
     'river': (('Carves a river bed with natural banks', 'Cava um leito de rio com margem natural'), ('{use} and drag: from here to there   {sneak} + wheel: width', '{use} e arrastar: daqui até lá   {sneak} + roda: largura')),
-    'pebble': (('The brush to sculpt with: rounds, carves or adds, on any side', 'O pincel de lapidar: arredonda, tira ou põe, de qualquer lado'), ('Hold {use}: sculpt   {sneak} + wheel: brush size', 'Segurar {use}: lapidar   {sneak} + roda: tamanho')),
+    'pebble': (('The brush to sculpt with: rounds, carves, adds or roughens, on any side', 'O pincel de lapidar: arredonda, tira, põe ou lasca, de qualquer lado'), ('Hold {use}: sculpt   {sneak} + wheel: brush size', 'Segurar {use}: lapidar   {sneak} + roda: tamanho')),
     'rain': (('Water carves the slopes and leaves the earth at the foot', 'A água cava as encostas e deixa a terra no pé'), ('Hold {use}: rain   {sneak} + wheel: size', 'Segurar {use}: chover   {sneak} + roda: tamanho')),
     'tide': (('Brings water to a height, or takes it away', 'Leva a água até uma altura, ou a tira dali'), ('{use}: water up to there   Hold and look up: higher   At the bottom of a lake: dry it', '{use}: água até ali   Segurar e olhar para cima: mais alto   No fundo de um lago: secar')),
     'seed': (('Sows grass, flowers and saplings', 'Semeia mato, flores e mudas'), ('Hold {use}: sow   {hit}: pick a plant   {sneak} + {hit}: forget all   {sneak} + wheel: size', 'Segurar {use}: semear   {hit}: escolher planta   {sneak} + {hit}: esquecer tudo   {sneak} + roda: tamanho')),
@@ -79,6 +79,7 @@ w('runo.mode.whole', 'whole face', 'face inteira')
 w('runo.mode.pebble.0', 'polish', 'polir')
 w('runo.mode.pebble.1', 'carve', 'tirar')
 w('runo.mode.pebble.2', 'add', 'pôr')
+w('runo.mode.pebble.3', 'roughen', 'lascar')
 w('runo.mode.plumb.0', 'measure', 'medir')
 w('runo.mode.plumb.1', 'mirror', 'espelho')
 w('runo.mode.plumb.2', 'four corners', 'quatro cantos')
@@ -142,7 +143,7 @@ w('runo.hud.brush', '%s: back to the brush', '%s: voltar ao pincel')
 w('runo.hud.mode', '%s mode', '%s modo')
 w('runo.hud.modes', 'hold %s: see all the ways', 'segurar %s: ver todos os modos')
 w('runo.hud.shape', '%s: another shape', '%s: outra forma')
-w('runo.hud.sculpt', '%s: polish, carve or add', '%s: polir, tirar ou pôr')
+w('runo.hud.sculpt', '%s: polish, carve, add or roughen', '%s: polir, tirar, pôr ou lascar')
 w('runo.hud.only', 'only %s', 'só %s')
 w('runo.hud.choose', '%s: choose from a list', '%s: escolher numa lista')
 w('runo.hud.no_tools', 'No tools in the book', 'Sem ferramentas no livro')
@@ -449,7 +450,8 @@ GUIDE = [
     ('sculpt', 'rune_pebble', None, 'Sculpt', 'Lapidar', [
         r('rune_pebble'),
         t('Rune of the Pebble: hold the {use} over corners and edges, and they get round.', 'Runa do Seixo: segure o {use} em cantos e quinas, e eles ficam arredondados.'),
-        t('{mode} changes what it does: polish, carve a layer off, or add one.', '{mode} muda o que ela faz: polir, tirar uma camada ou pôr uma.'),
+        t('{mode} changes what it does: polish, carve a layer off, add one, or roughen.', '{mode} muda o que ela faz: polir, tirar uma camada, pôr uma ou lascar.'),
+        t('To roughen is the opposite of to polish: smooth stone gets bites and bumps, like a real cliff. Hold as long as you like, it goes no deeper. Press again to go on.', 'Lascar é o contrário de polir: a pedra lisa ganha mordidas e saliências, como um paredão de verdade. Pode segurar, que não afunda. Aperte de novo para ir além.'),
         t('It works on walls and ceilings too, and over what is only drawn. At size 1, it is one block at a time.', 'Vale em paredes e tetos também, e por cima do que está só desenhado. No tamanho 1, é um bloco por vez.')]),
     ('shape', 'rune_compass', None, 'Build shapes', 'Erguer formas', [
         r('rune_compass'),

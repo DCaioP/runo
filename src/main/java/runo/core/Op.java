@@ -49,7 +49,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     /** How the moss lays its mix: here and there, from the foot of the land to its top, from the flat to the cliffs, or here and there in place of one kind of block. */
     public static final int MIXED = 0, BY_HEIGHT = 1, BY_SLOPE = 2, ONLY = 3;
     /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
-    public static final int POLISH = 0, CARVE = 1, GROW = 2;
+    public static final int POLISH = 0, CARVE = 1, GROW = 2, CHIP = 3;
     public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PALETTE = 6, MAX_PATH = 24;
 
     public Op {
@@ -749,6 +749,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         for (int i = 0; i < l.was.length; i++) {
             int x = l.x(i), y = l.y(i), z = l.z(i);
             if (!inBall(c, x, y, z) || y < v.minY() || y > v.maxY() || !v.loaded(x, z) || only && !selection.isInside(new BlockPos(x, y, z))) continue;
+            if (amount == CHIP) soft[i] += 1.5 * (HeightMath.noise(x / 2.3, y / 1.9, z / 2.3, 40503) - 0.5); // bites and bumps that belong to the place
             boolean solid = amount == CARVE ? l.was[i] && !l.beside(l.was, i, false) : amount == GROW ? l.was[i] || l.beside(l.was, i, true) : soft[i] == 0.5 ? l.was[i] : soft[i] > 0.5;
             if (solid == l.was[i]) continue;
             if (solid) {

@@ -14,6 +14,7 @@ import runo.book.BookMenu;
 import runo.book.Page;
 import runo.client.BookScreen;
 import runo.client.MonolithScreen;
+import runo.core.Op;
 import runo.registry.ModRegistry;
 
 import java.util.List;
@@ -22,6 +23,7 @@ import java.util.TreeMap;
 
 import static runo.playtest.Hands.*;
 import static runo.playtest.Playtest.*;
+import static runo.playtest.WaysScene.kept;
 
 /** The pebble in the hand, the leaf where blocks are chosen, the hourglass, and what is seen over the bar. */
 final class ShapeScene {
@@ -146,6 +148,7 @@ final class ShapeScene {
         tap(code("key.runo.mode"));
         up(sneak());
         rest(4);
+        check("with the sneak key it goes the other way", (int) kept("Gesture", "sculpt") == Op.CARVE, kept("Gesture", "sculpt"));
 
         // On a wall that is really there, from the side.
         server(() -> {
@@ -172,6 +175,63 @@ final class ShapeScene {
         shot("sculpt-9-seen");
         game(() -> MC.options.setCameraType(CameraType.FIRST_PERSON));
         rest(2);
+        for (int i = 0; i < 3; i++) tap(code("key.runo.mode")); // as in a new book
+    }
+
+    /** A wall as flat as a table, made into a cliff; and then polished again. */
+    static void chip() {
+        fresh(SHAPING);
+        int g = Land.height(0, 0);
+        server(() -> {
+            for (int x = -12; x <= 12; x++) for (int y = -3; y <= 24; y++) for (int z = -16; z <= 16; z++)
+                level().setBlock(new BlockPos(x, g + y, z), (y <= 0 ? y == 0 ? Blocks.GRASS_BLOCK : Blocks.DIRT : z >= 0 && z <= 9 && y <= 14 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2 | 16);
+            me().getInventory().setItem(0, book(2));
+            for (int i = 9; i < 30; i++) me().getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+        });
+        hover(0, g + 7, -11, 0, g + 7, 0);
+        page(Page.PEBBLE);
+        rest(12);
+        for (int i = 0; i < 3; i++) tap(code("key.runo.mode"));
+        rest(12);
+        check("the fourth way", (int) kept("Gesture", "sculpt") == Op.CHIP, kept("Gesture", "sculpt"));
+        shot("chip-0-aim");
+        button(USE, true);
+        look(-3, g + 7, 0, 10);
+        shot("chip-1-at-it");
+        look(3, g + 8, 0, 20);
+        button(USE, false);
+        rest(10);
+        int out = asked().getOrDefault(Blocks.AIR, 0), in = put();
+        check("some is broken off and some stands out", out > 14 && in > 14, out + " off, " + in + " on");
+        shot("chip-2-drawn");
+        button(USE, true); // on the same place, and for long
+        rest(16);
+        int more = drawn();
+        rest(80);
+        check("a hand that rests does no more", drawn() == more, more + " to " + drawn());
+        button(USE, false);
+        rest(8);
+        int deep = server(() -> data().drafts[0].map.cells.keySet().stream().mapToInt(k -> Math.abs(BlockPos.getZ(k))).max().orElse(0));
+        check("the second time it goes deeper", drawn() > out + in && deep > 1 && deep <= 9, deep + " deep, " + (out + in) + " to " + drawn());
+        shot("chip-3-long");
+        tap(code("key.runo.execute"));
+        check("it is made", finish(900) && until(20, () -> drawn() == 0), "still working, " + drawn());
+        rest(10);
+        shot("chip-4-done");
+        hover(-9, g + 9, -9, 1, g + 7, 1);
+        rest(4);
+        shot("chip-5-aside");
+        tap(code("key.runo.mode"));
+        rest(4);
+        check("and round to the first", (int) kept("Gesture", "sculpt") == Op.POLISH, kept("Gesture", "sculpt"));
+        button(USE, true);
+        look(2, g + 7, 0, 30);
+        button(USE, false);
+        rest(8);
+        check("which rounds it again", drawn() > 10, drawn());
+        shot("chip-6-polished");
+        tap(code("key.runo.clear"));
+        rest(4);
     }
 
     private static BookScreen drafts() {

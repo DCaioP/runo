@@ -22,7 +22,7 @@ final class Modes {
     /** The pictures of tools/art.py, in the same order: it checks. */
     private static final List<String> PICTURES = List.of("brush", "whole", "water", "dry", "wind1", "wind2", "wind3", "wind4", "wind5", "polish", "carve", "grow", "turn0", "turn1", "turn2", "turn3",
             "line", "wall", "floor", "box", "disc", "tower", "dome", "sphere", "cone", "ground", "bridge", "tunnel", "sow0", "sow1", "sow2", "mow", "fell", "rain0", "rain1", "rain2", "slide", "measure", "mirror", "quarters", "mix", "bands", "cliffs", "only",
-            "level", "step2", "step3", "step4", "step6", "peak", "range", "mesa", "dune", "crater");
+            "level", "step2", "step3", "step4", "step6", "peak", "range", "mesa", "dune", "crater", "chip");
     /** Milliseconds the key is down before the fan opens, and those it has to be open to have been seen. Not ticks: a game that lags runs many at once, and a tap would last as long as a hold. */
     private static final int HOLD = 240, SEEN = 160;
     private static final int WIDE = 24;
@@ -72,7 +72,7 @@ final class Modes {
                 for (int i = 1; i <= HeightMath.STRONGEST; i++) l.add(new Mode("wind" + i, Component.translatable("runo.mode.wind", i, HeightMath.STRONGEST)));
             }
             case PEBBLE -> {
-                for (int i = 0; i < 3; i++) l.add(new Mode(List.of("polish", "carve", "grow").get(i), Component.translatable("runo.mode.pebble." + i)));
+                for (int i = 0; i < 4; i++) l.add(new Mode(List.of("polish", "carve", "grow", "chip").get(i), Component.translatable("runo.mode.pebble." + i)));
             }
             case PLATE -> {
                 for (int i = 0; i < 4; i++) l.add(new Mode("turn" + i, Component.translatable("runo.mode.turn", i * 90)));

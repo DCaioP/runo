@@ -196,7 +196,7 @@ final class WorldView {
             case SEED -> 0xC4EE7C;
             case RAIN -> 0x8FC8F4;
             case TIDE -> Gesture.turned() ? 0xFFB07A : 0x5CC8E8;
-            case PEBBLE -> Gesture.sculpt == Op.CARVE ? 0xFF8A5C : Gesture.sculpt == Op.GROW ? 0x6FC3FF : 0xF2E6CC; // red leaves, blue comes in
+            case PEBBLE -> Gesture.sculpt == Op.CARVE ? 0xFF8A5C : Gesture.sculpt == Op.GROW ? 0x6FC3FF : Gesture.sculpt == Op.CHIP ? 0xFFD35C : 0xF2E6CC; // red leaves, blue comes in
             default -> Light.GOLD;
         };
     }
@@ -217,11 +217,12 @@ final class WorldView {
         var w = out.cross(u);
         var at = Vec3.atCenterOf(c).add(out.scale(0.53));
         double r = radius + 0.5, t = Light.time();
-        int n = Mth.clamp((int) (r * 8), 16, 96);
+        int n = Mth.clamp((int) (r * 8), 16, 96) & ~1;
+        double teeth = Gesture.sculpt == Op.CHIP ? 0.09 + 0.012 * r : 0;
         Vec3 last = null;
         for (int i = 0; i <= n; i++) {
-            double g = i * Math.PI * 2 / n;
-            var p = at.add(u.scale(Math.cos(g) * r)).add(w.scale(Math.sin(g) * r));
+            double g = i * Math.PI * 2 / n, r1 = r + (i % 2 == 0 ? teeth : -teeth);
+            var p = at.add(u.scale(Math.cos(g) * r1)).add(w.scale(Math.sin(g) * r1));
             float wave = (float) Math.pow(Math.max(0, Math.cos((g - t * 0.5) * 1.5)), 6);
             if (last != null) Light.line(last, p, 0.05f, Light.fade(Light.mix(rgb, Light.PALE, wave), (0.6f + 0.4f * wave) * shown));
             last = p;

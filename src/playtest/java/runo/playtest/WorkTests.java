@@ -683,6 +683,42 @@ public final class WorkTests {
 
     // ---- the pebble, other blocks, the hourglass
 
+    /** To chip takes about as much as it puts, stays in the ball, and only goes deeper when it is asked again. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void the_pebble_chips(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(4);
+        for (int x = 8; x <= 32; x++) for (int y = 5; y <= 24; y++) for (int z = 20; z <= 29; z++) b.set(x, y, z, Blocks.STONE);
+        var wall = b.abs(20, 14, 20);
+        b.page(Page.PEBBLE);
+        java.util.function.IntConsumer chip = gesture -> Grimoire.stroke(b.player, new Op(Op.Type.PEBBLE, wall, wall, Direction.NORTH, Op.CHIP, 8, false, null, java.util.List.of()), gesture);
+        chip.accept(41);
+        int off = 0, on = 0;
+        for (var e : b.drawing().entrySet()) {
+            var at = BlockPos.of(e.getKey());
+            b.check(at.distSqr(wall) <= 8.5 * 8.5, "it stays in the ball: " + at.subtract(wall));
+            if (e.getValue().isAir()) off++;
+            else on++;
+        }
+        b.check(off > 25 && on > 25, "bites and bumps: " + off + " and " + on);
+        var once = b.drawing();
+        for (int i = 0; i < 12; i++) chip.accept(41);
+        b.same(b.drawing(), once, "a hand that rests does no more");
+        chip.accept(42);
+        b.check(!b.drawing().equals(once), "and another gesture goes on from there");
+        b.act(Action.UNDO);
+        b.same(b.drawing(), once, "which is a step of its own");
+        b.give(Items.STONE, 640);
+        int before = b.matter();
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.check(b.draftSize() == 0, "it is made: " + b.leftovers());
+            b.same(b.matter(), before, "no stone appears or vanishes");
+            b.done();
+        });
+    }
+
     /** The ball works on any side of a shape, also when the shape is only drawn, and is paid for like the rest. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void the_pebble_shapes_a_block(GameTestHelper t) {

@@ -294,6 +294,11 @@ final class Plot {
         });
     }
 
+    /** The other way round: what is flat gets bites and bumps, always the same ones in the same place. */
+    void chip(int cx, int cz, float r) {
+        around(cx, cz, r, (x, z) -> want[x][z] = Mth.clamp(high[x][z] + (int) Math.round(5.6 * (HeightMath.noise(x / 1.35 + 3.3, z / 1.35, 9) - 0.5)), 1, MOST));
+    }
+
     /** How far along the way from one point to the other a column is, and how far from it: both in blocks but the first from 0 to 1. */
     private static float[] along(float x0, float z0, float x1, float z1, int x, int z) {
         float dx = x1 - x0, dz = z1 - z0, l = Math.max(0.01f, dx * dx + dz * dz), t = Mth.clamp(((x - x0) * dx + (z - z0) * dz) / l, 0, 1);

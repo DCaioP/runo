@@ -570,10 +570,10 @@ final class LessonScene {
         begin();
         open("sculpt");
         tried("sculpt", 4, () -> drag(USE, () -> over(3, 3), () -> rest(4), () -> over(4, 4), () -> rest(4), () -> over(5, 5), () -> rest(6)));
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 3; i++) {
             tap(GLFW.GLFW_KEY_R);
             rest(2);
-            tried("sculpt-" + (i == 0 ? "off" : "on"), 4, () -> drag(USE, () -> over(3, 3), () -> rest(9), () -> over(5, 5), () -> rest(9)));
+            tried("sculpt-" + List.of("off", "on", "rough").get(i), 4, () -> drag(USE, () -> over(3, 3), () -> rest(9), () -> over(5, 5), () -> rest(9)));
         }
         open("shape");
         tried("shape", 6, () -> drag(USE, () -> over(3, 4), () -> over(4, 4), () -> over(5, 4)));

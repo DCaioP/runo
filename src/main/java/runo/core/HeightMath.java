@@ -93,6 +93,14 @@ public final class HeightMath {
         return (a + (b - a) * fx) * (1 - fz) + (c + (e - c) * fx) * fz;
     }
 
+    /** The same in a volume, 0..1. */
+    public static double noise(double x, double y, double z, long seed) {
+        int iy = (int) Math.floor(y);
+        double fy = y - iy;
+        fy = fy * fy * (3 - 2 * fy);
+        return noise(x, z, seed + iy * 104729L) * (1 - fy) + noise(x, z, seed + (iy + 1) * 104729L) * fy;
+    }
+
     /** Sharp crests and carved valleys, 0..1: what makes a raised hill look weathered. */
     public static double ridges(double x, double z, long seed) {
         double sum = 0, amp = 0.55, total = 0;

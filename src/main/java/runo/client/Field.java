@@ -232,7 +232,7 @@ final class Field extends Lesson {
                 return false;
             }
             default -> {
-                Chime.stroke(page(), cuts(), 0.6f);
+                Chime.stroke(page(), cuts() || page() == Page.PEBBLE && way == Op.CHIP, 0.6f);
                 return true;
             }
         }
@@ -329,7 +329,7 @@ final class Field extends Lesson {
             case LINK -> Plot.block(g.pose(), g.bufferSource(), Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, Direction.SOUTH), 2, 2, 5, 1);
             default -> { }
         }
-        if (c >= 0 && page().op != null) land.brush(g, x, z, page() == Page.SLOPE || page() == Page.RIVER || page() == Page.COMPASS || page() == Page.TRAIL ? 0 : size, page() != Page.PEBBLE || way == Op.POLISH ? Light.GOLD : way == Op.CARVE ? 0xFF6A4A : 0x5FB4FF);
+        if (c >= 0 && page().op != null) land.brush(g, x, z, page() == Page.SLOPE || page() == Page.RIVER || page() == Page.COMPASS || page() == Page.TRAIL ? 0 : size, page() != Page.PEBBLE || way == Op.POLISH ? Light.GOLD : way == Op.CARVE ? 0xFF6A4A : way == Op.CHIP ? 0xFFD35C : 0x5FB4FF);
         var chest = where(2.5f, 2.6f, 5.5f);
         leave(g);
         if (page() == Page.LINK) link(g, chest.x, chest.y);
@@ -361,9 +361,10 @@ final class Field extends Lesson {
                 }
             }
             case PEBBLE -> {
-                if (Light.time() - smoothed > (way == Op.POLISH ? 0.13 : 0.35)) {
+                if (Light.time() - smoothed > (way == Op.POLISH || way == Op.CHIP ? 0.13 : 0.35)) {
                     smoothed = Light.time();
                     if (way == Op.POLISH) land.smooth(x1, z1, size);
+                    else if (way == Op.CHIP) land.chip(x1, z1, size);
                     else land.layer(x1, z1, size, way == Op.GROW ? 1 : -1);
                 }
             }

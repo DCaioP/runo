@@ -58,7 +58,7 @@ final class WaysScene {
             other.setKey(own);
             net.minecraft.client.KeyMapping.resetMapping();
         });
-        for (int i = 0; i < 2; i++) tap(mode);
+        for (int i = 0; i < 3; i++) tap(mode);
         // Held, it opens them all, also while the keyboard says it again and again.
         down(mode);
         for (int i = 0; i < 4; i++) again(mode);

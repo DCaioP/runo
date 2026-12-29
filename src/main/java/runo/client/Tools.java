@@ -186,9 +186,10 @@ final class Tools {
                 yield new float[]{0.55f - 0.08f * h + 0.05f * h * Mth.sin(c), -0.45f + 0.05f * h * Mth.cos(c), -0.92f - 0.08f * h - 0.10f * h * Mth.sin(c), -14 - (16 - 26 * Mth.cos(c)) * h, 6 + 10 * h, 12 + (8 + 12 * Mth.sin(c)) * h};
             }
             case PEBBLE -> { // small circles, leaning on it; to carve it goes forth and back instead
-                float c = t * 7.5f, carve = pulled == runo.core.Op.CARVE ? 1 : 0, x = Mth.cos(c) * (1 - carve), y = Mth.sin(c);
-                yield new float[]{0.55f - 0.10f * h + 0.05f * h * x, -0.44f + 0.03f * h + 0.035f * h * y * (1 - carve) + beat(use, 0, 0, 0.1f, 0.05f, 0.3f, 0), -0.92f - 0.13f * h - 0.07f * h * y * carve,
-                        -14 - 34 * h - 7 * h * y, 6 + 9 * h * x, 11 + 8 * h * x};
+                float c = t * 7.5f, carve = pulled == runo.core.Op.CARVE ? 1 : 0, chip = pulled == runo.core.Op.CHIP ? 1 : 0, x = Mth.cos(c) * (1 - carve) * (1 - 0.8f * chip), y = Mth.sin(c) * (1 - chip);
+                float blow = h * chip * (float) Math.pow(Math.max(0, Mth.sin(t * 15)), 3); // and to chip it strikes
+                yield new float[]{0.55f - 0.10f * h + 0.05f * h * x, -0.44f + 0.03f * h + 0.035f * h * y * (1 - carve) + beat(use, 0, 0, 0.1f, 0.05f, 0.3f, 0), -0.92f - 0.13f * h - 0.07f * h * y * carve - 0.10f * blow,
+                        -14 - 34 * h - 7 * h * y - 16 * blow, 6 + 9 * h * x, 11 + 8 * h * x};
             }
             case COMPASS -> { // one leg stands, the other goes round
                 float c = t * 3.1f;
@@ -274,6 +275,7 @@ final class Tools {
             case PEBBLE -> {
                 part.to(pulled == runo.core.Op.CARVE ? 1 : 0, 13, 0.45f, dt);
                 second.to(pulled == runo.core.Op.GROW ? 1 : 0, 13, 0.45f, dt);
+                third.to(pulled == runo.core.Op.CHIP ? 1 : 0, 13, 0.42f, dt);
             }
             default -> part.to(hold, 14, 0.5f, dt);
         }
@@ -281,7 +283,7 @@ final class Tools {
             case WIND -> (130 + 1500 * hold + 900 * go) * (this == MINE ? 0.5f + 0.25f * Gesture.wind : 1);
             case WELL -> 40 + 1300 * hold + 700 * go;
             case STAKE -> 720 * hold;
-            case PEBBLE -> 50 + 700 * hold * (1 - part.x) + 700 * go;
+            case PEBBLE -> 50 + 700 * hold * (1 - part.x) * (1 - 0.8f * Mth.clamp(third.x, 0, 1)) + 700 * go;
             case PLUMB -> part.v * 30;
             case COMPASS -> 40 + 420 * hold + 600 * go;
             case TIDE -> 25 + 500 * hold * (dry ? 1 : 0.15f) + 500 * go;
@@ -789,7 +791,7 @@ final class Tools {
             k.push().turnY(i * 45).rod(HEART, 3.98, -0.16, 0.16).pop(); // the vein in it
         }
         k.pop();
-        float carve = Mth.clamp(part.x, 0, 1.2f), grow = Mth.clamp(second.x, 0, 1.2f);
+        float carve = Mth.clamp(part.x, 0, 1.2f), grow = Mth.clamp(second.x, 0, 1.2f), chip = Mth.clamp(third.x, 0, 1.2f);
         if (carve > 0.03f) {
             k.push().move(0, 9.2, 0).turnX(Mth.sin(t * 40) * 2 * hold);
             k.box(IRON, -1.5, 0, -0.35, 1.5, 3.6 * carve, 0.35).box(IRON, -1.75, 3.2 * carve, -0.25, 1.75, 4.6 * carve, 0.25).box(TELURITE, -1.75, 4.6 * carve, -0.14, 1.75, 5.2 * carve, 0.14).pop();
@@ -799,7 +801,13 @@ final class Tools {
             k.push().move(Math.cos(c) * 0.9, 8.6 + Math.sin(c) * r, Math.cos(c) * r).turnY(t * 60 + i * 40).turnX(t * 45);
             k.box(EARTH, i % 2 == 0 ? GRASS : EARTH, -s, -s, -s, s, s, s, 0x3F, 0).pop();
         }
-        head.set(k.where(0, 9 + 4 * carve, 0));
+        if (chip > 0.03f) { // it breaks into flint: a point before it, and edges all round
+            k.push().move(0, 10.6, 0).box(STONE, -1.5, 0, -1, 1.5, 2.1 * chip, 1).box(STONE, -1, 2.1 * chip, -0.7, 1, 3.8 * chip, 0.7).box(TELURITE, -0.5, 3.8 * chip, -0.35, 0.5, 5.1 * chip, 0.35).pop();
+            k.push().move(0, 8.6, 0).turnX(spin);
+            for (int i = 0; i < 5; i++) k.push().turnX(i * 72).turnZ(i % 2 == 0 ? 12 : -12).box(STONE, -0.75, 3.2, -0.6, 0.75, 3.7 + 1.1 * chip, 0.6).box(IRON, -0.45, 3.7 + 1.1 * chip, -0.35, 0.45, 4.1 + 1.6 * chip, 0.35).pop();
+            k.pop();
+        }
+        head.set(k.where(0, 9 + 4 * carve + 5 * chip, 0));
     }
 
     /** The wheel road makers measured with: it rolls ahead of whoever walks, and a small bell rings at every post. */
