@@ -84,13 +84,13 @@ final class Side {
         Light.through(() -> {
             for (int i = 0; i < rows.size(); i++) {
                 float wave = (float) Math.pow(Math.max(0, Math.cos(i * 0.5 - t * 4)), 8); // a light goes over it, row by row
-                Light.side(rows.get(i).move(go), face, Light.SOLID, Light.fade(Light.mix(Light.AMETHYST, Light.PALE, wave * 0.5f), (held ? 0.38f : 0.26f) * shown + 0.12f * wave * shown));
+                Light.side(rows.get(i).move(go), face, Light.SOLID, Light.fade(Light.mix(Light.VIOLET, Light.PALE, wave * 0.5f), (held ? 0.2f : 0.14f) * shown + 0.08f * wave * shown));
             }
             for (var l : rim) {
                 var a = l[0].add(go);
                 var b = l[1].add(go);
                 float thick = (float) Math.min(0.4, Math.max(0.05, Light.far(a) * 0.005));
-                Light.line(a, b, thick * 2.4f, Light.fade(Light.AMETHYST, 0.7f * shown));
+                Light.line(a, b, thick * 2.4f, Light.fade(Light.AMETHYST, 0.4f * shown));
                 Light.line(a, b, thick, Light.fade(Light.PALE, shown));
             }
         });

@@ -207,7 +207,7 @@ final class Light {
         RenderSystem.setShaderTexture(0, SHEET);
         RenderSystem.depthFunc(GL11.GL_GREATER);
         if (n > 0) Late.upload(v, n, 0.16f);
-        if (m > 0) Late.upload(bold, m, 0.55f);
+        if (m > 0) Late.upload(bold, m, 0.55f, 0.13f);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         if (n > 0) Late.upload(v, n, 1);
         if (m > 0) Late.upload(bold, m, 1);

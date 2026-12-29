@@ -132,8 +132,13 @@ final class Late {
 
     /** Draws quads of {@code x y z u v r g b a} with whatever shader and texture are set. */
     static void upload(float[] v, int n, float alpha) {
+        upload(v, n, alpha, 0);
+    }
+
+    /** @param least nothing is made fainter than this: shader packs throw away what is under a tenth, and a pale colour would vanish at once */
+    static void upload(float[] v, int n, float alpha, float least) {
         begin(BUILDER);
-        for (int i = 0; i < n; i += PER) BUILDER.vertex(v[i], v[i + 1], v[i + 2]).uv(v[i + 3], v[i + 4]).color(v[i + 5], v[i + 6], v[i + 7], v[i + 8] * alpha).endVertex();
+        for (int i = 0; i < n; i += PER) BUILDER.vertex(v[i], v[i + 1], v[i + 2]).uv(v[i + 3], v[i + 4]).color(v[i + 5], v[i + 6], v[i + 7], Math.max(v[i + 8] * alpha, Math.min(v[i + 8], least))).endVertex();
         BufferUploader.drawWithShader(BUILDER.end());
     }
 

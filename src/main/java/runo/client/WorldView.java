@@ -102,22 +102,22 @@ final class WorldView {
         Light.through(() -> face(box.inflate(0.02), d, at, Gesture.boxFace != null, shown));
     }
 
-    /** The side that would move, in a colour of its own, ruled block by block and framed, with arrows for the way it goes: there must be no doubt which one it is. */
+    /** The side that would move, in a colour of its own, ruled block by block and framed, with arrows for the way it goes. The frame says which one it is; the colour stays thin, for what is behind it to be seen. */
     private static void face(AABB b, Direction d, Vec3 at, boolean held, float shown) {
-        int rgb = Light.AMETHYST;
+        int rgb = Light.VIOLET;
         double t = Light.time(), far = Light.far(at);
-        Light.side(b, d, Light.SOLID, Light.fade(rgb, (held ? 0.42f : 0.24f + 0.1f * Light.pulse(3, 0)) * shown));
+        Light.side(b, d, Light.SOLID, Light.fade(rgb, (held ? 0.2f : 0.13f + 0.04f * Light.pulse(3, 0)) * shown));
         boolean x = d.getAxis() == Direction.Axis.X, y = d.getAxis() == Direction.Axis.Y;
         int wide = (int) Math.round(x ? b.getZsize() : b.getXsize()), high = (int) Math.round(y ? b.getZsize() : b.getYsize());
-        for (int i = step(wide); i < wide; i += step(wide)) Light.line(on(b, d, (double) i / wide, 0), on(b, d, (double) i / wide, 1), 0.02f, Light.fade(Light.PALE, 0.45f * shown));
-        for (int i = step(high); i < high; i += step(high)) Light.line(on(b, d, 0, (double) i / high), on(b, d, 1, (double) i / high), 0.02f, Light.fade(Light.PALE, 0.45f * shown));
+        for (int i = step(wide); i < wide; i += step(wide)) Light.line(on(b, d, (double) i / wide, 0), on(b, d, (double) i / wide, 1), 0.02f, Light.fade(Light.PALE, 0.22f * shown));
+        for (int i = step(high); i < high; i += step(high)) Light.line(on(b, d, 0, (double) i / high), on(b, d, 1, (double) i / high), 0.02f, Light.fade(Light.PALE, 0.22f * shown));
         // A light goes over it, from one end to the other.
         double go = t * 0.6 % 1;
-        Light.line(on(b, d, go, 0), on(b, d, go, 1), 0.12f, Light.fade(Light.PALE, (float) Math.sin(go * Math.PI) * 0.8f * shown));
+        Light.line(on(b, d, go, 0), on(b, d, go, 1), 0.08f, Light.fade(Light.PALE, (float) Math.sin(go * Math.PI) * 0.45f * shown));
         Vec3[] corner = {on(b, d, 0, 0), on(b, d, 1, 0), on(b, d, 1, 1), on(b, d, 0, 1)};
-        float thick = (float) Mth.clamp(far * 0.008, 0.08, 0.5);
+        float thick = (float) Mth.clamp(far * 0.006, 0.06, 0.4);
         for (int i = 0; i < 4; i++) {
-            Light.line(corner[i], corner[(i + 1) % 4], thick * 2.4f, Light.fade(rgb, 0.7f * shown));
+            Light.line(corner[i], corner[(i + 1) % 4], thick * 2.4f, Light.fade(Light.AMETHYST, 0.4f * shown));
             Light.line(corner[i], corner[(i + 1) % 4], thick, Light.fade(Light.PALE, shown));
             Light.billboard(corner[i], thick * 4, (float) t, Light.GEM, Light.fade(Light.PALE, shown));
         }
