@@ -12,7 +12,7 @@ import java.util.Locale;
 import static runo.playtest.Hands.*;
 import static runo.playtest.Playtest.*;
 
-/** What others see: the twelve tools in the hand of somebody who uses them, from the front and from behind. */
+/** What others see: the tools in the hand of somebody who uses them, from the front and from behind. */
 final class SeenScene {
     private SeenScene() {}
 
@@ -200,7 +200,7 @@ final class SeenScene {
             if (MC.screen != null) check("the mouse is for the tools", false, MC.screen);
         }
         pages();
-        check("the middle button opens the book with a tool on every page", until(30, () -> MC.screen instanceof runo.client.BookScreen), MC.screen);
+        check("the key opens the book with a tool on every page", until(30, () -> MC.screen instanceof runo.client.BookScreen), MC.screen);
         rest(8);
         shot("way-1-inside");
         point(4, 4);

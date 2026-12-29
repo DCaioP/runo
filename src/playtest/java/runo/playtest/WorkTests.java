@@ -681,6 +681,237 @@ public final class WorkTests {
         b.done();
     }
 
+    // ---- the pebble, other blocks, the hourglass
+
+    /** The ball works on any side of a shape, also when the shape is only drawn, and is paid for like the rest. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void the_pebble_shapes_a_block(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        for (int x = 17; x <= 23; x++) for (int y = 9; y <= 15; y++) for (int z = 17; z <= 23; z++) b.set(x, y, z, Blocks.STONE);
+        b.give(Items.STONE, 128);
+        int before = b.matter();
+        var corner = b.abs(23, 15, 17);
+        b.op(Page.PEBBLE, corner, corner, Direction.UP, Op.POLISH, 4);
+        var worn = b.drawing();
+        b.check(worn.get(corner.asLong()) != null && worn.get(corner.asLong()).isAir(), "the corner is worn off");
+        b.check(worn.values().stream().allMatch(net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase::isAir), "and nothing is put on a shape without hollows: " + worn.values());
+        b.check(!worn.containsKey(b.abs(20, 15, 20).asLong()) && !worn.containsKey(b.abs(23, 12, 20).asLong()), "the flat sides stay");
+        // Again, over what is only drawn: it goes on from there.
+        b.op(Page.PEBBLE, corner, corner, Direction.UP, Op.POLISH, 4);
+        b.check(b.draftSize() > worn.size(), "the second time it is rounder: " + worn.size() + " to " + b.draftSize());
+        b.act(Action.UNDO);
+        b.same(b.drawing(), worn, "and that is a step like any other");
+        // A layer off a wall, and only what was seen of it.
+        var wall = b.abs(17, 12, 20);
+        b.op(Page.PEBBLE, wall, wall, Direction.WEST, Op.CARVE, 2);
+        for (int y = 10; y <= 14; y++) for (int z = 18; z <= 22; z++) {
+            boolean in = (y - 12) * (y - 12) + (z - 20) * (z - 20) <= 6;
+            var s = b.drawing().get(b.abs(17, y, z).asLong());
+            b.check(in == (s != null && s.isAir()), "one layer off at " + y + "," + z);
+            b.check(!b.drawing().containsKey(b.abs(18, y, z).asLong()), "and no more at " + y + "," + z);
+        }
+        // A layer on the other side, of the same stuff.
+        var east = b.abs(23, 12, 20);
+        b.op(Page.PEBBLE, east, east, Direction.EAST, Op.GROW, 2);
+        b.same(b.drawing().get(b.abs(24, 12, 20).asLong()), Blocks.STONE.defaultBlockState(), "stone grows on stone");
+        b.check(!b.drawing().containsKey(b.abs(25, 12, 20).asLong()), "one layer");
+        // The other button takes it back, as a ball too: what is drawn right below stays.
+        int all = b.draftSize();
+        b.rub(Page.PEBBLE, b.abs(24, 12, 20), Direction.EAST, 1);
+        b.check(!b.drawing().containsKey(b.abs(24, 12, 20).asLong()) && b.drawing().containsKey(b.abs(24, 10, 20).asLong()) && b.draftSize() < all, "the eraser is a ball");
+        b.act(Action.UNDO);
+        var asked = b.drawing();
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            for (var e : asked.entrySet()) {
+                var now = b.level.getBlockState(BlockPos.of(e.getKey()));
+                b.check(now.isAir() == e.getValue().isAir(), "made as drawn at " + BlockPos.of(e.getKey()).subtract(b.abs(0, 0, 0)) + ": " + now);
+            }
+            b.same(b.matter(), before, "earth and stone in the world");
+            b.same(b.litter(), 0, "blocks on the floor");
+            b.done();
+        });
+    }
+
+    /** On ground it keeps the grass on top, inside an area it stays there, and it shapes a hill that nobody made yet. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void the_pebble_on_a_drawn_hill(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        b.give(Items.DIRT, 640);
+        b.give(Items.COBBLESTONE, 128); // enough for the stone that shows, and not for what is buried too
+        int before = b.matter();
+        b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 6, 4);
+        int hill = b.draftSize();
+        var rim = b.abs(24, 14, 20);
+        b.check(b.drawing().containsKey(rim.asLong()), "the edge is only drawn");
+        for (int i = 0; i < 4; i++) b.op(Page.PEBBLE, rim, rim, Direction.UP, Op.POLISH, 5);
+        b.check(b.draftSize() < hill, "what was drawn there is no longer: " + hill + " to " + b.draftSize());
+        b.check(!b.drawing().containsKey(rim.asLong()), "and leaves no hole of air in the drawing");
+        var draw = b.drawing();
+        for (var e : draw.entrySet()) {
+            var over = draw.get(BlockPos.of(e.getKey()).above().asLong());
+            if (e.getValue().is(Blocks.GRASS_BLOCK)) b.check(over == null || over.isAir(), "grass under something at " + BlockPos.of(e.getKey()).subtract(b.abs(0, 0, 0)));
+        }
+        // Inside an area.
+        b.select(6, 9, 6, 9, 12, 9);
+        int was = b.draftSize();
+        b.op(Page.PEBBLE, b.abs(8, 8, 8), b.abs(8, 8, 8), Direction.UP, Op.GROW, 5); // starts outside of it, so it is free
+        b.check(b.draftSize() - was > 30, "free outside: " + (b.draftSize() - was));
+        b.act(Action.UNDO);
+        b.op(Page.PEBBLE, b.abs(8, 9, 8), b.abs(8, 9, 8), Direction.DOWN, Op.GROW, 5);
+        for (long k : b.drawing().keySet()) {
+            var p = BlockPos.of(k).subtract(b.abs(0, 0, 0));
+            b.check(p.getX() >= 14 || p.getX() >= 6 && p.getX() <= 9 && p.getZ() >= 6 && p.getZ() <= 9 && p.getY() >= 8, "outside of the area: " + p);
+        }
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.matter(), before, "earth in the world");
+            b.same(b.draftSize(), 0, "draft left: " + b.leftovers());
+            b.check(b.top(20, 20) > 11 && b.at(20, b.top(20, 20), 20).is(Blocks.GRASS_BLOCK), "grass on top of the hill: " + b.top(20, 20) + " " + b.at(20, b.top(20, 20), 20));
+            b.check(b.draftSize() == 0, "draft left: " + b.leftovers());
+            b.done();
+        });
+    }
+
+    /** Which blocks a drawing asks for can be changed afterwards, line by line, and the new ones are what is paid. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void blocks_of_a_drawing_are_changed(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        b.give(Items.OAK_PLANKS, 640);
+        b.give(Items.DIRT, 512);
+        b.give(Items.COBBLESTONE, 128); // the hill stands on some
+        b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 5, 4);
+        var first = b.drawing();
+        int loose = b.data.drafts[0].map.loose.size();
+        b.check(loose > 20 && loose < first.size(), "some are buried: " + loose + " of " + first.size());
+        var planks = Blocks.OAK_PLANKS.defaultBlockState();
+        // Only the grass of the line of dirt.
+        long grass = first.values().stream().filter(s -> s.is(Blocks.GRASS_BLOCK)).count(), dirt = first.entrySet().stream().filter(e -> e.getValue().is(Blocks.DIRT) && !b.data.drafts[0].map.loose.contains(e.getKey().longValue())).count();
+        b.check(grass > 10 && dirt > 10, "both are seen: " + grass + ", " + dirt);
+        Grimoire.swap(b.player, false, Blocks.GRASS_BLOCK, planks);
+        b.same(b.drawing().values().stream().filter(planks::equals).count(), grass, "grass for planks");
+        b.same(b.drawing().size(), first.size(), "nothing else is drawn");
+        Grimoire.swap(b.player, false, Blocks.DIRT, planks);
+        b.same(b.drawing().values().stream().filter(planks::equals).count(), grass + dirt, "and dirt for planks");
+        b.same(b.data.drafts[0].map.loose.size(), loose, "what is buried is still whatever there is");
+        b.act(Action.UNDO);
+        b.act(Action.UNDO);
+        b.same(b.drawing(), first, "two steps back");
+        b.act(Action.REDO);
+        b.act(Action.REDO);
+        // What cannot be: nothing happens.
+        var now = b.drawing();
+        for (var no : new Block[]{Blocks.BEDROCK, Blocks.CHEST, Blocks.WATER, Blocks.OAK_DOOR, Blocks.TORCH, Blocks.AIR, Blocks.SPAWNER}) Grimoire.swap(b.player, false, Blocks.OAK_PLANKS, no.defaultBlockState());
+        b.same(b.drawing(), now, "what cannot be asked for");
+        // Turned as the old one was.
+        var stairs = Choice.dress(Blocks.STONE_BRICK_STAIRS.defaultBlockState(), Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST).setValue(StairBlock.HALF, Half.TOP));
+        b.check(stairs.getValue(StairBlock.FACING) == Direction.WEST && stairs.getValue(StairBlock.HALF) == Half.TOP, "stairs keep their way: " + stairs);
+        b.check(Choice.dress(Blocks.OAK_LEAVES.defaultBlockState(), planks).getValue(LeavesBlock.PERSISTENT), "leaves that do not fall");
+        b.check(Choice.fits(Blocks.BIRCH_DOOR.defaultBlockState(), Blocks.OAK_DOOR.defaultBlockState()), "a door for a door");
+        int had = b.has(Items.OAK_PLANKS), cut = Bill.of(b.level, b.data.drafts[0], b.data.rack(), b.player).cuts;
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "draft left: " + b.leftovers());
+            b.same(had - b.has(Items.OAK_PLANKS), (int) (grass + dirt), "planks paid");
+            b.same(b.has(Items.DIRT) + b.has(Items.COBBLESTONE), 640 - (first.size() - (int) (grass + dirt)) + cut, "and earth for the rest");
+            b.check(b.at(20, 13, 20).is(Blocks.OAK_PLANKS) && b.at(16, 11, 20).is(Blocks.OAK_PLANKS), "top and side: " + b.at(20, 13, 20) + ", " + b.at(16, 11, 20));
+            b.check(b.draftSize() == 0, "draft left: " + b.leftovers());
+            b.done();
+        });
+    }
+
+    /** The buried part may become something in particular, and a drawing that is nearly as big as the book allows can still be changed. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_big_drawing_is_changed_too(GameTestHelper t) {
+        var b = new Bench(t, 0);
+        b.flat(8);
+        b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 9, 15);
+        int all = b.draftSize(), loose = b.data.drafts[0].map.loose.size();
+        b.check(loose > 4096 && all <= 8192 && all + loose > 8192, "big: " + all + ", " + loose);
+        Grimoire.swap(b.player, true, Blocks.AIR, Blocks.SANDSTONE.defaultBlockState());
+        b.same(b.drawing().values().stream().filter(s -> s.is(Blocks.SANDSTONE)).count(), (long) loose, "all that was buried");
+        b.same(b.draftSize(), all, "size");
+        b.check(b.data.drafts[0].map.loose.isEmpty(), "and is no longer just any block");
+        var line = Bill.of(b.level, b.data.drafts[0], b.data.rack(), b.player);
+        b.check(line.fills == all, "the bill counts them all: " + line.fills);
+        b.done();
+    }
+
+    /** The moss takes what is seen, also when it is only drawn, and the leaf puts in what is nowhere around. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void the_moss_takes_what_is_drawn(GameTestHelper t) {
+        var b = new Bench(t);
+        b.flat(8);
+        b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 3, 3);
+        Grimoire.swap(b.player, false, Blocks.GRASS_BLOCK, Blocks.BRICKS.defaultBlockState());
+        b.page(Page.MOSS);
+        Grimoire.point(b.player, Use.PICK, b.abs(20, 11, 20), Direction.UP, 0);
+        b.same(b.data.palette, java.util.List.of(Blocks.BRICKS.defaultBlockState()), "picked from the drawing");
+        b.page(Page.PLAIN);
+        Grimoire.pick(b.player, Blocks.PRISMARINE.defaultBlockState());
+        b.same(b.data.palette.size(), 2, "chosen in the leaf, whatever is in the hand");
+        Grimoire.pick(b.player, Blocks.BRICKS.defaultBlockState());
+        b.same(b.data.palette, java.util.List.of(Blocks.PRISMARINE.defaultBlockState()), "and taken out again");
+        Grimoire.pick(b.player, Blocks.BEDROCK.defaultBlockState());
+        Grimoire.pick(b.player, Blocks.CHEST.defaultBlockState());
+        b.same(b.data.palette.size(), 1, "not just anything");
+        b.done();
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void hourglasses_hurry_the_work(GameTestHelper t) {
+        var b = new Bench(t, 0);
+        b.goodTools();
+        b.flat(8);
+        var glass = ModRegistry.HOURGLASS.get();
+        double slow = Grimoire.worker(b.player, false).speed();
+        b.same(slow, (double) Config.SPEED[0].get(), "without any");
+        b.same(b.data.glass.insertItem(0, new ItemStack(Items.CLOCK), false).getCount(), 1, "a clock is not one");
+        b.same(b.data.glass.insertItem(0, new ItemStack(glass, 9), false).getCount(), 9 - Rack.GLASSES, "room for four");
+        double fast = Grimoire.worker(b.player, false).speed();
+        b.same(fast, slow * (1 + Rack.GLASSES * Config.GLASS_BONUS.get() / 100.0), "with four");
+        var blocks = b.level.holderLookup(net.minecraft.core.registries.Registries.BLOCK);
+        var saved = b.data.save();
+        b.same(BookData.load(blocks, saved, () -> {}).glasses(), Rack.GLASSES, "kept on the disk");
+        saved.remove("glass");
+        b.same(BookData.load(blocks, saved, () -> {}).glasses(), 0, "a book from before them");
+        // The same well, dug with and without.
+        int[] took = new int[2];
+        for (int n = 0; n < 2; n++) {
+            if (n == 1) b.data.glass.setStackInSlot(0, ItemStack.EMPTY);
+            b.op(Page.WELL, b.abs(10 + 18 * n, 8, 20), b.abs(10 + 18 * n, 8, 20), Direction.UP, 4, 3);
+            var job = new Job(b.player.getUUID(), "runo", null, b.data.drafts[0], false, java.util.Map.of());
+            b.data.drafts[0] = null;
+            while (!job.isDone() && took[n] < 2000) {
+                job.tick(Grimoire.worker(b.player, false));
+                took[n]++;
+            }
+            b.check(job.isDone(), "it ends: " + job.status);
+        }
+        b.check(took[1] > took[0] * 2, "it takes less than half: " + took[0] + " against " + took[1] + " ticks");
+        // In a Monolith, over what its heart does.
+        var m = monolith(b, 8, 9, 34);
+        double bare = m.speed();
+        b.same(m.items.insertItem(runo.block.MonolithBlockEntity.GLASS, new ItemStack(glass, 5), false).getCount(), 1, "four there as well");
+        b.same(m.speed(), bare * 3, "three times as fast");
+        m.items.setStackInSlot(runo.block.MonolithBlockEntity.HEART, new ItemStack(ModRegistry.HEART.get()));
+        b.same(m.speed(), Config.HEART_SPEED.get() * 3.0, "with a heart");
+        // One that was saved when it had room for less.
+        var old = m.saveWithoutMetadata();
+        old.getCompound("items").putInt("Size", runo.block.MonolithBlockEntity.GLASS);
+        old.getCompound("items").getList("Items", 10).removeIf(i -> ((CompoundTag) i).getInt("Slot") == runo.block.MonolithBlockEntity.GLASS);
+        m.load(old);
+        b.same(m.items.getSlots(), runo.block.MonolithBlockEntity.SLOTS, "room");
+        b.check(m.hasHeart() && m.speed() == Config.HEART_SPEED.get(), "it keeps its heart");
+        b.done();
+    }
+
     // ---- monolith, nest, story
 
     @GameTest(template = T, timeoutTicks = LONG)
@@ -791,6 +1022,49 @@ public final class WorkTests {
         });
     }
 
+    /** The button that picks blocks: from the bag, or a stack out of the base, and never out of nothing. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void a_block_for_the_hand(GameTestHelper t) {
+        var b = new Bench(t);
+        b.flat(8);
+        b.set(20, 9, 20, Blocks.BRICKS);
+        b.set(22, 9, 20, Blocks.OBSIDIAN);
+        b.set(30, 9, 30, Blocks.CHEST);
+        var chest = (ChestBlockEntity) b.level.getBlockEntity(b.abs(30, 9, 30));
+        chest.setItem(0, new ItemStack(Items.BRICKS, 50));
+        chest.setItem(1, new ItemStack(Items.BRICKS, 50));
+        java.util.function.Consumer<BlockPos> grab = p -> Grimoire.point(b.player, runo.net.ToServer.Use.GRAB, p, Direction.UP, 0);
+        b.page(Page.PLAIN);
+        grab.accept(b.abs(20, 9, 20));
+        b.same(b.has(Items.BRICKS), 0, "nothing comes out of a chest the book is not tied to");
+        b.check(b.data.current() == Page.PLAIN, "and the tool stays in the hand");
+        b.data.link = net.minecraft.core.GlobalPos.of(b.level.dimension(), chest.getBlockPos());
+        grab.accept(b.abs(20, 9, 20));
+        b.same(b.has(Items.BRICKS), 64, "a stack from the base");
+        b.same(chest.countItem(Items.BRICKS), 36, "left in the chest");
+        b.check(b.player.getMainHandItem().is(Items.BRICKS), "in the hand: " + b.player.getMainHandItem());
+        b.check(b.data.current() == null && b.data.open, "the tool makes room, and the book stays open");
+        grab.accept(b.abs(20, 9, 20));
+        b.same(b.has(Items.BRICKS), 64, "what is there already is not brought again");
+        grab.accept(b.abs(22, 9, 20));
+        b.check(b.player.getMainHandItem().is(Items.BRICKS), "nobody has obsidian");
+        b.give(Items.DIRT, 5);
+        grab.accept(b.abs(12, 8, 12));
+        b.check(b.player.getMainHandItem().is(Items.DIRT), "grass that nobody has is earth: " + b.player.getMainHandItem());
+        b.act(Action.PAGE, b.data.page);
+        b.check(b.data.current() == Page.PLAIN, "the same page brings the rune back");
+        // From what is only drawn, and with a full bag.
+        b.op(Page.PLAIN, b.abs(8, 11, 8), b.abs(8, 11, 8), Direction.UP, 0, 2);
+        var top = b.abs(8, 11, 8);
+        b.data.drafts[0].map.put(top.asLong(), Blocks.BRICKS.defaultBlockState(), false);
+        grab.accept(top);
+        b.check(b.player.getMainHandItem().is(Items.BRICKS), "from the drawing: " + b.player.getMainHandItem());
+        for (int i = 0; i < 36; i++) if (b.player.getInventory().getItem(i).is(Items.BRICKS) || b.player.getInventory().getItem(i).isEmpty()) b.player.getInventory().setItem(i, new ItemStack(Items.STICK, 64));
+        grab.accept(top);
+        b.same(chest.countItem(Items.BRICKS), 36, "with no room nothing leaves the base");
+        b.done();
+    }
+
     /** A book written when it had room for fourteen pages. */
     @GameTest(template = T, timeoutTicks = 100)
     public static void an_older_book_keeps_its_pages(GameTestHelper t) {
@@ -869,7 +1143,9 @@ public final class WorkTests {
         var features = b.level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE);
         var gen = b.level.getChunkSource().getGenerator();
         var middle = b.abs(15, 9, 15);
-        b.check(features.getOrThrow(net.minecraft.data.worldgen.features.CaveFeatures.AMETHYST_GEODE).place(b.level, gen, net.minecraft.util.RandomSource.create(5), middle), "a geode");
+        for (int seed = 5; seed < 25 && count(b, Blocks.AMETHYST_CLUSTER) == 0; seed++) // now and then one has nothing that is fully grown: the world has a say in it
+            features.getOrThrow(net.minecraft.data.worldgen.features.CaveFeatures.AMETHYST_GEODE).place(b.level, gen, net.minecraft.util.RandomSource.create(seed), middle);
+        b.check(count(b, Blocks.BUDDING_AMETHYST) > 0, "a geode");
         var ours = features.get(runo.Runo.id("telurite_nest"));
         double usual = runo.Config.NEST_CHANCE.get();
         int hearts = count(b, Blocks.BUDDING_AMETHYST), full = count(b, Blocks.AMETHYST_CLUSTER);
@@ -922,7 +1198,7 @@ public final class WorkTests {
         b.give(Items.DIRT, 1400);
         b.give(Items.COBBLESTONE, 500);
         int before = b.matter();
-        var pages = new Page[]{Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOUNTAIN};
+        var pages = new Page[]{Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOUNTAIN, Page.PEBBLE};
         for (int n = 0; n < 50; n++) {
             var pick = new ItemStack(Items.NETHERITE_PICKAXE);
             b.tools(pick, new ItemStack(Items.NETHERITE_SHOVEL));

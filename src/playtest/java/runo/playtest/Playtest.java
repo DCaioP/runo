@@ -169,6 +169,23 @@ public final class Playtest {
         rest(2);
     }
 
+    /** The same from up in the air, as one looks at land that is being shaped: nothing of it hides what is behind. */
+    static void hover(double x, double y, double z, double lx, double ly, double lz) {
+        server(() -> {
+            me().getAbilities().mayfly = true;
+            me().teleportTo(level(), x, y + 1, z, 0, 0);
+        });
+        rest(3);
+        server(() -> { // only once it is off the ground, or the game takes it for a landing
+            me().getAbilities().flying = true;
+            me().onUpdateAbilities();
+            me().teleportTo(level(), x, y, z, 0, 0);
+        });
+        rest(6);
+        look(lx, ly, lz);
+        rest(2);
+    }
+
     static void give(ItemStack... all) {
         server(() -> {
             me().getInventory().clearContent();
@@ -268,6 +285,12 @@ public final class Playtest {
         m.put("well", Playtest::well);
         m.put("moss", Playtest::moss);
         m.put("names", Playtest::names);
+        m.put("sculpt", ShapeScene::sculpt);
+        m.put("choose", ShapeScene::choose);
+        m.put("glass", ShapeScene::glass);
+        m.put("strip", ShapeScene::strip);
+        m.put("gale", ShapeScene::gale);
+        m.put("grab", ShapeScene::grab);
         m.put("river", Playtest::river);
         m.put("mountain", Playtest::mountain);
         m.put("plate", Playtest::plate);
@@ -355,7 +378,7 @@ public final class Playtest {
         });
         give(items.toArray(ItemStack[]::new));
         pages();
-        check("the middle button opens the pages", until(30, () -> MC.screen instanceof runo.client.BookScreen), MC.screen);
+        check("the key opens the pages", until(30, () -> MC.screen instanceof runo.client.BookScreen), MC.screen);
         rest(4);
         press(-10, 20);
         rest(10);
@@ -378,11 +401,11 @@ public final class Playtest {
         check("shift-click puts every page in the book", in == Page.values().length, in);
         check("the pickaxe goes to the tools", server(() -> data().tools.getStackInSlot(0).is(Items.NETHERITE_PICKAXE)), "no");
         shot("screen-1-pages");
-        press(166 + 8, 28 + 24);
+        press(160 + 8, 28 + 24);
         check("the padlock keeps a tool", until(10, () -> data().lock == 0), data().lock);
         point(5, 5);
         shot("screen-2-locked");
-        press(166 + 8, 28 + 24);
+        press(160 + 8, 28 + 24);
         press(-10, 44);
         rest(3);
         shot("screen-3-turning");

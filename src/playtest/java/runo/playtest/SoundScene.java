@@ -46,7 +46,14 @@ final class SoundScene {
 
     private static List<Float> pitches(String name) {
         synchronized (HEARD) {
-            return HEARD.stream().filter(h -> h.name.equals(name)).map(Heard::pitch).toList();
+            return HEARD.stream().filter(h -> h.name.equals(name) || h.name.matches(java.util.regex.Pattern.quote(name) + "\\.\\d+")).map(Heard::pitch).toList(); // some have their recordings numbered
+        }
+    }
+
+    /** What the blocks that settle sing, by whatever instrument: those have a place in the world, and the ones of the hand do not. */
+    private static List<Float> song() {
+        synchronized (HEARD) {
+            return HEARD.stream().filter(h -> h.name.equals("work.note") || h.name.startsWith("grimoire.tone_") && !h.name.endsWith("_wide")).map(Heard::pitch).toList();
         }
     }
 
@@ -96,6 +103,54 @@ final class SoundScene {
         check("the game reads all " + n + " files, with the ears each needs", n > 90 && wrong.isEmpty(), wrong);
     }
 
+    /** The button held for a long while: what is heard must not be the same thing over and over. */
+    private static void ears() {
+        page(Page.PLAIN);
+        rest(24);
+        HEARD.clear();
+        long t = System.currentTimeMillis();
+        look(-4, Land.height(-4, -3) + 1, -3);
+        button(USE, true);
+        for (int i = 0; i < 26; i++) look(i % 2 == 0 ? 5 : -4, Land.height(i % 2 == 0 ? 5 : -4, -3 + i % 9) + 1, -3 + i % 9, 10);
+        button(USE, false);
+        double sec = (System.currentTimeMillis() - t) / 1000.0;
+        rest(4);
+        List<Heard> all;
+        synchronized (HEARD) {
+            all = List.copyOf(HEARD);
+        }
+        var hand = all.stream().filter(h -> h.name.startsWith("grimoire.brush_plain")).toList();
+        var tune = all.stream().filter(h -> h.name.startsWith("grimoire.tone_")).toList();
+        check("a hand that goes on is heard, but not all the time", hand.size() > sec && hand.size() < sec * 4, hand.size() + " in " + sec + " s");
+        boolean twice = false;
+        for (int i = 2; i < hand.size(); i++) twice |= hand.get(i).name.equals(hand.get(i - 1).name) || hand.get(i).name.equals(hand.get(i - 2).name);
+        check("no recording comes back at once", !twice, hand);
+        check("there is a tune over it, with silence in between", tune.size() > 4 && tune.size() < hand.size(), tune.size() + " of " + hand.size());
+        check("in tune", tune.stream().allMatch(h -> tuned(h.pitch)), tune);
+        check("by more than one instrument", tune.stream().map(Heard::name).distinct().count() > 1, tune);
+        check("the full voice of the rune only at the start", pitches("grimoire.draw_plain").size() == 1, pitches("grimoire.draw_plain"));
+        System.out.println("[playtest] held for " + sec + " s: " + all.stream().map(h -> h.name.replace("grimoire.", "")).toList());
+        tap(code("key.runo.undo"));
+        rest(24);
+        HEARD.clear();
+        // The other button, held.
+        page(Page.PLAIN);
+        look(-4, Land.height(-4, -3) + 1, -3);
+        click(USE);
+        rest(20);
+        HEARD.clear();
+        button(HIT, true);
+        look(-1, Land.height(-1, -1) + 1, -1, 30);
+        button(HIT, false);
+        rest(4);
+        check("the eraser has a sound of its own", !pitches("grimoire.brush_rub").isEmpty() || !pitches("grimoire.draw_wide").isEmpty(), names());
+        while (drawn() > 0) {
+            tap(code("key.runo.undo"));
+            rest(4);
+        }
+        rest(24);
+    }
+
     static void run() {
         game(() -> {
             for (var s : SoundSource.values()) WAS.put(s, MC.options.getSoundSourceOptionInstance(s).get());
@@ -138,10 +193,12 @@ final class SoundScene {
 
         // Strokes that follow each other climb; after a rest they begin again.
         page(Page.PLAIN);
+        hover(-1, Land.GROUND + 16, -10, 0, Land.GROUND, 0);
         rest(16);
         HEARD.clear();
+        int[][] spots = {{-9, -6}, {9, -6}, {-9, 3}, {9, 3}, {0, 9}, {0, -3}};
         for (int i = 0; i < 6; i++) {
-            look(-3 + i * 2.6, Land.height(-3 + (int) (i * 2.6), 1) + 1, 1.5);
+            look(spots[i][0] + 0.5, Land.height(spots[i][0], spots[i][1]) + 1, spots[i][1] + 0.5);
             click(USE);
             rest(7);
         }
@@ -159,20 +216,33 @@ final class SoundScene {
         shot("sounds-0-drawn");
         rest(24);
 
+        while (drawn() > 0) {
+            tap(code("key.runo.undo"));
+            rest(4);
+        }
+        rest(20);
+        ears();
+        stand(-10, -14, 0.5, Land.height(0, 0) + 1, 0.5);
+
         // Each rune has a voice of its own.
         for (var p : List.of(Page.WIND, Page.SLOPE, Page.SPROUT)) {
             page(p);
             rest(12);
             HEARD.clear();
             int top = Land.height(-2, 1) + 1;
-            look(-1.5, top, 1.5);
+            if (p == Page.WIND) look(-6.5, Land.height(-7, -6) + 1, -5.5); // where there are steps to take away
+            else look(-1.5, top, 1.5);
             if (p != Page.WIND) { // these are pulled
                 button(USE, true);
                 rest(2);
                 if (p == Page.SLOPE) look(3.5, Land.height(3, 1) + 1, 1.5, 6);
                 else look(-1.5, top + 5, 1.5, 12);
                 button(USE, false);
-            } else click(USE);
+            } else {
+                button(USE, true);
+                rest(12);
+                button(USE, false);
+            }
             hears("the voice of its rune", "grimoire.draw_" + p.name().toLowerCase(java.util.Locale.ROOT));
             rest(24);
         }
@@ -237,7 +307,7 @@ final class SoundScene {
         check("the music gives way to it", music() == 0, music());
         check("the end is heard once", pitches("work.finish_wide").size() == 1 && pitches("work.finish").isEmpty(), HEARD);
         check("the earth is heard from thirty blocks away", !pitches("work.land").isEmpty(), HEARD);
-        notes = pitches("work.note");
+        notes = song();
         check("the blocks sing, in tune", notes.size() > 5 && Collections.max(notes) > 1.4f && notes.stream().allMatch(SoundScene::tuned), notes);
         int stuck = 0, most = 0;
         for (int i = 2; i < notes.size(); i++) most = Math.max(most, stuck = notes.get(i).equals(notes.get(i - 2)) ? stuck + 1 : 0);

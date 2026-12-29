@@ -9,14 +9,14 @@ class HeightMathTest {
     void smoothingKeepsFlatLandFlat() {
         var flat = new double[81];
         java.util.Arrays.fill(flat, 7);
-        for (double v : HeightMath.smooth(flat, 9, 9)) assertEquals(7, v, 1e-9);
+        for (double v : HeightMath.smooth(flat, 9, 9, 1)) assertEquals(7, v, 1e-9);
     }
 
     @Test
     void smoothingLowersAPeakAndStaysInRange() {
         var h = new double[81];
         h[40] = 10;
-        var s = HeightMath.smooth(h, 9, 9);
+        var s = HeightMath.smooth(h, 9, 9, 1);
         assertTrue(s[40] < 10 && s[40] > 0);
         for (double v : s) assertTrue(v >= 0 && v <= 10);
         assertEquals(s[39], s[41], 1e-9, "the same on both sides");
@@ -26,9 +26,29 @@ class HeightMathTest {
     void smoothingLeavesHolesInTheMapAlone() {
         var h = new double[25];
         h[12] = Double.NaN;
-        var s = HeightMath.smooth(h, 5, 5);
+        var s = HeightMath.smooth(h, 5, 5, 1);
         assertTrue(Double.isNaN(s[12]));
         assertEquals(0, s[11], 1e-9);
+    }
+
+    @Test
+    void aStrongerWindLeavesLessOfAHill() {
+        int side = 41;
+        var h = new double[side * side];
+        for (int i = 0; i < h.length; i++) h[i] = 8 * Math.exp(-(Math.pow(i % side - 20, 2) + Math.pow(i / side - 20, 2)) / 40.0) + (i * 7 % 3 == 0 ? 1 : 0);
+        double before = relief(h), last = before;
+        for (int k = 1; k <= HeightMath.STRONGEST; k++) {
+            double now = relief(HeightMath.blow(h, side, side, k));
+            assertTrue(now < last, "strength " + k + ": " + now + " after " + last);
+            last = now;
+        }
+        assertTrue(last < before / 3, "at full strength: " + last + " of " + before);
+        assertArrayEquals(HeightMath.smooth(h, side, side, 1), HeightMath.blow(h, side, side, 2), 1e-12, "two is how it was before there was a choice");
+        for (double v : HeightMath.blow(h, side, side, 5)) assertTrue(v >= 0 && v <= 9);
+    }
+
+    private static double relief(double[] h) {
+        return java.util.Arrays.stream(h).max().orElseThrow() - java.util.Arrays.stream(h).min().orElseThrow();
     }
 
     @Test
@@ -53,6 +73,38 @@ class HeightMathTest {
             assertTrue(n >= 0 && n <= 1);
             assertEquals(n, HeightMath.noise(i * 0.37, i * -1.13, 42));
         }
+    }
+
+    private static boolean[] shape(int side, java.util.function.Predicate<int[]> solid) {
+        var out = new boolean[side * side * side];
+        for (int i = 0; i < out.length; i++) out[i] = solid.test(new int[]{i % side, i / side % side, i / (side * side)});
+        return out;
+    }
+
+    @Test
+    void polishingLeavesAFlatWallAlone() {
+        int side = 11;
+        for (var plane : new int[][]{{1, 0, 0}, {0, 0, 1}, {1, 0, 1}, {1, 1, 1}}) {
+            int at = 5 * (plane[0] + plane[1] + plane[2]);
+            var wall = shape(side, p -> p[0] * plane[0] + p[1] * plane[1] + p[2] * plane[2] <= at);
+            var soft = HeightMath.soften(wall, side);
+            for (int i = 0; i < wall.length; i++) {
+                int x = i % side, z = i / side % side, y = i / (side * side);
+                if (x < 2 || y < 2 || z < 2 || x > side - 3 || y > side - 3 || z > side - 3) continue;
+                assertEquals(wall[i], soft[i] > 0.5, "at " + x + " " + z + " " + y + ": " + soft[i]);
+            }
+        }
+    }
+
+    @Test
+    void polishingWearsCornersAndFillsHollows() {
+        int side = 11, mid = 5;
+        var corner = HeightMath.soften(shape(side, p -> p[0] <= mid && p[1] <= mid && p[2] <= mid), side);
+        assertTrue(corner[mid + mid * side + mid * side * side] < 0.5, "a corner goes");
+        assertTrue(corner[mid + 2 * side + 2 * side * side] > 0.5, "the middle of a side stays");
+        var hollow = HeightMath.soften(shape(side, p -> p[2] <= mid && !(p[0] == mid && p[1] == mid && p[2] == mid)), side);
+        assertTrue(hollow[mid + mid * side + mid * side * side] > 0.5, "a hole of one block is filled");
+        for (double d : HeightMath.soften(new boolean[27], 3)) assertEquals(0, d, 1e-9);
     }
 
     @Test

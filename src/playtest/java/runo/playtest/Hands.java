@@ -186,9 +186,9 @@ final class Hands {
 
     static final int USE = InputConstants.MOUSE_BUTTON_RIGHT, HIT = InputConstants.MOUSE_BUTTON_LEFT;
 
-    /** The button that opens the screen of the book, wherever it was put. */
+    /** The key that opens the screen of the book, wherever it was put. */
     static void pages() {
-        click(code("key.runo.screen"));
+        tap(code("key.runo.leaves"));
     }
 
     static void wheel(int by) {
@@ -233,7 +233,7 @@ final class Hands {
     /** Clicks inside the open container screen, counted from its corner. */
     static void press(int x, int y) {
         var s = (AbstractContainerScreen<?>) MC.screen;
-        point(s.getGuiLeft() + x, s.getGuiTop() + y);
+        aim(s.getGuiLeft() + x, s.getGuiTop() + y);
         click(HIT);
     }
 

@@ -70,7 +70,7 @@ final class Together {
         check("the key opens the book", until(40, ClientBook::open), "closed");
         rest(4);
         pages();
-        check("the middle button opens the pages", until(40, () -> MC.screen instanceof BookScreen), MC.screen);
+        check("the key opens the pages", until(40, () -> MC.screen instanceof BookScreen), MC.screen);
         rest(4);
         press(-10, 20); // a book without pages opens on what there is to read
         rest(10);

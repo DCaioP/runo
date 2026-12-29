@@ -224,7 +224,7 @@ final class LessonScene {
         shot("lesson-rune-0");
         to(58, 50);
         pages();
-        expect("the middle button opens the pages", 1);
+        expect("the key opens the pages", 1);
         rest(16);
         shot("lesson-rune-1");
         // Touching it and then the place works as well as dragging it.
@@ -373,7 +373,7 @@ final class LessonScene {
         rest(40);
         to(58, 50);
         pages();
-        expect("the middle button is for the lesson, and the screen stays", 1);
+        expect("the key is for the lesson, and the screen stays", 1);
         shot("lean-1-rune");
         drag(HIT, () -> to(34, 88), () -> to(26, 50), () -> to(17, 22));
         expect("the rune goes to the bar of a leaning book", 2);
@@ -512,6 +512,13 @@ final class LessonScene {
     static void fieldsB() {
         begin();
         open(5, false);
+        tried("sculpt", 4, () -> drag(USE, () -> over(3, 3), () -> rest(4), () -> over(4, 4), () -> rest(4), () -> over(5, 5), () -> rest(6)));
+        for (int i = 0; i < 2; i++) {
+            tap(GLFW.GLFW_KEY_R);
+            rest(2);
+            tried("sculpt-" + (i == 0 ? "off" : "on"), 4, () -> drag(USE, () -> over(3, 3), () -> rest(9), () -> over(5, 5), () -> rest(9)));
+        }
+        open(6, false);
         rest(24);
         for (int i = 0; i < 3; i++) {
             over(1 + i * 2, 8);
@@ -522,9 +529,9 @@ final class LessonScene {
         check("moss settles", until(200, LessonScene::still), null);
         rest(4);
         shot("field-moss-3");
-        open(6, false);
-        tried("mountain", 20, () -> drag(USE, () -> over(4, 4), () -> to(58, 40), () -> to(58, 30)));
         open(7, false);
+        tried("mountain", 20, () -> drag(USE, () -> over(4, 4), () -> to(58, 40), () -> to(58, 30)));
+        open(8, false);
         rest(24);
         over(1, 1);
         click(HIT);
@@ -536,13 +543,13 @@ final class LessonScene {
         shot("field-plate-2");
         var m = lesson();
         check("the house is copied", game(() -> ((List<?>) field(m, "houses")).size()) == 2, null);
-        open(8, false);
+        open(9, false);
         rest(24);
         over(2, 5);
         click(USE);
         rest(30);
         shot("field-link");
-        open(9, false);
+        open(10, false);
         BooleanSupplier over = LessonScene::done;
         rest(24);
         for (int i = 0; i < 60 && !done(); i++) {
@@ -558,7 +565,7 @@ final class LessonScene {
             } else rest(8);
         }
         check("the nest was harvested", over.getAsBoolean(), step());
-        open(10, false);
+        open(11, false);
         rest(50);
         shot("field-covers-0");
         to(60, 50);

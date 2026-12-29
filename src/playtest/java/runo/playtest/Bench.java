@@ -179,7 +179,12 @@ final class Bench {
         Grimoire.act(player, a, arg);
     }
 
+    /** How the work was when it was last looked at. */
+    private String last = "";
+
     boolean busy() {
+        var job = Works.of(level.getServer()).byBook(player.getUUID());
+        if (job != null) last = job.status + " " + job.missing + ", skipped " + job.skipped;
         return Works.busy(player);
     }
 
@@ -200,7 +205,7 @@ final class Bench {
             var at = BlockPos.of(p);
             n.merge(t.getLevel().getBlockState(at).getBlock() + " to " + st.getBlock(), 1, Integer::sum);
         });
-        return n + ", dirt " + has(Items.DIRT) + ", buckets " + has(Items.WATER_BUCKET);
+        return n + ", dirt " + has(Items.DIRT) + ", buckets " + has(Items.WATER_BUCKET) + ", last " + last;
     }
 
     /** Runs {@code then} once the book has nothing left to do. */

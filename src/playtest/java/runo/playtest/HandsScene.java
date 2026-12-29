@@ -9,9 +9,9 @@ import java.util.Locale;
 import static runo.playtest.Hands.*;
 import static runo.playtest.Playtest.*;
 
-/** What is seen of the player's own hands: the book over either palm, each of the twelve tools, and that every action moves them. */
+/** What is seen of the player's own hands: the book over either palm, each of the tools, and that every action moves them. */
 final class HandsScene {
-    static final Page[][] BARS = {{Page.PLUMB, Page.STAKE, Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.PLATE}, {Page.LINK, Page.RIVER, Page.MOUNTAIN}};
+    static final Page[][] BARS = {{Page.PLUMB, Page.STAKE, Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.PLATE}, {Page.LINK, Page.RIVER, Page.MOUNTAIN, Page.PEBBLE}};
 
     private HandsScene() {}
 
@@ -90,7 +90,7 @@ final class HandsScene {
             rest(2);
             float m = moves(() -> wheel(1));
             up(sneak());
-            if (bar.length > 3) continue;
+            if (bar.length > 4) continue;
             check("so does the wheel", m > 0.01f, m);
         }
     }

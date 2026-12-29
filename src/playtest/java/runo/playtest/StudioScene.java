@@ -374,6 +374,7 @@ final class StudioScene {
             case LINK -> new float[]{8, 14, 0, 34, 0.090f};
             case RIVER -> new float[]{10, 10, -26, 34, 0.062f};
             case MOUNTAIN -> new float[]{14, 40, -6, 36, 0.080f};
+            case PEBBLE -> new float[]{12, 20, -14, 34, 0.088f};
         };
     }
 
@@ -857,6 +858,12 @@ final class StudioScene {
             view(ps, 10, u * 360);
             item(ps, b, new ItemStack(ModRegistry.SHARD.get()));
             kit(ps, b, k -> motes(k.fine(160), u, 6, 0.55, -0.5, 0.6, 0.035));
+        });
+        film("hourglass", small, 3.6, 6, 1.1f, (ps, b, u, t) -> {
+            ps.translate(0, 0.05 * sin(u * 2), 0);
+            view(ps, 10, u * 360);
+            item(ps, b, new ItemStack(ModRegistry.HOURGLASS.get()));
+            kit(ps, b, k -> motes(k.fine(160), u, 6, 0.6, -0.5, 0.6, 0.035));
         });
         film("matter", small, 4.2, 7, 0.4f, (ps, b, u, t) -> {
             view(ps, 24, -24);
