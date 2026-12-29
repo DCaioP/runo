@@ -14,12 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - run: ./gradlew build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: runo
           path: |
@@ -30,8 +30,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - run: ./gradlew runGameTestServer
+  scripts:
+    # What a script writes is as the script writes it: a change by hand would be lost the next time it runs.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install --quiet --break-system-packages numpy
+      - run: python3 tools/lang.py && python3 tools/data.py
+      - name: Compare with what is in the repository
+        run: |
+          git add --all --intent-to-add
+          git diff --stat --exit-code || { echo "::error::These files are written by a script. Change tools/lang.py or tools/data.py instead, run it, and commit what it writes (see CONTRIBUTING.md)."; exit 1; }
