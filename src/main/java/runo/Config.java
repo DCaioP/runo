@@ -13,7 +13,7 @@ public final class Config {
 
     public static final IntValue CUT, PLACE, PAINT, MOVE, SHARD_ENERGY, DRAFT_DISTANCE, REACH, UNDO_STEPS;
     public static final IntValue[] CAPACITY = new IntValue[3], SIDE = new IntValue[3], BLOCKS = new IntValue[3], SPEED = new IntValue[3];
-    public static final IntValue MONOLITH_CAPACITY, MONOLITH_SIDE, MONOLITH_SPEED, MONOLITH_RANGE, MONOLITH_QUEUE, HEART_SIDE, HEART_RANGE, HEART_SPEED, DEBT, GLASS_BONUS;
+    public static final IntValue MONOLITH_CAPACITY, MONOLITH_SIDE, MONOLITH_SPEED, MONOLITH_RANGE, MONOLITH_QUEUE, HEART_SIDE, HEART_RANGE, HEART_SPEED, DEBT, GLASS_BONUS, TICK_TIME;
     public static final BooleanValue TOOL_WEAR, MONOLITH_LOADS_CHUNKS;
     public static final DoubleValue SHARD_CHANCE, SHARD_FORTUNE, NEST_CHANCE;
     public static final ForgeConfigSpec SERVER_SPEC;
@@ -57,6 +57,9 @@ public final class Config {
         HEART_SPEED = b.defineInRange("heartBlocksPerSecond", 300, 1, 10_000);
         MONOLITH_QUEUE = b.comment("How many drafts it holds: the one it is working on, and those that wait for their turn.").defineInRange("drafts", 8, 1, 64);
         MONOLITH_LOADS_CHUNKS = b.comment("Keep the area it is working on loaded while it works.").define("loadsChunks", true);
+        b.pop().push("server");
+        // The best tools and twenty hourglasses in a Monolith with its heart are 5400 blocks a second. Measured, that alone took 17 ms of each tick, and up to 45 of the 50 that there are.
+        TICK_TIME = b.comment("Most milliseconds of each tick (there are 50) that all the works together may take. What does not fit waits for the next tick: a work that asks for too much goes slower, and the game does not. 0 for no limit.").defineInRange("workMilliseconds", 15, 0, 1_000);
         b.pop().push("story");
         SHARD_CHANCE = b.comment("Chance of a telurite shard when a full amethyst cluster breaks.").defineInRange("shardChance", 0.125, 0, 1);
         SHARD_FORTUNE = b.comment("How much each level of Fortune adds to that chance, as a part of it: with 0.5, Fortune II doubles it. Past 1, the rest is the chance of one more shard.").defineInRange("shardFortune", 0.5, 0, 10);

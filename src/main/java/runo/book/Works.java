@@ -73,7 +73,10 @@ public final class Works extends SavedData {
     public void tick(MinecraftServer server) {
         if (jobs.isEmpty()) return;
         setDirty();
+        int most = Config.TICK_TIME.get(), left = jobs.size();
+        long end = most == 0 ? Long.MAX_VALUE : System.nanoTime() + most * 1_000_000L;
         for (var job : List.copyOf(jobs)) {
+            long now = System.nanoTime(), until = most == 0 ? end : now + Math.max(0, end - now) / left--; // what one does not use is for those that come after it
             var level = server.getLevel(job.todo.dim);
             if (level == null) {
                 jobs.remove(job);
@@ -87,7 +90,7 @@ public final class Works extends SavedData {
             }
             Job.Tick t;
             try {
-                t = job.tick(w);
+                t = job.tick(w, until);
             } catch (RuntimeException e) { // a broken block from some mod must not take the world down with it
                 Runo.LOG.error("A work of {} was stopped near {}", job.ownerName, job.next(), e);
                 stop(server, job, true);

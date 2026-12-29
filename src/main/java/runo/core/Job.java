@@ -95,6 +95,8 @@ public final class Job {
     private final LongArrayList frail = new LongArrayList();
     private static final int QUIET_FOR = 16, MOST_LOOKS = 40;
     private final ArrayDeque<Landing> air = new ArrayDeque<>();
+    /** Where those are going to land. */
+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet flying = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
     private final List<Held> held = new ArrayList<>();
     private long moveBill = -1;
     private int liftedAt = -1;
@@ -176,6 +178,11 @@ public final class Job {
     // ---- one tick
 
     public Tick tick(Worker w) {
+        return tick(w, Long.MAX_VALUE);
+    }
+
+    /** Goes on until its pace says that it is enough for now, or until that time, by {@link System#nanoTime()}; one block it always does, however late it is. */
+    public Tick tick(Worker w, long until) {
         var t = new Tick();
         clock++;
         land(w, false);
@@ -204,7 +211,7 @@ public final class Job {
                 if (want != null && todo.map.get(p) == null) exact.addTo(Bill.line(want), -Cost.of(want).item().getCount());
             }
             if (cutStatus != Status.WORKING && !(put && cutStatus == Status.NO_ROOM)) status = cutStatus; // what is put makes room for what is cut
-            if (!any) break;
+            if (!any || System.nanoTime() >= until) break;
         }
         if (moving && cutAt >= cuts.length && status == Status.WORKING) stepMove(w, t);
         if (!moving && cutAt >= cuts.length && fillAt >= fills.length && !later.isEmpty() && air.isEmpty()) {
@@ -221,7 +228,9 @@ public final class Job {
         if (cutAt >= cuts.length && !dams.isEmpty() && status == Status.NO_MATERIAL) openDams(); // what holds the water may be what is missing
         else if (cutAt >= cuts.length && fillAt >= fills.length && later.isEmpty() && air.isEmpty()) {
             if (quiet == 0 && looks == 0 && !frail.isEmpty() && dried.isEmpty()) dry.sort((a, b) -> Integer.compare(BlockPos.getY(b), BlockPos.getY(a)));
-            while (!dry.isEmpty() && budget >= 1 && stepDry(w, t, dry.getLong(0))) dry.removeLong(0);
+            int done = 0;
+            while (done < dry.size() && budget >= 1 && (done == 0 || System.nanoTime() < until) && stepDry(w, t, dry.getLong(done))) done++;
+            dry.removeElements(0, done); // all at once: each one by itself would move a whole lake up one place
             if (dry.isEmpty() && !dams.isEmpty()) openDams();
             else if (dry.isEmpty() && !dried.isEmpty() && quiet < QUIET_FOR) {
                 if (clock % 4 == 0) lookAgain(w);
@@ -231,7 +240,7 @@ public final class Job {
                 fillAt = 0;
             }
         }
-        for (int i = cutAt; i < Math.min(cuts.length, cutAt + (int) Math.ceil(w.speed() / 3)); i++) t.soon.add(cuts[i]);
+        for (int i = cutAt; i < Math.min(cuts.length, cutAt + Math.min(SOON, (int) Math.ceil(w.speed() / 3))); i++) t.soon.add(cuts[i]);
         if (status == Status.WORKING) waited = 0;
         else if (before == Status.WORKING) waited = 0;
         return t;
@@ -266,7 +275,7 @@ public final class Job {
             if (!w.level().isLoaded(n) || w.level().getFluidState(n).isEmpty()) continue;
             long k = n.asLong();
             var want = todo.map.get(k);
-            if (want != null && want != BlockMap.AIR || air.stream().anyMatch(l -> l.pos == k)) return true;
+            if (want != null && want != BlockMap.AIR || flying.contains(k)) return true;
         }
         return false;
     }
@@ -451,6 +460,7 @@ public final class Job {
             }
         }
         air.add(new Landing(p, found.state, Cost.isBorrowed(found.item) ? ItemStack.EMPTY : found.item, cost, clock + FLIGHT));
+        flying.add(p);
         todo.map.remove(p);
         t.fillAt.add(p);
         t.fillState.add(found.state);
@@ -467,6 +477,8 @@ public final class Job {
     }
 
     private static final int AHEAD = 4096;
+    /** Most of the blocks to be cut next that whoever watches is told about, at each tick: a fast work would send a list of hundreds, again and again. */
+    private static final int SOON = 120;
 
     /**
      * Something is missing: a block further on that takes the place of another, and can be paid for, goes first, for what comes out of there may be just that.
@@ -529,6 +541,7 @@ public final class Job {
     private void land(Worker w, boolean now) {
         while (!air.isEmpty() && (now || air.peek().due <= clock)) {
             var l = air.poll();
+            flying.remove(l.pos);
             var pos = BlockPos.of(l.pos);
             if (!w.level().isLoaded(pos)) {
                 refund(w, l);
@@ -765,6 +778,7 @@ public final class Job {
         }
         for (Tag x : t.getList("air", Tag.TAG_COMPOUND)) {
             var c = (CompoundTag) x;
+            j.flying.add(c.getLong("p"));
             j.air.add(new Landing(c.getLong("p"), NbtUtils.readBlockState(blocks, c.getCompound("s")), ItemStack.of(c.getCompound("i")), 0, 0));
         }
         for (Tag x : t.getList("held", Tag.TAG_COMPOUND)) {
