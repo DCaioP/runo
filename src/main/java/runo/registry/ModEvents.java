@@ -46,6 +46,9 @@ public final class ModEvents {
         var d = BookStore.of(p);
         d.open = d.floating = d.inHand = false;
         d.sent = d.stamp - 1;
+        d.queue = null;
+        d.layers.clear();
+        d.billNow = true;
         Grimoire.sendAll(p, d);
     }
 

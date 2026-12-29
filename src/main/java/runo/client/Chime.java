@@ -156,6 +156,13 @@ final class Chime {
         Paper.play(small ? DONE : ModRegistry.SOUND_FINISH.get(), 1, 1);
     }
 
+    /** One work is over and the next begins: only a small sign of it. The music goes on, and the end is of the last. */
+    static void next() {
+        waiting = null;
+        Music.next();
+        Paper.play(DONE, 0.55f, 1);
+    }
+
     /** A block found its place. It is heard at the next beat, so that a land being made plays along with the music. */
     static void settle(Vec3 at) {
         waiting = at;

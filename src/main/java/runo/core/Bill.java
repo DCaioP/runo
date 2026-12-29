@@ -27,10 +27,17 @@ public final class Bill {
     public int blocked;
     public int cuts, fills, moves;
     public long energy;
+    /** Places where something has to be done: what the time it takes goes by. */
+    public int steps;
 
     public static Bill of(ServerLevel level, Draft draft, Rack rack, Player actor) {
+        return of(level, draft, rack, actor, Layers.NONE);
+    }
+
+    /** @param before what will have been done by then: the bill is of what is left to do on that land, and what they cut is no longer there to be cut */
+    public static Bill of(ServerLevel level, Draft draft, Rack rack, Player actor, Layers before) {
         var b = new Bill();
-        var view = new View(level, null);
+        var view = new View(level, null, before);
         var drops = new HashMap<BlockState, Object2IntMap<Item>>();
         var at = new BlockPos.MutableBlockPos();
         for (var e : draft.map.cells.long2ObjectEntrySet()) {
@@ -45,6 +52,7 @@ public final class Bill {
             at.set(p);
             var there = view.real(at.getX(), at.getY(), at.getZ());
             if (there == want) continue;
+            b.steps++;
             if (want == BlockMap.DRY) {
                 b.energy += Config.CUT.get();
                 continue;
@@ -85,6 +93,44 @@ public final class Bill {
             }
         }
         return b;
+    }
+
+    // ---- while the work goes on: the bill is of what is left
+
+    /** A block was put, and paid for. */
+    void put(Item line, int n, boolean any, int cost) {
+        if (any) loose = Math.max(0, loose - 1);
+        else less(need, line, n);
+        fills = Math.max(0, fills - 1);
+        spent(cost);
+    }
+
+    /** A block was broken, and this came out of it. */
+    void cut(java.util.List<ItemStack> drops, boolean only, int cost) {
+        for (var d : drops) less(yield, d.getItem(), d.getCount());
+        cuts = Math.max(0, cuts - 1);
+        if (only) spent(cost);
+    }
+
+    /** The building is up: that much was paid for it. */
+    void lifted() {
+        moves = 0;
+    }
+
+    void spent(int cost) {
+        energy = Math.max(0, energy - cost);
+        steps = Math.max(0, steps - 1);
+    }
+
+    private static void less(Object2IntMap<Item> of, Item item, int n) {
+        int left = of.getInt(item) - n;
+        if (left > 0) of.put(item, left);
+        else of.removeInt(item);
+    }
+
+    /** How long it takes at that many blocks a second, in seconds. */
+    public int seconds(double speed) {
+        return (int) Math.ceil(steps / speed + (moves == 0 ? 0 : moves / speed / 20 + Job.LIFT / 20.0));
     }
 
     /** On which line of the bill a block is. */

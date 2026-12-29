@@ -31,14 +31,22 @@ final class WorldView {
             Gesture.look(e.getPartialTick());
             var p = ClientBook.page();
             float glow = 0.62f + 0.2f * Light.pulse(1.8, 0);
+            // What was handed over is still to come: fainter than what is being drawn, and breathing slower.
+            long until = System.nanoTime() + BUDGET;
+            float dim = (0.44f + 0.06f * Light.pulse(0.9, 1)) * shown;
+            for (var d : ClientBook.pending.values()) {
+                if (!d.here()) continue;
+                d.mesh.build(mc.level, d.map, ClientBook.before(d), Math.max(200_000, until - System.nanoTime()));
+                d.mesh.draw(pose, e.getProjectionMatrix(), cam, e.getFrustum(), null, 1, 0.94f, 0.8f, dim);
+            }
             for (var d : ClientBook.drafts) {
                 if (!d.here()) continue;
-                d.mesh.build(mc.level, d.map, BUDGET);
+                d.mesh.build(mc.level, d.map, ClientBook.ahead(), BUDGET);
                 d.mesh.draw(pose, e.getProjectionMatrix(), cam, e.getFrustum(), null, 1, 1, 1, glow * shown);
                 frame(d.map.bounds(), shown);
             }
             if (!Gesture.ghost.isEmpty() || Gesture.op == null) {
-                Gesture.ghostMesh.build(mc.level, Gesture.ghost, BUDGET * 2);
+                Gesture.ghostMesh.build(mc.level, Gesture.ghost, ClientBook.ahead(), BUDGET * 2);
                 boolean firm = Gesture.dragging();
                 Gesture.ghostMesh.draw(pose, e.getProjectionMatrix(), cam, e.getFrustum(), null, 1, 1, firm ? 1 : 0.85f, (firm ? 0.85f : 0.5f) * shown);
             }
@@ -66,8 +74,7 @@ final class WorldView {
     }
 
     private static View view(BlockPos at) {
-        var d = ClientBook.draftAt(at);
-        return new View(Minecraft.getInstance().level, d == null ? null : d.map);
+        return ClientBook.view(at);
     }
 
     // ---- selection: four stakes of light and the thread between them

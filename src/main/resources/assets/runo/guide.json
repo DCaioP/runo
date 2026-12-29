@@ -204,6 +204,15 @@
    },
    {
     "t": "runo.guide.work.6"
+   },
+   {
+    "t": "runo.guide.work.7"
+   },
+   {
+    "t": "runo.guide.work.8"
+   },
+   {
+    "t": "runo.guide.work.9"
    }
   ]
  },
@@ -225,6 +234,7 @@
      "pick",
      "sneakbook",
      "execute",
+     "cancel",
      "undo",
      "redo",
      "clear",

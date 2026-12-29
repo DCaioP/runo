@@ -7,12 +7,13 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 - `docs/ROTEIRO.md`: história, as quatro leis, preços, jornada. É a referência do que o mod *é*; mudou uma regra, mude lá.
 - `docs/PUBLISHING.md`: lojas e lista de antes de cada versão. O Runo é o projeto de uma pessoa, que pensou a engenharia e responde por tudo, programado com o auxílio de IA: dizer sempre assim, sem esconder a IA. Para o Modrinth, perguntar à moderação antes.
 - `src/main/java/runo/`
-  - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`). `Mold` é o molde da trilha, `Cast` o assenta numa linha com curvas, `Joints` liga cercas e muros antes de existirem.
-  - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar.
+  - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`). `View` é a terra como vai ficar: mundo, obras da fila (`Layers`) e rascunho. `Mold` é o molde da trilha, `Cast` o assenta numa linha com curvas, `Joints` liga cercas e muros antes de existirem.
+  - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar. `Works` é a fila de obras (do livro e do Monólito), e `Purse` a
+    previsão do que cada uma vai gastar.
   - `block/`: Monólito, ninho e brotos de telurita, e o ninho que nasce em geodo (`NestFeature`). `net/`: mensagens. `compat/`: AE2, Curios e JEI, todos opcionais.
   - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`, `MoldScreen` (onde se pinta o molde); `Choosing` é a lista de blocos do desenho (`N`); `Reading` escreve as folhas, `Pen` as letras em
     runa, `Paper` a virada; `Lesson`/`Lessons`/`Field`/`Plot` são as aulas; `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen` são mão e ferramentas; `Finale` é a luz
-    que percorre a obra quando ela acaba; `Chime` escolhe a voz e a nota de cada som, e `Music` toca a música da obra.
+    que percorre a obra quando ela acaba; `Agenda` é a folha da fila; `Chime` escolhe a voz e a nota de cada som, e `Music` toca a música da obra.
 - `src/playtest/`: o robô que joga de verdade. `src/test/`: JUnit. As regras em servidor ficam nos GameTests.
 - `src/generated/`, texturas, sons, idiomas e modelos são **escritos por script**: `tools/lang.py`, `tools/data.py`, `tools/art.py`, `tools/logo.py`,
   `art/icones.py`. Altere o script e rode, não o arquivo gerado. As imagens animadas do README (`art/readme/`) saem de `tools/play/play.sh studio`
@@ -24,7 +25,7 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 ```sh
 ./gradlew --offline build                     # compila, JUnit, jar em build/libs
 tools/play/rules.sh                           # GameTests: as quatro leis num servidor
-tools/play/rules.sh -Ptests=runo_mold         # só os do molde, numa pasta à parte (dá para rodar junto com o -Ptests=runo)
+tools/play/rules.sh -Ptests=runo_mold         # só os do molde, numa pasta à parte (dá para rodar junto com o -Ptests=runo); os da fila são runo_queue
 tools/play/play.sh help                       # o robô joga a cena; imagens em run-playtest/playtest
 tools/play/play.sh lessons_a words,wake,lean  # dois jogos ao mesmo tempo
 tools/play/together.sh                        # servidor dedicado e dois jogadores
@@ -35,7 +36,8 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 
 ## Como se trabalha aqui
 - **Testar jogando**, e olhar as imagens. Toda função nova ganha uma cena do robô que a usa com tecla e mouse; depois, com shader e com a tela inclinada.
-- Tela: conferir nos 10 idiomas (a cena `words` mede o que é apertado) e em `guiScale` 4.
+- Tela: conferir nos 10 idiomas (a cena `words` mede o que é apertado) e em `guiScale` 4. Na janela de 1600x900 do robô o jogo só chega a 3, por mais que se peça 4: usar
+  `WINDOW=1920x1080 tools/play/play.sh cena`, que é o menor caso comum (480x270 pontos). O `DISPLAY_TEST` tem de ser uma tela nova, desse tamanho.
 - Idioma: o livro tem o seu próprio, sem mudar o do jogo. Todo texto passa por `Component.translatable("runo....")` e por `Words`.
 - Ensinar fazendo: aula curta, animada, com ajuda pontual (`Seal`) e um jeito óbvio de voltar. Nada de manual seco.
 - Commits: Conventional Commits, corpo em português, um por tipo de mudança. Push só com o ok da pessoa.
@@ -62,4 +64,7 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
   e o jogo só o leva a 16 blocos se `attenuation_distance` não disser outra coisa. Som novo só do cliente não se registra: servidor antigo continua servindo.
   Som que se repete tem várias gravações, numeradas (`grimoire.draw_plain.3`), e quem escolhe é `Chime.another`, nunca uma das duas últimas.
 - A prévia certa não prova o traço certo: a Maré mostrava a água alta e, ao soltar, desenhava a de baixo. No teste, comparar o que foi desenhado com o que se via, e não com "mais de 300".
+- "O livro está ocupado" não é uma pergunta só: `Works.byBook` é a obra que está andando (ou a próxima), `queue` são todas, `busy` é se alguma anda agora. Uma que espera bloco não ocupa o livro.
+- Quem desenha ou mostra terra usa `View` com as camadas (`Grimoire.ahead`, `ClientBook.view`), nunca `level.getBlockState` direto: senão o traço ignora o que a fila ainda vai fazer.
+- O jogo não vê `X` sem nada quando Shift está segurado, e o robô não tem teclado de verdade: `X` e `Shift + X` se decidem em `Keys.pressed`, pelo que veio com a tecla.
 - As folhas do guia mudam de lugar conforme o idioma e as aulas: achar trecho pelo nome do texto (`Reading.find`), nunca pelo número da folha.

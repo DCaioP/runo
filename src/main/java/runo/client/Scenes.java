@@ -49,13 +49,13 @@ final class Scenes {
         if (me != null && m.entity() == me.getId() && m.scene() == ToClient.Scene.FINISH) {
             Motion.did(Motion.Act.DONE);
             Chime.finished();
-        }
+        } else if (me != null && m.entity() == me.getId() && m.scene() == ToClient.Scene.NEXT) Chime.next();
         PLAYING.add(new Playing(m, switch (m.scene()) {
             case AWAKEN -> 110;
             case COPY -> 34;
             case FINISH -> 0; // it knows by itself when it is over
             case DEBT_SETTLED -> 200;
-            case NO_RESOURCE, CLEARED -> 18;
+            case NO_RESOURCE, CLEARED, NEXT -> 18;
         }));
     }
 

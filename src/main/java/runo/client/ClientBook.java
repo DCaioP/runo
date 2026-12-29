@@ -26,6 +26,28 @@ public final class ClientBook {
         final BlockMap map = new BlockMap();
         final it.unimi.dsi.fastutil.longs.LongOpenHashSet sources = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
         final Mesh mesh = new Mesh(false);
+        /** Grows with every change. */
+        int version;
+
+        void set(BlockMap from, long[] gone) {
+            for (long g : gone) {
+                map.remove(g);
+                mesh.touch(g);
+            }
+            for (var e : from.cells.long2ObjectEntrySet()) {
+                map.put(e.getLongKey(), e.getValue(), from.loose.contains(e.getLongKey()));
+                mesh.touch(e.getLongKey());
+            }
+            version++;
+        }
+
+        /** What is under it is not what it was: where it has anything there, it looks different. */
+        void stir(BlockMap under) {
+            for (var it = under.cells.keySet().iterator(); it.hasNext(); ) {
+                long k = it.nextLong();
+                if (map.cells.containsKey(k)) mesh.touch(k);
+            }
+        }
 
         boolean here() {
             var level = Minecraft.getInstance().level;
@@ -41,6 +63,15 @@ public final class ClientBook {
     @Nullable static ToClient.Stores stores;
     static final Drawn[] drafts = {new Drawn(), new Drawn()};
     static final List<Said> said = new ArrayList<>();
+
+    // ---- what is to be done
+    /** All that the book has to do, in order. */
+    static ToClient.Queue queue = ToClient.Queue.EMPTY;
+    /** What each of them will leave, in the same order. */
+    static final java.util.LinkedHashMap<java.util.UUID, Drawn> pending = new java.util.LinkedHashMap<>();
+    /** And the Monolith whose screen is open. */
+    static List<ToClient.Task> stone = List.of();
+    private static runo.core.Layers ahead = runo.core.Layers.NONE;
 
     // ---- the remembered plan
     static BlockMap plan = new BlockMap();
@@ -79,11 +110,14 @@ public final class ClientBook {
         } else if (m instanceof ToClient.DraftPart d) draft(d);
         else if (m instanceof ToClient.Bills b) bills = b;
         else if (m instanceof ToClient.Stores s) stores = s;
+        else if (m instanceof ToClient.Queue q) queue(q);
+        else if (m instanceof ToClient.Layer l) layer(l);
+        else if (m instanceof ToClient.Stone s) stone = s.tasks();
         else if (m instanceof ToClient.PlanPart p) plan(p);
         else if (m instanceof ToClient.Holder h) Floating.receive(h);
         else if (m instanceof ToClient.Work w) Flight.receive(w);
         else if (m instanceof ToClient.Lift l) Lifted.receive(l);
-        else if (m instanceof ToClient.Say s) say(s.text(), s.tone());
+        else if (m instanceof ToClient.Say s) say(Words.filled(s.text()), s.tone());
         else if (m instanceof ToClient.Moment s) Scenes.receive(s);
         else if (m instanceof ToClient.Doing d) Seen.receive(d);
         else if (m instanceof ToClient.Molds c) {
@@ -109,19 +143,87 @@ public final class ClientBook {
             t.sources.clear();
         }
         t.dim = d.dim();
-        for (long g : d.gone()) {
-            t.map.remove(g);
-            t.mesh.touch(g);
-        }
-        for (var e : d.set().cells.long2ObjectEntrySet()) {
-            t.map.put(e.getLongKey(), e.getValue(), d.set().loose.contains(e.getLongKey()));
-            t.mesh.touch(e.getLongKey());
-        }
+        t.set(d.set(), d.gone());
         if (d.sources().length > 0) {
             t.sources.clear();
             for (long s : d.sources()) t.sources.add(s);
         }
         changedAt = ticks;
+    }
+
+    private static void queue(ToClient.Queue q) {
+        queue = q;
+        var ids = q.tasks().stream().map(ToClient.Task::id).toList();
+        if (List.copyOf(pending.keySet()).equals(ids)) return;
+        for (var it = pending.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            if (ids.contains(e.getKey())) continue;
+            it.remove();
+            e.getValue().mesh.clear();
+            stir(e.getValue().map, null);
+        }
+        var had = new java.util.HashMap<>(pending);
+        pending.clear();
+        for (var id : ids) if (had.containsKey(id)) pending.put(id, had.get(id));
+        ahead = before(null);
+        changedAt = ticks;
+    }
+
+    private static void layer(ToClient.Layer l) {
+        var t = pending.computeIfAbsent(l.work(), k -> new Drawn());
+        if (l.reset()) {
+            t.mesh.touchAll(t.map);
+            t.map.clear();
+        }
+        t.dim = l.dim();
+        t.set(l.set(), l.gone());
+        if (!l.set().isEmpty()) stir(l.set(), t);
+        ahead = before(null);
+        if (!l.set().isEmpty()) changedAt = ticks;
+    }
+
+    /** What is drawn over that, in a work that comes after it or in a drawing, looks different now. */
+    private static void stir(BlockMap changed, @Nullable Drawn from) {
+        boolean after = from == null;
+        for (var d : pending.values()) {
+            if (after) d.stir(changed);
+            after |= d == from;
+        }
+        for (var d : drafts) d.stir(changed);
+    }
+
+    /** What the works before that one will leave here, or all of them. */
+    static runo.core.Layers before(@Nullable Drawn until) {
+        var maps = new ArrayList<BlockMap>();
+        for (var d : pending.values()) {
+            if (d == until) break;
+            if (d.here()) maps.add(d.map);
+        }
+        return maps.isEmpty() ? runo.core.Layers.NONE : new runo.core.Layers(maps);
+    }
+
+    /** What all the works will leave here: whatever is drawn now begins from that. */
+    static runo.core.Layers ahead() {
+        return ahead;
+    }
+
+    /** The land as it is going to be, with the drawing that a point there would continue. */
+    static runo.core.View view(BlockPos at) {
+        var d = draftAt(at);
+        return new runo.core.View(Minecraft.getInstance().level, d == null ? null : d.map, ahead);
+    }
+
+    /** The one that is being done, or null. */
+    @Nullable
+    static ToClient.Task task() {
+        if (working()) for (var t : queue.tasks()) if (!t.aside() && !t.kept()) return t;
+        return null;
+    }
+
+    @Nullable
+    static ToClient.Task task(@Nullable java.util.UUID id) {
+        for (var t : queue.tasks()) if (t.id().equals(id)) return t;
+        return null;
     }
 
     private static void plan(ToClient.PlanPart p) {
@@ -146,6 +248,10 @@ public final class ClientBook {
         asked = -1;
         bills = null;
         stores = null;
+        queue = ToClient.Queue.EMPTY;
+        pending.values().forEach(d -> d.mesh.clear());
+        pending.clear();
+        ahead = runo.core.Layers.NONE;
         said.clear();
         for (var d : drafts) {
             d.map.clear();
@@ -316,6 +422,7 @@ public final class ClientBook {
 
     static void tick() {
         ticks++;
+        ahead = before(null); // another world has works of its own
         if (asked >= 0 && ticks - askedAt > ANSWERS) { // by now it has answered, and it has the last word
             asked = -1;
             if (book != null && book.page() != told) {

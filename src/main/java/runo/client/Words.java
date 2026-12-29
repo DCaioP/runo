@@ -9,6 +9,7 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraftforge.client.settings.KeyModifier;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import runo.Config;
@@ -107,7 +108,16 @@ public final class Words {
 
     /** The text of a key with every {name} in it filled in. */
     public static MutableComponent fill(String key, Style names) {
-        var text = Language.getInstance().getOrDefault(key);
+        return put(Language.getInstance().getOrDefault(key), names);
+    }
+
+    /** What the server says about a key, which only this side knows. */
+    static Component filled(Component c) {
+        var text = c.getString();
+        return text.indexOf('{') < 0 ? c : put(text, Style.EMPTY);
+    }
+
+    private static MutableComponent put(String text, Style names) {
         var out = Component.empty();
         var m = NAMED.matcher(text);
         int from = 0;
@@ -140,6 +150,7 @@ public final class Words {
             case "pick" -> key(o.keyPickItem);
             case "sprint" -> key(o.keySprint);
             case "execute" -> key(Keys.EXECUTE);
+            case "cancel" -> key(Keys.CANCEL);
             case "undo" -> key(Keys.UNDO);
             case "redo" -> redo();
             case "clear" -> key(Keys.CLEAR);
@@ -167,6 +178,7 @@ public final class Words {
             case "range" -> Config.MONOLITH_RANGE.get();
             case "heartrange" -> Config.HEART_RANGE.get();
             case "queue" -> Config.MONOLITH_QUEUE.get();
+            case "works" -> Config.BOOK_QUEUE.get();
             case "hourglass" -> Config.GLASS_BONUS.get();
             case "hourglasses" -> runo.core.Rack.GLASSES;
             case "monolithside" -> Config.MONOLITH_SIDE.get();
@@ -192,6 +204,11 @@ public final class Words {
     /** What is written on it, short, and in the language of the mod when it is a button of the mouse. */
     static Component key(KeyMapping k) {
         if (k.isUnbound()) return Component.literal("[").append(Component.translatable(k.getName())).append("]");
+        var held = k.getKeyModifier() == KeyModifier.NONE ? "" : k.getKeyModifier() == KeyModifier.SHIFT ? "Shift + " : k.getKeyModifier() == KeyModifier.ALT ? "Alt + " : "Ctrl + ";
+        return held.isEmpty() ? alone(k) : Component.literal(held).append(alone(k));
+    }
+
+    private static Component alone(KeyMapping k) {
         var i = k.getKey();
         if (i.getType() == InputConstants.Type.MOUSE && i.getValue() < 3) return Component.translatable("runo.button." + (i.getValue() == 0 ? "left" : i.getValue() == 1 ? "right" : "middle"));
         if (i.getType() == InputConstants.Type.KEYSYM) switch (i.getValue()) {
@@ -205,6 +222,6 @@ public final class Words {
                 return Component.literal("Alt");
             }
         }
-        return Component.literal(k.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT));
+        return Component.literal(i.getDisplayName().getString().toUpperCase(Locale.ROOT));
     }
 }

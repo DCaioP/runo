@@ -42,6 +42,8 @@ final class Choosing {
     private final boolean palette;
     /** For the seed it is plants. */
     private final boolean plants = ClientBook.page() == runo.book.Page.SEED;
+    /** The work whose block is changed; null for the drawing at hand. */
+    @Nullable private final java.util.UUID work;
     /** The line of the bill: loose, or an item. */
     private boolean loose;
     private Item line;
@@ -49,7 +51,7 @@ final class Choosing {
     private Block from = Blocks.AIR;
     private Map<Block, Integer> there = Map.of();
     private long thereAt = -1;
-    private int thereIn = -1;
+    @Nullable private ClientBook.Drawn thereIn;
     private boolean blank = true;
     private double gone = -1;
 
@@ -61,7 +63,8 @@ final class Choosing {
     @Nullable private String asked;
     private int scroll;
 
-    private Choosing(boolean palette, boolean straight, boolean loose, Item line) {
+    private Choosing(boolean palette, boolean straight, boolean loose, Item line, @Nullable java.util.UUID work) {
+        this.work = work;
         this.palette = palette;
         this.straight = straight;
         this.loose = loose;
@@ -69,18 +72,25 @@ final class Choosing {
     }
 
     static Choosing palette(boolean straight) {
-        return new Choosing(true, straight, false, Items.AIR);
+        return new Choosing(true, straight, false, Items.AIR, null);
     }
 
     /** Null for what is not a block that could be another, such as the water of a river. */
     @Nullable
-    static Choosing of(ItemStack line) {
-        return line.isEmpty() || Block.byItem(line.getItem()) != Blocks.AIR ? new Choosing(false, false, line.isEmpty(), line.getItem()) : null;
+    static Choosing of(ItemStack line, @Nullable java.util.UUID work) {
+        return line.isEmpty() || Block.byItem(line.getItem()) != Blocks.AIR ? new Choosing(false, false, line.isEmpty(), line.getItem(), work) : null;
     }
 
-    /** The work went on, and there is nothing here to choose for as long as it does. */
+    /** What it was of is no longer there: it was handed over, or it is done. */
     boolean idle() {
-        return !palette && ClientBook.working();
+        return !palette && drawn() == null;
+    }
+
+    @Nullable
+    private ClientBook.Drawn drawn() {
+        if (work != null) return ClientBook.pending.get(work);
+        int slot = ClientBook.bills == null ? -1 : ClientBook.bills.slot();
+        return slot < 0 ? null : ClientBook.drafts[slot];
     }
 
     boolean isOf(ItemStack l) {
@@ -100,14 +110,15 @@ final class Choosing {
 
     /** The blocks of the drawing that are on that line, the most common first. */
     private void look() {
-        int slot = ClientBook.bills == null ? -1 : ClientBook.bills.slot();
-        if (palette || thereAt == ClientBook.changedAt && thereIn == slot) return;
-        thereAt = ClientBook.changedAt;
-        thereIn = slot;
+        if (palette) return;
+        var drawn = drawn();
+        if (thereIn == drawn && thereAt == (drawn == null ? 0 : drawn.version)) return;
+        thereAt = drawn == null ? 0 : drawn.version;
+        thereIn = drawn;
         var count = new HashMap<Block, Integer>();
         var lines = new HashMap<BlockState, Item>();
-        if (slot >= 0) {
-            var map = ClientBook.drafts[slot].map;
+        if (drawn != null) {
+            var map = drawn.map;
             for (var e : map.cells.long2ObjectEntrySet()) {
                 var s = e.getValue();
                 if (s.isAir() || map.loose.contains(e.getLongKey()) != loose || !loose && lines.computeIfAbsent(s, Bill::line) != line) continue;
@@ -371,7 +382,7 @@ final class Choosing {
             return;
         }
         if (there.isEmpty()) return;
-        Net.toServer(new ToServer.Swap(loose, from, to));
+        Net.toServer(new ToServer.Swap(work, loose, from, to));
         // The leaf goes along with them: another one can be tried right away.
         loose = false;
         line = Bill.line(to);

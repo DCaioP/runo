@@ -25,7 +25,7 @@ minecraft {
     runs {
         configureEach {
             property 'forge.logging.console.level', 'info'
-            property 'forge.enabledGameTestNamespaces', findProperty('tests') ?: "${mod_id},${mod_id}_mold" // -Ptests=runo_mold: only those, in a folder of their own
+            property 'forge.enabledGameTestNamespaces', findProperty('tests') ?: "${mod_id},${mod_id}_mold,${mod_id}_queue" // -Ptests=runo_mold: only those, in a folder of their own
             mods { "${mod_id}" { source sourceSets.main } }
         }
         client { workingDirectory project.file('run') }
@@ -42,7 +42,8 @@ minecraft {
             parent minecraft.runs.client
             workingDirectory project.file(findProperty('playDir') ?: 'run-playtest')
             jvmArgs '-Xmx2G', '-XX:TieredStopAtLevel=1'
-            args '--width', '1600', '--height', '900'
+            def window = (findProperty('window') ?: '1600x900').split('x')
+            args '--width', window[0], '--height', window[1]
             property 'runo.playtest', findProperty('scenario') ?: 'all'
             if (project.hasProperty('trace')) property 'runo.playtest.trace', '1'
             property 'runo.playtest.out', findProperty('shots') ?: 'playtest'
@@ -103,8 +104,8 @@ tasks.register('playtestJar', Jar) {
 }
 reobf { playtestJar {} }
 
-// The tests of the molds go under a name of their own, and use the same patch of land.
-tasks.named('processPlaytestResources').configure { from('src/playtest/resources/data/runo/structures') { into "data/${mod_id}_mold/structures" } }
+// The tests of the molds and of the queue go under names of their own, and use the same patch of land.
+tasks.named('processPlaytestResources').configure { for (n in ['mold', 'queue']) from('src/playtest/resources/data/runo/structures') { into "data/${mod_id}_$n/structures" } }
 
 tasks.named('test', Test).configure { useJUnitPlatform() }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

@@ -20,6 +20,9 @@ import runo.registry.ModRegistry;
 
 public final class MonolithMenu extends AbstractContainerMenu {
     @Nullable private final MonolithBlockEntity monolith;
+    private final Player viewer;
+    private int since;
+    private boolean told;
     /** Energy in thousands, capacity in thousands, progress in thousandths or -1, status, side of the largest draft, what it is tied to, drafts waiting, how far a draft may be, and blocks a second. */
     public final ContainerData data;
 
@@ -74,6 +77,7 @@ public final class MonolithMenu extends AbstractContainerMenu {
     private MonolithMenu(int id, Inventory inv, IItemHandler items, @Nullable MonolithBlockEntity m, ContainerData data) {
         super(ModRegistry.MONOLITH_MENU.get(), id);
         monolith = m;
+        viewer = inv.player;
         this.data = data;
         for (int i = 0; i < 3; i++) addSlot(new SlotItemHandler(items, i, 12 + i * 20, 36));
         addSlot(new SlotItemHandler(items, MonolithBlockEntity.HEART, 118, 36));
@@ -83,12 +87,24 @@ public final class MonolithMenu extends AbstractContainerMenu {
         addDataSlots(data);
     }
 
-    /** The only button: stop the work and give the rest of the draft back. */
+    /** What it has to do, twice a second. */
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (monolith == null || !(viewer instanceof ServerPlayer p) || since++ % 10 != 0) return;
+        var tasks = runo.book.Grimoire.stone(p, monolith);
+        if (told || !tasks.isEmpty()) runo.net.Net.to(p, new runo.net.ToClient.Stone(tasks));
+        told = !tasks.isEmpty();
+    }
+
+    /** Stops the work with that number, counted from the one that is going on, and gives the rest of the draft back. */
     @Override
     public boolean clickMenuButton(Player p, int button) {
         if (monolith == null || !(monolith.getLevel() instanceof ServerLevel level)) return false;
         var works = Works.of(level.getServer());
-        var job = works.byMonolith(level, monolith.getBlockPos());
+        var all = works.atStone(level, monolith.getBlockPos());
+        var job = button < 0 || button >= all.size() ? null : all.get(button);
+        since = 0;
         if (job == null || !job.owner.equals(p.getUUID()) && !p.hasPermissions(2)) return false;
         works.stop(level.getServer(), job, true);
         return true;

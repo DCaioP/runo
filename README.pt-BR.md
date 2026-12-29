@@ -42,8 +42,10 @@ Fortuna, Toque Suave e durabilidade.
 <td>
 
 **Dois rascunhos ao mesmo tempo,** guardados até você querer. Desenhar a menos de 128 blocos de um rascunho continua ele. `N` abre
-a lista de blocos do desenho, com o que falta primeiro: qualquer um pode ser trocado por outro que você tenha, e o desenho muda junto, mesmo
-com a obra parada no meio.
+a lista de blocos do desenho, com o que falta primeiro: qualquer um pode ser trocado por outro que você tenha, e o desenho muda junto.
+
+**Uma fila de obras.** Desenhe a próxima coisa enquanto o livro trabalha e aperte `X`: ela espera a vez. A mesma lista mostra o que cada obra vai gastar, e
+todas juntas, e ali você muda a ordem ou tira uma. Nada é pago antes da vez.
 
 </td>
 </tr>
@@ -170,7 +172,7 @@ dentro.
 </table>
 
 Teclas de fábrica, todas configuráveis: `G` abre e fecha o livro, `B` abre a tela dele, `N` abre a lista de blocos do desenho, `V` passa para a outra barra de páginas,
-`X` executa, `Z` desfaz e `Ctrl+Shift+Z` refaz, `R` muda o modo (segure para ver todos), `C` apaga o rascunho. O botão esquerdo em cima do desenho subtrai aquela parte.
+`X` executa ou põe na fila, `Shift+X` cancela a que está andando, `Z` desfaz e `Ctrl+Shift+Z` refaz, `R` muda o modo (segure para ver todos), `C` apaga o rascunho. O botão esquerdo em cima do desenho subtrai aquela parte.
 O botão do meio põe na sua mão o bloco da mira, para você colocar, da mochila ou da rede; escolher uma página traz a runa de volta.
 
 ## As quatro leis

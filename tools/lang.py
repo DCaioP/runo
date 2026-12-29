@@ -47,7 +47,8 @@ w('key.runo.book', 'Open or close the grimoire (sneak: put away)', 'Abrir ou fec
 w('key.runo.leaves', 'Grimoire screen, while the book is open', 'Tela do grimório, com o livro aberto')
 w('key.runo.blocks', 'Blocks of the drawing: see and change', 'Blocos do desenho: ver e trocar')
 w('key.runo.bar', 'Other page bar', 'Outra barra de páginas')
-w('key.runo.execute', 'Do the work, or stop it', 'Executar a obra, ou parar')
+w('key.runo.execute', 'Do the work, or put it in the queue', 'Executar a obra, ou pôr na fila')
+w('key.runo.cancel', 'Cancel the work that is going on', 'Cancelar a obra que está andando')
 w('key.runo.undo', 'Undo', 'Desfazer')
 w('key.runo.redo', 'Redo (Ctrl+Shift and the undo key always work)', 'Refazer (Ctrl+Shift e a tecla de desfazer sempre valem)')
 w('key.runo.mode', 'Rune mode, turn or mirror', 'Modo da runa, girar ou espelhar')
@@ -147,7 +148,13 @@ w('runo.width', 'width %s', 'largura %s')
 w('runo.hud.empty_page', 'Empty page', 'Página vazia')
 w('runo.hud.no_pages', 'The book has no pages yet. Press %s to put runes in it', 'O livro ainda não tem páginas. Aperte %s para pôr runas nele')
 w('runo.hud.execute', '%s work', '%s executar')
-w('runo.hud.stop', '%s stop', '%s parar')
+w('runo.hud.enqueue', '%s to the queue', '%s pôr na fila')
+w('runo.hud.cancel', '%s cancel', '%s cancelar')
+w('runo.hud.queue', '+%s in the queue', '+%s na fila')
+w('runo.hud.queue.lacks', '#%s: will lack %s', '#%s: vai faltar %s')
+w('runo.hud.queue.tired', '#%s: will lack energy', '#%s: vai faltar energia')
+w('runo.hud.queue.kept', 'Waits for one before it', 'Espera uma de antes')
+w('runo.hud.undoing', 'Undoing: %s%%', 'Desfazendo: %s%%')
 w('runo.hud.resume', '%s go on', '%s continuar')
 w('runo.hud.halted', 'Stopped at %s%%', 'Obra parada em %s%%')
 w('runo.hud.missing', 'Blocks missing: %s', 'Blocos faltando: %s')
@@ -244,9 +251,15 @@ SAY = {
     'undone': ('The land remembered. The blocks came back, the energy did not', 'A terra lembrou. Os blocos voltaram, a energia não'),
     'left': ('Left as they were:', 'Ficaram como estavam:'),
     'no_material': ('Out of %s. The land does not work on credit', 'Acabou: %s. A terra não vende fiado'), 'no_energy': ('Out of energy. The land does not work on credit', 'Acabou a energia. A terra não vende fiado'),
-    'no_room': ('Nowhere to keep what is cut. Make room and go on', 'Não há onde guardar o que é cortado. Abra espaço e continue'), 'no_tool': ('No tool in the book can break this. The rest is saved', 'Nenhuma ferramenta do livro quebra isso. O resto ficou salvo'),
-    'away': ('Too far from the work. The rest is saved', 'Longe demais da obra. O resto ficou salvo'), 'stopped': ('Stopped. The rest is saved', 'Parou. O resto ficou salvo'),
-    'busy': ('Wait for the work to finish', 'Espere a obra terminar'), 'nothing_to_undo': ('Nothing to undo', 'Nada para desfazer'), 'stroke_undone': ('Stroke undone', 'Traço desfeito'),
+    'no_room': ('Nowhere to keep what is cut. Make room and it goes on', 'Não há onde guardar o que é cortado. Abra espaço e ela continua'), 'no_tool': ('No tool in the book can break this. The work waits', 'Nenhuma ferramenta do livro quebra isso. A obra espera'),
+    'away': ('Too far from the work. It waits for you', 'Longe demais da obra. Ela espera você'), 'stopped': ('Stopped. The rest is saved', 'Parou. O resto ficou salvo'),
+    'busy': ('Wait for the work to finish, or cancel it with {cancel}', 'Espere a obra terminar, ou cancele com {cancel}'),
+    'queued_book': ('In the queue: number %s', 'Na fila: número %s'), 'queue_full': ('The book already has %s works to do. Let one finish', 'O livro já tem %s obras para fazer. Deixe uma terminar'),
+    'in_queue': ('%s works to do. {cancel} cancels the one going on', '%s obras a fazer. {cancel} cancela a que está andando'), 'in_queue_one': ('The work is going on. {cancel} cancels it', 'A obra está andando. {cancel} cancela'),
+    'try_again': ('Trying again', 'Tentando de novo'), 'next_first': ('%s. The next one goes first', '%s. A próxima passa na frente'), 'nothing_to_cancel': ('No work to cancel', 'Nenhuma obra para cancelar'),
+    'cancelled': ('Cancelled at %s%%. What is left is a drawing again', 'Cancelada em %s%%. O que falta voltou a ser desenho'), 'taken_out': ('Out of the queue: it is a drawing again', 'Saiu da fila: voltou a ser desenho'),
+    'same_place': ('One is drawn over the other: the order stays', 'Uma está desenhada em cima da outra: a ordem fica'), 'over_queue': ('This is drawn over works that the book still has to do', 'Isto está em cima de obras que o livro ainda vai fazer'),
+    'under_queue': ('A work in the queue is drawn over it. Take that one out first', 'Uma obra da fila está em cima dela. Tire essa antes'), 'nothing_to_undo': ('Nothing to undo', 'Nada para desfazer'), 'stroke_undone': ('Stroke undone', 'Traço desfeito'),
     'nothing_to_redo': ('Nothing to redo', 'Nada para refazer'), 'stroke_redone': ('Stroke redone', 'Traço refeito'), 'redoing': ('Once more. It is paid as the first time', 'Mais uma vez. Paga-se como da primeira'),
     'other_dimension': ('That was done in another dimension', 'Isso foi feito em outra dimensão'), 'undoing': ('The land is remembering', 'A terra está lembrando'),
     'no_network': ('The book is not tied to a network in reach', 'O livro não está ligado a uma rede ao alcance'), 'ordered': ('Asked the network for %s kinds of block', 'Pedi à rede %s tipos de bloco'),
@@ -283,7 +296,8 @@ for k, en, pt in [
     ('link.none', '1. Put the Link on a page bar, like a rune', '1. Ponha o Elo numa barra de páginas, como uma runa'), ('link.how', '2. With it in hand, {use} on a chest or a network', '2. Com ele na mão, {use} num baú ou numa rede'),
     ('link.page', 'Put the Link back on a page bar', 'Ponha o Elo de volta numa barra de páginas'),
     ('link.chest', 'A chest', 'Um baú'), ('link.network', 'A network, in reach', 'Uma rede, ao alcance'), ('link.far', 'Out of reach from here', 'Fora de alcance daqui'), ('link.at', 'Tied to %s, %s, %s', 'Ligado em %s, %s, %s'), ('link.undo', 'Untie', 'Desligar'),
-    ('draft.none', 'No draft around here. Open the book, pick a rune and draw', 'Nenhum rascunho por perto. Abra o livro, escolha uma runa e desenhe'), ('draft.busy', 'The work is going on. To change blocks, stop it first: what is left becomes a drawing again', 'A obra está andando. Para trocar blocos, pare ela antes: o que falta volta a ser desenho'), ('draft.slot', 'Draft %s', 'Rascunho %s'), ('draft.empty', 'free', 'livre'), ('draft.here', 'here', 'aqui'),
+    ('draft.none', 'No draft around here. Open the book, pick a rune and draw', 'Nenhum rascunho por perto. Abra o livro, escolha uma runa e desenhe'), ('queue', 'To be done', 'A fazer'), ('queue.all', 'All together', 'Tudo junto'), ('queue.next', 'Waits its turn', 'Espera a vez'), ('queue.back', 'It puts the land back as it was', 'Devolve a terra como era'),
+    ('queue.cancel', 'Cancel all', 'Cancelar todas'), ('queue.put', 'To the queue', 'Pôr na fila'), ('queue.up', 'Do it before', 'Fazer antes'), ('queue.down', 'Do it after', 'Fazer depois'), ('queue.out', 'Take it out: it is a drawing again', 'Tirar da fila: volta a ser desenho'), ('queue.time', 'Time', 'Tempo'), ('draft.slot', 'Draft %s', 'Rascunho %s'), ('draft.empty', 'free', 'livre'), ('draft.here', 'here', 'aqui'),
     ('draft.away', '%s blocks away', 'a %s blocos'), ('draft.elsewhere', 'in another dimension', 'em outra dimensão'), ('execute', 'Do the work', 'Executar'), ('stop', 'Stop', 'Parar'), ('order', 'Craft what is missing', 'Fabricar o que falta'), ('erase', 'Erase', 'Apagar'), ('undo', 'Undo', 'Desfazer'), ('redo', 'Redo', 'Refazer'),
     ('bill.head', 'Need', 'Precisa'), ('bill.cut', 'Cut', 'Do corte'), ('bill.bag', 'Bag', 'Mochila'), ('bill.network', 'Network', 'Rede'), ('bill.chest', 'Chest', 'Baú'), ('energy', 'Energy', 'Energia'),
     ('bill.change', 'Click a block to change it', 'Clique num bloco para trocar'), ('bill.green', 'Green: there is enough of it', 'Em verde: tem o bastante'),
@@ -446,15 +460,18 @@ GUIDE = [
     ('work', 'minecraft:iron_shovel', 'first_work', 'Do the work', 'Executar a obra', [
         s('Read the bill in the corner of the screen: how much is cut, how much is placed, the energy, and what is missing.', 'Leia a conta no canto da tela: quanto sai, quanto entra, a energia e o que falta.'),
         s('Get what is missing and keep it in your inventory, or press {blocks} and use another block in its place.', 'Junte o que falta e deixe no inventário, ou aperte {blocks} e use outro bloco no lugar.'),
-        s('Press {execute}. The book works by itself, block by block. {execute} again stops it.', 'Aperte {execute}. O livro trabalha sozinho, bloco por bloco. {execute} de novo para.'),
+        s('Press {execute}. The book works by itself, block by block.', 'Aperte {execute}. O livro trabalha sozinho, bloco por bloco.'),
         t('What is cut goes to your inventory, and is used to fill where it is needed.', 'O que é cortado vai para o seu inventário e já é usado para preencher onde falta.'),
-        t('Stay around. If you go too far, the work stops and the rest stays saved in the draft.', 'Fique por perto. Se você for longe demais, a obra para e o resto fica salvo no rascunho.'),
+        t('Stay around. If you go too far, the work waits, and goes on when you come back.', 'Fique por perto. Se você for longe demais, a obra espera e continua quando você voltar.'),
         t('Did not like it? {undo} puts the land back as it was. The blocks come back, the energy does not. {redo} does it again, and is paid again.', 'Não gostou? {undo} devolve a terra como era. Os blocos voltam, a energia não. {redo} faz de novo, e paga de novo.'),
-        t('If a block runs out, the work stops, and the corner of the screen says which. Press {blocks} and choose another: it goes on by itself, as the same work.', 'Se um bloco acabar, a obra para, e o canto da tela diz qual. Aperte {blocks} e escolha outro: ela continua sozinha, como a mesma obra.')]),
+        t('If a block runs out, the work waits, and the corner of the screen says which. Bring more, or press {blocks} and choose another: it goes on by itself, as the same work.', 'Se um bloco acabar, a obra espera, e o canto da tela diz qual. Traga mais, ou aperte {blocks} e escolha outro: ela continua sozinha, como a mesma obra.'),
+        t('While it works, draw the next thing and press {execute}: it goes to the queue, and the book does one after the other, up to {works}. What you draw begins from the land as it is going to be.', 'Enquanto ela anda, desenhe a próxima coisa e aperte {execute}: ela entra na fila, e o livro faz uma depois da outra, até {works}. O que você desenha já parte da terra como ela vai ficar.'),
+        t('{blocks} shows the queue: what each work is going to take, in order, and all of them together. There you change the order and the blocks, or take one out. Nothing is paid before its turn.', '{blocks} mostra a fila: o que cada obra vai gastar, em ordem, e todas juntas. Ali você muda a ordem e os blocos, ou tira uma. Nada é pago antes da vez.'),
+        t('{cancel} cancels the work that is going on, and the next begins. What is left is a drawing again: {execute} goes on with it from where it was.', '{cancel} cancela a obra que está andando, e a próxima começa. O que falta volta a ser desenho: {execute} continua de onde estava.')]),
     # ---- from here on, to look up
     ('keys', 'minecraft:lever', None, 'Keys', 'Teclas', [
         ('k', [('use', 'draw with the tool', 'desenhar com a ferramenta'), ('hit', 'take back, choose or copy', 'subtrair, escolher ou copiar'), ('sneakwheel', 'size of the brush', 'tamanho do pincel'), ('numbers', 'choose the page', 'escolher a página'), ('bar', 'the other page bar', 'a outra barra de páginas'),
-               ('book', 'open or close the book', 'abrir ou fechar o livro'), ('pages', 'this screen', 'esta tela'), ('blocks', 'blocks of the drawing', 'blocos do desenho'), ('pick', 'block to put by hand', 'bloco para colocar à mão'), ('sneakbook', 'put the book away', 'guardar o livro'), ('execute', 'do the work, or stop', 'executar a obra, ou parar'),
+               ('book', 'open or close the book', 'abrir ou fechar o livro'), ('pages', 'this screen', 'esta tela'), ('blocks', 'blocks of the drawing', 'blocos do desenho'), ('pick', 'block to put by hand', 'bloco para colocar à mão'), ('sneakbook', 'put the book away', 'guardar o livro'), ('execute', 'do the work, or put it in the queue', 'executar a obra, ou pôr na fila'), ('cancel', 'cancel the work going on', 'cancelar a obra que está andando'),
                ('undo', 'undo', 'desfazer'), ('redo', 'redo', 'refazer'), ('clear', 'erase the draft', 'apagar o rascunho'), ('mode', 'mode of the rune; hold it to see all', 'modo da runa; segure para ver todos')]),
         t('You can change them in Options, Controls, Runo.', 'Dá para trocar em Opções, Controles, Runo.'),
         t('Try it: press one, and its line lights up.', 'Experimente: aperte uma delas e a linha acende.')]),
@@ -590,7 +607,7 @@ GUIDE = [
     ('trouble', 'minecraft:spyglass', None, 'When it goes wrong', 'Se algo der errado', [
         h('Nothing happens', 'Nada acontece'), t('The book must be open ({book}), with a rune chosen on the bar.', 'O livro precisa estar aberto ({book}), com uma runa escolhida na barra.'),
         h('Blocks are missing', 'Faltam blocos'), t('What ends up buried can be any earth or rock you have. What shows needs the right block.', 'O que fica enterrado pode ser qualquer terra ou pedra que você tenha. O que aparece precisa do bloco certo.'),
-        h('The work stopped', 'A obra parou'), t('The message says why: blocks, energy, tools or room. Solve it and press {execute} again. It goes on from there.', 'O aviso diz o motivo: blocos, energia, ferramentas ou espaço. Resolva e aperte {execute} de novo. Ela continua dali.'),
+        h('The work stopped', 'A obra parou'), t('The message says why: blocks, energy, tools or room. Solve it, and it goes on by itself. Another in the queue may go first.', 'O aviso diz o motivo: blocos, energia, ferramentas ou espaço. Resolva, e ela continua sozinha. Outra da fila pode passar na frente.'),
         h('No tool can break it', 'Nenhuma ferramenta quebra'), t('Put a better one in Tools. The book does not use a tool that is about to break.', 'Ponha uma melhor em Ferramentas. O livro não usa ferramenta que está quase quebrando.'),
         h('There are already two drafts', 'Já existem dois rascunhos'), t('The book keeps two. Close to one, you go on with it; farther than {near} blocks, another begins. Erase the old ones in Drafts.', 'O livro guarda dois. Perto de um, você continua nele; a mais de {near} blocos, começa outro. Apague os antigos em Rascunhos.'),
         h('Some blocks did not move', 'Alguns blocos não mudaram'), t('Chests, machines and protected land have an owner. The land leaves them alone.', 'Baús, máquinas e terrenos protegidos têm dono. A terra não mexe neles.')]),

@@ -28,14 +28,16 @@ final class Keys {
     static final KeyMapping BOOK = new KeyMapping("key.runo.book", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, GROUP),
             // Not "pages" nor "screen", its names when it had no key and when it had the middle button: what was saved then would win over this.
             PAGES = reading("leaves", GLFW.GLFW_KEY_B), BLOCKS = reading("blocks", GLFW.GLFW_KEY_N),
-            EXECUTE = reading("execute", GLFW.GLFW_KEY_X), UNDO = reading("undo", GLFW.GLFW_KEY_Z), REDO = reading("redo", InputConstants.UNKNOWN.getValue()), MODE = reading("mode", GLFW.GLFW_KEY_R), CLEAR = reading("clear", GLFW.GLFW_KEY_C), BAR = reading("bar", GLFW.GLFW_KEY_V);
-    static final KeyMapping[] ALL = {BOOK, PAGES, BLOCKS, BAR, EXECUTE, UNDO, REDO, MODE, CLEAR};
-    private static final KeyMapping[] OWN = {PAGES, BLOCKS, BAR, EXECUTE, UNDO, REDO, MODE, CLEAR};
+            EXECUTE = reading("execute", GLFW.GLFW_KEY_X), CANCEL = new KeyMapping("key.runo.cancel", READING, KeyModifier.SHIFT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, GROUP), UNDO = reading("undo", GLFW.GLFW_KEY_Z), REDO = reading("redo", InputConstants.UNKNOWN.getValue()), MODE = reading("mode", GLFW.GLFW_KEY_R), CLEAR = reading("clear", GLFW.GLFW_KEY_C), BAR = reading("bar", GLFW.GLFW_KEY_V);
+    static final KeyMapping[] ALL = {BOOK, PAGES, BLOCKS, BAR, EXECUTE, CANCEL, UNDO, REDO, MODE, CLEAR};
+    private static final KeyMapping[] OWN = {PAGES, BLOCKS, BAR, EXECUTE, CANCEL, UNDO, REDO, MODE, CLEAR};
 
     /** The key of the book has not been let go since it was used. */
     private static boolean held;
     /** Steps asked for as in any editor, with Ctrl held: back, and forward again when Shift is held too. */
     private static final java.util.ArrayDeque<Boolean> STEPS = new java.util.ArrayDeque<>();
+    /** What was asked of the works: to do what is drawn, or, false, to give up the one that is going on. */
+    private static final java.util.ArrayDeque<Boolean> ORDERS = new java.util.ArrayDeque<>();
 
     private Keys() {}
 
@@ -63,14 +65,38 @@ final class Keys {
         var mc = Minecraft.getInstance();
         if (!ClientBook.open() || mc.screen != null) return;
         for (var other : mc.options.keyMappings)
-            for (var mine : OWN) if (other != mine && other.getKeyModifier() == KeyModifier.NONE && other.getKey().equals(mine.getKey()) && !other.isUnbound()) while (other.consumeClick()) { }
+            for (var mine : OWN) if (other != mine && !java.util.List.of(ALL).contains(other) && other.getKeyModifier() == KeyModifier.NONE && other.getKey().equals(mine.getKey()) && !other.isUnbound()) while (other.consumeClick()) { }
     }
 
     /** A key went down, with what was held at that very moment: by the next tick it could be up again. */
     static void pressed(int key, int scan, int mods) {
-        if (!ClientBook.open() || Minecraft.getInstance().screen != null || !UNDO.matches(key, scan) || (mods & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) == 0) return;
+        if (!ClientBook.open() || Minecraft.getInstance().screen != null) return;
+        // The two are often the same key, and only what is held with it tells them apart. The game would let the one without anything go by while something is held.
+        boolean cancel = CANCEL.matches(key, scan) && holds(CANCEL.getKeyModifier(), mods);
+        if (cancel || EXECUTE.matches(key, scan)) {
+            while (CANCEL.consumeClick()) { }
+            while (EXECUTE.consumeClick()) { }
+            ORDERS.add(!cancel);
+            return;
+        }
+        if (!UNDO.matches(key, scan) || (mods & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) == 0) return;
         while (UNDO.consumeClick()) { }
         STEPS.add((mods & GLFW.GLFW_MOD_SHIFT) == 0);
+    }
+
+    private static boolean holds(KeyModifier what, int mods) {
+        return switch (what) {
+            case SHIFT -> (mods & GLFW.GLFW_MOD_SHIFT) != 0;
+            case CONTROL -> (mods & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0;
+            case ALT -> (mods & GLFW.GLFW_MOD_ALT) != 0;
+            case NONE -> true;
+        };
+    }
+
+    private static void order(boolean go) {
+        if (go && Gesture.pave()) return; // first it is drawn, and seen
+        ClientBook.act(go ? Action.EXECUTE : Action.CANCEL);
+        Motion.did(go ? Motion.Act.EXECUTE : Motion.Act.CLEAR);
     }
 
     /** Whether the finger is on the key to sprint. Where one press is enough to go on sprinting, the game says yes long after it was let go. */
@@ -98,6 +124,7 @@ final class Keys {
         if (mc.player == null || mc.screen != null) {
             held = true; // a key that closed a screen is still down
             STEPS.clear();
+            ORDERS.clear();
             Modes.forget();
             for (var k : ALL) while (k.consumeClick()) { }
             return;
@@ -110,11 +137,10 @@ final class Keys {
         while (PAGES.consumeClick()) ClientBook.act(Action.SCREEN);
         while (BLOCKS.consumeClick()) BookScreen.blocks();
         while (BAR.consumeClick()) ClientBook.swapBar();
-        while (EXECUTE.consumeClick()) {
-            if (Gesture.pave()) continue; // first it is drawn, and seen
-            ClientBook.act(Action.EXECUTE);
-            Motion.did(Motion.Act.EXECUTE);
-        }
+        while (!ORDERS.isEmpty()) order(ORDERS.poll());
+        // From here only what is on a button of the mouse. A key that stays down is pressed again and again, and would give up one work after the other.
+        while (CANCEL.consumeClick()) if (CANCEL.getKey().getType() == InputConstants.Type.MOUSE) order(false);
+        while (EXECUTE.consumeClick()) if (EXECUTE.getKey().getType() == InputConstants.Type.MOUSE) order(true);
         while (!STEPS.isEmpty()) step(STEPS.poll());
         while (UNDO.consumeClick()) step(true);
         while (REDO.consumeClick()) step(false);

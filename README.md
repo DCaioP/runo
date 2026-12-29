@@ -42,8 +42,10 @@ and durability all count.
 <td>
 
 **Two drafts at a time,** kept until you want them. Drawing within 128 blocks of a draft continues it. `N` opens the list of
-blocks of the drawing, what is missing first: any of them can be changed for another you have, and the drawing changes with it, even when the work
-has stopped half way.
+blocks of the drawing, what is missing first: any of them can be changed for another you have, and the drawing changes with it.
+
+**A queue of works.** Draw the next thing while the book works and press `X`: it waits its turn. The same list shows what each work is going to take, and all
+of them together, and there you change the order or take one out. Nothing is paid before its turn.
 
 </td>
 </tr>
@@ -170,7 +172,7 @@ the guide still in it.
 </table>
 
 Default keys, all of them configurable: `G` opens and closes the book, `B` opens its screen, `N` opens the list of blocks of the drawing, `V` goes to the other page bar,
-`X` does the work, `Z` undoes and `Ctrl+Shift+Z` redoes, `R` changes the mode (hold it to see them all), `C` erases the draft. The left button over a drawing takes that part of it back.
+`X` does the work or puts it in the queue, `Shift+X` cancels the one going on, `Z` undoes and `Ctrl+Shift+Z` redoes, `R` changes the mode (hold it to see them all), `C` erases the draft. The left button over a drawing takes that part of it back.
 The middle button puts the block you aim at in your hand, to place it yourself, from the bag or from the network; choosing a page brings the rune back.
 
 ## The four laws

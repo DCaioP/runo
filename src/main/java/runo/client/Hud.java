@@ -323,7 +323,8 @@ final class Hud {
             case runo.core.Op.ONLY -> Component.translatable("runo.hud.only", (Gesture.touched == null ? Gesture.seen(aim.getBlockPos()) : Gesture.touched).getBlock().getName());
             default -> Gesture.seen(aim.getBlockPos()).getBlock().getName(); // many look the same from here
         };
-        if (c != null) center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
+        // On a small screen what the book says comes up to here: then a hint that nobody is waiting for gives way.
+        if (c != null && (Gesture.dragging() || h - 86 - LIFT - 13 * (saying() - 1) >= h / 2 + 24)) center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
         if ((Gesture.mixes(p) || p == Page.TRAIL) && ClientBook.book != null) {
             var pal = p == Page.COMPASS || p == Page.TRAIL || p == Page.SLOPE ? Gesture.stuff() : p == Page.SEED && Gesture.sown == runo.core.Op.FELL ? List.<net.minecraft.world.level.block.state.BlockState>of() : ClientBook.mix();
             int band = pal.size() > 1 ? Gesture.band() : -1;
@@ -389,41 +390,70 @@ final class Hud {
 
     private static void bill(GuiGraphics g, Font f, int w, int h) {
         var b = ClientBook.bills;
-        billTop = h * 11 / 20;
-        if (b == null || b.slot() < 0 && b.jobTotal() == 0) return;
-        var missing = b.lines().stream().filter(l -> l.missing() > 0).toList();
+        int foot = billTop = h * 11 / 20;
+        if (b == null) return;
         var list = Component.translatable("runo.hud.blocks", key(Keys.BLOCKS));
-        if (b.jobTotal() > 0) {
-            var st = Job.Status.values()[Mth.clamp(b.jobStatus(), 0, Job.Status.values().length - 1)];
-            var says = st == Job.Status.WORKING ? Component.translatable("runo.hud.working", (int) (100f * b.jobDone() / b.jobTotal())) : Component.translatable("runo.status." + st.name().toLowerCase(Locale.ROOT));
-            boolean waits = st == Job.Status.NO_MATERIAL && !missing.isEmpty();
-            going(g, f, w, h, says, st != Job.Status.WORKING, (float) b.jobDone() / b.jobTotal(), number(b.jobDone()) + " / " + number(b.jobTotal()), number(b.jobTotal()) + " / " + number(b.jobTotal()),
-                    Component.translatable("runo.hud.stop", key(Keys.EXECUTE)), waits ? missing : List.of(), list);
+        var tasks = ClientBook.queue.tasks();
+        least = 0;
+        if (b.slot() < 0) {
+            if (!tasks.isEmpty()) works(g, f, w, foot, tasks, list);
             return;
         }
-        if (b.halted() >= 0) { // it was a work until now: what matters is what it lacks, and how it goes on
-            going(g, f, w, h, Component.translatable("runo.hud.halted", b.halted()), true, b.halted() / 100f, "", "", Component.translatable("runo.hud.resume", key(Keys.EXECUTE)), missing, list);
+        int most = Mth.clamp((h - 150) / ROW, 1, 5);
+        if (tasks.isEmpty()) {
+            drawing(g, f, w, foot, b, list, true, most, true);
             return;
+        }
+        // Two panels, one over the other. Where they do not fit, first fewer blocks are named, then the one below says less, and only then they come down.
+        int rows = most, low = foot;
+        boolean brief = false;
+        while (true) {
+            least = 0;
+            int under = strip(g, f, w, foot, tasks, brief, false) + 3, need = drawing(g, f, w, foot, b, list, false, rows, false) + under + 4;
+            if (need <= foot) break;
+            if (rows > (brief ? 0 : 1)) rows--;
+            else if (!brief) {
+                brief = true;
+                rows = most;
+            } else {
+                low = need;
+                break;
+            }
+        }
+        drawing(g, f, w, low - strip(g, f, w, low, tasks, brief, false) - 3, b, list, false, rows, true);
+        strip(g, f, w, low, tasks, brief, true);
+    }
+
+    /** How wide the panel has to be at least, for there is another one under it; and then how wide it is. */
+    private static int least;
+
+    /** The drawing at hand: what it will take, and what can be done with it. With at most that many blocks by name. Returns how high it is. */
+    private static int drawing(GuiGraphics g, Font f, int w, int foot, ToClient.Bills b, Component list, boolean alone, int most, boolean paint) {
+        var missing = b.lines().stream().filter(l -> l.missing() > 0).toList();
+        if (b.halted() >= 0) { // it was a work until now: what matters is what it lacks, and how it goes on
+            return going(g, f, w, foot, Component.translatable("runo.hud.halted", b.halted()), true, b.halted() / 100f, "", "", Component.translatable("runo.hud.resume", key(Keys.EXECUTE)), missing, null, null, list, Math.min(most, 3), paint);
         }
         // As wide as the names ask for, and with no more of them than there is room for above the bar.
-        int rows = Math.min(Mth.clamp((h - 150) / ROW, 1, 5), missing.size()), more = missing.size() - rows;
+        int rows = Math.min(most, missing.size()), more = rows == 0 ? 0 : missing.size() - rows;
+        boolean bad = !missing.isEmpty();
         var lacks = lacks(missing);
-        var go = Component.translatable("runo.hud.execute", key(Keys.EXECUTE));
+        var go = Component.translatable(alone ? "runo.hud.execute" : "runo.hud.enqueue", key(Keys.EXECUTE));
         var drop = Component.translatable("runo.hud.clear", key(Keys.CLEAR));
         var few = Component.translatable("runo.hud.blocks.few", key(Keys.BLOCKS));
         var cuts = Component.translatable("runo.bill.cuts", number(b.cuts()));
         var fills = Component.translatable("runo.bill.fills", number(b.fills()));
-        int pw = rows == 0 ? 108 : wide(f, w, missing, rows, list, lacks), x = w - pw - 6;
+        int pw = least = Math.max(least, bad ? wide(f, w, missing, rows, list, lacks) : 108), x = w - pw - 6;
         boolean oneRow = f.width(go) + f.width(drop) + 18 <= pw, side = f.width(cuts) + f.width(fills) + 38 <= pw;
-        int ph = 28 + (side ? 11 : 22) + (b.moves() > 0 ? 10 : 0) + (rows == 0 ? 10 : 31 + rows * ROW + (more > 0 ? 9 : 0)) + (oneRow ? 14 : 24), y = Math.max(4, h * 11 / 20 - ph);
+        int ph = 28 + (side ? 11 : 22) + (b.moves() > 0 ? 10 : 0) + (bad ? 31 + rows * ROW + (more > 0 ? 9 : 0) : 10) + (oneRow ? 14 : 24), y = Math.max(4, foot - ph);
+        if (!paint) return ph;
         billTop = y;
         panel(g, x, y, pw, ph);
         g.drawString(f, go, x + 6, y + ph - (oneRow ? 12 : 22), 0xFFC94A, false);
         g.drawString(f, drop, oneRow ? x + pw - 6 - f.width(drop) : x + 6, y + ph - 12, 0xB89A5A, false);
         int cy = y + 6;
-        if (rows > 0) { // the first thing to be seen is what is not there, and what can be done about it
+        if (bad) { // the first thing to be seen is what is not there, and what can be done about it
             fit(g, f, lacks, x + 6, cy, pw - 12, 1, 0xFF9A80);
-            cy = missing(g, f, missing, rows, x, cy + 12, pw);
+            cy = rows == 0 ? cy + 15 : missing(g, f, missing, rows, x, cy + 12, pw);
             fit(g, f, list, x + 6, cy, pw - 12, 1, 0xFFC94A);
             g.fill(x + 6, cy + 11, x + pw - 6, cy + 12, 0x40B89A5A);
             cy += 16;
@@ -445,32 +475,151 @@ final class Hud {
         g.drawString(f, number(b.energy()) + " FE", x + 6, cy + 8, poor ? 0xFF9A80 : 0xCDB688, false);
         var have = number(b.power());
         g.drawString(f, have, x + pw - 6 - f.width(have), cy + 8, poor ? 0xFF9A80 : 0x9A8A6A, false);
-        if (rows > 0) return;
+        if (bad) return ph;
         cy += 19;
         var ok = Component.translatable("runo.bill.ok");
         g.drawString(f, ok, x + 6, cy, 0x9BE07A, false);
         if (!b.lines().isEmpty()) fit(g, f, few, x + pw - 6 - Math.min(f.width(few), pw - 20 - f.width(ok)), cy, pw - 20 - f.width(ok), 1, 0xB89A5A);
+        return ph;
     }
 
-    /** A work under way, or one that had to stop: how far it is, what it lacks, and what its key does now. */
-    private static void going(GuiGraphics g, Font f, int w, int h, Component says, boolean bad, float k, String at, String end, Component act, List<ToClient.Line> missing, Component list) {
-        int rows = Math.min(Mth.clamp((h - 150) / ROW, 1, 3), missing.size());
-        int pw = Math.max(rows == 0 ? 108 : wide(f, w, missing, rows, list, says), 12 + Math.max(f.width(says), f.width(end) + 10 + f.width(act))), x = w - pw - 6; // as wide as at the end, not to grow on the way
-        int ph = 38 + (rows == 0 ? 0 : 16 + rows * ROW + (missing.size() > rows ? 9 : 0)), y = billTop = Math.max(4, h * 11 / 20 - ph);
+    /** How that work stands, in few words. */
+    static Component stands(ToClient.Task t) {
+        var st = Job.Status.values()[Mth.clamp(t.status(), 0, Job.Status.values().length - 1)];
+        if (t.kept()) return Component.translatable("runo.hud.queue.kept");
+        if (t.aside() || st != Job.Status.WORKING) return Component.translatable("runo.status." + st.name().toLowerCase(Locale.ROOT));
+        return Component.translatable(t.undo() ? "runo.hud.undoing" : "runo.hud.working", 100 * t.done() / t.total());
+    }
+
+    /** Of those that wait, the first that will not have enough when its turn comes. What is said of the one that stands still comes with its blocks. */
+    private static int shortOf(List<ToClient.Task> tasks, @Nullable ToClient.Task but) {
+        for (int i = 0; i < tasks.size(); i++) if (tasks.get(i) != but && (tasks.get(i).kinds() > 0 || tasks.get(i).tired())) return i;
+        return -1;
+    }
+
+    /** How many come after it, and the key that shows them. */
+    @Nullable
+    private static Component more(List<ToClient.Task> tasks) {
+        return tasks.size() == 1 ? null : Component.translatable("runo.hud.queue", tasks.size() - 1).append(" (" + key(Keys.BLOCKS) + ")");
+    }
+
+    /** What is being done and what waits, with no drawing at hand. */
+    private static void works(GuiGraphics g, Font f, int w, int foot, List<ToClient.Task> tasks, Component list) {
+        var now = ClientBook.task();
+        var t = now == null ? tasks.get(0) : now;
+        boolean stands = now == null || t.status() != Job.Status.WORKING.ordinal();
+        var missing = stands ? t.lines().stream().filter(l -> l.missing() > 0).limit(3).toList() : List.<ToClient.Line>of();
+        int which = shortOf(tasks, stands ? t : null);
+        var act = Component.translatable("runo.hud.cancel", key(Keys.CANCEL));
+        var lacks = which < 0 ? null : new Lacking(tasks.get(which), which + 1);
+        for (int rows = 3; ; rows--) {
+            boolean fits = rows == 1 || going(g, f, w, foot, stands(t), stands, 0, " ", number(t.total()) + " / " + number(t.total()), act, missing, more(tasks), lacks, list, rows, false) <= foot - 4;
+            least = 0;
+            if (!fits) continue;
+            going(g, f, w, foot, stands(t), stands, (float) t.done() / t.total(), number(t.done()) + " / " + number(t.total()), number(t.total()) + " / " + number(t.total()),
+                    act, missing, more(tasks), lacks, list, rows, true);
+            return;
+        }
+    }
+
+    /** The same in short, under a drawing that has more to say; and in brief, only how far it is and how many come after it. Returns how high it is. */
+    private static int strip(GuiGraphics g, Font f, int w, int foot, List<ToClient.Task> tasks, boolean brief, boolean paint) {
+        var now = ClientBook.task();
+        var t = now == null ? tasks.get(0) : now;
+        boolean stands = now == null || t.status() != Job.Status.WORKING.ordinal();
+        var says = stands(t);
+        var more = more(tasks);
+        var act = Component.translatable("runo.hud.cancel", key(Keys.CANCEL));
+        int which = shortOf(tasks, stands && t.kinds() == 0 ? t : null), widest = Mth.clamp(w / 4 + 8, 108, 168);
+        if (more != null && (brief || 20 + f.width(says) + f.width(more) > Math.max(least, widest))) more = Component.literal("+" + (tasks.size() - 1) + " (" + key(Keys.BLOCKS) + ")");
+        int side = more == null ? 0 : f.width(more) + 8;
+        var lacks = which < 0 ? null : new Lacking(tasks.get(which), which + 1);
+        int pw = Math.max(least, Math.min(12 + Math.max(brief ? 0 : f.width(act), Math.max(f.width(says) + side, brief || lacks == null ? 0 : lacks.wide(f))), widest)), ph = brief ? 23 : 36 + (lacks == null ? 0 : 11);
+        least = pw;
+        if (!paint) return ph;
+        int x = w - pw - 6, y = foot - ph;
+        panel(g, x, y, pw, ph);
+        fit(g, f, says, x + 6, y + 5, pw - 12 - side, 1, stands ? 0xFF9A80 : 0xFFE6A0);
+        if (more != null) g.drawString(f, more, x + pw - 6 - f.width(more), y + 5, brief && lacks != null ? 0xFF9A80 : 0xCDB688, false);
+        meter(g, x + 6, y + 16, pw - 12, (float) t.done() / t.total(), 0xFFFFC94A);
+        if (brief) return ph;
+        if (lacks != null) lacks.draw(g, f, x + 6, y + 23, pw - 12);
+        fit(g, f, act, x + 6, y + ph - 12, pw - 12, 1, 0xB89A5A);
+        return ph;
+    }
+
+    /** One of the queue that will lack something: which one, how much, and of what, by its picture and by its name where there is room for it. */
+    private record Lacking(ToClient.Task t, int place) {
+        private Component says() {
+            return t.kinds() == 0 ? Component.translatable("runo.hud.queue.tired", place) : Component.translatable("runo.hud.queue.lacks", place, number(t.lacks()));
+        }
+
+        private Component of() {
+            return t.lack() == Items.AIR ? Component.translatable("runo.bill.loose") : new ItemStack(t.lack()).getHoverName();
+        }
+
+        private String others() {
+            return t.kinds() > 1 ? "+" + (t.kinds() - 1) : "";
+        }
+
+        int wide(Font f) {
+            int bare = f.width(says()) + (t.kinds() == 0 ? 0 : 13) + (others().isEmpty() ? 0 : f.width(others()) + 3), named = bare + f.width(of());
+            return t.kinds() == 0 || named > 156 ? bare : named;
+        }
+
+        void draw(GuiGraphics g, Font f, int x, int y, int room) {
+            int tail = t.kinds() == 0 ? 0 : 13 + (others().isEmpty() ? 0 : f.width(others()) + 3), at = x + Math.min(f.width(says()), room - tail);
+            fit(g, f, says(), x, y, room - tail, 1, 0xFF9A80);
+            if (t.kinds() == 0) return;
+            g.pose().pushPose();
+            g.pose().translate(at + 3, y - 1, 0);
+            g.pose().scale(0.6f, 0.6f, 0.6f);
+            item(g, t.lack() == Items.AIR ? ItemStack.EMPTY : new ItemStack(t.lack()), 0, 0);
+            g.pose().popPose();
+            at += 15;
+            int left = x + room - at - (others().isEmpty() ? 0 : f.width(others()) + 3);
+            if (f.width(of()) * 0.8f <= left) {
+                fit(g, f, of(), at, y, left, 1, 0xFF9A80);
+                at += Math.min(left, f.width(of())) + 3;
+            }
+            g.drawString(f, others(), at, y, 0xFF9A80, false);
+        }
+    }
+
+    /** A work under way, or one that had to stop: how far it is, what it lacks, and what its key does now. And, under it, what comes after it. Returns how high it is. */
+    private static int going(GuiGraphics g, Font f, int w, int foot, Component says, boolean bad, float k, String at, String end, Component act, List<ToClient.Line> missing, @Nullable Component more, @Nullable Lacking lacks, Component list, int most, boolean paint) {
+        int rows = Math.min(most, missing.size()), notes = 0;
+        int pw = Math.max(missing.isEmpty() ? 108 : wide(f, w, missing, rows, list, says), 12 + Math.max(f.width(says), f.width(end) + 10 + f.width(act))); // as wide as at the end, not to grow on the way
+        if (more != null || lacks != null) {
+            notes = (more == null ? 0 : 1) + (lacks == null ? 0 : 1);
+            pw = Math.max(pw, Math.min(12 + Math.max(more == null ? 0 : f.width(more), lacks == null ? 0 : lacks.wide(f)), Mth.clamp(w / 4 + 8, 108, 168)));
+        }
+        pw = least = Math.max(pw, least);
+        int x = w - pw - 6, ph = 38 + (missing.isEmpty() ? 0 : 16 + rows * ROW + (missing.size() > rows ? 9 : 0)) + (notes == 0 ? 0 : 3 + notes * 10), y = Math.max(4, foot - ph);
+        if (!paint) return ph;
+        billTop = y;
         panel(g, x, y, pw, ph);
         g.drawString(f, says, x + 6, y + 6, bad ? 0xFF9A80 : 0xFFE6A0, false);
         meter(g, x + 6, y + 18, pw - 12, k, 0xFFFFC94A);
-        if (rows > 0) {
+        if (notes > 0) {
+            int cy = y + ph - 16 - notes * 10;
+            g.fill(x + 6, cy - 1, x + pw - 6, cy, 0x40B89A5A);
+            cy += 2;
+            if (more != null) fit(g, f, more, x + 6, cy, pw - 12, 1, 0xCDB688);
+            if (lacks != null) lacks.draw(g, f, x + 6, more == null ? cy : cy + 10, pw - 12);
+        }
+        if (!missing.isEmpty()) {
             int cy = missing(g, f, missing, rows, x, y + 27, pw);
             fit(g, f, list, x + 6, cy, pw - 12, 1, 0xFFC94A);
         }
         g.drawString(f, act, at.isEmpty() ? x + 6 : x + pw - 6 - f.width(act), y + ph - 12, 0xFFC94A, false);
         if (!at.isEmpty()) {
             g.drawString(f, at, x + 6, y + ph - 12, 0xCDB688, false);
-            return;
+            return ph;
         }
         var drop = Component.translatable("runo.hud.clear", key(Keys.CLEAR));
         if (f.width(act) + f.width(drop) + 18 <= pw) g.drawString(f, drop, x + pw - 6 - f.width(drop), y + ph - 12, 0xB89A5A, false);
+        return ph;
     }
 
     /** As wide as the names of the blocks ask for, up to a quarter of the screen. */
@@ -543,7 +692,7 @@ final class Hud {
         g.fill(x + 1, y + 1, x + 1 + (int) ((w - 2) * Mth.clamp(k, 0, 1)), y + 3, argb);
     }
 
-    private static void panel(GuiGraphics g, int x, int y, int w, int h) {
+    static void panel(GuiGraphics g, int x, int y, int w, int h) {
         g.fill(x + 1, y, x + w - 1, y + h, PANEL);
         g.fill(x, y + 1, x + 1, y + h - 1, PANEL);
         g.fill(x + w - 1, y + 1, x + w, y + h - 1, PANEL);
@@ -611,6 +760,11 @@ final class Hud {
     }
 
     // ---- words
+
+    /** How many lines of it are still to be seen. */
+    private static int saying() {
+        return (int) ClientBook.said.stream().filter(s -> ClientBook.seconds - s.at() < 3.9).count();
+    }
 
     private static void said(GuiGraphics g, Font f, int w, int h) {
         int y = h - 86 - LIFT; // above the line where the game and other mods write their own notices

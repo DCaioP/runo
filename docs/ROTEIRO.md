@@ -89,16 +89,29 @@ falta, e a tecla. Clicar numa linha abre a folha de escolha; o desenho todo troc
 bastante, somando mochila, baú ou rede e o próprio corte, e descontando o que as outras linhas vão gastar.
 O que fica enterrado aceita qualquer enchimento, mas nunca gasta o que falta para as partes que exigem aquele bloco. A folha mostra quais servem e quais a pessoa tem.
 
-**Obra que para por falta de bloco:** depois de uns 2 segundos sem o bloco, o que falta volta a ser desenho e o painel diz até onde foi e o que falta. Trocado o bloco, quando não falta mais
-nada ela segue sozinha; com `X`, segue do mesmo jeito. É a mesma obra: um desfazer só leva tudo embora e devolve tudo o que foi pago. Desenhar mais, apagar ou desfazer encerra essa espera.
-Vale só para a obra do livro: a do Monólito espera no lugar, sem prazo. Ao desfazer, o que volta ao
+**Fila de obras:** `X` sempre põe em execução. Parado, o livro começa; trabalhando, o desenho novo entra no fim da fila (até 8, `works` na configuração do servidor). O livro faz uma por vez, na
+ordem. `X` sem nada desenhado não para nada: diz quantas há e qual tecla cancela. `N` mostra a fila: cada obra com o que VAI gastar de blocos, energia e tempo, já descontado o que as de antes
+levam e somado o que elas cortam, e o total de todas. Ali se troca um bloco de uma que espera, a ordem, ou se tira uma; "Cancelar todas" fica só ali, sem tecla.
+- **Nada é pago antes da vez.** A fila não reserva nem gasta: mostra previsão.
+- **Desenha-se sobre o que vai ser:** o traço, a prévia e a conta partem do mundo com as obras da fila já feitas, nos dois lados. O holograma do que está na fila é mais apagado que o do desenho.
+- **`Shift + X` cancela a que está andando**, e a próxima começa. O que falta volta a ser desenho, junto com o que estava desenhado em cima dela; `X` de novo continua, na frente da fila, como a
+  mesma obra: um desfazer só leva tudo. Por isso um cancelamento sem querer não custa nada. Desenhar mais nele, apagar ou desfazer encerra essa espera.
+- **Ordem:** a que foi desenhada em cima de outra nunca passa na frente dela.
+- **`Z`** tira da fila a última que entrou, se ela não começou. A que começou, cancela-se antes. Obra pronta não se desfaz enquanto houver na fila outra desenhada no mesmo lugar.
+- Longe demais, em outra dimensão ou fora do jogo, a obra espera onde está, e a fila fica salva no mundo.
+- O fim grande, com luz e música, é o da última; entre uma e outra, só um toque.
+
+**Obra a que falta alguma coisa:** depois de uns 2 segundos sem o bloco, ela fica esperando na fila, marcada, e a próxima passa na frente, menos a que foi desenhada em cima dela. Ela volta
+sozinha quando há tudo o que falta, ou uma boa carga (256) do bloco por que parou, e não a cada bloco que se apanha no caminho; `X` sem nada desenhado manda tentar já. Trocado o bloco na lista,
+segue sozinha. É a mesma obra: um desfazer só devolve tudo o que foi pago. A do Monólito espera no lugar, e a fila dele não troca de ordem. Ao desfazer, o que volta ao
 lugar espera pelo que ainda vai ser quebrado; só fica de fora o bloco que não está em lugar nenhum.
 
 **No máximo 2 rascunhos por pessoa.** Distância separa: a menos de 128 blocos (mesma dimensão) é o mesmo; mais longe abre o segundo; num terceiro
 lugar o livro pergunta qual largar. Rascunho que volta de um Monólito e não acha vaga espera por uma, guardado.
 
 **Obra gigante:** vai em pedaços. O que limita não é a distância do Monólito, é o tamanho de um rascunho (capa e Monólito): blocos demais num só pesam na tela, na
-rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um depois do outro, a até 256 blocos dele, ou 512 com o Coração.
+rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um depois do outro, a até 256 blocos dele, ou 512 com o Coração. A tela dele mostra a fila, com o que cada um vai gastar.
+Ele trabalha ao mesmo tempo que o livro, então não aceita um rascunho desenhado em cima do que o livro ainda vai fazer.
 
 ## Applied
 - O Elo liga o livro clicando em **qualquer bloco da rede** (cabo, terminal, ponto de acesso), ou pondo o livro, ou a página, no espaço do ponto de acesso, como o

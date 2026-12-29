@@ -15,6 +15,8 @@ import runo.core.Mold;
 import runo.core.Op;
 import runo.core.Row;
 
+import java.util.UUID;
+
 /** What the player asks. The server checks everything again. */
 public final class ToServer {
     private ToServer() {}
@@ -43,7 +45,11 @@ public final class ToServer {
         /** Do again what was undone. */
         REDO,
         /** The mold the trail is made by, or -1. */
-        MOLD
+        MOLD,
+        /** Give up the work that is going on: what is left of it is a drawing again. */
+        CANCEL,
+        /** The same of everything there is to be done. */
+        CANCEL_ALL
     }
 
     public record Act(Action action, int arg) implements Net.Packet {
@@ -166,21 +172,42 @@ public final class ToServer {
         }
     }
 
-    /** In the drawing around the player, one block for another: everywhere there is one of the first, or wherever just anything would do. */
-    public record Swap(boolean loose, Block from, BlockState to) implements Net.Packet {
+    public enum With { UP, DOWN, OUT, /** The list is open at it: what there is to build with is told for that one. */ LOOK }
+
+    /** Something about one of the works that are to be done. None is the drawing at hand. */
+    public record Task(With what, @Nullable UUID work) implements Net.Packet {
         @Override
         public void write(FriendlyByteBuf b) {
+            b.writeEnum(what);
+            b.writeNullable(work, FriendlyByteBuf::writeUUID);
+        }
+
+        static Task read(FriendlyByteBuf b) {
+            return new Task(b.readEnum(With.class), b.readNullable(FriendlyByteBuf::readUUID));
+        }
+
+        void handle(ServerPlayer p) {
+            Grimoire.task(p, what, work);
+        }
+    }
+
+    /** In the drawing around the player, or in a work that is still to be done, one block for another: everywhere there is one of the first, or wherever just anything would do. */
+    public record Swap(@Nullable UUID work, boolean loose, Block from, BlockState to) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeNullable(work, FriendlyByteBuf::writeUUID);
             b.writeVarInt(Block.getId(from.defaultBlockState())).writeVarInt(Block.getId(to)).writeBoolean(loose);
         }
 
         static Swap read(FriendlyByteBuf b) {
+            var work = b.readNullable(FriendlyByteBuf::readUUID);
             var from = Block.stateById(b.readVarInt()).getBlock();
             var to = Block.stateById(b.readVarInt());
-            return new Swap(b.readBoolean(), from, to);
+            return new Swap(work, b.readBoolean(), from, to);
         }
 
         void handle(ServerPlayer p) {
-            Grimoire.swap(p, loose, from, to);
+            Grimoire.swap(p, work, loose, from, to);
         }
     }
 

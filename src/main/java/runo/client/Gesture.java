@@ -362,16 +362,14 @@ final class Gesture {
         if (mc.player == null || mc.level == null || !ClientBook.open()) return;
         var from = mc.player.getEyePosition(partial);
         var dir = mc.player.getViewVector(partial);
-        var near = ClientBook.draftAt(mc.player.blockPosition());
-        var view = new View(mc.level, near == null ? null : near.map);
-        aim = trace(view, from, from.add(dir.scale(Config.REACH.get())), ClientBook.page() == Page.LINK);
+        aim = trace(view(mc.player.blockPosition()), from, from.add(dir.scale(Config.REACH.get())), ClientBook.page() == Page.LINK);
         if (mark == null) zero = mc.player.getBlockY() - 1;
     }
 
     @Nullable
     private static BlockHitResult trace(View view, Vec3 from, Vec3 to, boolean raw) {
         return BlockGetter.traverseBlocks(from, to, view, (v, p) -> {
-            BlockState s = raw ? v.real(p.getX(), p.getY(), p.getZ()) : v.get(p);
+            BlockState s = raw ? v.now(p.getX(), p.getY(), p.getZ()) : v.get(p);
             if (s.isAir() || s.canBeReplaced() || !raw && Terrain.isGrowth(s) && !s.canOcclude() && !s.is(net.minecraft.tags.BlockTags.LEAVES)) return null;
             var hit = v.level.clipWithInteractionOverride(from, to, p, s.getShape(v.level, p), s);
             if (hit == null && s.getShape(v.level, p).isEmpty()) hit = net.minecraft.world.phys.shapes.Shapes.block().clip(from, to, p);
@@ -380,8 +378,7 @@ final class Gesture {
     }
 
     static View view(BlockPos at) {
-        var d = ClientBook.draftAt(at);
-        return new View(Minecraft.getInstance().level, d == null ? null : d.map);
+        return ClientBook.view(at);
     }
 
     // ---- buttons
@@ -834,7 +831,7 @@ final class Gesture {
     /** Works out which face would move, when it is another one or the land may have changed. */
     private static void light(@Nullable Page p) {
         var at = pressing && start != null ? start : aim == null ? null : aim.getBlockPos();
-        if (p != Page.SPROUT && p != Page.WELL || at == null || rubbing || ClientBook.working()) {
+        if (p != Page.SPROUT && p != Page.WELL || at == null || rubbing) {
             side = null;
             sideOf = null;
             return;
@@ -1049,7 +1046,7 @@ final class Gesture {
 
     private static void preview(@Nullable Page p) {
         Op now = null;
-        if (p != null && p.op != null && !ClientBook.working() && !rubbing) {
+        if (p != null && p.op != null && !rubbing) {
             if (p.dragsAlong()) now = pressing && start != null && end() != null && !end().equals(start) ? make(p, start, end(), face) : null;
             else if (p == Page.TRAIL) {
                 var more = aim == null || path.isEmpty() || closes() || flat(aim.getBlockPos(), path.get(path.size() - 1)) <= 1 ? null : foot();
@@ -1092,7 +1089,7 @@ final class Gesture {
         for (var e : got.cells.long2ObjectEntrySet()) {
             if (d != null && d.map.get(e.getLongKey()) == e.getValue()) continue;
             var at = BlockPos.of(e.getLongKey());
-            var there = level.getBlockState(at);
+            var there = land.real(at.getX(), at.getY(), at.getZ());
             if (there == e.getValue() && (d == null || !d.map.cells.containsKey(e.getLongKey())) || Terrain.isOwned(level, at, there)) continue;
             ghost.put(e.getLongKey(), e.getValue(), false);
         }

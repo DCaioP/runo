@@ -26,7 +26,7 @@ final class Music {
     private static final String[] NAMES = {"work.ground", "work.pulse", "work.glory"};
     /** How long it has been playing; it stands still while the game does, as the sound does. */
     private static long played, seen;
-    private static int waited, total;
+    private static int waited, total, behind;
     private static long step = -1;
 
     private Music() {}
@@ -35,9 +35,14 @@ final class Music {
         return LAYERS[0] != null;
     }
 
-    /** How many blocks the last work had. */
+    /** How many blocks the last work had, with those that went right before it. */
     static int total() {
         return total;
+    }
+
+    /** Another work begins right after that one: it is all one thing to do, and the music goes on. */
+    static void next() {
+        behind = total;
     }
 
     /** Called at each frame, for ticks are too far apart to keep time. True once at each quarter of a beat: what sounds now is in time. */
@@ -54,7 +59,8 @@ final class Music {
     static void tick() {
         var b = ClientBook.bills;
         boolean job = b != null && b.jobTotal() > 0, going = job && b.jobStatus() == Job.Status.WORKING.ordinal();
-        if (job) total = b.jobTotal();
+        if (job) total = behind + b.jobTotal();
+        else behind = 0;
         waited = going ? waited + 1 : 0;
         if (!on()) {
             if (going && waited >= CALL && total >= SMALL && Config.MUSIC.get() && Config.SOUNDS.get()) begin();
@@ -94,7 +100,7 @@ final class Music {
 
     static void clear() {
         end();
-        waited = total = 0;
+        waited = total = behind = 0;
     }
 
     private static final class Layer extends AbstractTickableSoundInstance {

@@ -55,10 +55,14 @@ First release.
   brush. `Z` or `Ctrl+Z` undoes and `Ctrl+Shift+Z` redoes, strokes and finished works alike.
 - The blocks that will be placed can be chosen: a click on a line of the bill opens the leaf where it is changed for another, and the drawing follows.
 - A key for that list (`N`): it opens on what is missing, with what you have enough of on offer first, counting the bag, the chest or network and the cut itself. The panel in the corner
-  begins with what is missing, too. A work that ran out of a block says of which, and goes on by itself, as the same work, once another is chosen in its place.
+  begins with what is missing, too. A work that ran out of a block says of which, and goes on by itself, as the same work, once the block is there or another is chosen in its place.
+- A queue of works. `X` while the book is busy puts the new drawing in the queue, up to eight (`works` in the server config), and what is drawn next begins from the land as it is going to be.
+  `N` shows them all: what each is going to take, in order, counting what the ones before it use and dig up, and the total. There the order is changed, a block of one that waits, or one is
+  taken out. Nothing is paid before its turn. One that lacks something lets the next go first, and comes back by itself.
+- `Shift` + `X` cancels the work that is going on. What is left is a drawing again, and `X` goes on with it as the same work.
 - The Sprout and the Well move what the brush covers or, with the mode key, the whole face: everything flush with the block that was grabbed. What would move
   is lit, and so is the side of the Stake's area that is being aimed at, even through the ground.
-- The Monolith, and the Heart of the Mountain that improves it. It holds eight drafts and does one after the other, for works too big to be drawn at once.
+- The Monolith, and the Heart of the Mountain that improves it. It holds eight drafts and does one after the other, for works too big to be drawn at once, and its screen lists what each is going to take.
 - The Link ties the book to a chest or to a network of Applied Energistics 2: by using it on any block of the network, or by putting the book in the slot of a wireless
   access point. Used on a Monolith it ties the stone as well, and a network that touches the stone needs no link at all. Both say when they are out of reach.
   The book shows the next step: the place on the page bar where the Link goes, and then how to use it.

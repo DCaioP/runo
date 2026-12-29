@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.*;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.level.BlockEvent;
@@ -1465,7 +1466,7 @@ public final class WorkTests {
         });
     }
 
-    /** Out of a block, the work stops. With others in its place it goes on by itself, as the same work: one step back takes all of it, and gives back all that was paid. */
+    /** Out of a block, the work waits. With others in its place it goes on by itself, as the same work: one step back takes all of it, and gives back all that was paid. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void a_stopped_work_goes_on_with_other_blocks(GameTestHelper t) {
         var b = new Bench(t);
@@ -1483,23 +1484,21 @@ public final class WorkTests {
         b.whenDone(() -> {
             b.check(b.draftSize() > 0 && b.draftSize() < asked, "it stops half way: " + b.draftSize() + " of " + asked);
             b.same(b.has(Items.OAK_PLANKS), 640, "and takes nothing else without asking");
-            b.check(b.data.halt != null && b.data.halt.rest() == b.data.drafts[0], "it is remembered as a work that stopped");
-            b.same(b.data.halt.done(), (asked - b.draftSize()) * 100 / asked, "how far it was");
-            for (var from : b.drawing().values().stream().map(net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase::getBlock).distinct().toList()) {
-                Grimoire.swap(b.player, false, from, planks);
+            b.same(b.queue().size(), 1, "it waits in the queue");
+            var job = b.queue().get(0);
+            b.check(job.aside && job.status == Job.Status.NO_MATERIAL, "and says for what: " + job.status + " " + job.missing);
+            for (var from : job.todo.map.cells.values().stream().map(BlockBehaviour.BlockStateBase::getBlock).distinct().toList()) {
+                Grimoire.swap(b.player, job.id, false, from, planks);
                 b.check(!b.busy(), "what is buried is still missing, so it waits");
             }
             b.act(Action.UNDO);
             b.act(Action.REDO);
-            b.check(!b.busy() && b.data.halt != null, "a choice taken back and made again is no reason to give up");
-            Grimoire.swap(b.player, true, Blocks.AIR, planks);
+            b.check(!b.busy(), "a choice taken back and made again is no reason to begin");
+            Grimoire.swap(b.player, job.id, true, Blocks.AIR, planks);
             b.check(b.busy(), "nothing is missing any more: it goes on by itself");
-            var job = runo.book.Works.of(b.level.getServer()).byBook(b.player.getUUID());
             b.check(job.total == asked && job.placed > 0, "it is the same work: " + job.placed + " of " + job.total);
-            b.same(b.data.undo.size(), 0, "with nothing else to take back");
             b.whenDone(() -> {
                 b.same(b.draftSize(), 0, "draft left: " + b.leftovers());
-                b.check(b.data.halt == null, "it is over");
                 b.check(b.at(20, 13, 20).is(Blocks.OAK_PLANKS), "the top is of planks: " + b.at(20, 13, 20));
                 b.same(b.data.undo.size(), 1, "one work to take back");
                 b.act(Action.UNDO);
@@ -1527,7 +1526,7 @@ public final class WorkTests {
         b.op(Page.WELL, b.abs(14, 8, 14), b.abs(14, 8, 14), Direction.UP, 2, 3);
         int hollow = b.draftSize();
         b.op(Page.SPROUT, b.abs(26, 8, 26), b.abs(26, 8, 26), Direction.UP, 6, 5);
-        Grimoire.swap(b.player, false, Blocks.GRASS_BLOCK, Blocks.OAK_PLANKS.defaultBlockState());
+        Grimoire.swap(b.player, null, false, Blocks.GRASS_BLOCK, Blocks.OAK_PLANKS.defaultBlockState());
         b.act(Action.EXECUTE);
         b.whenDone(() -> {
             b.same(b.draftSize(), 0, "draft left: " + b.leftovers());
@@ -1542,7 +1541,7 @@ public final class WorkTests {
         });
     }
 
-    /** It is also the same work when the key does it, with more of the block; but not when something else was drawn, or when what was done is taken back. */
+    /** It is also the same work when the key makes it try again, with more of the block, and after it was cancelled; but not when something else was drawn, or when what was done is taken back. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void a_stopped_work_is_forgotten_by_what_is_drawn(GameTestHelper t) {
         var b = new Bench(t);
@@ -1555,14 +1554,20 @@ public final class WorkTests {
         int asked = b.draftSize();
         b.act(Action.EXECUTE);
         b.whenDone(() -> {
-            b.check(b.data.halt != null, "it stopped");
+            b.check(b.queue().size() == 1 && b.queue().get(0).aside, "it stopped");
             b.give(Items.DIRT, 20);
             b.act(Action.EXECUTE);
+            b.check(b.busy(), "the key makes it try again");
             b.whenDone(() -> {
-                b.check(b.data.halt != null && b.data.halt.job().total == asked, "and stopped again, as the same work");
+                b.check(b.queue().size() == 1 && b.queue().get(0).total == asked, "and stopped again, as the same work");
+                b.act(Action.UNDO);
+                b.same(b.queue().size(), 1, "it is half done: it is cancelled first");
+                b.act(Action.CANCEL);
+                b.check(b.queue().isEmpty() && b.halt() != null && b.halt().rest() == b.data.drafts[0], "what is left is a drawing again");
+                b.same(b.halt().done(), (asked - b.draftSize()) * 100 / asked, "how far it was");
                 b.same(b.data.undo.size(), 1, "one work to take back");
                 b.act(Action.UNDO);
-                b.check(b.data.halt == null, "it is being taken back: there is nothing to go on with");
+                b.check(b.halt() == null, "it is being taken back: there is nothing to go on with");
                 b.whenDone(() -> {
                     b.same(b.snapshot(), before, "the land as it was");
                     b.same(b.has(Items.DIRT) + b.has(Items.COBBLESTONE), 124, "with all the earth and rock");
@@ -1570,35 +1575,18 @@ public final class WorkTests {
                     b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 5, 4);
                     b.act(Action.EXECUTE);
                     b.whenDone(() -> {
-                        b.check(b.data.halt != null, "stopped a third time");
+                        b.act(Action.CANCEL);
+                        b.check(b.halt() != null, "stopped a third time");
                         b.op(Page.WELL, b.abs(12, 8, 12), b.abs(12, 8, 12), Direction.UP, 2, 1);
-                        b.check(b.data.halt == null, "it is another drawing now");
+                        b.check(b.halt() == null, "it is another drawing now");
                         b.give(Items.OAK_PLANKS, 640);
-                        for (var from : b.drawing().values().stream().filter(s -> !s.isAir()).map(net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase::getBlock).distinct().toList()) Grimoire.swap(b.player, false, from, Blocks.OAK_PLANKS.defaultBlockState());
-                        Grimoire.swap(b.player, true, Blocks.AIR, Blocks.OAK_PLANKS.defaultBlockState());
+                        for (var from : b.drawing().values().stream().filter(s -> !s.isAir()).map(BlockBehaviour.BlockStateBase::getBlock).distinct().toList()) Grimoire.swap(b.player, null, false, from, Blocks.OAK_PLANKS.defaultBlockState());
+                        Grimoire.swap(b.player, null, true, Blocks.AIR, Blocks.OAK_PLANKS.defaultBlockState());
                         b.check(!b.busy(), "and it does not begin before it is told to");
                         b.done();
                     });
                 });
             });
-        });
-    }
-
-    /** A work that waits for a block makes way for whoever asks for the list. One that is going on does not. */
-    @GameTest(template = T, timeoutTicks = LONG)
-    public static void the_list_of_blocks_stops_a_work_that_waits(GameTestHelper t) {
-        var b = new Bench(t);
-        b.goodTools();
-        b.flat(8);
-        b.give(Items.DIRT, 40);
-        b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 5, 4);
-        b.act(Action.EXECUTE);
-        b.act(Action.SCREEN, 1);
-        b.check(b.busy(), "it has everything for now, and goes on");
-        t.startSequence().thenWaitUntil(() -> b.check(b.busy() && runo.book.Works.of(b.level.getServer()).byBook(b.player.getUUID()).status == Job.Status.NO_MATERIAL, "not waiting yet")).thenExecute(() -> {
-            b.act(Action.SCREEN, 1);
-            b.check(!b.busy() && b.data.halt != null && b.draftSize() > 0, "what is left is a drawing at once: " + b.draftSize());
-            b.done();
         });
     }
 
@@ -1619,10 +1607,10 @@ public final class WorkTests {
         // Only the grass of the line of dirt.
         long grass = first.values().stream().filter(s -> s.is(Blocks.GRASS_BLOCK)).count(), dirt = first.entrySet().stream().filter(e -> e.getValue().is(Blocks.DIRT) && !b.data.drafts[0].map.loose.contains(e.getKey().longValue())).count();
         b.check(grass > 10 && dirt > 10, "both are seen: " + grass + ", " + dirt);
-        Grimoire.swap(b.player, false, Blocks.GRASS_BLOCK, planks);
+        Grimoire.swap(b.player, null, false, Blocks.GRASS_BLOCK, planks);
         b.same(b.drawing().values().stream().filter(planks::equals).count(), grass, "grass for planks");
         b.same(b.drawing().size(), first.size(), "nothing else is drawn");
-        Grimoire.swap(b.player, false, Blocks.DIRT, planks);
+        Grimoire.swap(b.player, null, false, Blocks.DIRT, planks);
         b.same(b.drawing().values().stream().filter(planks::equals).count(), grass + dirt, "and dirt for planks");
         b.same(b.data.drafts[0].map.loose.size(), loose, "what is buried is still whatever there is");
         b.act(Action.UNDO);
@@ -1632,7 +1620,7 @@ public final class WorkTests {
         b.act(Action.REDO);
         // What cannot be: nothing happens.
         var now = b.drawing();
-        for (var no : new Block[]{Blocks.BEDROCK, Blocks.CHEST, Blocks.WATER, Blocks.OAK_DOOR, Blocks.TORCH, Blocks.AIR, Blocks.SPAWNER}) Grimoire.swap(b.player, false, Blocks.OAK_PLANKS, no.defaultBlockState());
+        for (var no : new Block[]{Blocks.BEDROCK, Blocks.CHEST, Blocks.WATER, Blocks.OAK_DOOR, Blocks.TORCH, Blocks.AIR, Blocks.SPAWNER}) Grimoire.swap(b.player, null, false, Blocks.OAK_PLANKS, no.defaultBlockState());
         b.same(b.drawing(), now, "what cannot be asked for");
         // Turned as the old one was.
         var stairs = Choice.dress(Blocks.STONE_BRICK_STAIRS.defaultBlockState(), Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST).setValue(StairBlock.HALF, Half.TOP));
@@ -1659,7 +1647,7 @@ public final class WorkTests {
         b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 9, 15);
         int all = b.draftSize(), loose = b.data.drafts[0].map.loose.size();
         b.check(loose > 4096 && all <= 8192 && all + loose > 8192, "big: " + all + ", " + loose);
-        Grimoire.swap(b.player, true, Blocks.AIR, Blocks.SANDSTONE.defaultBlockState());
+        Grimoire.swap(b.player, null, true, Blocks.AIR, Blocks.SANDSTONE.defaultBlockState());
         b.same(b.drawing().values().stream().filter(s -> s.is(Blocks.SANDSTONE)).count(), (long) loose, "all that was buried");
         b.same(b.draftSize(), all, "size");
         b.check(b.data.drafts[0].map.loose.isEmpty(), "and is no longer just any block");
@@ -1674,7 +1662,7 @@ public final class WorkTests {
         var b = new Bench(t);
         b.flat(8);
         b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 3, 3);
-        Grimoire.swap(b.player, false, Blocks.GRASS_BLOCK, Blocks.BRICKS.defaultBlockState());
+        Grimoire.swap(b.player, null, false, Blocks.GRASS_BLOCK, Blocks.BRICKS.defaultBlockState());
         b.page(Page.MOSS);
         Grimoire.point(b.player, Use.PICK, b.abs(20, 11, 20), Direction.UP, 0);
         b.same(b.data.palette, java.util.List.of(Blocks.BRICKS.defaultBlockState()), "picked from the drawing");
@@ -1765,7 +1753,7 @@ public final class WorkTests {
         });
     }
 
-    private static runo.block.MonolithBlockEntity monolith(Bench b, int x, int y, int z) {
+    static runo.block.MonolithBlockEntity monolith(Bench b, int x, int y, int z) {
         b.level.setBlock(b.abs(x, y, z), ModRegistry.MONOLITH.get().defaultBlockState(), 3);
         ModRegistry.MONOLITH.get().setPlacedBy(b.level, b.abs(x, y, z), ModRegistry.MONOLITH.get().defaultBlockState(), null, ItemStack.EMPTY);
         return (runo.block.MonolithBlockEntity) b.level.getBlockEntity(b.abs(x, y, z));

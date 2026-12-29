@@ -79,8 +79,14 @@ final class Mesh implements AutoCloseable {
 
     /** Makes stale sections again, the ones asked first, for at most this long. */
     void build(Level level, BlockMap map, long nanos) {
+        build(level, map, runo.core.Layers.NONE, nanos);
+    }
+
+    /** @param under what is to be done before it: it is the land that this one changes */
+    void build(Level level, BlockMap map, runo.core.Layers under, long nanos) {
+        if (stale.isEmpty()) return;
         long until = System.nanoTime() + nanos;
-        var view = new View(level, null);
+        var view = new View(level, null, under);
         while (!stale.isEmpty()) {
             long s = stale.removeFirstLong();
             var old = parts.remove(s);
@@ -112,7 +118,7 @@ final class Mesh implements AutoCloseable {
                     var there = loose ? BlockMap.AIR : view.real(x, y, z);
                     if (there == want) continue;
                     if (fill == null) fill = begin(FILL);
-                    boolean over = !Terrain.isOpen(there);
+                    boolean over = !Terrain.isOpen(there) || !loose && !Terrain.isOpen(view.now(x, y, z));
                     block(fill, level, view, map, want, at, x - x0, y - y0, z - z0, over);
                     if (want.canOcclude()) {
                         if (net == null) net = begin(NET);

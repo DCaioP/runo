@@ -56,5 +56,11 @@ public final class JeiPages implements IModPlugin {
                 return s.outside();
             }
         });
+        r.addGuiContainerHandler(runo.client.MonolithScreen.class, new IGuiContainerHandler<>() {
+            @Override
+            public @NotNull List<Rect2i> getGuiExtraAreas(@NotNull runo.client.MonolithScreen s) {
+                return s.outside();
+            }
+        });
     }
 }
