@@ -375,6 +375,7 @@ final class StudioScene {
             case RIVER -> new float[]{10, 10, -26, 34, 0.062f};
             case MOUNTAIN -> new float[]{14, 40, -6, 36, 0.080f};
             case PEBBLE -> new float[]{12, 20, -14, 34, 0.088f};
+            case TIDE -> new float[]{8, 14, -14, 28, 0.066f};
             case RAIN -> new float[]{8, 10, -18, 30, 0.068f};
             case SEED -> new float[]{10, 20, -16, 36, 0.066f};
             case TRAIL -> new float[]{10, 24, -14, 36, 0.056f};
@@ -399,7 +400,7 @@ final class StudioScene {
             set(tool, "busy", busy);
             set(tool, "pulled", busy ? (int) (16 * ease((u - 0.24f) / 0.36f)) : 0);
             set(tool, "turn", p != Page.PLATE || u < 0.28f ? 0 : u < 0.5f ? 1 : u < 0.72f ? 2 : 3);
-            set(tool, "dry", p == Page.RIVER && u > 0.5f && u < 0.86f);
+            set(tool, "dry", p == Page.RIVER && u > 0.5f && u < 0.86f || p == Page.TIDE && u > 0.5f && u < 0.72f);
             if (Math.abs(t - 0.22f * 3.9f) < step / 2) call(tool, "did", acts[p == Page.PLATE ? 6 : 0]); // a mode, or a use
             call(tool, "frame", step, 120 * sin(u + 0.25), 0f);
             ps.pushPose();

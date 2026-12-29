@@ -30,7 +30,8 @@ public enum Page {
     COMPASS("rune_compass", Op.Type.COMPASS, 1, 0, 5),
     TRAIL("rune_trail", Op.Type.TRAIL, 1, 0, 4),
     SEED("rune_seed", Op.Type.SEED, 4, 0, 16),
-    RAIN("rune_rain", Op.Type.RAIN, 7, 2, 20);
+    RAIN("rune_rain", Op.Type.RAIN, 7, 2, 20),
+    TIDE("rune_tide", Op.Type.TIDE, 8, 2, 32);
 
     public final String item;
     @Nullable public final Op.Type op;
@@ -83,6 +84,6 @@ public enum Page {
 
     /** Drawn by grabbing a face and pulling it. */
     public boolean pulls() {
-        return this == SPROUT || this == WELL || this == MOUNTAIN;
+        return this == SPROUT || this == WELL || this == MOUNTAIN || this == TIDE;
     }
 }

@@ -388,6 +388,7 @@ public final class Grimoire {
 
     /** A trail is begun in one place and ended in another, with whoever draws it on the way: it is its end that has to be near. */
     private static boolean near(ServerPlayer p, Op op) {
+        if (op.type() == Op.Type.TIDE) return near(p, op.a());
         if (op.type() != Op.Type.TRAIL) return near(p, op.a()) && near(p, op.b());
         int far = Config.REACH.get() + 8 + Config.SIDE[2].get();
         return near(p, op.b()) && op.a().closerThan(op.b(), far) && op.path().stream().allMatch(q -> q.closerThan(op.b(), far));
@@ -406,7 +407,8 @@ public final class Grimoire {
             return;
         }
         int radius = op.whole() ? (Config.SIDE[cover(find(p))].get() - 1) / 2 : op.radius(); // a whole face is as wide as the cover allows
-        op = new Op(op.type(), op.a(), op.b(), op.face(), op.amount(), radius, op.mode(), op.alt(), sel, op.type() == Op.Type.SEED ? d.plants : d.palette, false, op.path());
+        var b = op.type() == Op.Type.TIDE ? op.a().east(Config.SIDE[cover(find(p))].get() - 1) : op.b(); // so is a lake
+        op = new Op(op.type(), op.a(), b, op.face(), op.amount(), radius, op.mode(), op.alt(), sel, op.type() == Op.Type.SEED ? d.plants : d.palette, false, op.path());
         if (op.type() == Op.Type.MOSS && d.palette.isEmpty()) {
             say(p, Tone.BAD, "no_palette");
             return;

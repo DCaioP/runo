@@ -1027,6 +1027,110 @@ public final class WorkTests {
         });
     }
 
+    /** Water comes to the height pointed at, but never over the rim; the bucket is only borrowed, and undoing it dries the place again. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void the_tide_fills_a_hollow_to_its_rim(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        // A bowl with a lower place in its rim, and a deeper hole in the middle.
+        b.land((x, z) -> Math.max(5, Math.min(x > 20 && z == 20 ? 13 : 16, (int) (Math.hypot(x - 20, z - 20) * 1.1 + 3))));
+        b.give(Items.WATER_BUCKET, 1);
+        b.set(20, 6, 20, Blocks.TORCH);
+        b.select(1, 1, 1, 38, 24, 38); // what there is beyond the plot is of other tests
+        int matter = b.matter(), energy = b.energy();
+        var before = b.snapshot();
+        BlockPos high = null;
+        for (int x = 20; x > 0 && high == null; x--) if (b.top(x, 20) == 16) high = b.abs(x, 16, 20);
+        b.op(Page.TIDE, high, high, Direction.UP, 0, 8);
+        int all = b.draftSize();
+        b.check(all > 150, "it fills: " + all);
+        var tide = new Op(Op.Type.TIDE, high, high.east(63), Direction.UP, 0, 8, false, b.data.selection, java.util.List.of()).tide(new View(b.level, null));
+        b.check(tide.level == b.abs(0, 13, 0).getY(), "as high as the rim: " + (tide.level - b.abs(0, 0, 0).getY()) + " of " + (tide.asked - b.abs(0, 0, 0).getY()) + ", gate " + (tide.gate == null ? null : tide.gate.subtract(b.abs(0, 0, 0))) + ", " + b.data.selection);
+        b.check(tide.gate != null && tide.gate.getZ() == b.abs(0, 0, 20).getZ() && tide.gate.getX() >= b.abs(28, 0, 0).getX(), "and it shows where it would run out: " + (tide.gate == null ? null : tide.gate.subtract(b.abs(0, 0, 0))));
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            int wet = 0;
+            for (int x = 1; x < 39; x++) for (int z = 1; z < 39; z++) for (int y = 1; y < 24; y++) {
+                var s = b.at(x, y, z);
+                if (s.getFluidState().isEmpty()) {
+                    b.check(y > 13 || !s.isAir() || Math.hypot(x - 20, z - 20) > 12, "dry at " + x + ", " + y + ", " + z);
+                    continue;
+                }
+                wet++;
+                b.check(y <= 13 && s.getFluidState().isSource(), "water at " + x + ", " + y + ", " + z + ", as high as the rim and still");
+            }
+            b.same(wet, all, "water");
+            b.same(b.has(Items.WATER_BUCKET), 1, "the bucket is only borrowed");
+            b.same(b.has(Items.TORCH), 1, "what was washed away is given back");
+            b.same(b.matter(), matter, "earth");
+            b.check(energy - b.energy() >= all * Config.PLACE.get(), "it is paid for");
+            b.act(Action.UNDO);
+            b.whenDone(() -> {
+                var after = b.snapshot();
+                b.same(after, before, "the hollow as it was");
+                b.done();
+            });
+        });
+    }
+
+    /** A click on the bottom dries a lake; a fence in it stays, and is dry too. Halfway up, only what is above that goes. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void the_tide_dries_a_lake(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(12);
+        for (int x = 12; x < 28; x++) for (int z = 12; z < 28; z++) for (int y = 6; y <= 12; y++) b.set(x, y, z, Blocks.WATER);
+        b.set(15, 6, 15, Blocks.OAK_FENCE.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true));
+        b.set(16, 6, 16, Blocks.SEAGRASS);
+        for (int x = 12; x < 28; x++) for (int z = 12; z < 16; z++) for (int y = 6; y < 10; y++) if (z == 12) b.set(x, y, z, Blocks.DIRT);
+        int matter = b.matter();
+        b.op(Page.TIDE, b.abs(20, 9, 12), b.abs(20, 9, 12), Direction.UP, 0, 8);
+        b.same(b.draftSize(), 16 * 16 * 3, "three layers of it");
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            b.check(b.at(20, 9, 20).is(Blocks.WATER) && b.at(20, 10, 20).isAir(), "it is lower");
+            b.op(Page.TIDE, b.abs(20, 5, 20), b.abs(20, 5, 20), Direction.UP, 0, 8);
+            b.act(Action.EXECUTE);
+            b.whenDone(() -> {
+                b.same(b.draftSize(), 0, "left: " + b.leftovers());
+                for (int x = 11; x < 29; x++) for (int z = 11; z < 29; z++) for (int y = 5; y < 14; y++) b.check(b.at(x, y, z).getFluidState().isEmpty(), "still wet at " + x + ", " + y + ", " + z + ": " + b.at(x, y, z));
+                b.check(b.at(15, 6, 15).is(Blocks.OAK_FENCE), "the fence stays");
+                b.same(b.matter(), matter, "earth");
+                b.done();
+            });
+        });
+    }
+
+    /** Water without an end: a piece of it is walled off, and the rest stays outside. Where nothing holds water there is no lake. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void the_tide_walls_off_open_water(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(5);
+        b.op(Page.TIDE, b.abs(20, 5, 20), b.abs(20, 5, 20), Direction.UP, 4, 8);
+        b.same(b.draftSize(), 0, "a plain holds no water");
+        b.flat(12);
+        for (int x = 2; x < 38; x++) for (int z = 2; z < 38; z++) for (int y = 8; y <= 12; y++) b.set(x, y, z, Blocks.WATER);
+        b.give(Items.DIRT, 640);
+        b.select(10, 7, 10, 30, 14, 30);
+        int matter = b.matter();
+        b.op(Page.TIDE, b.abs(20, 7, 20), b.abs(20, 7, 20), Direction.UP, 0, 8);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            for (int x = 11; x < 30; x++) for (int z = 11; z < 30; z++) for (int y = 8; y < 14; y++) b.check(b.at(x, y, z).isAir(), "inside, at " + x + ", " + y + ", " + z + ": " + b.at(x, y, z));
+            // And with no stakes, where it goes on beyond what one drawing can hold: a round piece of it.
+            var sea = new Op(Op.Type.TIDE, b.abs(33, 7, 20), b.abs(33, 7, 20).east(15), Direction.UP, 0, 4, 0, false, null, java.util.List.of(), false).tide(new View(b.level, null));
+            b.check(sea.falls && sea.dam.size() >= 20 && sea.places.size() > 100, "a ring of a wall: " + sea.dam.size() + " and " + sea.places.size() + " inside");
+            for (long k : sea.places) b.check(Math.hypot(BlockPos.getX(k) - b.abs(33, 0, 0).getX(), BlockPos.getZ(k) - b.abs(0, 0, 20).getZ()) <= 4.5, "nothing beyond it");
+            for (int y = 8; y <= 12; y++) b.check(Terrain.isGround(b.at(10, y, 20)) && b.at(9, y, 20).getFluidState().isSource(), "a wall at " + y);
+            b.same(b.matter(), matter, "earth");
+            b.done();
+        });
+    }
+
     /** What grows goes, and a tree goes whole; a field and a cabin have an owner. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void what_is_cut_was_wild(GameTestHelper t) {

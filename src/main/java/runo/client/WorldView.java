@@ -167,6 +167,7 @@ final class WorldView {
             case LINK -> link(aim, shown);
             case PLATE -> plate(shown, pose, e, cam);
             case SPROUT, WELL, MOUNTAIN -> pull(p, shown);
+            case TIDE -> tide(shown);
             case SLOPE, RIVER -> along(p, shown);
             case COMPASS -> compass(shown);
             case TRAIL -> trail(shown);
@@ -191,6 +192,7 @@ final class WorldView {
             case TRAIL -> 0xF0C27A;
             case SEED -> 0xC4EE7C;
             case RAIN -> 0x8FC8F4;
+            case TIDE -> Gesture.turned() ? 0xFFB07A : 0x5CC8E8;
             case PEBBLE -> Gesture.sculpt == Op.CARVE ? 0xFF8A5C : Gesture.sculpt == Op.GROW ? 0x6FC3FF : 0xF2E6CC; // red leaves, blue comes in
             default -> Light.GOLD;
         };
@@ -291,12 +293,73 @@ final class WorldView {
         if (!on) return;
         int n = Gesture.amount();
         var from = Vec3.atCenterOf(at).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.52));
-        var dir = Vec3.atLowerCornerOf((p == Page.WELL ? face.getOpposite() : face).getNormal());
+        ruler(from, Vec3.atLowerCornerOf((p == Page.WELL ? face.getOpposite() : face).getNormal()), n, rgb, shown);
+    }
+
+    /** One point for each block it was pulled, and a larger one for every fifth. */
+    private static void ruler(Vec3 from, Vec3 dir, int n, int rgb, float shown) {
         var to = from.add(dir.scale(n));
         Light.line(from, to, 0.09f, Light.fade(rgb, 0.9f * shown));
         for (int i = 1; i <= n; i++) Light.billboard(from.add(dir.scale(i)), i % 5 == 0 ? 0.2f : 0.1f, 0, Light.DOT, Light.fade(Light.PALE, 0.9f * shown));
         Light.billboard(to, 0.42f, (float) Light.time(), Light.GEM, Light.fade(Light.PALE, shown));
         Light.billboard(to, 0.9f, 0, Light.DOT, Light.fade(rgb, 0.5f * shown));
+    }
+
+    @Nullable private static runo.core.Tide shoreOf;
+    private static java.util.List<Vec3> shore = java.util.List.of();
+
+    /** Where the water would meet the land, and the place where it would run out if it rose more. */
+    private static void tide(float shown) {
+        boolean on = Gesture.dragging() && Gesture.start() != null;
+        var at = on ? Gesture.start() : Gesture.aim == null ? null : Gesture.aim.getBlockPos();
+        if (at == null) return;
+        var t = Gesture.tide;
+        int rgb = color(Page.TIDE);
+        double now = Light.time();
+        Light.flat(new Vec3(at.getX() + 0.5, at.getY() + 1.04, at.getZ() + 0.5), 0.6f, (float) now * 0.7f, Light.GLYPH + Page.TIDE.ordinal(), Light.fade(Light.PALE, 0.8f * shown));
+        if (on) ruler(Vec3.atCenterOf(at).add(0, 0.52, 0), new Vec3(0, 1, 0), Gesture.amount(), rgb, shown);
+        if (t == null) return;
+        if (t != shoreOf) {
+            shoreOf = t;
+            shore = shore(t);
+        }
+        var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        for (int i = 0; i + 1 < shore.size(); i += 2) {
+            var a = shore.get(i);
+            float wave = (float) Math.pow(0.5 + 0.5 * Math.cos((a.x + a.z) * 0.22 - now * 1.6), 4);
+            float wide = Mth.clamp((float) a.distanceTo(eye) * 0.0035f, 0.05f, 0.22f); // a thin line would be lost on the far side
+            Light.line(a, shore.get(i + 1), wide * (1 + 0.6f * wave), Light.fade(Light.mix(rgb, Light.PALE, wave), (0.6f + 0.4f * wave) * shown));
+        }
+        if (t.gate == null) return;
+        var gate = Vec3.atCenterOf(t.gate);
+        float beat = Light.pulse(4, 0);
+        Light.billboard(gate, 0.5f + 0.1f * beat, (float) now, Light.GEM, Light.fade(Light.GOLD, shown));
+        Light.billboard(gate, 1.3f, 0, Light.DOT, Light.fade(Light.GOLD, (0.35f + 0.2f * beat) * shown));
+        for (int i = 0; i < 4; i++) { // and drops that do run out
+            double c = (now * 0.8 + i / 4.0) % 1;
+            Light.billboard(gate.add(0.35 * Math.cos(i * 2.4) * c, 0.3 - 1.5 * c * c, 0.35 * Math.sin(i * 2.4) * c), 0.14f, 0, Light.DOT, Light.fade(rgb, (float) (1 - c) * shown));
+        }
+    }
+
+    /** The edges of the water at its height, each run of them cut into pieces short enough for the light to go along it. */
+    private static java.util.List<Vec3> shore(runo.core.Tide t) {
+        var all = new java.util.ArrayList<Vec3>();
+        double y = t.falls ? t.level + 1.04 : t.level + 0.93;
+        for (long k : t.surface)
+            for (var d : Direction.Plane.HORIZONTAL) {
+                if (t.surface.contains(BlockPos.offset(k, d))) continue;
+                var along = d.getAxis() == Direction.Axis.X ? Direction.SOUTH : Direction.EAST;
+                int at = along == Direction.EAST ? BlockPos.getX(k) : BlockPos.getZ(k);
+                long before = BlockPos.offset(k, along.getOpposite());
+                if (Math.floorMod(at, 4) != 0 && t.surface.contains(before) && !t.surface.contains(BlockPos.offset(before, d))) continue; // another one has it
+                int n = 1;
+                for (long q = BlockPos.offset(k, along); Math.floorMod(at + n, 4) != 0 && t.surface.contains(q) && !t.surface.contains(BlockPos.offset(q, d)); q = BlockPos.offset(q, along)) n++;
+                double x = BlockPos.getX(k) + (d == Direction.EAST ? 1 : 0), z = BlockPos.getZ(k) + (d == Direction.SOUTH ? 1 : 0);
+                all.add(new Vec3(x, y, z));
+                all.add(new Vec3(x + (along == Direction.EAST ? n : 0), y, z + (along == Direction.SOUTH ? n : 0)));
+                if (all.size() >= 3000) return all;
+            }
+        return all;
     }
 
     private static void along(Page p, float shown) {

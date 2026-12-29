@@ -74,6 +74,11 @@ public final class Cost {
         return Items.AIR;
     }
 
+    /** The same block, in water or out of it. */
+    static boolean onlyDries(BlockState there, BlockState want) {
+        return there != want && there.getBlock() == want.getBlock() && there.hasProperty(BlockStateProperties.WATERLOGGED) && there.cycle(BlockStateProperties.WATERLOGGED) == want;
+    }
+
     /** Two states of the same ground, such as dirt and the grass that spread over it. */
     public static boolean sameGround(BlockState a, BlockState b) {
         return a.getBlock() == b.getBlock() || root(a) == root(b);

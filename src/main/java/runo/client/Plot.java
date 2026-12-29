@@ -33,6 +33,8 @@ final class Plot {
     int[][] high = new int[W][W], want = new int[W][W];
     BlockState[][] skin = new BlockState[W][W], paint = new BlockState[W][W];
     boolean[][] wet = new boolean[W][W], soak = new boolean[W][W];
+    /** How high the water stands in each column, from the bottom of the land, or 0; and how high it should. */
+    int[][] pool = new int[W][W], wantPool = new int[W][W];
     /** What the blocks that come in are made of, when it is not the land itself; and in each column, how many blocks up it starts. */
     @Nullable BlockState stuff;
     private final int[][] built = new int[W][W];
@@ -57,7 +59,7 @@ final class Plot {
 
     private record Flight(float x0, float y0, float z0, float x1, float y1, float z1, double start, float time, BlockState what, boolean from, boolean to, Runnable land) {}
 
-    private record Memory(int[][] high, BlockState[][] skin, boolean[][] wet, BlockState[][] grown, boolean tree) {}
+    private record Memory(int[][] high, BlockState[][] skin, boolean[][] wet, BlockState[][] grown, boolean tree, int[][] pool) {}
 
     Plot(Shape s) {
         for (int x = 0; x < W; x++)
@@ -77,6 +79,14 @@ final class Plot {
         return new Plot((x, z) -> {
             double r = Math.hypot(x - 4.6, z - 3.6);
             return r < 4 ? 2 + (int) Math.round(4.2 * Math.pow(Math.cos(r / 4 * Math.PI / 2), 1.3)) : (x * 7 + z * 11) % 13 < 2 ? 1 : 2;
+        });
+    }
+
+    /** A hollow, with a lower place in its rim. */
+    static Plot bowl() {
+        return new Plot((x, z) -> {
+            double r = Math.hypot(x - 4, z - 4);
+            return r < 2.3 ? 1 : r < 3.3 ? 2 : z == 8 && (x == 3 || x == 4) ? 3 : x + z < 8 ? 5 : 4;
         });
     }
 
@@ -108,7 +118,7 @@ final class Plot {
             s[i] = skin[i].clone();
             w[i] = wet[i].clone();
         }
-        return new Memory(copy(high), s, w, p, tree);
+        return new Memory(copy(high), s, w, p, tree, copy(pool));
     }
 
     // ---- drawing on it
@@ -174,6 +184,59 @@ final class Plot {
                 want[to[0]][to[1]]++;
             }
         }
+    }
+
+    private interface Where {
+        boolean is(int x, int z);
+    }
+
+    /** All that hangs together, from one column on. */
+    private static List<int[]> flood(int x, int z, Where w) {
+        var all = new ArrayList<int[]>();
+        var seen = new boolean[W][W];
+        if (w.is(x, z)) all.add(new int[]{x, z});
+        seen[x][z] = true;
+        for (int n = 0; n < all.size(); n++)
+            for (var d : Direction.Plane.HORIZONTAL) {
+                int i = all.get(n)[0] + d.getStepX(), k = all.get(n)[1] + d.getStepZ();
+                if (!in(i, k) || seen[i][k] || !w.is(i, k)) continue;
+                seen[i][k] = true;
+                all.add(new int[]{i, k});
+            }
+        return all;
+    }
+
+    /** Water comes to the height of that column, or higher; under water, it goes down to it. As outside, it does not go over the rim. */
+    void tide(int x, int z, int by) {
+        int to = Math.min(high[x][z] + by, MOST);
+        if (pool[x][z] > to) {
+            for (var c : flood(x, z, (i, k) -> pool[i][k] > to)) wantPool[c[0]][c[1]] = to > high[c[0]][c[1]] ? to : 0;
+            return;
+        }
+        int[] from = {x, z};
+        double near = by > 0 ? 0 : 99;
+        for (int i = 0; i < W; i++) for (int k = 0; k < W; k++) if (high[i][k] < to && Math.hypot(i - x, k - z) < near) {
+            near = Math.hypot(i - x, k - z);
+            from = new int[]{i, k};
+        }
+        for (int l = to; l > 1; l--) {
+            int level = l;
+            var all = flood(from[0], from[1], (i, k) -> high[i][k] < level);
+            boolean out = false;
+            for (var c : all) {
+                if (high[c[0]][c[1]] < high[from[0]][from[1]]) from = c;
+                out |= c[0] == 0 || c[1] == 0 || c[0] == W - 1 || c[1] == W - 1;
+            }
+            if (out || all.isEmpty()) continue;
+            for (var c : all) wantPool[c[0]][c[1]] = Math.max(pool[c[0]][c[1]], level);
+            return;
+        }
+    }
+
+    /** Whether water is to go away. */
+    boolean sinks() {
+        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (pool[x][z] > wantPool[x][z]) return true;
+        return false;
     }
 
     private int[] lowest(int x, int z) {
@@ -288,7 +351,7 @@ final class Plot {
     }
 
     boolean drawn() {
-        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (want[x][z] != high[x][z] || paint[x][z] != null || sow[x][z] != null || reap[x][z] || soak[x][z] != wet[x][z]) return true;
+        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (want[x][z] != high[x][z] || paint[x][z] != null || sow[x][z] != null || reap[x][z] || soak[x][z] != wet[x][z] || pool[x][z] != wantPool[x][z]) return true;
         return axe;
     }
 
@@ -309,6 +372,7 @@ final class Plot {
         sow = new BlockState[W][W];
         reap = new boolean[W][W];
         axe = false;
+        wantPool = copy(pool);
         for (int i = 0; i < W; i++) soak[i] = wet[i].clone();
     }
 
@@ -326,6 +390,7 @@ final class Plot {
         var m = past.pop();
         want = m.high;
         paint = m.skin;
+        wantPool = m.pool;
         for (int x = 0; x < W; x++)
             for (int z = 0; z < W; z++) {
                 reap[x][z] = m.grown[x][z] == null && grown[x][z] != null;
@@ -432,6 +497,21 @@ final class Plot {
                     return true;
                 }
             }
+        int[] next = null;
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) { // rising from the bottom, falling from the top
+                int h = pool[x][z], to = wantPool[x][z];
+                if (h != to && (next == null || (to > h ? Math.max(h, high[x][z]) : -h) < next[2])) next = new int[]{x, z, to > h ? Math.max(h, high[x][z]) : -h};
+            }
+        if (next != null) {
+            int x = next[0], z = next[1], h = pool[x][z];
+            pool[x][z] = wantPool[x][z] > h ? Math.max(h, high[x][z]) + 1 : h - 1 <= high[x][z] ? 0 : h - 1;
+            if (Light.time() - heard > 0.09) {
+                heard = Light.time();
+                Paper.play(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, (wantPool[x][z] > h ? 0.7f : 0.5f) + 0.12f * pool[x][z] + 0.1f * (float) Math.random(), 0.25f);
+            }
+            return true;
+        }
         if (axe) { // from the top
             axe = tree = false;
             moved++;
@@ -516,12 +596,14 @@ final class Plot {
     private void water(GuiGraphics g, double now) {
         boolean any = false;
         for (var row : wet) for (boolean w : row) any |= w;
+        for (var row : pool) for (int h : row) any |= h > 0;
         if (!any) return;
         Lesson.kit(g, 0, k -> {
             k.fine(12);
             for (int x = 0; x < W; x++)
                 for (int z = 0; z < W; z++)
-                    if (wet[x][z] && high[x][z] < 2) k.box(Kit.WATER, x, high[x][z], z, x + 1, 1.78 + 0.07 * Math.sin(now * 3 - x * 0.9 + z * 0.6), z + 1);
+                    if (pool[x][z] > high[x][z]) k.box(Kit.WATER, x, high[x][z], z, x + 1, pool[x][z] - 0.22 + 0.07 * Math.sin(now * 3 - x * 0.9 + z * 0.6), z + 1);
+                    else if (wet[x][z] && high[x][z] < 2) k.box(Kit.WATER, x, high[x][z], z, x + 1, 1.78 + 0.07 * Math.sin(now * 3 - x * 0.9 + z * 0.6), z + 1);
         });
     }
 
@@ -536,6 +618,11 @@ final class Plot {
                 if (paint[x][z] != null && paint[x][z] != skin[x][z]) top(g, x, z, Light.FILL, Light.fade(Light.GREEN, 0.8f * k));
                 if (sow[x][z] != null) top(g, x, z, Light.FILL, Light.fade(Light.GREEN, 0.8f * k));
                 if (reap[x][z]) Pen.box(g, Light.CUT, Light.fade(0xFF4030, 0.85f * k), x + 0.1f, h, z + 0.1f, x + 0.9f, h + 0.8f, z + 0.9f);
+                int stands = Math.max(high[x][z], pool[x][z]), then = Math.max(high[x][z], wantPool[x][z]);
+                if (stands != then) {
+                    float y = Math.max(stands, then) - 0.18f;
+                    Pen.face(g, then > stands ? Light.FILL : Light.CUT, Light.fade(then > stands ? 0x2F6FE0 : 0xFF4030, (then > stands ? 0.6f : 0.75f) * k), x, y, z, x + 1, y, z, x + 1, y, z + 1, x, y, z + 1);
+                }
                 if (soak[x][z] && !wet[x][z]) top(g, x, z, Light.FILL, Light.fade(0x2F6FE0, 0.5f * k));
             }
         if (axe) each((x, y, z, s) -> Pen.box(g, Light.CUT, Light.fade(0xFF4030, 0.85f * k), x - 0.02f, y - 0.02f, z - 0.02f, x + 1.02f, y + 1.02f, z + 1.02f));

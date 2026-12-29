@@ -31,7 +31,7 @@ public final class Journal {
         for (var e : after.cells.long2ObjectEntrySet()) {
             long p = e.getLongKey();
             int x = net.minecraft.core.BlockPos.getX(p), y = net.minecraft.core.BlockPos.getY(p), z = net.minecraft.core.BlockPos.getZ(p);
-            if (now.loaded(x, z) && same(now.real(x, y, z), e.getValue())) d.map.put(p, before.get(p), false);
+            if (now.loaded(x, z) && same(now.real(x, y, z), e.getValue())) d.map.put(p, before.get(p).isAir() && !e.getValue().getFluidState().isEmpty() ? BlockMap.DRY : before.get(p), false);
         }
         movedBack.moves.long2ObjectEntrySet().fastForEach(e -> d.addMove(e.getLongKey(), e.getValue()));
         movedBack.map.cells.long2ObjectEntrySet().fastForEach(e -> d.map.put(e.getLongKey(), e.getValue(), false));

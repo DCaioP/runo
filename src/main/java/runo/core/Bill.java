@@ -49,6 +49,10 @@ public final class Bill {
                 b.energy += Config.CUT.get();
                 continue;
             }
+            if (Cost.onlyDries(there, want)) {
+                b.energy += Config.CUT.get();
+                continue;
+            }
             boolean cut = !Terrain.isOpen(there) || want.isAir() && !there.isAir() && there.getFluidState().isEmpty();
             if (cut) {
                 var tool = rack.pick(there);

@@ -34,6 +34,11 @@ public final class ModEvents {
         Networks.tick(e.getServer());
     }
 
+    @SubscribeEvent
+    public static void onSpring(net.minecraftforge.event.level.BlockEvent.CreateFluidSourceEvent e) {
+        if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel l && Works.of(l.getServer()).keepsDry(l, e.getPos())) e.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+    }
+
     /** A fresh connection knows nothing: everything is sent again. */
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {

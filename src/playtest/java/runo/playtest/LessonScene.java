@@ -454,6 +454,7 @@ final class LessonScene {
             for (int i = 0; i < 9; i++) {
                 copy[i] = high[i].clone();
                 for (int k = 0; k < 9; k++) if (grown[i][k] != null) copy[i][k] += 100; // what grows there counts too
+                for (int k = 0; k < 9; k++) copy[i][k] += 10000 * ((int[][]) field(field(l, "land"), "pool"))[i][k]; // and the water
             }
             if ((boolean) field(field(l, "land"), "tree")) copy[1][1] += 1000;
             return copy;
@@ -534,10 +535,20 @@ final class LessonScene {
         tried("wind", 4, () -> drag(USE, () -> over(6, 6), () -> over(5, 5), () -> rest(4), () -> over(4, 4), () -> rest(4), () -> over(3, 3), () -> rest(4)));
         open("path");
         tried("slope", 6, () -> drag(USE, () -> over(8, 4), () -> over(5, 4), () -> over(3, 4), () -> over(1, 4)));
-        other(1, 3);
+        other(1, 4);
         tried("trail", 1, () -> drag(USE, () -> over(0, 4), () -> over(2, 3), () -> over(4, 4), () -> over(6, 5), () -> over(8, 4)));
-        other(2, 3);
+        other(2, 4);
         tried("river", 12, () -> drag(USE, () -> over(0, 4), () -> over(4, 4), () -> over(8, 4)));
+        other(3, 4);
+        rest(66);
+        shot("field-tide-hint");
+        tried("tide", 12, () -> drag(USE, () -> over(4, 0)));
+        drag(USE, () -> over(4, 0));
+        rest(20);
+        until(200, LessonScene::still);
+        rest(66);
+        shot("field-dry-hint");
+        tried("dry", 20, () -> drag(USE, () -> over(3, 3)));
         open("pull");
         tried("sprout", 5, () -> drag(USE, () -> over(4, 4), () -> to(58, 50), () -> to(58, 40)));
         other();

@@ -153,6 +153,11 @@ final class Tools {
                 yield new float[]{0.57f - 0.10f * h + 0.05f * h * Mth.cos(c) + wild * Mth.sin(t * 37), -0.47f + 0.02f * h + 0.02f * h * Mth.sin(c * 2) + wild * Mth.sin(t * 31), -0.92f - 0.13f * h + 0.04f * h * Mth.sin(c),
                         -8 - 24 * h + beat(use, 0, 0, 0.1f, 10, 0.3f, 0), 8 + 6 * h * Mth.cos(c), 10 - 6 * h + 5 * h * Mth.sin(c)};
             }
+            case TIDE -> { // upright, or it would spill; it goes up with the water, and shakes a little when that goes away
+                float c = t * 1.7f, low = dry ? h : 0;
+                yield new float[]{0.53f - 0.05f * h + 0.012f * h * Mth.cos(c), -0.47f + (0.02f + 0.17f * amount) * h - 0.04f * low + beat(use, 0, 0, 0.1f, -0.04f, 0.3f, 0), -0.92f - 0.09f * h,
+                        -3 - 5 * h + 2 * Mth.sin(c), 10 + 6 * h * Mth.sin(c * 0.8f), 5 + (3 + 3 * low) * Mth.sin(c * 1.3f)};
+            }
             case SLOPE -> new float[]{0.60f - 0.06f * h, -0.44f + 0.09f * h, -0.95f, -6, 10, 2 + beat(use, 0, 0, 0.1f, 12, 0.3f, 0)};
             case SPROUT -> new float[]{0.55f - 0.04f * h, -0.45f + (-0.03f + 0.2f * amount) * h + beat(use, 0, 0, 0.12f, -0.07f, 0.35f, 0), -0.92f - 0.06f * h, -16 + 10 * h, 6, 12 - 4 * h};
             case WELL -> {
@@ -244,6 +249,10 @@ final class Tools {
                 second.to(dry ? 0 : hold, 9, 0.45f, dt);
                 third.to(dry ? 1 : 0, 12, 0.42f, dt);
             }
+            case TIDE -> {
+                part.to(dry ? 0.22f - 0.12f * hold : 0.42f + 0.55f * amount * hold + 0.25f * go, 6, 0.4f, dt); // how full it is
+                second.to(dry ? 0.35f + 0.65f * hold : 0, 6, 0.6f, dt); // the whirl
+            }
             case RAIN -> {
                 part.to(pulled == runo.core.Op.SLIDE ? 1 : 0, 10, 0.5f, dt);
                 second.to(hold, 8, 0.5f, dt);
@@ -262,6 +271,7 @@ final class Tools {
             case PEBBLE -> 50 + 700 * hold * (1 - part.x) + 700 * go;
             case PLUMB -> part.v * 30;
             case COMPASS -> 40 + 420 * hold + 600 * go;
+            case TIDE -> 25 + 500 * hold * (dry ? 1 : 0.15f) + 500 * go;
             case TRAIL -> Math.min(1400, 30 + (Math.abs(turning) + Math.abs(nodding)) * (2 + 5 * hold)) + 700 * go; // it rolls as far as the eye goes
             default -> 60 + 200 * go;
         };
@@ -315,6 +325,7 @@ final class Tools {
             case MOSS -> brush(k);
             case SEED -> gourd(k, t);
             case RAIN -> cloud(k, t);
+            case TIDE -> tank(k, t);
             case PLATE -> plate(k, t);
             case LINK -> rings(k);
             case RIVER -> oar(k, t);
@@ -554,6 +565,39 @@ final class Tools {
         if (dark > 0.85f && stones < 0.5f && on > 0.4f && t * 1.7 % 1 < 0.09) // lightning, now and then
             for (int i = 0; i < 4; i++) k.lit(HEART, 1, -0.12 + 0.5 * (i % 2), -1.6 - i * 1.1, -0.12, 0.12 + 0.5 * (i % 2), -0.5 - i * 1.1, 0.12);
         head.set(k.where(0, 0, 0));
+        k.pop();
+    }
+
+    /** A sea small enough for a copper cage: it stands level however it is held, rises with the tide, and runs out in a whirl. A boat lives on it. */
+    private void tank(Kit k, float t) {
+        handle(k, -5, 4.2);
+        pommel(k, -5);
+        k.rod(COPPER, 2.6, 4, 4.7).rod(GREEN_COPPER, 3, 4.3, 4.6);
+        k.push().turnY(32); // or a corner would stand before the boat
+        double r = 2.45, y0 = 5.2, high = 4.8;
+        k.box(COPPER, -r, 4.7, -r, r, y0, r).box(COPPER, -r, y0 + high, -r, -r + 0.6, y0 + high + 0.5, r).box(COPPER, r - 0.6, y0 + high, -r, r, y0 + high + 0.5, r).box(COPPER, -r, y0 + high, -r, r, y0 + high + 0.5, -r + 0.6).box(COPPER, -r, y0 + high, r - 0.6, r, y0 + high + 0.5, r);
+        for (int i = 0; i < 4; i++) {
+            double x = i % 2 == 0 ? -r : r - 0.5, z = i < 2 ? -r : r - 0.5;
+            k.box(COPPER, x, y0, z, x + 0.5, y0 + high, z + 0.5).box(TELURITE, x - 0.12, y0 + high * 0.42, z - 0.12, x + 0.62, y0 + high * 0.58, z + 0.62);
+        }
+        double whirl = Mth.clamp(second.x, 0, 1.2f), full = y0 + high * Mth.clamp(part.x, 0.06f, 0.97f), q = 2 * (r - 0.1) / 6, tx = Math.tan(Mth.clamp(swingZ.x, -40, 40) * 0.011), tz = Math.tan(Mth.clamp(swingX.x, -40, 40) * 0.011), mid = 0;
+        for (int i = 0; i < 6; i++)
+            for (int j = 0; j < 6; j++) {
+                double x = -r + 0.1 + (i + 0.5) * q, z = -r + 0.1 + (j + 0.5) * q, far = Math.hypot(x, z);
+                double y = full + x * tx + z * tz + (0.12 + 0.14 * hold) * Math.sin(t * 3.1 + x * 1.3 + z * 0.9) + whirl * (0.55 * far - 1.1 + 0.2 * Math.sin(Math.atan2(z, x) * 2 + t * 11));
+                y = Mth.clamp(y, y0 + 0.15, y0 + high + 0.3);
+                if (i / 2 == 1 && j / 2 == 1) mid += y / 4;
+                k.box(WATER, WATER, x - q / 2, y0, z - q / 2, x + q / 2, y, z + q / 2, 0x3F, 0);
+                if ((i * 5 + j * 3) % 7 == 0) k.lit(WATER, 0.35 + 0.3 * Math.sin(t * 2.3 + i + j), x - q / 2, y - 0.1, z - q / 2, x + q / 2, y + 0.02, z + q / 2);
+            }
+        k.push().move(whirl * 0.9 * Math.cos(t * 5), mid + 0.1, whirl * 0.9 * Math.sin(t * 5)).scale(1.3).turnY(spin * (whirl > 0.1 ? 1 : 0.3) + 20).turnZ(6 * Math.sin(t * 2.3) + swingZ.x * 0.3).turnX(5 * Math.sin(t * 1.9));
+        k.box(PLANK, -0.85, 0, -0.36, 0.85, 0.36, 0.36).box(PLANK, -1.15, 0.24, -0.2, 1.15, 0.5, 0.2).box(PALE_WOOD, -0.07, 0.3, -0.07, 0.07, 2, 0.07).box(WHITE, 0.07, 0.75, -0.04, 0.8, 1.8, 0.04).box(CLOTH, -0.42, 1.55, -0.03, -0.07, 1.85, 0.03).pop();
+        for (int i = 0; i < 5; i++) { // what runs out of it, or comes up in it
+            double c = (t * 1.2 + i * 0.2) % 1, g = i * 2.4;
+            if (whirl > 0.1) k.lit(WATER, 0.8 * (1 - c), Math.cos(g) * 1.6 - 0.12, 4.6 - c * c * 7, Math.sin(g) * 1.6 - 0.12, Math.cos(g) * 1.6 + 0.12, 5 - c * c * 7, Math.sin(g) * 1.6 + 0.12);
+            else if (hold > 0.2f) k.lit(GLASS, 0.7 * (1 - c), Math.cos(g) * r - 0.1, full + c * 3 - 0.1, Math.sin(g) * r - 0.1, Math.cos(g) * r + 0.1, full + c * 3 + 0.1, Math.sin(g) * r + 0.1);
+        }
+        head.set(k.where(0, 8, 0));
         k.pop();
     }
 

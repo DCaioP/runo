@@ -28,7 +28,7 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
 - **Botão do meio:** pega o bloco da mira (também o que só está desenhado, e de longe) e o põe na mão, para colocar à mão com o livro aberto: da mochila, ou uma pilha
   da base. A ferramenta sai da mão até se escolher uma página (número ou roda); no ar, o mesmo botão a traz de volta. Antes ele abria a tela; por isso a tela foi para o B.
 - **Leque de modos:** um toque na tecla de modo passa ao próximo; segurada, abre todos em leque, cada um com o seu desenho. A roda ou um número escolhe.
-- **Páginas:** prumo, estaca, runas, placa e elo são itens; colocados no livro viram página. Ordem livre, dá para tirar. São duas barras de nove, e só existem 17
+- **Páginas:** prumo, estaca, runas, placa e elo são itens; colocados no livro viram página. Ordem livre, dá para tirar. São duas barras de nove, e só existem 18
   páginas: cabe tudo, e nenhuma fica num lugar de onde não se possa usar. V, ou correr + roda, passa de uma barra para a outra; a que está guardada aparece pequena ao lado.
 - **Três encaixes de ferramenta:** picareta, pá, machado (também paxel e ferramentas dos mods). Orbitam o livro. Ele escolhe a certa por bloco, ou
   quem joga trava uma. Gasta durabilidade, vale nível de mineração, Fortuna e Toque de Seda. Se nenhuma dá conta, o bloco fica. Ferramenta a 1 de quebrar para a obra.
@@ -67,6 +67,9 @@ qualquer corte. Lavoura e cana ficam, porque têm dono; tronco sem folha natural
 **Chover:** a Runa da Chuva cai sob o pincel e escorre a partir dali: cada lugar manda a água para o vizinho mais baixo, os fios se juntam, e quanto mais água mais fundo o sulco. Onde a encosta
 acaba, a terra fica. Sai exatamente o que entra, bloco por bloco, então ela gasta energia e quase nenhum material. Pedra se gasta menos que terra, e o que não é natural não se gasta nem recebe
 terra. Quatro modos: garoa, chuva, tempestade e deslizamento, que faz um paredão descer até virar encosta. Dentro de uma estaca, a cerca segura a água.
+**Encher e secar:** a Runa da Maré tem uma regra só: a água vem até a altura apontada. Num buraco ela sobe e para no ponto mais baixo da borda, nunca transborda, e uma luz marca onde escaparia;
+num lago ela desce até ali. A prévia aparece antes do clique. O balde é só emprestado (um basta), e cada bloco de água custa a energia de um bloco posto. Lago sem fim (mar, rio) é cercado antes de secar;
+o que foi construído dentro da água fica, e fica seco.
 **Escolher os blocos:** na conta da folha Rascunhos, clicar numa linha abre a folha de escolha; o desenho todo troca aquele bloco pelo escolhido e a conta muda junto.
 O que fica enterrado aceita qualquer enchimento, mas nunca gasta o que falta para as partes que exigem aquele bloco.
 
@@ -101,9 +104,9 @@ rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um dep
 | 5. A obra grande | Monólito | executa rascunho entregue, camada por camada; miniatura flutuando em cima | aço, obsidiana, bloco de telurita |
 | | Ampulheta de Telurita | +50% de ritmo cada; até 4 no livro e 4 no Monólito | 4 diamantes, 2 blocos de telurita, 2 vidros, relógio |
 | 6. A montanha de Ilara | Coração da Montanha | melhora o Monólito | estrela do Nether, netherite, telurita |
-| | Runas: Rio, Montanha | leito com margem natural; morro com erosão | pedra lisa, 4 lascas, tema |
+| | Runas: Rio, Montanha, Maré | leito com margem natural; morro com erosão; encher ou secar um lago | pedra lisa, 4 lascas, tema |
 
-Temas das runas: Planície pedra lisa a mais, Vento pena, Ladeira escada de pedra, Broto muda de árvore, Poço balde, Musgo musgo, Seixo cascalho, Compasso bússola, Trilha botas de couro, Semente sementes, Chuva espeleotema pontudo, Rio argila, Montanha ardósia.
+Temas das runas: Planície pedra lisa a mais, Vento pena, Ladeira escada de pedra, Broto muda de árvore, Poço balde, Musgo musgo, Seixo cascalho, Compasso bússola, Trilha botas de couro, Semente sementes, Chuva espeleotema pontudo, Rio argila, Montanha ardósia, Maré alga.
 Final: erguer a montanha pagando tudo. Conquista "Dívida quitada"; prêmio só de aparência.
 Saíram da 1ª versão: Cinzel (virou a ferramenta de luz conjurada na mão), Diário (virou o livro), Mesa de Maquete (o rascunho faz o papel; a miniatura foi para o Monólito).
 
@@ -117,6 +120,7 @@ Saíram da 1ª versão: Cinzel (virou a ferramenta de luz conjurada na mão), Di
 | Aço, obsidiana | Mekanism; lava com água |
 | Vidro, relógio e bússola (ouro, ferro e redstone) | areia do triturador na fornalha; ouro, ferro e redstone na broca a laser, redstone também de bruxa |
 | Estrela do Nether, pérola do Ender | Hostile Neural Networks (modelos Wither e Enderman) |
+| Alga (kelp) | cresce sozinha dentro da água; observador e pistão cortam |
 | Espeleotema pontudo | cresce sozinho no teto, sob bloco de espeleotema com água em cima |
 | Lã, linha, livro, couro, pena, semente, muda, musgo, argila | animais, aranha, cana, árvore, farinha de osso; argila: lama escorrida com espeleotema |
 

@@ -53,7 +53,7 @@ final class Chime {
     /** Ticks of silence after which a melody begins again. */
     private static final int REST = 30;
     /** Runes with a voice of their own: what is heard is what they do. */
-    private static final Set<Page> SPOKEN = Set.of(Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.RIVER, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS, Page.TRAIL, Page.SEED, Page.RAIN);
+    private static final Set<Page> SPOKEN = Set.of(Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.RIVER, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS, Page.TRAIL, Page.SEED, Page.RAIN, Page.TIDE);
 
     private static final Map<BlockPos, Hum> HUMS = new HashMap<>();
     private static long drew = -REST, settled = -REST, ended = -REST;

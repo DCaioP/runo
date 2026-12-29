@@ -87,6 +87,12 @@ public final class Job {
     /** Places to be dried, from the top down, once everything that keeps the water out is there; and what is left to be cut after that, for it holds water back now. */
     private final LongArrayList dry = new LongArrayList(), dams = new LongArrayList();
     private boolean open;
+    /** Places that were dried: water that was still moving comes back into them, so they are looked at until it is quiet, but not forever. */
+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet dried = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+    private int quiet, looks;
+    /** Plants and torches of a place that is to be dried: they would be washed away at once, so they come last. */
+    private final LongArrayList frail = new LongArrayList();
+    private static final int QUIET_FOR = 16, MOST_LOOKS = 40;
     private final ArrayDeque<Landing> air = new ArrayDeque<>();
     private final List<Held> held = new ArrayList<>();
     private long moveBill = -1;
@@ -153,7 +159,7 @@ public final class Job {
     }
 
     public boolean isDone() {
-        return cutAt >= cuts.length && fillAt >= fills.length && later.isEmpty() && dry.isEmpty() && dams.isEmpty() && air.isEmpty() && held.isEmpty() && todo.moves.isEmpty();
+        return cutAt >= cuts.length && fillAt >= fills.length && later.isEmpty() && dry.isEmpty() && dams.isEmpty() && air.isEmpty() && held.isEmpty() && todo.moves.isEmpty() && frail.isEmpty() && (dried.isEmpty() || quiet >= QUIET_FOR);
     }
 
     /** The block it will work on next, to keep that place loaded. */
@@ -210,8 +216,16 @@ public final class Job {
         }
         if (cutAt >= cuts.length && !dams.isEmpty() && status == Status.NO_MATERIAL) openDams(); // what holds the water may be what is missing
         else if (cutAt >= cuts.length && fillAt >= fills.length && later.isEmpty() && air.isEmpty()) {
+            if (quiet == 0 && looks == 0 && !frail.isEmpty() && dried.isEmpty()) dry.sort((a, b) -> Integer.compare(BlockPos.getY(b), BlockPos.getY(a)));
             while (!dry.isEmpty() && budget >= 1 && stepDry(w, t, dry.getLong(0))) dry.removeLong(0);
             if (dry.isEmpty() && !dams.isEmpty()) openDams();
+            else if (dry.isEmpty() && !dried.isEmpty() && quiet < QUIET_FOR) {
+                if (clock % 4 == 0) lookAgain(w);
+            } else if (dry.isEmpty() && !frail.isEmpty()) {
+                fills = frail.toLongArray();
+                frail.clear();
+                fillAt = 0;
+            }
         }
         for (int i = cutAt; i < Math.min(cuts.length, cutAt + (int) Math.ceil(w.speed() / 3)); i++) t.soon.add(cuts[i]);
         if (status == Status.WORKING) waited = 0;
@@ -253,26 +267,45 @@ public final class Job {
         return false;
     }
 
+    private void lookAgain(Worker w) {
+        for (long p : dried) {
+            var pos = BlockPos.of(p);
+            if (!w.level().isLoaded(pos) || w.level().getFluidState(pos).isEmpty()) continue;
+            dry.add(p);
+            todo.map.put(p, BlockMap.DRY, false);
+        }
+        dry.sort((a, b) -> Integer.compare(BlockPos.getY(b), BlockPos.getY(a)));
+        quiet = dry.isEmpty() ? quiet + 4 : 0;
+        if (++looks > MOST_LOOKS) quiet = QUIET_FOR; // a river runs into it, and will go on doing so
+    }
+
+    /** Whether water has to stay away from there: two springs side by side would make a third one between them. */
+    public boolean keepsDry(BlockPos pos) {
+        return dried.contains(pos.asLong()) || !dry.isEmpty() && todo.map.get(pos.asLong()) == BlockMap.DRY;
+    }
+
     /** Takes the water out, and tells nobody beside it, so what is still to be taken does not run into the place. */
     private boolean stepDry(Worker w, Tick t, long p) {
         var pos = BlockPos.of(p);
         if (!w.level().isLoaded(pos)) return stop(Status.AWAY);
         var there = w.level().getBlockState(pos);
         if (!there.getFluidState().isEmpty()) {
-            if (!undo && w.power().stored() < Config.CUT.get()) return stop(Status.NO_ENERGY);
+            int cost = dried.contains(p) ? 0 : Config.CUT.get();
+            if (!undo && w.power().stored() < cost) return stop(Status.NO_ENERGY);
             if (there.getBlock() instanceof LiquidBlock) {
                 if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(w.level(), pos, there, w.actor()))) {
                     drop(p, Skip.PROTECTED);
                     return true;
                 }
-                if (!pay(w, Config.CUT.get())) return stop(Status.NO_ENERGY);
-            } else if (!breakBlock(w, t, pos, there, Config.CUT.get())) return status == Status.WORKING;
+                if (!pay(w, cost)) return stop(Status.NO_ENERGY);
+            } else if (!breakBlock(w, t, pos, there, cost)) return status == Status.WORKING;
             if (!journal.before.cells.containsKey(p)) journal.before.put(p, there, false);
             w.level().setBlock(pos, BlockMap.AIR, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             journal.after.put(p, BlockMap.AIR, false);
             budget--;
         }
-        todo.map.remove(p);
+        dried.add(p);
+        if (todo.map.get(p) == BlockMap.DRY) todo.map.remove(p);
         return true;
     }
 
@@ -342,6 +375,20 @@ public final class Job {
             todo.map.remove(p);
             return true;
         }
+        if (Cost.onlyDries(there, want)) { // it does not have to be broken for that
+            if (!undo && w.power().stored() < Config.CUT.get()) return stop(Status.NO_ENERGY);
+            if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(w.level(), pos, there, w.actor()))) {
+                drop(p, Skip.PROTECTED);
+                return true;
+            }
+            if (!pay(w, Config.CUT.get())) return stop(Status.NO_ENERGY);
+            if (!journal.before.cells.containsKey(p)) journal.before.put(p, there, false);
+            w.level().setBlock(pos, want, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            journal.after.put(p, want, false);
+            todo.map.remove(p);
+            budget--;
+            return true;
+        }
         var price = Cost.of(want);
         if (price.free()) {
             // The other half brings it; if it did not, this half cannot stand alone.
@@ -360,6 +407,11 @@ public final class Job {
         boolean open = Terrain.isOpen(there);
         if (open && !want.canSurvive(w.level(), pos)) {
             later.add(p);
+            return true;
+        }
+        if (!dry.isEmpty() && !there.getFluidState().isEmpty() && turn(want) == 1 && want.getFluidState().isEmpty()) {
+            dry.add(p);
+            frail.add(p);
             return true;
         }
         int cost = open ? Config.PLACE.get() : Config.PAINT.get();

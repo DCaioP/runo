@@ -170,6 +170,18 @@
           }
         ]
       }
+    },
+    "has_13": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runo:rune_tide"
+            ]
+          }
+        ]
+      }
     }
   },
   "parent": "runo:listen",
@@ -187,7 +199,8 @@
       "has_9",
       "has_10",
       "has_11",
-      "has_12"
+      "has_12",
+      "has_13"
     ]
   ]
 }

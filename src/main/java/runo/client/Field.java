@@ -55,7 +55,7 @@ final class Field extends Lesson {
         return switch (id) {
             case "measure" -> new Field(id, Page.PLUMB, Page.STAKE);
             case "level" -> new Field(id, Page.PLAIN, Page.WIND);
-            case "path" -> new Field(id, Page.SLOPE, Page.TRAIL, Page.RIVER);
+            case "path" -> new Field(id, Page.SLOPE, Page.TRAIL, Page.RIVER, Page.TIDE);
             case "pull" -> new Field(id, Page.SPROUT, Page.WELL);
             case "sculpt" -> new Field(id, Page.PEBBLE);
             case "shape" -> new Field(id, Page.COMPASS);
@@ -102,6 +102,7 @@ final class Field extends Lesson {
             case MOUNTAIN, PLATE, LINK, COMPASS -> Plot.flat(2);
             case PEBBLE -> Plot.block();
             case RAIN -> Plot.hill();
+            case TIDE -> Plot.bowl();
             default -> Plot.rough();
         };
         land.rate = 40;
@@ -114,6 +115,7 @@ final class Field extends Lesson {
         if (p == Page.COMPASS) land.stuff = Blocks.STONE_BRICKS.defaultBlockState();
         size = switch (p) {
             case SLOPE, RIVER, WELL, SPROUT, TRAIL -> 1;
+            case TIDE -> 0;
             case MOUNTAIN, RAIN -> 3;
             default -> 1.4f;
         };
@@ -283,8 +285,9 @@ final class Field extends Lesson {
         land.tick(dt);
         if (pending && Light.time() - let > SEEN) {
             pending = false;
+            boolean all = page() != Page.TIDE || land.sinks(); // filled once and dried once
             land.work();
-            did();
+            if (all) did();
         }
         enter(g, Plot.SIZE, Plot.W, Plot.W);
         int c = inside && up > 0.95f ? land.at(this) : -1;
@@ -365,6 +368,7 @@ final class Field extends Lesson {
                 if (aim != start) land.shape(runo.core.Shape.Kind.of(way), x0, z0, x1, z1);
             }
             case RIVER -> land.river(x0, z0, x1, z1, size);
+            case TIDE -> land.tide(x0, z0, Math.max(0, Math.round((fromY - my) / 6)));
             case SEED -> {
                 if (cuts()) land.reap(x1, z1, size, way == Op.FELL);
                 else land.sow(x1, z1, size, way);
@@ -476,6 +480,10 @@ final class Field extends Lesson {
             case TRAIL -> sweep(g, t, USE, 24, 62, 92, 50 + 14 * Mth.sin(t * Mth.TWO_PI));
             case SPROUT, MOUNTAIN -> sweep(g, t, USE, 60, 66, 60, 34);
             case WELL -> sweep(g, t, USE, 60, 44, 60, 76);
+            case TIDE -> {
+                if (land.pool[4][4] == 0) mouse(g, 74, 18, USE, t % 0.5f > 0.25f, 1);
+                else mouse(g, 58, 50, USE, t % 0.5f > 0.25f, 1);
+            }
             case MOSS -> {
                 if (palette.isEmpty()) mouse(g, 48, 88, HIT, t % 0.5f > 0.25f, 1);
                 else sweep(g, t, USE, 36, 56, 84, 52);

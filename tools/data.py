@@ -19,7 +19,7 @@ def asset(path, obj): put('assets/runo/' + path, obj)
 def data(path, obj): put('data/runo/' + path, obj)
 
 
-PAGES = ['plumb', 'stake', 'rune_plain', 'rune_wind', 'rune_slope', 'rune_sprout', 'rune_well', 'rune_moss', 'memory_plate', 'link', 'rune_river', 'rune_mountain', 'rune_pebble', 'rune_compass', 'rune_trail', 'rune_seed', 'rune_rain']
+PAGES = ['plumb', 'stake', 'rune_plain', 'rune_wind', 'rune_slope', 'rune_sprout', 'rune_well', 'rune_moss', 'memory_plate', 'link', 'rune_river', 'rune_mountain', 'rune_pebble', 'rune_compass', 'rune_trail', 'rune_seed', 'rune_rain', 'rune_tide']
 BOOKS = ['grimoire', 'grimoire_diamond', 'grimoire_netherite']
 PRIMER = 'apprentice_grimoire'
 BUDS = ['small_telurite_bud', 'medium_telurite_bud', 'large_telurite_bud', 'telurite_cluster']
@@ -133,9 +133,9 @@ shaped('grimoire_diamond', ['SDS', 'DGD', 'SDS'], {'S': SH, 'D': t('forge:gems/d
 shaped('grimoire_netherite', ['SSS', 'SGS', 'SNS'], {'S': SH, 'N': t('forge:ingots/netherite'), 'G': i(T + 'grimoire_diamond')}, kind=T + 'cover')
 shaped('plumb', [' L ', 'CSC'], {'L': t('forge:string'), 'C': CU, 'S': SH})
 shaped('stake', ['SW', '/ ', '/ '], {'S': SH, 'W': i('red_wool'), '/': t('forge:rods/wooden')})
-THEME = {'plain': i('smooth_stone_slab'), 'wind': t('forge:feathers'), 'slope': i('stone_stairs'), 'sprout': t('minecraft:saplings'), 'well': i('bucket'), 'moss': i('moss_block'), 'river': i('clay_ball'), 'mountain': t('forge:cobblestone/deepslate'), 'pebble': t('forge:gravel'), 'compass': i('compass'), 'trail': i('leather_boots'), 'seed': t('forge:seeds'), 'rain': i('pointed_dripstone')}
+THEME = {'plain': i('smooth_stone_slab'), 'wind': t('forge:feathers'), 'slope': i('stone_stairs'), 'sprout': t('minecraft:saplings'), 'well': i('bucket'), 'moss': i('moss_block'), 'river': i('clay_ball'), 'mountain': t('forge:cobblestone/deepslate'), 'pebble': t('forge:gravel'), 'compass': i('compass'), 'trail': i('leather_boots'), 'seed': t('forge:seeds'), 'rain': i('pointed_dripstone'), 'tide': i('kelp')}
 for k, v in THEME.items():
-    late = k in ('river', 'mountain')
+    late = k in ('river', 'mountain', 'tide')
     shaped('rune_' + k, ['STS', 'SRS'] if late else [' T ', 'SRS'], {'S': SH, 'R': i('smooth_stone'), 'T': v})
 shaped('memory_plate', ['CSC', 'SBS', 'CSC'], {'C': CU, 'S': SH, 'B': i('book')})
 shaped('link', ['S  ', ' H ', ' PS'], {'S': SH, 'H': i('chain'), 'P': t('forge:ender_pearls')})

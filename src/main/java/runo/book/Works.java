@@ -64,6 +64,12 @@ public final class Works extends SavedData {
         return n;
     }
 
+    /** Whether a work under way is drying that place. */
+    public boolean keepsDry(ServerLevel level, BlockPos pos) {
+        for (var j : jobs) if (j.todo.dim == level.dimension() && j.keepsDry(pos)) return true;
+        return false;
+    }
+
     public void tick(MinecraftServer server) {
         if (jobs.isEmpty()) return;
         setDirty();

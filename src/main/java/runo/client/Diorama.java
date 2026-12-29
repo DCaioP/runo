@@ -46,6 +46,7 @@ final class Diorama {
                 float hill = Math.max(1, 8.4f - r * 1.55f);
                 yield hill - k * 3f * (float) (way * way * way) * Mth.clamp((r - 0.4f) / 1.6f, 0, 1) * Mth.clamp((5.2f - r) / 2, 0, 1) + k * 0.9f * Mth.clamp(1.3f - Math.abs(r - 5), 0, 1);
             }
+            case TIDE -> r < 5.6f ? 1 + 0.16f * r * r + 0.5f * Mth.sin(x * 1.3f + z * 0.9f) * Mth.clamp(r - 1.5f, 0, 1) : 6;
             case TRAIL -> { // the land gives way under it
                 float off = Math.abs(cz - way(x)), done = Mth.clamp((k * (W + 3) - x) / 2, 0, 1);
                 yield Mth.lerp(off < 0.8f ? done : off < 1.8f ? done * 0.5f : 0, b, 2.4f + 1.1f * Mth.sin(x * 0.45f));
@@ -102,6 +103,10 @@ final class Diorama {
                 if (p == Page.RIVER && a < 2.9f && k > 0.05f) { // water follows the cut
                     double w = (1.5 + 0.22 * Math.sin(t * 4 - x * 0.9)) * STEP;
                     if (w > y1) kit.box(WATER, WATER, x0, y1, z0, x0 + CELL, w, z0 + CELL, 2 | faces & 0x30, 0.55f);
+                }
+                if (p == Page.TIDE) { // it comes and goes
+                    double w = (1.1 + 3.6 * k + 0.12 * Math.sin(t * 3 - x * 0.7 + z * 0.5)) * STEP;
+                    if (w > y1) kit.box(WATER, WATER, x0, y1, z0, x0 + CELL, w, z0 + CELL, 2 | faces & 0x3C, 0.4f);
                 }
                 // Contour lines, lit one height after another.
                 if (p == Page.PLUMB && (int) (t * 1.6f % 6) == (int) a) kit.lit(HEART, 0.8, x0, y1, z0, x0 + CELL, y1 + 0.003, z0 + CELL);
@@ -208,6 +213,11 @@ final class Diorama {
                     double c = (t * 1.6 + i * 0.618) % 1, dx = x - 0.055 + 0.11 * ((i * 0.37) % 1), dz = z - 0.02 + 0.04 * ((i * 0.71) % 1), dy = y - c * 0.13;
                     kit.lit(GLASS, 0.9 * (1 - c * c), dx - 0.0012, dy - 0.016, dz - 0.0012, dx + 0.0012, dy, dz + 0.0012);
                 }
+            }
+            case TIDE -> { // and a boat with it
+                double g = t * 0.5, y = (1.1 + 3.6 * k + 0.12 * Math.sin(t * 3)) * STEP;
+                kit.push().move(Math.cos(g) * 0.014 * (0.4 + k), y, Math.sin(g) * 0.014 * (0.4 + k)).turnY(-Math.toDegrees(g) + 90).turnZ(5 * Math.sin(t * 2.4)).scale(0.025);
+                kit.box(PLANK, -0.85, -0.1, -0.36, 0.85, 0.32, 0.36).box(PLANK, -1.15, 0.2, -0.2, 1.15, 0.5, 0.2).box(PALE_WOOD, -0.07, 0.3, -0.07, 0.07, 2, 0.07).box(WHITE, 0.07, 0.75, -0.05, 0.85, 1.8, 0.05).pop();
             }
             case TRAIL -> { // somebody goes along it with a light, and the posts are lit one after another
                 double x = Mth.clamp(k * (W + 3) - 1.5, 0, W - 1), y = (2.4 + 1.1 * Math.sin(x * 0.45) + 0.2) * STEP, hop = 0.008 * Math.abs(Math.sin(t * 9)) * (u < 0.55f ? 1 : 0);

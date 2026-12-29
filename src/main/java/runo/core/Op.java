@@ -22,7 +22,7 @@ import java.util.List;
  * while the mouse moves and the server reaches the very same result on its own.
  *
  * @param a      block the stroke starts on
- * @param b      block it ends on (slope, river and compass)
+ * @param b      block it ends on (slope, river and compass); for the tide, how far to the east the drawing could reach
  * @param face   side of the block that was grabbed
  * @param amount blocks to pull or push, strength of the wind, height of a mountain or of a shape, depth of a river, what the pebble does
  * @param radius brush radius, when there is no selection around {@code a}; how thick a shape is, 0 when it is full
@@ -33,15 +33,15 @@ import java.util.List;
  */
 public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt,
                  @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path) {
-    public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL, SEED, RAIN }
+    public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL, SEED, RAIN, TIDE }
 
-    /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
     /** Ways of the trail: on the ground, over what is between its ends, or through it. */
     public static final int GROUND = 0, BRIDGE = 1, TUNNEL = 2;
     /** What the seed does: sow, so much of it; or take what grows, alone or with the trees. */
     public static final int THIN = 0, EVEN = 1, THICK = 2, MOW = 3, FELL = 4;
     /** How hard it rains; or, instead of rain, a landslide. */
     public static final int DRIZZLE = 0, SHOWER = 1, STORM = 2, SLIDE = 3;
+    /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
     public static final int POLISH = 0, CARVE = 1, GROW = 2;
     public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PALETTE = 6, MAX_PATH = 24;
 
@@ -125,6 +125,17 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             if (type == Type.MOSS || type == Type.PEBBLE || type == Type.COMPASS ? inBall(a, x, y, z) : inBrush(x, z)) gone.add(k);
         }
         if (type == Type.SEED) stand(v, drawn, gone);
+        if (type == Type.TIDE) { // water goes as it came, all of it that hangs together: half a lake would run into the other half
+            gone.removeIf((long k) -> !Tide.drawn(v, drawn, k));
+            var next = new it.unimi.dsi.fastutil.longs.LongArrayList(gone);
+            while (!next.isEmpty()) {
+                long k = next.removeLong(next.size() - 1);
+                for (var d : Direction.values()) {
+                    long n = BlockPos.offset(k, d);
+                    if (Tide.drawn(v, drawn, n) && gone.add(n)) next.add(n);
+                }
+            }
+        }
         for (var it = gone.iterator(); it.hasNext(); ) {
             long k = it.nextLong();
             var was = v.real(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k));
@@ -197,6 +208,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                 else sow(v, out);
             }
             case RAIN -> rain(v, out);
+            case TIDE -> tide(v).draw(v, out);
             default -> land(v, out);
         }
         return out;
@@ -257,6 +269,11 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             p.in[i] = true;
         }
         settle(v, out, p, type == Type.MOUNTAIN);
+    }
+
+    /** Where the water would stand, or what of it would go. */
+    public Tide tide(View v) {
+        return Tide.of(v, a, amount, Mth.clamp(b.getX() - a.getX() + 1, 4, 256), Math.max(1, radius), usesSelection() ? selection : null);
     }
 
     /** How many times over the water runs at each touch of the rain. */

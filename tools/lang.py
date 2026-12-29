@@ -16,7 +16,7 @@ for k, en, pt in [
     ('item.runo.plumb', 'Plumb', 'Prumo'), ('item.runo.stake', 'Stake', 'Estaca'),
     ('item.runo.rune_plain', 'Rune of the Plain', 'Runa da Planície'), ('item.runo.rune_wind', 'Rune of the Wind', 'Runa do Vento'), ('item.runo.rune_slope', 'Rune of the Slope', 'Runa da Ladeira'),
     ('item.runo.rune_sprout', 'Rune of the Sprout', 'Runa do Broto'), ('item.runo.rune_well', 'Rune of the Well', 'Runa do Poço'), ('item.runo.rune_moss', 'Rune of the Moss', 'Runa do Musgo'),
-    ('item.runo.rune_river', 'Rune of the River', 'Runa do Rio'), ('item.runo.rune_mountain', 'Rune of the Mountain', 'Runa da Montanha'), ('item.runo.rune_pebble', 'Rune of the Pebble', 'Runa do Seixo'), ('item.runo.rune_compass', 'Rune of the Compass', 'Runa do Compasso'), ('item.runo.rune_trail', 'Rune of the Trail', 'Runa da Trilha'), ('item.runo.rune_seed', 'Rune of the Seed', 'Runa da Semente'), ('item.runo.rune_rain', 'Rune of the Rain', 'Runa da Chuva'), ('item.runo.telurite_hourglass', 'Telurite Hourglass', 'Ampulheta de Telurita'),
+    ('item.runo.rune_river', 'Rune of the River', 'Runa do Rio'), ('item.runo.rune_mountain', 'Rune of the Mountain', 'Runa da Montanha'), ('item.runo.rune_pebble', 'Rune of the Pebble', 'Runa do Seixo'), ('item.runo.rune_compass', 'Rune of the Compass', 'Runa do Compasso'), ('item.runo.rune_trail', 'Rune of the Trail', 'Runa da Trilha'), ('item.runo.rune_seed', 'Rune of the Seed', 'Runa da Semente'), ('item.runo.rune_rain', 'Rune of the Rain', 'Runa da Chuva'), ('item.runo.rune_tide', 'Rune of the Tide', 'Runa da Maré'), ('item.runo.telurite_hourglass', 'Telurite Hourglass', 'Ampulheta de Telurita'),
     ('item.runo.memory_plate', 'Memory Plate', 'Placa de Memória'), ('item.runo.link', 'Link', 'Elo'), ('item.runo.heart_of_the_mountain', 'Heart of the Mountain', 'Coração da Montanha'),
     ('block.runo.telurite_block', 'Block of Telurite', 'Bloco de Telurita'), ('block.runo.telurite_nest', 'Telurite Nest', 'Ninho de Telurita'),
     ('block.runo.small_telurite_bud', 'Small Telurite Bud', 'Cristal de Telurita Pequeno'), ('block.runo.medium_telurite_bud', 'Medium Telurite Bud', 'Cristal de Telurita Médio'),
@@ -65,6 +65,7 @@ P = {
     'river': (('Carves a river bed with natural banks', 'Cava um leito de rio com margem natural'), ('{use} and drag: from here to there   {sneak} + wheel: width', '{use} e arrastar: daqui até lá   {sneak} + roda: largura')),
     'pebble': (('The brush to sculpt with: rounds, carves or adds, on any side', 'O pincel de lapidar: arredonda, tira ou põe, de qualquer lado'), ('Hold {use}: sculpt   {sneak} + wheel: brush size', 'Segurar {use}: lapidar   {sneak} + roda: tamanho')),
     'rain': (('Water carves the slopes and leaves the earth at the foot', 'A água cava as encostas e deixa a terra no pé'), ('Hold {use}: rain   {sneak} + wheel: size', 'Segurar {use}: chover   {sneak} + roda: tamanho')),
+    'tide': (('Brings water to a height, or takes it away', 'Leva a água até uma altura, ou a tira dali'), ('{use}: water up to there   Hold and look up: higher   At the bottom of a lake: dry it', '{use}: água até ali   Segurar e olhar para cima: mais alto   No fundo de um lago: secar')),
     'seed': (('Sows grass, flowers and saplings', 'Semeia mato, flores e mudas'), ('Hold {use}: sow   {hit}: pick a plant   {sneak} + {hit}: forget all   {sneak} + wheel: size', 'Segurar {use}: semear   {hit}: escolher planta   {sneak} + {hit}: esquecer tudo   {sneak} + roda: tamanho')),
     'trail': (('A trail that bends through every point', 'Uma trilha que faz curva por todos os pontos'), ('{use}: set a post   Again on the last: done   Held: draw by hand   {hit}: take the last back, or pick a block   {sneak} + wheel: width', '{use}: fincar um poste   De novo no último: pronto   Segurado: desenhar à mão   {hit}: tirar o último, ou escolher bloco   {sneak} + roda: largura')),
     'compass': (('Builds shapes: walls, floors, towers, domes', 'Constrói formas: paredes, pisos, torres, cúpulas'), ('{use} and drag: draw   Wheel, while dragging: height   {hit}: pick a block   {sneak} + wheel: full or hollow', '{use} e arrastar: desenhar   Roda, arrastando: altura   {hit}: escolher bloco   {sneak} + roda: cheia ou oca')),
@@ -142,6 +143,11 @@ w('runo.hud.height', 'height %s', 'altura %s')
 w('runo.hud.area', '%s × %s × %s', '%s × %s × %s')
 w('runo.hud.depth', 'depth %s', 'profundidade %s')
 w('runo.hud.pull', '%s blocks', '%s blocos')
+w('runo.hud.tide.fill', 'water up to y %s', 'água até y %s')
+w('runo.hud.tide.fall', 'water down to y %s', 'água desce até y %s')
+w('runo.hud.tide.none', 'nothing holds water here', 'nada segura a água aqui')
+w('runo.hud.tide.same', 'the water is already there', 'a água já está aí')
+w('runo.hud.tide.gate', 'full to the brim', 'cheio até a borda')
 w('runo.hud.working', 'Working: %s%%', 'Trabalhando: %s%%')
 w('runo.bill.loose', 'Any earth or rock, buried', 'Qualquer terra ou pedra, enterrada')
 w('runo.bill.cuts', '%s cut', '%s saem')
@@ -271,7 +277,7 @@ CH = [
      ['Only one book was left whole, the one of Tomé, her apprentice. It is the one in your hands. You have what the Runo never had: generators.'],
      ['Só um livro ficou inteiro, o de Tomé, o aprendiz dela. É o que está com você. Você tem uma coisa que os Runo nunca tiveram: geradores.'],
      ['Raise a mountain of %s blocks in a single draft of the Rune of the Mountain, paying for every one.', 'The Heart of the Mountain makes a Monolith four times wider and three times faster.'],
-     ['Erga uma montanha de %s blocos num só rascunho da Runa da Montanha, pagando cada um.', 'O Coração da Montanha deixa o Monólito quatro vezes mais largo e três vezes mais rápido.'], ['rune_river', 'rune_mountain', 'heart_of_the_mountain']),
+     ['Erga uma montanha de %s blocos num só rascunho da Runa da Montanha, pagando cada um.', 'O Coração da Montanha deixa o Monólito quatro vezes mais largo e três vezes mais rápido.'], ['rune_river', 'rune_mountain', 'rune_tide', 'heart_of_the_mountain']),
 ]
 for key, en, pt, adv, qe, qp, se, sp, he, hp, items in CH:
     b = f'runo.diary.{key}'
@@ -402,7 +408,7 @@ GUIDE = [
         r('rune_wind'),
         t('Rune of the Wind: hold the {use} over steps and edges. The longer you hold, the smoother it gets.', 'Runa do Vento: segure o {use} sobre degraus e quinas. Quanto mais tempo, mais liso fica.'),
         t('{mode} makes it stronger, {sneak} + {mode} softer. At full strength a small hill comes out nearly flat.', '{mode} deixa mais forte, {sneak} + {mode} mais fraco. Na força máxima, um morro pequeno fica quase plano.')]),
-    ('path', 'rune_slope', None, 'Ways and rivers', 'Caminhos e rios', [
+    ('path', 'rune_slope', None, 'Ways and water', 'Caminhos e águas', [
         r('rune_slope'),
         t('Rune of the Slope: hold the {use} where the ramp begins and let go where it ends. It joins the two heights.', 'Runa da Ladeira: segure o {use} onde a rampa começa e solte onde ela termina. Ela liga as duas alturas.'),
         r('rune_trail'),
@@ -412,7 +418,10 @@ GUIDE = [
         t('{mode} turns it into a bridge or a tunnel, from the first post to the last. A straight bridge stands on piers; the wheel makes it an arch, or lets it hang. A tunnel walls off the water it meets.', '{mode} faz dela uma ponte ou um túnel, do primeiro poste ao último. A ponte reta fica sobre pilares; a roda faz dela um arco, ou a deixa pender. O túnel fecha a água que encontrar.'),
         r('rune_river'),
         t('Rune of the River: hold the {use} where the river begins and let go where it ends. Before letting go, the wheel changes the depth.', 'Runa do Rio: segure o {use} onde o rio começa e solte onde ele termina. Antes de soltar, a roda muda a profundidade.'),
-        t('{mode} chooses between water and a dry bed.', '{mode} escolhe entre água e leito seco.')]),
+        t('{mode} chooses between water and a dry bed.', '{mode} escolhe entre água e leito seco.'),
+        r('rune_tide'),
+        t('Rune of the Tide: aim at the side of a hollow and click the {use}. The water rises to that height and lies still. Hold and look up to raise it further. One bucket of water in the bag is enough.', 'Runa da Maré: mire na encosta de um buraco e clique o {use}. A água sobe até aquela altura e fica parada. Segure e olhe para cima para subir mais. Basta um balde de água na bolsa.'),
+        t('It never spills: it stops at the lowest place of the rim, and a golden light shows you where that is. Aim at the bottom of a lake and it dries. In the open sea it walls off a round piece; {sneak} and the wheel change its size.', 'Ela nunca transborda: para no ponto mais baixo da borda, e uma luz dourada mostra onde é. Mire no fundo de um lago e ele seca. No mar aberto, ela cerca um pedaço redondo; {sneak} e a roda mudam o tamanho.')]),
     ('pull', 'rune_sprout', None, 'Raise and dig', 'Erguer e cavar', [
         r('rune_sprout'),
         t('Rune of the Sprout: aim at a face, hold the {use} and look up or aside to pull it out. The wheel adjusts block by block.', 'Runa do Broto: mire numa face, segure o {use} e mova o olhar para puxar para fora. A roda acerta bloco por bloco.'),

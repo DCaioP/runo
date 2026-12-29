@@ -20,6 +20,7 @@ import runo.core.HeightMath;
 import runo.core.Op;
 import runo.core.Shape;
 import runo.core.Terrain;
+import runo.core.Tide;
 import runo.core.View;
 import runo.net.Net;
 import runo.net.ToServer;
@@ -61,8 +62,12 @@ final class Gesture {
 
     /** The tool in the hand has another side, and that is the one in use. */
     static boolean turned() {
-        return ClientBook.page() == Page.SEED ? reaping() : dry;
+        return ClientBook.page() == Page.SEED ? reaping() : ClientBook.page() == Page.TIDE ? tide != null && tide.falls : dry;
     }
+    /** Where the water would come to from here, or null; and what is to be worked out next, for a whole valley is not looked at while the pointer runs over it. */
+    @Nullable static Tide tide;
+    @Nullable private static Op soon;
+    private static long soonAt;
     private static long pressedAt;
     static List<Vec3> middle = List.of();
     /** The face that would move, or null: what it was worked out from, and when. */
@@ -176,7 +181,7 @@ final class Gesture {
         if (p == Page.RAIN) return rain;
         if (p == Page.COMPASS) return Math.abs(tall());
         if (p == Page.TRAIL) return Math.abs(arch());
-        if (p == null || !p.pulls()) return 0;
+        if (p == null || !p.pulls() || p == Page.TIDE && !pressing) return 0;
         return Mth.clamp((int) Math.round(p == Page.WELL ? -pull : pull) + wheel, 0, Op.MAX_AMOUNT);
     }
 
@@ -284,7 +289,7 @@ final class Gesture {
                 wait = 0;
                 lastDab = null;
                 id++;
-                if (p == Page.MOUNTAIN) face = Direction.UP;
+                if (p == Page.MOUNTAIN || p == Page.TIDE) face = Direction.UP;
                 if (p == Page.COMPASS) tip = start = at.relative(face); // a shape stands on what was touched
                 if (p == Page.TRAIL) mark(foot());
             }
@@ -754,6 +759,7 @@ final class Gesture {
     }
 
     private static Op make(Page p, BlockPos a, BlockPos b, Direction f) {
+        if (p == Page.TIDE) b = a.east(ClientBook.side() - 1); // as far as a lake can go
         return new Op(p.op, a, b, f, amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : 0,
                 p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false);
     }
@@ -771,7 +777,8 @@ final class Gesture {
             letGo = -1;
         } else if (p.op != null && (p.dragsAlong() || p.pulls())) {
             var end = p.dragsAlong() ? end() : start;
-            if (end != null && (!p.pulls() || amount() > 0) && (!p.dragsAlong() || !end.equals(start))) {
+            if (p == Page.TIDE && ghost.isEmpty() && make(p, start, end, face).equals(op)) Motion.did(Motion.Act.REFUSED); // nothing holds water here
+            else if (end != null && (!p.pulls() || p == Page.TIDE || amount() > 0) && (!p.dragsAlong() || !end.equals(start))) {
                 Net.toServer(new ToServer.Stroke(make(p, start, end, face), id));
                 letGo = ClientBook.ticks;
                 if (p == Page.COMPASS && shape() != Shape.Kind.LINE && Shape.natural(shape(), 1) == 0) TALL[shape] = tall(); // the next tower is as tall as this one
@@ -790,6 +797,9 @@ final class Gesture {
             else if (p == Page.TRAIL) {
                 var more = aim == null || path.isEmpty() || closes() || flat(aim.getBlockPos(), path.get(path.size() - 1)) <= 1 ? null : foot();
                 now = path.size() + (more == null ? 0 : 1) < 2 ? null : trail(more);
+            } else if (p == Page.TIDE) {
+                var at = pressing ? start : aim == null ? null : aim.getBlockPos();
+                now = at == null ? null : make(p, at, at, Direction.UP);
             } else if (p.pulls()) now = pressing && start != null && amount() > 0 ? make(p, start, start, face) : null;
             else if (aim != null && !(p == Page.MOSS && ClientBook.book.palette().isEmpty())) {
                 var at = aim.getBlockPos();
@@ -797,16 +807,29 @@ final class Gesture {
             }
         }
         if (now == null && op != null && letGo >= 0 && ClientBook.changedAt < letGo && ClientBook.ticks - letGo < 20) return; // until the real one arrives
+        if (p == Page.TIDE && !pressing && now != null && !now.equals(op)) {
+            if (!now.equals(soon)) {
+                soon = now;
+                soonAt = ClientBook.ticks;
+            }
+            if (ClientBook.ticks - soonAt < 3) return;
+        }
         if (now != null) letGo = -1;
         if (java.util.Objects.equals(now, op) && (now == null || ClientBook.changedAt + 1 < ClientBook.ticks)) return;
         op = now;
         ghostMesh.touchAll(ghost);
         ghost.clear();
         middle = List.of();
+        tide = null;
         if (now == null) return;
         if (p == Page.TRAIL) middle = now.middle(view(now.a())).stream().map(m -> new Vec3(m[0] + 0.5, m[1] + 1.1, m[2] + 0.5)).toList();
         var level = Minecraft.getInstance().level;
-        var got = now.apply(view(now.a()));
+        var land = view(now.a());
+        BlockMap got;
+        if (p == Page.TIDE) {
+            tide = now.tide(land);
+            tide.draw(land, got = new BlockMap());
+        } else got = now.apply(land);
         var d = ClientBook.draftAt(now.a());
         for (var e : got.cells.long2ObjectEntrySet()) {
             if (d != null && d.map.get(e.getLongKey()) == e.getValue()) continue;

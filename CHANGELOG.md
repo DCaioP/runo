@@ -13,7 +13,7 @@ First release.
 - The books write themselves: every letter is born as a rune and dries into ink, and a leaf made of light turns the pages.
 - The grimoire, in copper, diamond and netherite, with a diary, two bars of nine pages, room for every page there is, and slots for a pickaxe, a shovel and an axe. With the book open,
   `B` opens its screen, and the end of the bar says so. `V`, or sprint and the wheel, goes from one bar to the other.
-- Pages: Plumb, Stake, thirteen runes (Plain, Wind, Slope, Sprout, Well, Moss, Pebble, Compass, Trail, Seed, Rain, River, Mountain), Memory Plate and Link.
+- Pages: Plumb, Stake, fourteen runes (Plain, Wind, Slope, Sprout, Well, Moss, Pebble, Compass, Trail, Seed, Rain, River, Mountain, Tide), Memory Plate and Link.
 - The Pebble is the brush to sculpt with. It polishes, carves a layer off or adds one, on floors, walls and ceilings, and on what is only drawn; at its smallest it works
   block by block. The Wind has five strengths, on the mode key.
 - The Compass builds shapes: line, wall, floor, box, disc, tower, dome, sphere and cone, full or hollow, as tall as the wheel says while they are dragged; a line bends into an arch or
@@ -22,6 +22,7 @@ First release.
   it. It is worn earth, or paved with the mix that was picked.
 - The Trail also goes over and through: as a bridge, on piers, arched or hanging, and as a tunnel that walls off the water it meets.
 - The Rain wears a land down as water does: gullies on the slopes, and the earth left at their foot, block for block. Or a landslide, for a wall that stands too straight.
+- The Tide brings water to a height: a hollow is filled with still water up to the lowest place of its rim, and a lake is dried, or walled off where it has no end.
 - The Seed sows grass, wild flowers and saplings over bare earth, in drifts as they grow, for their own items or for bone meal. Turned round, it cuts what grows, or whole trees, and what falls is yours.
 - A tap of the mode key goes on to the next way a rune can work; held, it opens all of them as a fan, with a picture of each: the wheel goes over them and a number picks one.
 - The middle button puts the block one aims at in the hand, to be placed by hand while the book stays open: from the bag, or a stack of it from the base. It also reads

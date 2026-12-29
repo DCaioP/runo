@@ -139,6 +139,7 @@ GRAIN = {
     'trail': lambda s: s.hit('stones', 0, .3, O.R.uniform(.9, 1.1), .3, -.15, .3).hit('stones', .22, .24, O.R.uniform(1, 1.2), .3, .15, .3),
     'seed': lambda s: s.hit('pebbles', 0, .26, O.R.uniform(1.4, 1.6), .3, -.2, .3).hit('pebbles', .13, .2, O.R.uniform(1.5, 1.8), .3, .2, .3).hit('leaves', .05, .26, 1.3, .5, .2),
     'rain': lambda s: s.add(wind(1.1, 5200, O.R.uniform(3400, 4200), .9, .25), 0, .3, far=.4).hit('pebbles', .02, .14, O.R.uniform(1.8, 2), .4, .2, .5, high=9000).hit('drum soft', 0, .34, D_DRUM * .75, 1.2, far=.6),
+    'tide': lambda s: s.hit('sea', 0, .5, O.R.uniform(.75, .9), 1.7, .1, .5, start=O.R.uniform(1, 5)).hit('drum soft', .02, .34, D_DRUM * .75, 1.3, far=.6),
     'reap': lambda s: s.hit('whip', 0, .2, O.R.uniform(.6, .75), .4, -.2, .3).add(wind(.4, 900, O.R.uniform(3200, 4200), .8, .3), 0, .3, far=.4).hit('leaves', .1, .36, O.R.uniform(.95, 1.15), .5, .25),
 }
 # And who sings over it, from the third recording on: whoever draws for an hour does not hear the same harp for an hour.
@@ -213,6 +214,9 @@ def stroke(rune=None):
     elif rune == 'seed':  # two shakes of the gourd, and what was sown comes up
         for i in range(2): s.hit('pebbles', i * .13, .28 - .06 * i, 1.5 + .15 * i, .3, -.25 + .5 * i, .3)
         s.hit('leaves', .08, .26, 1.25, .5, .2).run('harp', 'A3 D4 E4 A4 D5', .06, .08, .34, 1.4, wide=.7, far=.5, up=.12).play('flute', 'D5', .3, 1.0, .2, .12, .7, HILL, .2, .7).play('violas', 'D4 A4', .1, 1.2, .26, .14, .8, HILL, -.2).hit('chimes up', .36, .08, 1.1, .8, .3, .7)
+    elif rune == 'tide':  # a slow wave that lifts everything that floats on it
+        s.hit('sea', 0, .55, .8, 1.8, -.15, .5, start=3).hit('drum soft', .02, .36, D_DRUM * .75, 1.4, far=.6).play('cellos', 'D3 A3', 0, 1.5, .4, .3, .9, HILL, .2).play('violas', 'E4 A4', .12, 1.4, .3, .3, .9, HILL, -.2)
+        s.run('harp', 'D4 E4 A4 D5 E5', .04, .1, .3, 1.4, wide=.7, far=.6).play('glasses', 'A5', .3, 1.2, .16, .25, .8, HILL, .3, .9)
     elif rune == 'rain':  # far thunder, and drops that find each other
         s.add(wind(1.5, 5400, 3300, .9, .2), 0, .3, far=.5).hit('drum soft', 0, .4, D_DRUM * .75, 1.5, -.2, .7)
         for at, n, pan in ((.04, 'D6', -.5), (.15, 'A5', .4), (.23, 'C6', -.2), (.37, 'G5', .5), (.45, 'E5', -.4), (.60, 'D5', .1)): s.play('psaltery', n, at, .6, .15, .02, .5, FALL, pan, .7)
@@ -544,7 +548,7 @@ def learnt():
 
 # name: (how it is made, how loud its loudest moment is, how many there are, for one ear / both)
 BOTH, ONE, WIDE = 'both', 'one', 'wide'
-RUNES = ('plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain', 'pebble', 'compass', 'trail', 'seed', 'reap', 'rain')
+RUNES = ('plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain', 'pebble', 'compass', 'trail', 'seed', 'reap', 'rain', 'tide')
 HELD = ('plain', 'wind', 'moss', 'pebble', 'seed', 'reap', 'rain', 'rub')  # what goes on for as long as the button is down; the last one is the eraser
 TONES = ('harp', 'glass', 'pluck', 'flute', 'bow')
 ALL = {

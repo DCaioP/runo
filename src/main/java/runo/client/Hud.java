@@ -258,7 +258,8 @@ final class Hud {
             c = Component.translatable("runo.hud.area", b.getXSpan(), b.getZSpan(), b.getYSpan());
             int by = Gesture.stretched();
             if (by != 0) c = c.copy().append(Component.literal("  " + (by > 0 ? "+" : "") + by).withStyle(ChatFormatting.LIGHT_PURPLE));
-        } else if (p.pulls() && Gesture.dragging()) c = Component.translatable("runo.hud.pull", (p == Page.WELL ? "-" : "+") + Gesture.amount());
+        } else if (p == Page.TIDE) c = Gesture.tide == null ? null : tide(Gesture.tide);
+        else if (p.pulls() && Gesture.dragging()) c = Component.translatable("runo.hud.pull", (p == Page.WELL ? "-" : "+") + Gesture.amount());
         else if (p == Page.PLUMB && aim != null) {
             int d = aim.getBlockPos().getY() - Gesture.zero;
             c = Component.translatable("runo.hud.height", (d > 0 ? "+" : "") + d).append(Component.literal("  y " + aim.getBlockPos().getY()).withStyle(ChatFormatting.GRAY));
@@ -289,6 +290,15 @@ final class Hud {
             var pal = p == Page.COMPASS || p == Page.TRAIL ? Gesture.stuff() : p == Page.SEED && Gesture.sown == runo.core.Op.FELL ? List.<net.minecraft.world.level.block.state.BlockState>of() : ClientBook.mix();
             for (int i = 0; i < pal.size(); i++) g.renderItem(new ItemStack(pal.get(i).getBlock()), w / 2 - pal.size() * 9 + i * 18, h / 2 + 24);
         }
+    }
+
+    /** The height the water comes to and how much of it there is, in red when the book cannot hold that many; and why it does not rise more. */
+    private static Component tide(runo.core.Tide t) {
+        int n = Gesture.ghost.size(), most = runo.Config.BLOCKS[Mth.clamp(ClientBook.book.cover(), 0, 2)].get();
+        if (n == 0) return Component.translatable(t.surface.isEmpty() ? "runo.hud.tide.none" : "runo.hud.tide.same");
+        var c = Component.translatable(t.falls ? "runo.hud.tide.fall" : "runo.hud.tide.fill", t.level).append(Component.literal("  "))
+                .append(Component.translatable("runo.hud.pull", number(n)).withStyle(n > most ? ChatFormatting.RED : ChatFormatting.GRAY));
+        return t.gate == null ? c : c.append(Component.literal("  ")).append(Component.translatable("runo.hud.tide.gate").withStyle(ChatFormatting.GOLD));
     }
 
     /** What holds the bridge up. */
