@@ -284,7 +284,7 @@ final class Hud {
             c = c.copy().append(Component.literal("y " + aim.getBlockPos().getY()).withStyle(ChatFormatting.GRAY));
         } else if ((p == Page.SLOPE || p == Page.RIVER) && Gesture.dragging() && Gesture.start() != null && aim != null) {
             var d = aim.getBlockPos().subtract(Gesture.start());
-            c = Component.literal((int) Math.round(Math.hypot(d.getX(), d.getZ())) + (d.getY() == 0 ? "" : "  " + (d.getY() > 0 ? "+" : "") + d.getY()));
+            c = Component.literal((int) Math.round(p == Page.RIVER && Gesture.op != null && !Gesture.BENDS.isEmpty() ? runo.core.Curve.length(Gesture.op.course()) : Math.hypot(d.getX(), d.getZ())) + (d.getY() == 0 ? "" : "  " + (d.getY() > 0 ? "+" : "") + d.getY()));
             if (p == Page.RIVER) c = c.copy().append(Component.literal("  ")).append(Component.translatable("runo.hud.depth", Gesture.amount()));
         } else if (p == Page.COMPASS && Gesture.dragging() && Gesture.end() != null) c = measured();
         else if (p == Page.COMPASS) c = Component.translatable("runo.mode.compass." + Gesture.shape);
@@ -532,7 +532,6 @@ final class Hud {
         int room = Math.min(170, w / 4);
         var rows = new ArrayList<net.minecraft.util.FormattedCharSequence>();
         for (var part : Words.hints("runo.hint." + (bare ? "hand" : reaping ? p == Page.PLUMB ? "mirror" : "reap" : p == Page.PLATE && Gesture.grove > 0 ? "grove" : p == Page.SLOPE && Gesture.ramp > 0 ? "steps" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
-        if (p == Page.RIVER) rows.addAll(f.split(Component.translatable("runo.hud.mode", key(Keys.MODE)), room));
         if (p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.plate", key(Keys.MODE)), room));
         if (p == Page.MOSS || p == Page.SEED) rows.addAll(f.split(Component.translatable("runo.hud.choose", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
         if (p == Page.TRAIL && runo.core.Op.span(Gesture.way) == runo.core.Op.BRIDGE) rows.addAll(f.split(Component.translatable("runo.hud.bend"), room));

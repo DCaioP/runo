@@ -213,6 +213,7 @@ final class Gesture {
         start = tip = null;
         wheel = 0;
         path.clear();
+        BENDS.clear();
         loose = false;
     }
 
@@ -275,6 +276,21 @@ final class Gesture {
     /** How high the steps of the plain are in that way of it, or 0 when it makes none. */
     static int step(int way) {
         return way < 3 ? 0 : STEPS[Math.min(way - 3, STEPS.length - 1)];
+    }
+
+    /** Where the river that is being drawn bends, between where it was begun and the pointer. */
+    static final List<BlockPos> BENDS = new java.util.ArrayList<>();
+
+    /** One more bend, or, on the last one again, one fewer. */
+    private static void bend() {
+        var at = aim.getBlockPos().immutable();
+        var last = BENDS.isEmpty() ? start : BENDS.get(BENDS.size() - 1);
+        if (flat(at, last) > 2) {
+            if (BENDS.size() >= Op.MAX_PATH - 2) return;
+            BENDS.add(at);
+        } else if (!BENDS.isEmpty()) BENDS.remove(BENDS.size() - 1);
+        Chime.note(Math.min(9, BENDS.size() + 2), 0.6f);
+        Motion.did(Motion.Act.HIT, BENDS.size());
     }
 
     /** What a click that pulls nothing would do: the measure of the last time, or 0. */
@@ -407,6 +423,7 @@ final class Gesture {
                 grab = aim.getLocation();
                 pull = 0;
                 farthest = 0;
+                BENDS.clear();
                 if (p != Page.TRAIL) wheel = 0;
                 wait = 0;
                 lastDab = null;
@@ -432,6 +449,11 @@ final class Gesture {
         var p = ClientBook.page();
         if (p == null || mc.player == null) return false;
         if (rubbing || hitting) return true;
+        if (p == Page.RIVER && pressing && start != null) {
+            hitting = true;
+            if (aim != null) bend();
+            return true;
+        }
         if (p == Page.TRAIL && !path.isEmpty()) {
             hitting = true;
             Motion.did(Motion.Act.HIT, -1);
@@ -977,7 +999,7 @@ final class Gesture {
         boolean high = p == Page.MOSS && moss == Op.BY_HEIGHT;
         if (high) b = a.atY(range[0]);
         return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN ? List.of(Op.LEVEL, Op.SHAVE, Op.FILL, Op.TERRACES).get(Math.min(plain, 3)) : p == Page.MOUNTAIN ? heap : p == Page.SLOPE ? ramp : 0,
-                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null);
+                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, p == Page.RIVER ? BENDS : List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null);
     }
 
     private static void release(@Nullable Page p) {
@@ -1011,6 +1033,7 @@ final class Gesture {
             }
         }
         start = tip = null;
+        BENDS.clear();
         if (p != Page.TRAIL) wheel = 0; // the bend of a bridge is of the whole bridge, and not of one post
     }
 

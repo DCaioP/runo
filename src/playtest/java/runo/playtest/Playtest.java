@@ -787,6 +787,35 @@ public final class Playtest {
         check("nothing is left of the river", drawn() == 0, drawn());
         rest(10);
         shot("river-4-done");
+        // One that bends where it is told, over open ground.
+        hover(8, Land.height(8, 0) + 22, -26, 8, Land.height(8, -4), -6);
+        rest(8);
+        look(-6, Land.height(-6, -12) + 1, -12, 6);
+        button(USE, true);
+        rest(3);
+        look(4, Land.height(4, 0) + 1, 0, 10);
+        click(HIT);
+        look(14, Land.height(14, -14) + 1, -14, 10);
+        click(HIT);
+        check("two bends", ((List<?>) WaysScene.kept("Gesture", "BENDS")).size() == 2, WaysScene.kept("Gesture", "BENDS"));
+        look(22, Land.height(22, -2) + 1, -2, 10);
+        rest(6);
+        shot("river-5-bends");
+        button(USE, false);
+        rest(12);
+        check("it goes through them", server(() -> {
+            for (int[] at : new int[][]{{4, 0}, {14, -14}}) {
+                boolean cut = false;
+                for (int y = -2; y <= 2; y++) {
+                    var s = data().drafts[0] == null ? null : data().drafts[0].map.get(new BlockPos(at[0], Land.height(at[0], at[1]) + y, at[1]).asLong());
+                    cut |= s != null && (s.isAir() || s.is(Blocks.WATER));
+                }
+                if (!cut) return false;
+            }
+            return true;
+        }), drawn());
+        shot("river-6-drawn");
+        check("and forgets them", ((List<?>) WaysScene.kept("Gesture", "BENDS")).isEmpty(), WaysScene.kept("Gesture", "BENDS"));
     }
 
     private static void mountain() {

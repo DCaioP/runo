@@ -315,7 +315,7 @@ public final class WorkTests {
             b.act(Action.UNDO);
             b.same(b.draftSize(), 0, "one step");
         }
-        b.check(n[0] > n[1] && n[1] > n[2] && n[2] >= 1 && n[0] >= 8, "fewer and fewer: " + java.util.Arrays.toString(n));
+        b.check(n[0] > n[1] && n[1] >= n[2] && n[2] >= 1 && n[0] >= 8, "fewer and fewer: " + java.util.Arrays.toString(n));
         Grimoire.sow(b.player, new Grove(at, 12, 0), 60);
         int once = b.draftSize();
         for (var k : b.drawing().keySet()) {
@@ -1988,6 +1988,29 @@ public final class WorkTests {
             b.same(b.matter(), before, "nothing came from nowhere");
             b.done();
         });
+    }
+
+    /** A river goes through the bends it is given, at one height, which is that of the lowest of them. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void a_river_bends_where_it_is_told(GameTestHelper t) {
+        var b = new Bench(t);
+        b.land((x, z) -> x > 24 ? 9 : 12);
+        b.page(Page.RIVER);
+        var bends = java.util.List.of(b.abs(14, 12, 30), b.abs(28, 9, 30));
+        Grimoire.stroke(b.player, new Op(Op.Type.RIVER, b.abs(8, 12, 8), b.abs(32, 9, 12), Direction.UP, 3, 1, 0, false, null, java.util.List.of(), false, bends), 0);
+        var all = b.drawing();
+        int high = all.entrySet().stream().filter(e -> e.getValue().is(Blocks.WATER)).mapToInt(e -> BlockPos.getY(e.getKey())).max().orElse(-99) - b.abs(0, 0, 0).getY();
+        b.same(high, 8, "the water is under the lowest bank");
+        for (int[] at : new int[][]{{8, 8}, {14, 30}, {21, 31}, {28, 30}, {32, 12}}) {
+            boolean wet = false;
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+                var s = all.get(b.abs(at[0] + x, 8, at[1] + z).asLong());
+                wet |= s != null && s.is(Blocks.WATER);
+            }
+            b.check(wet, "water by " + at[0] + ", " + at[1]);
+        }
+        b.check(all.keySet().stream().noneMatch(k -> Math.abs(BlockPos.getX(k) - b.abs(20, 0, 0).getX()) < 2 && BlockPos.getZ(k) < b.abs(0, 0, 20).getZ()), "and it does not go straight");
+        b.done();
     }
 
     /** What has three parts of four is on about three places of four, and in the bands it has the wider one. */

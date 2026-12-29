@@ -11,7 +11,6 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.jetbrains.annotations.Nullable;
 import runo.book.Page;
-import runo.core.HeightMath;
 import runo.core.Op;
 import runo.core.Terrain;
 import runo.core.View;
@@ -411,15 +410,13 @@ final class WorldView {
             Light.line(a.subtract(side), b.subtract(side), 0.045f, Light.fade(rgb, 0.8f * shown));
             return;
         }
-        // The same wander the river will have.
-        double len = Math.sqrt(Gesture.start().distSqr(aim.getBlockPos())), w = Math.max(1, Gesture.size(p));
-        long seed = Gesture.start().asLong() ^ aim.getBlockPos().asLong();
-        int n = Math.max(2, (int) len);
-        double ux = len == 0 ? 1 : (b.x - a.x) / len, uz = len == 0 ? 0 : (b.z - a.z) / len;
+        for (var bend : Gesture.BENDS) post(Vec3.atCenterOf(bend).add(0, 0.62, 0), rgb, shown);
+        // The same way the river will go.
+        if (Gesture.op == null || Gesture.op.type() != runo.core.Op.Type.RIVER) return;
+        var course = Gesture.op.course();
         Vec3 last = null;
-        for (int i = 0; i <= n; i++) {
-            double t = (double) i / n, off = HeightMath.meander(t, len, w, seed);
-            var at = new Vec3(Mth.lerp(t, a.x, b.x) - uz * off, Mth.lerp(t, a.y, b.y), Mth.lerp(t, a.z, b.z) + ux * off);
+        for (int i = 0; i < course.size(); i++) {
+            var at = new Vec3(course.get(i)[0] + 0.5, Mth.lerp((double) i / Math.max(1, course.size() - 1), a.y, b.y), course.get(i)[1] + 0.5);
             if (last != null) Light.line(last, at, 0.08f, Light.fade(rgb, 0.85f * shown));
             last = at;
         }

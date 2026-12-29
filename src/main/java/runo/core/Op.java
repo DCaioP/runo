@@ -1056,23 +1056,53 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         return x >= p.x0 && x < p.x0 + p.w && z >= p.z0 && z < p.z0 + p.d && p.old[i] != Terrain.NONE && p.old[i] > y;
     }
 
-    private void river(View v, BlockMap out) {
+    /** Where the middle of the river goes, {@code {x, z}} at each step: through every bend it was given, or, with none, wandering as it likes. */
+    public List<double[]> course() {
         double length = Math.sqrt(a.distSqr(b)), width = Math.max(1, radius);
+        if (!path.isEmpty()) {
+            var points = new ArrayList<double[]>();
+            points.add(new double[]{a.getX(), a.getZ()});
+            for (var q : path) points.add(new double[]{q.getX(), q.getZ()});
+            if (a.distManhattan(b) > 0 && path.get(path.size() - 1).distManhattan(b) > 1) points.add(new double[]{b.getX(), b.getZ()});
+            return Curve.through(points);
+        }
+        long seed = a.asLong() ^ b.asLong();
+        double ux = length == 0 ? 1 : (b.getX() - a.getX()) / length, uz = length == 0 ? 0 : (b.getZ() - a.getZ()) / length;
+        int steps = Math.max(1, (int) Math.ceil(length));
+        var out = new ArrayList<double[]>();
+        for (int i = 0; i <= steps; i++) {
+            double t = (double) i / steps, off = HeightMath.meander(t, length, width, seed);
+            out.add(new double[]{Mth.lerp(t, a.getX(), b.getX()) - uz * off, Mth.lerp(t, a.getZ(), b.getZ()) + ux * off});
+        }
+        return out;
+    }
+
+    private void river(View v, BlockMap out) {
+        double width = Math.max(1, radius);
         int depth = Math.max(1, amount), pad = (int) Math.ceil(width * 3.2) + 2;
         int from = Terrain.surface(v, a.getX(), a.getZ(), a.getY()), to = Terrain.surface(v, b.getX(), b.getZ(), b.getY());
         if (from == Terrain.NONE || to == Terrain.NONE) return;
-        int water = Math.min(from, to) - 1;
-        long seed = a.asLong() ^ b.asLong();
-        double ux = length == 0 ? 1 : (b.getX() - a.getX()) / length, uz = length == 0 ? 0 : (b.getZ() - a.getZ()) / length;
-        // A path of points close together; each column takes the nearest one.
-        int steps = Math.max(1, (int) Math.ceil(length));
-        double[] px = new double[steps + 1], pz = new double[steps + 1];
-        for (int i = 0; i <= steps; i++) {
-            double t = (double) i / steps, off = HeightMath.meander(t, length, width, seed);
-            px[i] = Mth.lerp(t, a.getX(), b.getX()) - uz * off;
-            pz[i] = Mth.lerp(t, a.getZ(), b.getZ()) + ux * off;
+        int water = Math.min(from, to);
+        for (var q : path) {
+            int y = Terrain.surface(v, q.getX(), q.getZ(), q.getY());
+            if (y != Terrain.NONE) water = Math.min(water, y);
         }
-        var p = new Patch(v, Math.min(a.getX(), b.getX()) - pad, Math.min(a.getZ(), b.getZ()) - pad, Math.max(a.getX(), b.getX()) + pad, Math.max(a.getZ(), b.getZ()) + pad, 1, a.getY());
+        water--;
+        // A path of points close together; each column takes the nearest one.
+        var course = course();
+        int steps = course.size() - 1;
+        double[] px = new double[steps + 1], pz = new double[steps + 1];
+        double x0 = a.getX(), z0 = a.getZ(), x1 = x0, z1 = z0;
+        for (int i = 0; i <= steps; i++) {
+            px[i] = course.get(i)[0];
+            pz[i] = course.get(i)[1];
+            x0 = Math.min(x0, px[i]);
+            z0 = Math.min(z0, pz[i]);
+            x1 = Math.max(x1, px[i]);
+            z1 = Math.max(z1, pz[i]);
+        }
+        if ((x1 - x0 + 2 * pad) * (z1 - z0 + 2 * pad) > 512 * 512) return; // no cover allows it
+        var p = new Patch(v, (int) Math.floor(x0) - pad, (int) Math.floor(z0) - pad, (int) Math.ceil(x1) + pad, (int) Math.ceil(z1) + pad, 1, a.getY());
         for (int i = 0; i < p.now.length; i++) {
             if (p.old[i] == Terrain.NONE) continue;
             int x = p.x(i), z = p.z(i);
