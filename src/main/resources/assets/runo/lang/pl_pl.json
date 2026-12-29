@@ -181,7 +181,7 @@
   "runo.screen.tools.auto": "Księga sama dobiera",
   "runo.screen.tools.locked": "Zawsze to",
   "runo.screen.tools.lock": "Kliknij kłódkę, by zawsze używać tego",
-  "runo.screen.link.none": "Włóż tę stronę do księgi",
+  "runo.screen.link.none": "1. Połóż ogniwo na pasku stron, tak jak runę",
   "runo.screen.link.at": "Cel: %s, %s, %s",
   "runo.screen.link.undo": "Odłącz",
   "runo.screen.draft.none": "W pobliżu nie ma szkicu. Otwórz księgę, wybierz runę i rysuj",
@@ -412,7 +412,7 @@
   "runo.guide.copy.7": "Zakładka Plany zapisuje budowlę do pliku i otwiera te pobrane do folderu schematics.",
   "runo.guide.stock": "Zapasy z bazy",
   "runo.guide.stock.1": "Ogniwo łączy księgę ze skrzynią albo z siecią Applied Energistics 2.",
-  "runo.guide.stock.2": "Połóż ogniwo na pasku stron i wybierz je.",
+  "runo.guide.stock.2": "Ogniwo to strona, tak jak runy: połóż je na pasku stron i wybierz.",
   "runo.guide.stock.3": "Naciśnij {use} na skrzyni albo na dowolnym bloku sieci: kablu, terminalu, punkcie dostępu.",
   "runo.guide.stock.4": "Albo włóż księgę do pola bezprzewodowego punktu dostępu, tak jak bezprzewodowy terminal.",
   "runo.guide.stock.5": "Teraz rachunek liczy tamtejsze bloki, a co nie mieści się w ekwipunku, trafia tam.",
@@ -496,8 +496,8 @@
   "runo.say.monolith_unlinked": "Monolit nie jest już połączony",
   "runo.say.monolith_far": "Połączono, ale żaden bezprzewodowy punkt dostępu tej sieci nie sięga monolitu",
   "runo.say.queued": "Monolit przejął szkic. Przed nim: %s",
-  "runo.screen.link.how": "Wybierz je i użyj na sieci lub skrzyni",
-  "runo.screen.link.page": "Tej strony nie ma w księdze",
+  "runo.screen.link.how": "2. Trzymając je, {use} na skrzyni lub sieci",
+  "runo.screen.link.page": "Połóż ogniwo z powrotem na pasku",
   "runo.screen.link.chest": "Skrzynia",
   "runo.screen.link.network": "Sieć, w zasięgu",
   "runo.screen.link.far": "Stąd poza zasięgiem",
@@ -509,5 +509,8 @@
   "runo.screen.monolith.supply.4": "Sieć dotyka kamienia",
   "runo.guide.rune.7": "Są dwa paski stron, więc zmieści się wszystko. {bar} przechodzi na drugi, {sprint} + kółko też.",
   "runo.guide.keys.bar": "drugi pasek stron",
-  "runo.guide.monolith.10": "Z Sercem góry przyjmuje szkice o szerokości {heartside} bl. zamiast {monolithside}, do {heartrange} bl. od niego, i jest dużo szybszy."
+  "runo.guide.monolith.10": "Z Sercem góry przyjmuje szkice o szerokości {heartside} bl. zamiast {monolithside}, do {heartrange} bl. od niego, i jest dużo szybszy.",
+  "runo.tip.page": "Trafia na pasek stron grymuaru",
+  "runo.screen.link.title": "Zapasy z bazy",
+  "runo.screen.link.need": "Wytwórz ogniwo: to strona, tak jak runy"
 }

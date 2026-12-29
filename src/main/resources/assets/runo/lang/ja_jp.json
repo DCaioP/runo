@@ -181,7 +181,7 @@
   "runo.screen.tools.auto": "本が適切な道具を選びます",
   "runo.screen.tools.locked": "常にこれ",
   "runo.screen.tools.lock": "錠をクリックで常にこれを使う",
-  "runo.screen.link.none": "このページを本に入れます",
+  "runo.screen.link.none": "1. つなぎの環を、ルーンと同じようにページバーに置きます",
   "runo.screen.link.at": "接続先: %s, %s, %s",
   "runo.screen.link.undo": "解除",
   "runo.screen.draft.none": "近くに下書きはありません。本を開き、ルーンを選んで描きましょう",
@@ -412,7 +412,7 @@
   "runo.guide.copy.7": "設計図のしおりで建物をファイルに保存できます。schematicsフォルダに入れたファイルも開けます。",
   "runo.guide.stock": "拠点の在庫を使う",
   "runo.guide.stock.1": "つなぎの環は本をチェストか、Applied Energistics 2のネットワークにつなぎます。",
-  "runo.guide.stock.2": "つなぎの環をページバーに置いて選びます。",
+  "runo.guide.stock.2": "つなぎの環はルーンと同じ「ページ」です。ページバーに置いて選びます。",
   "runo.guide.stock.3": "チェストか、ネットワークのどれかのブロック（ケーブル、端末、アクセスポイント）に{use}を押します。",
   "runo.guide.stock.4": "または、ワイヤレス端末と同じように、本をワイヤレスアクセスポイントのスロットに入れます。",
   "runo.guide.stock.5": "見積もりに接続先の在庫も入り、持ちきれない分はそこへ送られます。",
@@ -496,8 +496,8 @@
   "runo.say.monolith_unlinked": "モノリスの接続を解除しました",
   "runo.say.monolith_far": "つなぎましたが、そのネットワークのワイヤレスアクセスポイントがモノリスに届きません",
   "runo.say.queued": "モノリスが下書きを受け取りました。先にある分: %s",
-  "runo.screen.link.how": "選んで、ネットワークかチェストに使います",
-  "runo.screen.link.page": "ページが本に入っていません",
+  "runo.screen.link.how": "2. 手に持って、チェストかネットワークに{use}",
+  "runo.screen.link.page": "つなぎの環をページバーに戻します",
   "runo.screen.link.chest": "チェスト",
   "runo.screen.link.network": "ネットワーク（範囲内）",
   "runo.screen.link.far": "ここからは範囲外",
@@ -509,5 +509,8 @@
   "runo.screen.monolith.supply.4": "ネットワークが石に接しています",
   "runo.guide.rune.7": "ページバーは二本あるので、全部のページが入ります。{bar}か、{sprint} + ホイールでもう一方に移ります。",
   "runo.guide.keys.bar": "もう一方のページバー",
-  "runo.guide.monolith.10": "山の心臓があると、下書きの幅が{monolithside}から{heartside}ブロックに、距離が{heartrange}ブロックまで広がり、ずっと速くなります。"
+  "runo.guide.monolith.10": "山の心臓があると、下書きの幅が{monolithside}から{heartside}ブロックに、距離が{heartrange}ブロックまで広がり、ずっと速くなります。",
+  "runo.tip.page": "グリモワールのページバーに置きます",
+  "runo.screen.link.title": "拠点の在庫",
+  "runo.screen.link.need": "つなぎの環を作ります。ルーンと同じ「ページ」です"
 }

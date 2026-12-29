@@ -181,7 +181,7 @@
   "runo.screen.tools.auto": "Das Buch wählt das richtige",
   "runo.screen.tools.locked": "Immer dieses",
   "runo.screen.tools.lock": "Aufs Schloss klicken: immer dieses nutzen",
-  "runo.screen.link.none": "Leg diese Seite in das Buch",
+  "runo.screen.link.none": "1. Leg das Kettenglied in eine Seitenleiste, wie eine Rune",
   "runo.screen.link.at": "Verbunden: %s, %s, %s",
   "runo.screen.link.undo": "Lösen",
   "runo.screen.draft.none": "Kein Entwurf in der Nähe. Öffne das Buch, wähle eine Rune und zeichne",
@@ -412,7 +412,7 @@
   "runo.guide.copy.7": "Das Lesezeichen Pläne speichert das Gebäude als Datei und öffnet, was du in den Ordner schematics lädst.",
   "runo.guide.stock": "Lager der Basis",
   "runo.guide.stock.1": "Das Kettenglied verbindet das Buch mit einer Truhe oder einem Netz von Applied Energistics 2.",
-  "runo.guide.stock.2": "Leg das Kettenglied in die Seitenleiste und wähle es.",
+  "runo.guide.stock.2": "Das Kettenglied ist eine Seite wie die Runen: Leg es in eine Seitenleiste und wähle es.",
   "runo.guide.stock.3": "Mach einen {use} auf die Truhe oder auf irgendeinen Block des Netzes: ein Kabel, ein Terminal, einen Access Point.",
   "runo.guide.stock.4": "Oder leg das Buch in das Feld eines Wireless Access Points, wie ein kabelloses Terminal.",
   "runo.guide.stock.5": "Jetzt zählt die Rechnung den Inhalt mit, und was nicht ins Inventar passt, geht dorthin.",
@@ -496,8 +496,8 @@
   "runo.say.monolith_unlinked": "Der Monolith ist nicht mehr verbunden",
   "runo.say.monolith_far": "Verbunden, aber kein Wireless Access Point dieses Netzes erreicht den Monolithen",
   "runo.say.queued": "Der Monolith hat den Entwurf übernommen. Davor: %s",
-  "runo.screen.link.how": "Wähle es und nutze es an einem Netz oder einer Truhe",
-  "runo.screen.link.page": "Die Seite ist nicht im Buch",
+  "runo.screen.link.how": "2. Damit in der Hand: {use} auf Truhe oder Netz",
+  "runo.screen.link.page": "Leg das Kettenglied wieder in eine Leiste",
   "runo.screen.link.chest": "Eine Truhe",
   "runo.screen.link.network": "Ein Netz, in Reichweite",
   "runo.screen.link.far": "Von hier außer Reichweite",
@@ -509,5 +509,8 @@
   "runo.screen.monolith.supply.4": "Ein Netz berührt den Stein",
   "runo.guide.rune.7": "Es gibt zwei Seitenleisten, so passt jede Seite hinein. {bar} wechselt zur anderen, {sprint} + Mausrad auch.",
   "runo.guide.keys.bar": "die andere Seitenleiste",
-  "runo.guide.monolith.10": "Mit dem Herz des Berges nimmt er Entwürfe mit {heartside} statt {monolithside} Blöcken Breite, bis {heartrange} Blöcke entfernt, und ist viel schneller."
+  "runo.guide.monolith.10": "Mit dem Herz des Berges nimmt er Entwürfe mit {heartside} statt {monolithside} Blöcken Breite, bis {heartrange} Blöcke entfernt, und ist viel schneller.",
+  "runo.tip.page": "Gehört in eine Seitenleiste des Grimoires",
+  "runo.screen.link.title": "Lager der Basis",
+  "runo.screen.link.need": "Stell ein Kettenglied her: Es ist eine Seite wie die Runen"
 }

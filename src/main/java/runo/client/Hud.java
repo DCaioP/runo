@@ -6,7 +6,9 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +28,7 @@ import java.util.Locale;
 /** The page bar in the place of the hotbar, the bill beside it, and what the book has to say. */
 final class Hud {
     static final ResourceLocation TEX = Runo.id("textures/gui/hud.png");
-    private static final int STEP = 21, PANEL = 0xC0201512, EDGE = 0xFF7D3A22;
+    private static final int STEP = 21, ROW = 21, PANEL = 0xC0201512, EDGE = 0xFF7D3A22;
     private static final List<net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item>> COVERS = List.of(ModRegistry.GRIMOIRE, ModRegistry.GRIMOIRE_DIAMOND, ModRegistry.GRIMOIRE_NETHERITE);
     /** One page of the bar that is not in use. */
     private static final int SMALL = 10;
@@ -226,11 +228,14 @@ final class Hud {
             return;
         }
         var missing = b.lines().stream().filter(l -> l.missing() > 0).toList();
-        int rows = Math.min(5, missing.size());
+        // As wide as the names ask for, and with no more of them than there is room for above the bar.
+        int rows = Math.min(Mth.clamp((h - 140) / ROW, 1, 5), missing.size());
+        for (int i = 0; i < rows; i++) pw = Math.max(pw, f.width(called(missing.get(i).item())) + 31);
+        x = w - (pw = Math.min(pw, Mth.clamp(w / 4 + 8, 108, 168))) - 6;
         var go = Component.translatable("runo.hud.execute", key(Keys.EXECUTE));
         var drop = Component.translatable("runo.hud.clear", key(Keys.CLEAR));
         boolean oneRow = f.width(go) + f.width(drop) + 18 <= pw;
-        int ph = 50 + (b.moves() > 0 ? 10 : 0) + (rows == 0 ? 10 : rows * 17 + (missing.size() > rows ? 9 : 0)) + (oneRow ? 14 : 24), y = Math.max(4, h * 11 / 20 - ph);
+        int ph = 50 + (b.moves() > 0 ? 10 : 0) + (rows == 0 ? 10 : rows * ROW + (missing.size() > rows ? 9 : 0)) + (oneRow ? 14 : 24), y = Math.max(4, h * 11 / 20 - ph);
         billTop = y;
         panel(g, x, y, pw, ph);
         g.drawString(f, go, x + 6, y + ph - (oneRow ? 12 : 22), 0xFFC94A, false);
@@ -259,11 +264,29 @@ final class Hud {
         }
         for (int i = 0; i < rows; i++) {
             var l = missing.get(i);
-            item(g, l.item(), x + 5, cy);
-            g.drawString(f, Component.translatable("runo.bill.missing", number(l.missing())), x + 25, cy + 4, l.craftable() ? 0xFFE6A0 : 0xFF9A80, false);
-            cy += 17;
+            item(g, l.item(), x + 5, cy + 1);
+            fit(g, f, called(l.item()), x + 25, cy, pw - 31, 1, 0xEFE0BD);
+            g.drawString(f, Component.translatable("runo.bill.missing", number(l.missing())), x + 25, cy + 10, l.craftable() ? 0xFFE6A0 : 0xFF9A80, false);
+            cy += ROW;
         }
         if (missing.size() > rows) g.drawString(f, "+" + (missing.size() - rows), x + 6, cy, 0xCDB688, false);
+    }
+
+    /** The name of what a line of the bill asks for: many blocks look the same when they are this small. */
+    static Component called(ItemStack s) {
+        return s.isEmpty() ? Component.translatable("runo.bill.loose") : s.getHoverName();
+    }
+
+    /** Words in the room there is for them: smaller when they are long, and only then cut short. */
+    static void fit(GuiGraphics g, Font f, Component c, int x, int y, int room, float most, int rgb) {
+        float k = Mth.clamp((float) room / Math.max(1, f.width(c)), 0.6f, most);
+        var words = c.getVisualOrderText();
+        if (f.width(c) * k > room + 0.5f) words = Language.getInstance().getVisualOrder(FormattedText.composite(f.substrByWidth(c, (int) (room / k) - f.width("…")), FormattedText.of("…")));
+        g.pose().pushPose();
+        g.pose().translate(x, y + (1 - k) * 4, 0);
+        g.pose().scale(k, k, 1);
+        g.drawString(f, words, 0, 0, rgb, false);
+        g.pose().popPose();
     }
 
     /** Any earth or stone will do for what ends up buried: both are shown, or it would look like a second line of dirt. */

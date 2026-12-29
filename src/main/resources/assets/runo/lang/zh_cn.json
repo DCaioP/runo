@@ -181,7 +181,7 @@
   "runo.screen.tools.auto": "由书挑合适的",
   "runo.screen.tools.locked": "固定用这个",
   "runo.screen.tools.lock": "点锁图标，固定用这个",
-  "runo.screen.link.none": "把这一页放进书里",
+  "runo.screen.link.none": "1. 像符文一样，把链环放到页面栏上",
   "runo.screen.link.at": "连到%s, %s, %s",
   "runo.screen.link.undo": "解除",
   "runo.screen.draft.none": "附近没有草图。打开书，选个符文开始画",
@@ -412,7 +412,7 @@
   "runo.guide.copy.7": "“蓝图”书签可把建筑存成文件，也能打开下载到schematics文件夹的蓝图。",
   "runo.guide.stock": "动用基地库存",
   "runo.guide.stock.1": "链环把书连到箱子，或Applied Energistics 2的网络。",
-  "runo.guide.stock.2": "把链环放到页面栏上并选中。",
+  "runo.guide.stock.2": "链环和符文一样，也是书页：把它放到页面栏上并选中。",
   "runo.guide.stock.3": "对箱子或网络中的任意方块按{use}：线缆、终端、访问点都行。",
   "runo.guide.stock.4": "或者像无线终端那样，把书放进无线访问点的槽位里。",
   "runo.guide.stock.5": "现在清单会算上那里的东西，物品栏装不下的也会送过去。",
@@ -496,8 +496,8 @@
   "runo.say.monolith_unlinked": "巨石碑已断开连接",
   "runo.say.monolith_far": "已连接，但该网络没有无线访问点能覆盖到巨石碑",
   "runo.say.queued": "巨石碑接过了草图。排在前面的：%s",
-  "runo.screen.link.how": "选中它，对网络或箱子使用",
-  "runo.screen.link.page": "这一页不在书里",
+  "runo.screen.link.how": "2. 拿在手里，对箱子或网络按{use}",
+  "runo.screen.link.page": "把链环放回页面栏",
   "runo.screen.link.chest": "箱子",
   "runo.screen.link.network": "网络，在范围内",
   "runo.screen.link.far": "这里超出范围",
@@ -509,5 +509,8 @@
   "runo.screen.monolith.supply.4": "有网络紧贴石碑",
   "runo.guide.rune.7": "页面栏有两条，所有页面都放得下。{bar}切换到另一条，{sprint} + 滚轮也行。",
   "runo.guide.keys.bar": "另一条页面栏",
-  "runo.guide.monolith.10": "装上山岳之心，可接草图宽度从{monolithside}格升到{heartside}格，距离可达{heartrange}格，速度也快得多。"
+  "runo.guide.monolith.10": "装上山岳之心，可接草图宽度从{monolithside}格升到{heartside}格，距离可达{heartrange}格，速度也快得多。",
+  "runo.tip.page": "放在魔典的页面栏上",
+  "runo.screen.link.title": "基地库存",
+  "runo.screen.link.need": "做一个链环：它和符文一样，也是书页"
 }

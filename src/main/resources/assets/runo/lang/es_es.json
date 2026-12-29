@@ -181,7 +181,7 @@
   "runo.screen.tools.auto": "El libro elige la adecuada",
   "runo.screen.tools.locked": "Siempre esta",
   "runo.screen.tools.lock": "Haz clic en el candado para usar siempre esta",
-  "runo.screen.link.none": "Pon esta página en el libro",
+  "runo.screen.link.none": "1. Pon el Vínculo en una barra de páginas, como una runa",
   "runo.screen.link.at": "Unido a %s, %s, %s",
   "runo.screen.link.undo": "Desunir",
   "runo.screen.draft.none": "No hay borradores por aquí. Abre el libro, elige una runa y dibuja",
@@ -412,7 +412,7 @@
   "runo.guide.copy.7": "El marcador Planos guarda la construcción en un archivo, y abre los que descargues en la carpeta schematics.",
   "runo.guide.stock": "Reservas de tu base",
   "runo.guide.stock.1": "El Vínculo une el libro a un cofre o a una red de Applied Energistics 2.",
-  "runo.guide.stock.2": "Pon el Vínculo en la barra de páginas y elígelo.",
+  "runo.guide.stock.2": "El Vínculo es una página, como las runas: ponlo en una barra de páginas y elígelo.",
   "runo.guide.stock.3": "Pulsa el {use} en el cofre o en cualquier bloque de la red: un cable, un terminal, un punto de acceso.",
   "runo.guide.stock.4": "O pon el libro en la ranura de un punto de acceso inalámbrico, como se hace con un terminal inalámbrico.",
   "runo.guide.stock.5": "Ahora la cuenta incluye lo que hay allí, y lo que no quepa en tu inventario irá allí.",
@@ -496,8 +496,8 @@
   "runo.say.monolith_unlinked": "El monolito ya no está unido",
   "runo.say.monolith_far": "Unido, pero ningún punto de acceso inalámbrico de esa red llega al monolito",
   "runo.say.queued": "El monolito se ha quedado el borrador. Por delante: %s",
-  "runo.screen.link.how": "Elígelo y úsalo en una red o un cofre",
-  "runo.screen.link.page": "La página no está en el libro",
+  "runo.screen.link.how": "2. Con él en la mano, {use} en un cofre o una red",
+  "runo.screen.link.page": "Pon el Vínculo otra vez en una barra",
   "runo.screen.link.chest": "Un cofre",
   "runo.screen.link.network": "Una red, al alcance",
   "runo.screen.link.far": "Fuera de alcance desde aquí",
@@ -509,5 +509,8 @@
   "runo.screen.monolith.supply.4": "Una red toca la piedra",
   "runo.guide.rune.7": "Hay dos barras de páginas, así cabe todo. {bar} pasa a la otra, y {sprint} + rueda también.",
   "runo.guide.keys.bar": "la otra barra de páginas",
-  "runo.guide.monolith.10": "Con el Corazón de la Montaña acepta borradores de {heartside} bloques de ancho en vez de {monolithside}, a un máximo de {heartrange} bloques, y es mucho más rápido."
+  "runo.guide.monolith.10": "Con el Corazón de la Montaña acepta borradores de {heartside} bloques de ancho en vez de {monolithside}, a un máximo de {heartrange} bloques, y es mucho más rápido.",
+  "runo.tip.page": "Va en una barra de páginas del grimorio",
+  "runo.screen.link.title": "Reservas",
+  "runo.screen.link.need": "Fabrica un Vínculo: es una página, como las runas"
 }

@@ -30,6 +30,7 @@ w('runo.tip.blank', 'Blank. It becomes yours the first time you hold it', 'Em br
 w('runo.tip.energy', '%s / %s FE', '%s / %s FE')
 w('runo.tip.float', 'Hit the air to let it float. Use it to open the pages', 'Bata no ar para ele flutuar. Use para abrir as páginas')
 w('runo.tip.pages', 'While it is open: %s to see its pages', 'Com ele aberto: %s para ver as páginas')
+w('runo.tip.page', 'Goes on a page bar of the grimoire', 'Vai numa barra de páginas do grimório')
 w('runo.tip.shard', 'Use it to give %s FE to your grimoire', 'Use para dar %s FE ao seu grimório')
 w('runo.tip.shard.from', 'Found inside full grown amethyst clusters, about 1 in %s', 'Fica dentro dos agregados de ametista crescidos, mais ou menos 1 em cada %s')
 w('runo.tip.apprentice', 'Use it to read the guide, in the language you prefer', 'Use para ler o guia, no idioma que você preferir')
@@ -120,7 +121,7 @@ SAY = {
     'picked': ('Painting with %s', 'Pintando com %s'), 'unpicked': ('No longer painting with %s', 'Não pinta mais com %s'),
     'bad_link': ('Point at a chest, or at any block of a network', 'Aponte um baú ou qualquer bloco de uma rede'),
     'linked_far': ('Tied, but no wireless access point of that network reaches here', 'Ligado, mas nenhum ponto de acesso sem fio dessa rede alcança aqui'),
-    'linked_page': ('The book knows the network. Put the Link page in it to use it', 'O livro já conhece a rede. Ponha a página do Elo nele para usar'),
+    'linked_page': ('The book knows the network. To use it, put the Link on a page bar', 'O livro já conhece a rede. Para usar, ponha o Elo numa barra de páginas'),
     'link_first': ('Tie the book first: use the Link on a network or a chest', 'Ligue o livro antes: use o Elo numa rede ou num baú'),
     'monolith_linked': ('The monolith is tied to the same place as the book', 'O Monólito está ligado ao mesmo lugar que o livro'), 'monolith_unlinked': ('The monolith is no longer tied', 'O Monólito não está mais ligado'),
     'monolith_far': ('Tied, but no wireless access point of that network reaches the monolith', 'Ligado, mas nenhum ponto de acesso sem fio dessa rede alcança o Monólito'),
@@ -156,7 +157,9 @@ for k, en, pt in [
     ('language.note', 'Only for Runo. The rest of the game stays as it is.', 'Vale só para o Runo. O resto do jogo continua como está.'), ('language.game', 'Same as the game', 'Igual ao do jogo'),
     ('bar', 'Page bars', 'Barras de páginas'),
     ('tools', 'Tools', 'Ferramentas'), ('tools.auto', 'The book picks the right one', 'O livro escolhe a certa'), ('tools.locked', 'Always this one', 'Sempre esta'), ('tools.lock', 'Click the lock to always use this one', 'Clique no cadeado para usar sempre esta'),
-    ('link.none', 'Put this page in the book', 'Ponha esta página no livro'), ('link.how', 'Choose it and use it on a network or a chest', 'Escolha e use numa rede ou num baú'), ('link.page', 'The page is not in the book', 'A página não está no livro'),
+    ('link.title', 'Base stock', 'Estoque da base'), ('link.need', 'Craft a Link: it is a page, like the runes', 'Fabrique um Elo: ele é uma página, como as runas'),
+    ('link.none', '1. Put the Link on a page bar, like a rune', '1. Ponha o Elo numa barra de páginas, como uma runa'), ('link.how', '2. With it in hand, {use} on a chest or a network', '2. Com ele na mão, {use} num baú ou numa rede'),
+    ('link.page', 'Put the Link back on a page bar', 'Ponha o Elo de volta numa barra de páginas'),
     ('link.chest', 'A chest', 'Um baú'), ('link.network', 'A network, in reach', 'Uma rede, ao alcance'), ('link.far', 'Out of reach from here', 'Fora de alcance daqui'), ('link.at', 'Tied to %s, %s, %s', 'Ligado em %s, %s, %s'), ('link.undo', 'Untie', 'Desligar'),
     ('draft.none', 'No draft around here. Open the book, pick a rune and draw', 'Nenhum rascunho por perto. Abra o livro, escolha uma runa e desenhe'), ('draft.slot', 'Draft %s', 'Rascunho %s'), ('draft.empty', 'free', 'livre'), ('draft.here', 'here', 'aqui'),
     ('draft.away', '%s blocks away', 'a %s blocos'), ('draft.elsewhere', 'in another dimension', 'em outra dimensão'), ('execute', 'Do the work', 'Executar'), ('stop', 'Stop', 'Parar'), ('order', 'Craft what is missing', 'Fabricar o que falta'), ('erase', 'Erase', 'Apagar'), ('undo', 'Undo', 'Desfazer'), ('redo', 'Redo', 'Refazer'),
@@ -372,7 +375,7 @@ GUIDE = [
     ('stock', 'link', 'linked', "Your base's stock", 'Estoque da base', [
         r('link'),
         t('The Link ties the book to a chest, or to an Applied Energistics 2 network.', 'O Elo liga o livro a um baú ou a uma rede do Applied Energistics 2.'),
-        s('Put the Link on the page bar and choose it.', 'Ponha o Elo na barra de páginas e escolha ele.'),
+        s('The Link is a page, like the runes: put it on a page bar and choose it.', 'O Elo é uma página, como as runas: ponha numa barra de páginas e escolha ele.'),
         s('Press the {use} on the chest, or on any block of the network: a cable, a terminal, an access point.', 'Aperte o {use} no baú, ou em qualquer bloco da rede: um cabo, um terminal, um ponto de acesso.'),
         t('Or put the book in the slot of a wireless access point, as you do with a wireless terminal.', 'Ou ponha o livro no espaço do ponto de acesso sem fio, como se faz com um terminal sem fio.'),
         t('Now the bill counts what is there, and what does not fit your inventory goes there.', 'Agora a conta soma o que tem lá, e o que não couber no seu inventário vai para lá.'),

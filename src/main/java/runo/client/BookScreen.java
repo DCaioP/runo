@@ -6,11 +6,13 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
@@ -310,11 +312,13 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         var n = Component.literal(Hud.number(have) + " FE");
         text(g, n, RIGHT + WIDE - font.width(n), 65, FAINT);
         Hud.meter(g, leftPos + RIGHT, topPos + 75, WIDE, (float) Math.min(1, (double) have / most), 0xFFFFC94A);
-        var link = new ItemStack(ModRegistry.PAGES.get(Page.LINK).get()).getHoverName();
-        head(g, link, RIGHT, 88, "stock.1", null, mx, my);
-        boolean has = b.pages().stream().anyMatch(x -> Page.of(x) == Page.LINK);
+        head(g, tr("screen.link.title"), RIGHT, 88, "stock.1", null, mx, my);
+        boolean has = b.pages().stream().anyMatch(x -> Page.of(x) == Page.LINK), near = !has && whereTheLinkGoes(g);
         var reach = ClientBook.bills == null ? Networks.Reach.NONE : ClientBook.bills.link();
-        if (b.link() == null) wrapped(g, tr(has ? "screen.link.how" : "screen.link.none"), RIGHT, 102, WIDE, FAINT);
+        if (b.link() == null) {
+            if (has) for (int i = 0; i < BookData.PAGES; i++) if (isLink(menu.slots.get(i).getItem())) glow(g, menu.slots.get(i));
+            wrapped(g, Words.fill("runo.screen.link." + (has ? "how" : near ? "none" : "need"), Style.EMPTY.withColor(RUST)), RIGHT, 102, WIDE, has || near ? INK : FAINT);
+        }
         else {
             boolean good = has && reach != Networks.Reach.FAR;
             text(g, tr("screen.link.at", b.link().getX(), b.link().getY(), b.link().getZ()), RIGHT, 102, good ? LEAF : INK);
@@ -322,6 +326,41 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             if (!has) wrapped(g, tr("screen.link.page"), RIGHT, 113, WIDE, RUST);
             else if (reach != Networks.Reach.NONE) wrapped(g, tr("screen.link." + reach.name().toLowerCase(java.util.Locale.ROOT)), RIGHT, 113, WIDE, good ? FAINT : RUST);
         }
+    }
+
+    private static boolean isLink(ItemStack s) {
+        return Page.of(s) == Page.LINK;
+    }
+
+    /** Shows the Link, wherever the player has it, and a shadow of it in the place it would go to. False when there is none to put there. */
+    private boolean whereTheLinkGoes(GuiGraphics g) {
+        boolean some = isLink(menu.getCarried());
+        for (int i = BookMenu.OWN; i < menu.slots.size(); i++) {
+            var s = menu.slots.get(i);
+            if (!isLink(s.getItem())) continue;
+            glow(g, s);
+            some = true;
+        }
+        if (!some) return false;
+        for (int i = 0; i < BookData.PAGES; i++) {
+            var s = menu.slots.get(i);
+            if (s.hasItem()) continue;
+            glow(g, s);
+            int x = leftPos + s.x, y = topPos + s.y;
+            g.renderFakeItem(new ItemStack(ModRegistry.PAGES.get(Page.LINK).get()), x, y);
+            g.fill(RenderType.guiGhostRecipeOverlay(), x, y, x + 16, y + 16, 0x90E9D9B0);
+            break;
+        }
+        return true;
+    }
+
+    /** A frame of light around a place, breathing. */
+    private void glow(GuiGraphics g, Slot s) {
+        int x = leftPos + s.x - 2, y = topPos + s.y - 2, c = Light.fade(Pen.EMBER, 0.45f + 0.55f * Light.pulse(4, 0));
+        g.fill(x, y, x + 20, y + 1, c);
+        g.fill(x, y + 19, x + 20, y + 20, c);
+        g.fill(x, y + 1, x + 1, y + 19, c);
+        g.fill(x + 19, y + 1, x + 20, y + 19, c);
     }
 
     private boolean hovering(int x, int y, int w, int h, double mx, double my) {
@@ -398,12 +437,13 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             var l = b.lines().get(i);
             int ry = top + (i - scroll) * 18;
             Hud.item(g, l.item(), leftPos + RIGHT, topPos + ry);
-            text(g, Component.literal(Hud.number(l.need())), RIGHT + 21, ry + 4, INK);
+            Hud.fit(g, font, Hud.called(l.item()), leftPos + RIGHT + 21, topPos + ry - 1, WIDE - 21, 0.75f, INK);
+            text(g, Component.literal(Hud.number(l.need())), RIGHT + 21, ry + 8, FAINT);
             var right = l.missing() > 0 ? tr("bill.missing", Hud.number(l.missing())) : tr("bill.ok");
-            text(g, right, RIGHT + WIDE - font.width(right), ry + 4, l.missing() > 0 ? l.craftable() ? 0xFFA86A10 : RUST : LEAF);
+            text(g, right, RIGHT + WIDE - font.width(right), ry + 8, l.missing() > 0 ? l.craftable() ? 0xFFA86A10 : RUST : LEAF);
             if (!hovering(RIGHT, ry, WIDE, 17, mx, my)) continue;
             var tip = new ArrayList<Component>();
-            tip.add(l.item().isEmpty() ? tr("bill.loose") : l.item().getHoverName());
+            tip.add(Hud.called(l.item()));
             tip.add(row("screen.bill.head", l.need()));
             if (l.fromCut() > 0) tip.add(row("screen.bill.cut", l.fromCut()));
             tip.add(row("screen.bill.bag", l.inBag()));

@@ -181,7 +181,7 @@
   "runo.screen.tools.auto": "Le livre choisit le bon",
   "runo.screen.tools.locked": "Toujours celui-ci",
   "runo.screen.tools.lock": "Clique sur le cadenas pour toujours utiliser celui-ci",
-  "runo.screen.link.none": "Mets cette page dans le livre",
+  "runo.screen.link.none": "1. Mets le Maillon dans une barre des pages, comme une rune",
   "runo.screen.link.at": "Relié à %s, %s, %s",
   "runo.screen.link.undo": "Délier",
   "runo.screen.draft.none": "Aucun brouillon par ici. Ouvre le livre, choisis une rune et dessine",
@@ -412,7 +412,7 @@
   "runo.guide.copy.7": "Le marque-page Plans enregistre la construction dans un fichier, et ouvre ceux que tu télécharges dans le dossier schematics.",
   "runo.guide.stock": "Utiliser le stock de ta base",
   "runo.guide.stock.1": "Le Maillon relie le livre à un coffre ou à un réseau Applied Energistics 2.",
-  "runo.guide.stock.2": "Mets le Maillon dans la barre des pages et choisis-le.",
+  "runo.guide.stock.2": "Le Maillon est une page, comme les runes : mets-le dans une barre des pages et choisis-le.",
   "runo.guide.stock.3": "Appuie sur le {use} sur le coffre, ou sur n'importe quel bloc du réseau : un câble, un terminal, un point d'accès.",
   "runo.guide.stock.4": "Ou mets le livre dans l'emplacement d'un point d'accès sans fil, comme un terminal sans fil.",
   "runo.guide.stock.5": "Le devis compte désormais ce qu'il contient, et ce qui ne tient pas dans ton inventaire y va.",
@@ -496,8 +496,8 @@
   "runo.say.monolith_unlinked": "Le monolithe n'est plus relié",
   "runo.say.monolith_far": "Relié, mais aucun point d'accès sans fil de ce réseau n'atteint le monolithe",
   "runo.say.queued": "Le monolithe a pris le brouillon. Avant lui : %s",
-  "runo.screen.link.how": "Choisis-le et utilise-le sur un réseau ou un coffre",
-  "runo.screen.link.page": "La page n'est pas dans le livre",
+  "runo.screen.link.how": "2. En main : {use} sur un coffre ou un réseau",
+  "runo.screen.link.page": "Remets le Maillon dans une barre des pages",
   "runo.screen.link.chest": "Un coffre",
   "runo.screen.link.network": "Un réseau, à portée",
   "runo.screen.link.far": "Hors de portée d'ici",
@@ -509,5 +509,8 @@
   "runo.screen.monolith.supply.4": "Un réseau touche la pierre",
   "runo.guide.rune.7": "Il y a deux barres des pages, tout y tient. {bar} passe à l'autre, et {sprint} + molette aussi.",
   "runo.guide.keys.bar": "l'autre barre des pages",
-  "runo.guide.monolith.10": "Avec le Cœur de la Montagne, il accepte des brouillons de {heartside} blocs de large au lieu de {monolithside}, jusqu'à {heartrange} blocs de lui, et il est bien plus rapide."
+  "runo.guide.monolith.10": "Avec le Cœur de la Montagne, il accepte des brouillons de {heartside} blocs de large au lieu de {monolithside}, jusqu'à {heartrange} blocs de lui, et il est bien plus rapide.",
+  "runo.tip.page": "Va dans une barre des pages du grimoire",
+  "runo.screen.link.title": "Stock de la base",
+  "runo.screen.link.need": "Fabrique un Maillon : c'est une page, comme les runes"
 }

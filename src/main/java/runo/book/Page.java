@@ -1,9 +1,16 @@
 package runo.book;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import runo.core.Op;
+
+import java.util.List;
+import java.util.Locale;
 
 /** What can be written in the grimoire. Each page is an item until it is put in the book. */
 public enum Page {
@@ -39,6 +46,13 @@ public enum Page {
         public PageItem(Page page, Properties p) {
             super(p);
             this.page = page;
+        }
+
+        /** What it does, and that it belongs in the book: out of it, a page looks like any other thing. */
+        @Override
+        public void appendHoverText(ItemStack s, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
+            tip.add(Component.translatable("runo.page." + page.name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.GRAY));
+            tip.add(Component.translatable("runo.tip.page").withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 
