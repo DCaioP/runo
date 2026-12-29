@@ -303,6 +303,7 @@ public final class Playtest {
         m.put("compass", CompassScene::run);
         m.put("trail", TrailScene::run);
         m.put("span", TrailScene::spans);
+        m.put("mold", MoldScene::run);
         m.put("seed", SeedScene::run);
         m.put("reap", SeedScene::reap);
         m.put("rain", RainScene::run);

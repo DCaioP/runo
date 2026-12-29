@@ -19,6 +19,7 @@ import runo.core.BlockMap;
 import runo.core.Flip;
 import runo.core.Grove;
 import runo.core.HeightMath;
+import runo.core.Mix;
 import runo.core.Op;
 import runo.core.Row;
 import runo.core.Shape;
@@ -217,8 +218,12 @@ final class Gesture {
         loose = false;
     }
 
+    /** How much wider than its mold the trail is, to each side. */
+    static int wider;
+
     static int size(Page p) {
         if (p == Page.COMPASS) return THICK[shape];
+        if (p == Page.TRAIL && ClientBook.mold() != null) return ClientBook.mold().half() + wider;
         int max = Math.min(p.max, (ClientBook.side() - 1) / 2);
         return Mth.clamp(SIZE.getOrDefault(p, p.size), p.min, Math.max(p.min, max));
     }
@@ -300,6 +305,7 @@ final class Gesture {
 
     /** What the shape is made of, or would be if it began here. */
     static List<BlockState> stuff() {
+        if (ClientBook.page() == Page.TRAIL && ClientBook.mold() != null) return ClientBook.mold().kinds().stream().limit(Mix.KINDS).map(net.minecraft.world.level.block.Block::defaultBlockState).toList();
         if (ClientBook.page() == Page.TRAIL) return ClientBook.book == null ? List.of() : way == Op.GROUND || path.isEmpty() ? ClientBook.book.palette() : trail(null).stuff(view(path.get(0)));
         if (ClientBook.page() == Page.SLOPE) {
             var at = start != null ? start : aim == null ? null : aim.getBlockPos();
@@ -486,9 +492,9 @@ final class Gesture {
         return true;
     }
 
-    /** Whether the other button picks blocks now: a ramp of earth needs none, and one in half steps does. */
+    /** Whether the other button picks blocks now: a ramp of earth needs none, and one in half steps does; a trail with a mold has its own. */
     static boolean mixes(Page p) {
-        return p.mixes() || p == Page.SLOPE && ramp == Op.STEPS;
+        return p.mixes() && (p != Page.TRAIL || ClientBook.mold() == null) || p == Page.SLOPE && ramp == Op.STEPS;
     }
 
     /** The plant pointed at, which the pointer of the other tools goes through; or else whatever is there. */
@@ -534,7 +540,7 @@ final class Gesture {
     /** Where the brush is. The land rises and sinks as it comes back, so it goes along the plane the gesture began on, not over the land. */
     @Nullable
     private static BlockPos under(Page p) {
-        if (mixes(p) || p == Page.PEBBLE) {
+        if (mixes(p) || p == Page.TRAIL || p == Page.PEBBLE) {
             if (aim == null) return null;
             var at = aim.getBlockPos();
             var d = p == Page.PEBBLE && size(p) == 0 ? ClientBook.draftAt(at) : null;
@@ -581,6 +587,7 @@ final class Gesture {
         else if (sneak && p != null && (p != Page.PLATE || grove > 0) && p.max > 0) {
             if (whole(p)) whole = false; // whoever asks for a size wants the brush
             else if (p == Page.COMPASS) THICK[shape] = Mth.clamp(THICK[shape] + by, shape <= Shape.Kind.WALL.ordinal() ? 1 : 0, p.max); // a line has no inside
+            else if (p == Page.TRAIL && ClientBook.mold() != null) wider = Mth.clamp(wider + by, 0, p.max);
             else SIZE.put(p, Mth.clamp(size(p) + by, p.min, p.max));
         }
         else if (sneak && p == Page.PLATE) turn = turn + by & 3;
@@ -606,6 +613,7 @@ final class Gesture {
     static void mode(boolean sneak) {
         var p = ClientBook.page();
         if ((p == Page.MOSS || p == Page.SEED) && sneak) BookScreen.choose();
+        else if (p == Page.TRAIL && sneak) MoldScreen.open();
         else if (p == Page.PLATE && sneak) mirror = !mirror;
         else if (p != null) Modes.step(p, sneak ? -1 : 1);
     }
@@ -949,7 +957,7 @@ final class Gesture {
     private static Op trail(@Nullable BlockPos more) {
         var all = new java.util.ArrayList<>(path);
         if (more != null) all.add(more);
-        return new Op(Op.Type.TRAIL, all.get(0), all.get(all.size() - 1), Direction.UP, Math.abs(arch()), size(Page.TRAIL), way, arch() < 0, null, ClientBook.book == null ? List.of() : ClientBook.book.palette(), false, all);
+        return new Op(Op.Type.TRAIL, all.get(0), all.get(all.size() - 1), Direction.UP, Math.abs(arch()), ClientBook.mold() == null ? size(Page.TRAIL) : wider, way, arch() < 0, null, ClientBook.book == null ? List.of() : ClientBook.book.palette(), false, all, null, ClientBook.mold());
     }
 
     /** Keeps a selection inside what the cover allows, growing from where it started. */

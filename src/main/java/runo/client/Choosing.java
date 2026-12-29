@@ -128,20 +128,27 @@ final class Choosing {
         if (text.equals(asked)) return;
         asked = text;
         scroll = 0;
+        found = search(all, b -> {
+            var s = b.defaultBlockState();
+            return palette ? plants ? runo.core.Plants.isPlant(s) : Terrain.isGround(s) : b != from && (loose || Choice.fits(s, from.defaultBlockState()));
+        }, text, from, bag);
+    }
+
+    /** Those that go by that name, in the language of the game or as it calls them itself. {@code bag} is told what is carried. */
+    static List<Block> search(List<Block> all, java.util.function.Predicate<Block> fits, String text, Block from, Map<Item, Integer> bag) {
         bag.clear();
         for (var s : Minecraft.getInstance().player.getInventory().items) if (!s.isEmpty()) bag.merge(s.getItem(), s.getCount(), Integer::sum);
         var like = words(from);
         var rank = new HashMap<Block, Integer>();
         var out = new ArrayList<Block>();
         for (var b : all) {
-            var s = b.defaultBlockState();
-            if (palette ? plants ? !runo.core.Plants.isPlant(s) : !Terrain.isGround(s) : b == from || !loose && !Choice.fits(s, from.defaultBlockState())) continue;
+            if (!fits.test(b)) continue;
             if (!text.isEmpty() && !b.getName().getString().toLowerCase(Locale.ROOT).contains(text) && !BuiltInRegistries.BLOCK.getKey(b).toString().contains(text.replace(' ', '_'))) continue;
             out.add(b);
             rank.put(b, bag.containsKey(b.asItem()) ? -bag.get(b.asItem()) : from != Blocks.AIR && words(b).stream().anyMatch(like::contains) ? 1 : 2);
         }
         out.sort(Comparator.comparing(rank::get)); // stable: the rest stays in the order of the game
-        found = out;
+        return out;
     }
 
     // ---- the leaf
@@ -191,12 +198,12 @@ final class Choosing {
         }
     }
 
-    private static void place(GuiGraphics g, int x, int y, boolean on) {
+    static void place(GuiGraphics g, int x, int y, boolean on) {
         g.fill(x - 1, y - 1, x + 17, y + 17, on ? 0xFFB5661A : 0x40704A2C);
         g.fill(x, y, x + 16, y + 16, on ? 0xFFF6E2A8 : 0x30FFF3C4);
     }
 
-    private static void tiny(GuiGraphics g, String s, int right, int y) {
+    static void tiny(GuiGraphics g, String s, int right, int y) {
         var f = Minecraft.getInstance().font;
         g.pose().pushPose();
         g.pose().translate(right - f.width(s) * 0.6f, y, 200);

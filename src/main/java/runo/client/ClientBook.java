@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import runo.book.BookData;
 import runo.book.Page;
 import runo.core.BlockMap;
+import runo.core.Mold;
 import runo.net.Net;
 import runo.net.ToClient;
 import runo.net.ToServer;
@@ -46,6 +47,10 @@ public final class ClientBook {
     static int planSkipped;
     static final Mesh planMesh = new Mesh(true);
 
+    // ---- the molds of the trail
+    static final List<Mold> molds = new ArrayList<>();
+    static int molded = -1;
+
     /** Time for the effects: stops with the game. */
     static double seconds;
     static long ticks;
@@ -78,6 +83,11 @@ public final class ClientBook {
         else if (m instanceof ToClient.Say s) say(s.text(), s.tone());
         else if (m instanceof ToClient.Moment s) Scenes.receive(s);
         else if (m instanceof ToClient.Doing d) Seen.receive(d);
+        else if (m instanceof ToClient.Molds c) {
+            molds.clear();
+            molds.addAll(c.all());
+            molded = c.used();
+        }
     }
 
     static void say(Component text, ToClient.Tone tone) {
@@ -141,6 +151,8 @@ public final class ClientBook {
         }
         plan = new BlockMap();
         planMesh.clear();
+        molds.clear();
+        molded = -1;
         Gesture.forget();
         Floating.HOLDERS.clear();
         Flight.clear();
@@ -178,6 +190,30 @@ public final class ClientBook {
     /** Whether some page of the book works with blocks that are picked. */
     static boolean mixes() {
         return java.util.Arrays.stream(Page.values()).anyMatch(p -> p.picks() && has(p));
+    }
+
+    /** What the trail is made by, or null when it is made of the blocks that were picked. */
+    @Nullable
+    static Mold mold() {
+        return molded < 0 || molded >= molds.size() || molds.get(molded).isEmpty() ? null : molds.get(molded);
+    }
+
+    static void mold(int i) {
+        if (i == molded) return;
+        molded = i;
+        Gesture.wider = 0;
+        act(ToServer.Action.MOLD, i);
+    }
+
+    /** A mold as it is now, in its place or after the last one; none takes it away. The server does the same with it. */
+    static void keep(int at, @Nullable Mold m) {
+        if (m == null) {
+            molds.remove(at);
+            if (molded == at) molded = -1;
+            else if (molded > at) molded--;
+        } else if (at == molds.size()) molds.add(m);
+        else molds.set(at, m);
+        Net.toServer(new ToServer.Keep(at, m));
     }
 
     static boolean working() {

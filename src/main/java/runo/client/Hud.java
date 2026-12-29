@@ -290,7 +290,7 @@ final class Hud {
         else if (p == Page.COMPASS) c = Component.translatable("runo.mode.compass." + Gesture.shape);
         else if (p == Page.TRAIL && Gesture.middle.size() > 1) c = Gesture.closes() ? Component.translatable("runo.hud.trail.end") : Component.translatable("runo.hud.trail", walked()).append(Component.literal("  ")).append(bent())
                 .append(Component.translatable("runo.hud.pull", number(Gesture.ghost.size())).withStyle(ChatFormatting.GRAY));
-        else if (p == Page.TRAIL) c = Component.translatable("runo.mode.trail." + Gesture.way);
+        else if (p == Page.TRAIL) c = Component.translatable("runo.mode.trail." + Gesture.way).append(ClientBook.mold() == null ? Component.empty() : Component.literal("  ").append(MoldScreen.called(ClientBook.mold())).withStyle(ChatFormatting.GOLD));
         else if (p == Page.SLOPE && Gesture.ramp > 0) c = Component.translatable("runo.mode.slope.1");
         else if (p == Page.SEED) c = Component.translatable("runo.mode.seed." + Gesture.sown);
         else if (p == Page.RAIN) c = Component.translatable("runo.mode.rain." + Gesture.rain);
@@ -323,7 +323,7 @@ final class Hud {
             default -> Gesture.seen(aim.getBlockPos()).getBlock().getName(); // many look the same from here
         };
         if (c != null) center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
-        if (Gesture.mixes(p) && ClientBook.book != null) {
+        if ((Gesture.mixes(p) || p == Page.TRAIL) && ClientBook.book != null) {
             var pal = p == Page.COMPASS || p == Page.TRAIL || p == Page.SLOPE ? Gesture.stuff() : p == Page.SEED && Gesture.sown == runo.core.Op.FELL ? List.<net.minecraft.world.level.block.state.BlockState>of() : ClientBook.mix();
             int band = pal.size() > 1 ? Gesture.band() : -1;
             var kinds = runo.core.Mix.kinds(pal);
@@ -359,6 +359,7 @@ final class Hud {
     private static Component bent() {
         int by = Gesture.arch();
         if (runo.core.Op.span(Gesture.way) != runo.core.Op.BRIDGE) return Component.empty();
+        if (by == 0 && ClientBook.mold() != null) return Component.empty(); // that is told by its mold
         return (by == 0 ? Component.translatable("runo.hud.trail.piers") : Component.translatable(by > 0 ? "runo.hud.trail.arch" : "runo.hud.trail.hangs", Math.abs(by))).append(Component.literal("  "));
     }
 
@@ -538,6 +539,7 @@ final class Hud {
         for (var part : Words.hints("runo.hint." + (bare ? "hand" : reaping ? p == Page.PLUMB ? "mirror" : "reap" : p == Page.PLATE && Gesture.grove > 0 ? "grove" : p == Page.SLOPE && Gesture.ramp > 0 ? "steps" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
         if (p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.plate", key(Keys.MODE)), room));
         if (p == Page.MOSS || p == Page.SEED) rows.addAll(f.split(Component.translatable("runo.hud.choose", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
+        if (p == Page.TRAIL) rows.addAll(f.split(Component.translatable("runo.hud.molds", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
         if (p == Page.TRAIL && runo.core.Op.span(Gesture.way) == runo.core.Op.BRIDGE) rows.addAll(f.split(Component.translatable("runo.hud.bend"), room));
         if (p == Page.COMPASS) rows.addAll(f.split(Component.translatable("runo.hud.shape", key(Keys.MODE)), room));
         if (p == Page.PEBBLE) rows.addAll(f.split(Component.translatable("runo.hud.sculpt", key(Keys.MODE)), room));

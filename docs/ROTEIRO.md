@@ -69,6 +69,10 @@ Sem bloco escolhido é terra batida, com a borda comida pelo mato, e se paga com
 Ela também vira **ponte** ou **túnel**, e aí só as pontas encostam no chão. A ponte reta fica sobre pilares, um a cada dez blocos; a roda a arqueia (e o arco engrossa onde apoia) ou a deixa
 pender, sem passar de um degrau por bloco. O túnel é uma abóbada: fecha a água, a lava e o cascalho que encontrar, tapa o chão onde houver caverna e, com blocos escolhidos, é revestido inteiro.
 Sem escolher, os dois usam pedregulho, ou o bloco em que o primeiro poste foi fincado, se não for do terreno.
+**Moldes:** como a trilha é feita também se desenha (`Mold`, `MoldScreen`; agachar + tecla de modo). O molde é um pedaço de caminho visto de trás, pintado bloco por bloco: até 11 de largura,
+9 de altura (6 acima do piso, 2 abaixo) e 16 de comprimento, e a trilha o repete do primeiro poste ao último, no chão, por cima ou por dentro, seguindo as curvas (`Cast`). Numa curva cada
+poste aparece uma vez só por repetição, o piso não fura e a cerca não se parte. O que está marcado como pilar desce até o chão embaixo da ponte. A roda alarga: o meio se repete e as bordas
+continuam as mesmas. O livro guarda doze, cinco já prontos, e lê um do mundo pela área da Estaca. Só entra bloco que um item paga e que não guarda nada dentro; cada um é cobrado.
 **Meio degrau:** a Ladeira, a Trilha no chão e a ponte têm um modo em meio degrau (`Steps`): laje onde o chão fica meio bloco mais alto e escada onde a laje não basta, para subir andando, sem pular. O material é o que foi escolhido, contanto que exista laje dele (o nome diz: `oak_planks`, `oak_slab`, `oak_stairs`, em qualquer mod); sem escolha, é o bloco onde a rampa começa, ou pedregulho se for terra. Lajes e escadas são pagas como qualquer bloco.
 **Semear:** a Runa da Semente planta onde a terra está nua e a planta pega: mato e flores em manchas, juntas num lugar e ralas no outro, e mudas com distância entre elas. O mesmo lugar recebe
 sempre a mesma planta, então passar duas vezes é igual a uma. Mato e flor comum se pagam com o próprio item ou com farinha de osso, que é como o jogo os faz nascer; mudas e plantas raras, só

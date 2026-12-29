@@ -252,7 +252,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         switch (tab) {
             case PAGES -> pages(g, mx, my);
             case DRAFTS -> drafts(g, mx, my);
-            case PLANS -> plans(g, mx, my, partial);
+            case PLANS -> plans(g, mx, my);
             default -> readings.get(tab).draw(g, this, leftPos, topPos, mx, my, tab == Tab.GUIDE);
         }
         for (var w : words) {
@@ -467,6 +467,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         word(LEFT, by + 18, tr("screen.order"), () -> any && b.network() && b.lines().stream().anyMatch(l -> l.missing() > 0 && l.craftable()), () -> ClientBook.act(Action.ORDER));
         word(LEFT, by + 32, tr("screen.undo"), () -> !busy, () -> ClientBook.act(Action.UNDO));
         word(LEFT + WIDE - font.width(tr("screen.redo")), by + 32, tr("screen.redo"), () -> !busy, () -> ClientBook.act(Action.REDO));
+        if (!busy && ClientBook.page() == Page.TRAIL) word(LEFT, 149, tr("screen.molds.open"), () -> true, MoldScreen::open);
         if (!busy && ClientBook.mixes()) { // what the moss paints with, in reach of the mouse
             word(LEFT, 117, tr(ClientBook.page() == Page.SEED ? "screen.plants" : "screen.palette"), () -> true, () -> choosing(Choosing.palette(false)));
             var pal = runo.core.Mix.kinds(ClientBook.mix());
@@ -550,13 +551,13 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     // ---- remembered buildings
 
-    private void plans(GuiGraphics g, int mx, int my, float partial) {
+    private void plans(GuiGraphics g, int mx, int my) {
         head(g, tr("screen.tab.plans"), LEFT, 12, "copy.1", null, mx, my);
         var p = ClientBook.plan;
         if (p.isEmpty()) wrapped(g, tr("screen.plans.none"), LEFT, 30, WIDE, FAINT);
         else {
             g.fill(leftPos + LEFT, topPos + 28, leftPos + LEFT + WIDE, topPos + 146, 0x30201512);
-            Plans.draw(g, leftPos + LEFT + WIDE / 2, topPos + 92, WIDE - 18, partial);
+            Plans.draw(g, leftPos + LEFT + WIDE / 2, topPos + 92, WIDE - 18);
             var s = ClientBook.planSize;
             text(g, tr("screen.plans.size", s.getX(), s.getZ(), s.getY(), Hud.number(p.size())), LEFT, 151, INK);
             if (ClientBook.planMoves) text(g, tr("screen.plans.move"), LEFT, 162, 0xFF6E4A96);

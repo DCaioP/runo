@@ -7,10 +7,10 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 - `docs/ROTEIRO.md`: história, as quatro leis, preços, jornada. É a referência do que o mod *é*; mudou uma regra, mude lá.
 - `docs/PUBLISHING.md`: lojas e lista de antes de cada versão. O Modrinth não aceita como público um mod feito principalmente por IA; não esconder isso.
 - `src/main/java/runo/`
-  - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`).
+  - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`). `Mold` é o molde da trilha, `Cast` o assenta numa linha com curvas, `Joints` liga cercas e muros antes de existirem.
   - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar.
   - `block/`: Monólito, ninho e brotos de telurita, e o ninho que nasce em geodo (`NestFeature`). `net/`: mensagens. `compat/`: AE2, Curios e JEI, todos opcionais.
-  - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`; `Reading` escreve as folhas, `Pen` as letras em
+  - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`, `MoldScreen` (onde se pinta o molde); `Reading` escreve as folhas, `Pen` as letras em
     runa, `Paper` a virada; `Lesson`/`Lessons`/`Field`/`Plot` são as aulas; `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen` são mão e ferramentas; `Chime`
     escolhe a voz e a nota de cada som, e `Music` toca a música da obra.
 - `src/playtest/`: o robô que joga de verdade. `src/test/`: JUnit. As regras em servidor ficam nos GameTests.
@@ -24,6 +24,7 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 ```sh
 ./gradlew --offline build                     # compila, JUnit, jar em build/libs
 tools/play/rules.sh                           # GameTests: as quatro leis num servidor
+tools/play/rules.sh -Ptests=runo_mold         # só os do molde, numa pasta à parte (dá para rodar junto com o -Ptests=runo)
 tools/play/play.sh help                       # o robô joga a cena; imagens em run-playtest/playtest
 tools/play/play.sh lessons_a words,wake,lean  # dois jogos ao mesmo tempo
 tools/play/together.sh                        # servidor dedicado e dois jogadores

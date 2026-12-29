@@ -142,9 +142,12 @@ final class Plans {
 
     private static final int MOST = 6_000;
 
-    static void draw(GuiGraphics g, int x, int y, int room, float partial) {
-        var plan = ClientBook.plan;
-        var size = ClientBook.planSize;
+    static void draw(GuiGraphics g, int x, int y, int room) {
+        draw(g, x, y, room, ClientBook.plan, ClientBook.planSize, (float) (ClientBook.seconds * 18 % 360), at -> OverlayTexture.NO_OVERLAY);
+    }
+
+    /** @param lit how each place is tinted, as an entity that was hit is */
+    static void draw(GuiGraphics g, int x, int y, int room, BlockMap plan, BlockPos size, float turn, java.util.function.LongToIntFunction lit) {
         double wide = Math.sqrt((double) size.getX() * size.getX() + (double) size.getZ() * size.getZ());
         float k = (float) (room / Math.max(wide, size.getY() * 0.9 + wide * 0.45));
         var mc = Minecraft.getInstance();
@@ -153,7 +156,7 @@ final class Plans {
         ps.translate(x, y, 250);
         ps.scale(k, -k, k);
         ps.mulPose(Axis.XP.rotationDegrees(28));
-        ps.mulPose(Axis.YP.rotationDegrees((float) (ClientBook.seconds * 18 % 360)));
+        ps.mulPose(Axis.YP.rotationDegrees(turn));
         ps.translate(-size.getX() / 2f, -size.getY() / 2f, -size.getZ() / 2f);
         Lighting.setupFor3DItems();
         var buffers = g.bufferSource();
@@ -165,7 +168,7 @@ final class Plans {
             if (buried(plan, at) || skip > 1 && i++ % skip != 0 && plan.size() > MOST * 4) continue;
             ps.pushPose();
             ps.translate(BlockPos.getX(at), BlockPos.getY(at), BlockPos.getZ(at));
-            mc.getBlockRenderer().renderSingleBlock(s, ps, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+            mc.getBlockRenderer().renderSingleBlock(s, ps, buffers, LightTexture.FULL_BRIGHT, lit.applyAsInt(at), ModelData.EMPTY, null);
             ps.popPose();
         }
         g.flush();

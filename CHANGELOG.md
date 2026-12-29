@@ -26,6 +26,9 @@ First release.
 - The Trail bends through every post that is set, or follows the eye while the button is held. The ground is made level from side to side and easy to walk, with banks that come to meet
   it. It is worn earth, or paved with the mix that was picked.
 - The Trail also goes over and through: as a bridge, on piers, arched or hanging, and as a tunnel that walls off the water it meets.
+- A trail can be made by a mold: a piece of a way, painted block by block in the game (`sneak` and the mode key), up to 11 wide, 9 high and 16 long, that is laid again and again from the
+  first post to the last. Floor, kerbs, rails, lamps every so many blocks, a roof, pillars that go down to the bed. The same mold goes over the ground, over nothing and through the rock,
+  round any bend. A book keeps twelve, five of them ready made, and one can be read from what already stands in the world.
 - The River bends where the other button is pressed while it is dragged.
 - Each block of a mix can have more or fewer parts of it: the wheel, over the block, in the book.
 - The Plumb measures distance and slope from where it was marked.

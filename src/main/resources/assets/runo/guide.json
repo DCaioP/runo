@@ -330,10 +330,10 @@
     "t": "runo.guide.path.8"
    },
    {
-    "r": "rune_river"
+    "t": "runo.guide.path.9"
    },
    {
-    "t": "runo.guide.path.10"
+    "r": "rune_river"
    },
    {
     "t": "runo.guide.path.11"
@@ -342,13 +342,16 @@
     "t": "runo.guide.path.12"
    },
    {
+    "t": "runo.guide.path.13"
+   },
+   {
     "r": "rune_tide"
    },
    {
-    "t": "runo.guide.path.14"
+    "t": "runo.guide.path.15"
    },
    {
-    "t": "runo.guide.path.15"
+    "t": "runo.guide.path.16"
    }
   ]
  },
