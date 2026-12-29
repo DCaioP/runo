@@ -1,0 +1,21 @@
+name: A translation that sounds wrong · Uma tradução que soa errada
+description: No need to know Git. · Não precisa saber Git.
+labels: [translation]
+body:
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language · Idioma
+      options: [English, Português (Brasil), Deutsch, Español, Français, Polski, Русский, 日本語, 简体中文, 한국어, Another one · Outro]
+    validations: { required: true }
+  - type: textarea
+    id: now
+    attributes:
+      label: What it says now, and where · O que está escrito hoje, e onde
+      description: The sentence, or a screenshot. · A frase, ou uma imagem.
+    validations: { required: true }
+  - type: textarea
+    id: better
+    attributes:
+      label: What it should say · O que devia dizer
+    validations: { required: true }
