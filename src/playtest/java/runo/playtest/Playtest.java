@@ -628,6 +628,15 @@ public final class Playtest {
         rest(10);
         check("pulling up draws", drawn() > 20, drawn());
         shot("sprout-3-drawn");
+        // On the ground beside it, a click is enough for the same again.
+        int one = drawn();
+        look(-13.5, Land.height(-14, -10) + 1, -9.5, 8);
+        rest(3);
+        shot("sprout-4-again");
+        click(USE);
+        rest(10);
+        check("a click does the last measure again", drawn() >= one * 3 / 2, one + " -> " + drawn());
+        shot("sprout-5-twice");
     }
 
     private static void well() {

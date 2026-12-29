@@ -290,7 +290,10 @@ final class Hud {
         else if (p == Page.RAIN) c = Component.translatable("runo.mode.rain." + Gesture.rain);
         else if (p == Page.RIVER) c = Component.translatable(Gesture.dry ? "runo.mode.river.dry" : "runo.mode.river.water");
         else if (p == Page.PEBBLE) c = Component.translatable("runo.mode.pebble." + Gesture.sculpt);
-        else if (p == Page.MOUNTAIN) c = Component.translatable("runo.mode.mountain." + Gesture.heap);
+        else if (p == Page.MOUNTAIN) {
+            c = Component.translatable("runo.mode.mountain." + Gesture.heap);
+            if (aim != null && Gesture.again(p) > 0) c = c.copy().append(Component.literal("  ")).append(again(p));
+        } else if ((p == Page.SPROUT || p == Page.WELL) && aim != null && Gesture.again(p) > 0) c = again(p);
         else if (p == Page.WIND) c = Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST);
         else if (Gesture.sowing()) c = Component.translatable("runo.mode.grove." + (Gesture.grove - 1)).append("  ").append(Component.literal("× " + Gesture.rows().size()).withStyle(ChatFormatting.GRAY));
         else if (Gesture.laying() && Gesture.rows().size() > 1) {
@@ -324,6 +327,11 @@ final class Hud {
             }
             for (int i = 0; i < pal.size(); i++) g.renderItem(new ItemStack(pal.get(i).getBlock()), w / 2 - pal.size() * 9 + i * 18, h / 2 + 24);
         }
+    }
+
+    /** What a click does without pulling. */
+    private static Component again(Page p) {
+        return Component.translatable("runo.hud.again", (p == Page.WELL ? "-" : "+") + Gesture.again(p)).withStyle(ChatFormatting.GRAY);
     }
 
     /** The height the water comes to and how much of it there is, in red when the book cannot hold that many; and why it does not rise more. */

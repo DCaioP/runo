@@ -26,6 +26,7 @@ First release.
 - The Trail bends through every post that is set, or follows the eye while the button is held. The ground is made level from side to side and easy to walk, with banks that come to meet
   it. It is worn earth, or paved with the mix that was picked.
 - The Trail also goes over and through: as a bridge, on piers, arched or hanging, and as a tunnel that walls off the water it meets.
+- A click that pulls nothing, with the Sprout, the Well or the Mountain, does the last measure again.
 - The Slope, the path and the bridge can go in half steps: slabs where the ground is half a block higher, stairs where that is not enough, so that one walks up without a jump. They are of the blocks you pick, from any mod, as long as there is a slab of them.
 - The Rain wears a land down as water does: gullies on the slopes, and the earth left at their foot, block for block. Or a landslide, for a wall that stands too straight.
 - The Tide brings water to a height: a hollow is filled with still water up to the lowest place of its rim, and a lake is dried, or walled off where it has no end.

@@ -168,6 +168,7 @@ w('runo.hud.area', '%s × %s × %s', '%s × %s × %s')
 w('runo.hud.depth', 'depth %s', 'profundidade %s')
 w('runo.hud.gap', 'gap %s', 'espaço %s')
 w('runo.hud.pull', '%s blocks', '%s blocos')
+w('runo.hud.again', 'click: %s again', 'clique: %s de novo')
 w('runo.hud.mirror.set', 'mirror here', 'espelho aqui')
 w('runo.hud.mirror.off', 'take the mirror away', 'tirar o espelho')
 w('runo.hud.tide.fill', 'water up to y %s', 'água até y %s')
@@ -459,7 +460,8 @@ GUIDE = [
         t('Rune of the Sprout: aim at a face, hold the {use} and look up or aside to pull it out. The wheel adjusts block by block.', 'Runa do Broto: mire numa face, segure o {use} e mova o olhar para puxar para fora. A roda acerta bloco por bloco.'),
         r('rune_well'),
         t('Rune of the Well: the same, inwards. Good for cellars, wells and tunnels.', 'Runa do Poço: igual, para dentro. Boa para porões, poços e túneis.'),
-        t('{mode} chooses between the brush and the whole face: then all that is flush with the block you grab moves together, a wall or a terrace. What would move is lit.', '{mode} escolhe entre o pincel e a face inteira: aí tudo que está no mesmo plano do bloco que você pegar anda junto, uma parede ou um patamar. O que vai andar fica aceso.')]),
+        t('{mode} chooses between the brush and the whole face: then all that is flush with the block you grab moves together, a wall or a terrace. What would move is lit.', '{mode} escolhe entre o pincel e a face inteira: aí tudo que está no mesmo plano do bloco que você pegar anda junto, uma parede ou um patamar. O que vai andar fica aceso.'),
+        t('A click without pulling does the last measure again: raise one wall by five, then just click on the others. The Rune of the Mountain does it too.', 'Um clique sem puxar repete a última medida: erga uma parede em cinco e depois só clique nas outras. A Runa da Montanha também faz isso.')]),
     ('sculpt', 'rune_pebble', None, 'Sculpt', 'Lapidar', [
         r('rune_pebble'),
         t('Rune of the Pebble: hold the {use} over corners and edges, and they get round.', 'Runa do Seixo: segure o {use} em cantos e quinas, e eles ficam arredondados.'),

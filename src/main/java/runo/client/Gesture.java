@@ -169,6 +169,9 @@ final class Gesture {
     private static Vec3 grab = Vec3.ZERO;
     private static double pull;
     private static int wheel, id, wait;
+    /** How far each tool was pulled the last time, and the farthest it went in this one: a click that pulls nothing does the last measure again. */
+    private static final java.util.Map<Page, Integer> LAST = new java.util.EnumMap<>(Page.class);
+    private static int farthest;
     @Nullable private static BlockPos lastDab;
 
     /** The attack button is taking back what was drawn; or it was let through and is mining, until it is let go. */
@@ -266,6 +269,11 @@ final class Gesture {
         if (p == Page.TRAIL) return Math.abs(arch());
         if (p == null || !p.pulls() || p == Page.TIDE && !pressing) return 0;
         return Mth.clamp((int) Math.round(p == Page.WELL ? -pull : pull) + wheel, 0, Op.MAX_AMOUNT);
+    }
+
+    /** What a click that pulls nothing would do: the measure of the last time, or 0. */
+    static int again(@Nullable Page p) {
+        return p != null && p.pulls() && p != Page.TIDE ? LAST.getOrDefault(p, 0) : 0;
     }
 
     /** What the shape is made of, or would be if it began here. */
@@ -392,6 +400,7 @@ final class Gesture {
                 face = aim.getDirection();
                 grab = aim.getLocation();
                 pull = 0;
+                farthest = 0;
                 if (p != Page.TRAIL) wheel = 0;
                 wait = 0;
                 lastDab = null;
@@ -767,7 +776,10 @@ final class Gesture {
         } else if (boxFace != null) stretch();
         if (rubbing && p != null && p.op != null) wipe(p);
         if (pressing && !mc.options.keyUse.isDown()) release(p);
-        if (pressing && start != null && p != null && p.pulls()) pull = along(grab, face);
+        if (pressing && start != null && p != null && p.pulls()) {
+            pull = along(grab, face);
+            farthest = Math.max(farthest, Math.abs((int) Math.round(pull)) + Math.abs(wheel));
+        }
         if (pressing && start != null && p == Page.COMPASS) point();
         if (pressing && start != null && p == Page.TRAIL) sketch();
         if (p == Page.STAKE && pressing && start != null && aim != null) {
@@ -979,10 +991,12 @@ final class Gesture {
             letGo = -1;
         } else if (p.op != null && (p.dragsAlong() || p.pulls())) {
             var end = p.dragsAlong() ? end() : start;
+            if (again(p) > 0 && farthest == 0) wheel = again(p);
             if (p == Page.TIDE && ghost.isEmpty() && make(p, start, end, face).equals(op)) Motion.did(Motion.Act.REFUSED); // nothing holds water here
             else if (end != null && (!p.pulls() || p == Page.TIDE || amount() > 0) && (!p.dragsAlong() || !end.equals(start))) {
                 Net.toServer(new ToServer.Stroke(make(p, start, end, face), id));
                 letGo = ClientBook.ticks;
+                if (p.pulls()) LAST.put(p, amount());
                 if (p == Page.COMPASS && shape() != Shape.Kind.LINE && Shape.natural(shape(), 1) == 0) TALL[shape] = tall(); // the next tower is as tall as this one
             }
         }
