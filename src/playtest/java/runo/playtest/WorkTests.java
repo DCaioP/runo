@@ -322,7 +322,7 @@ public final class WorkTests {
             var p = BlockPos.of(k);
             b.check(!b.level.getBlockState(new BlockPos(p.getX(), at.getY(), p.getZ())).is(Blocks.OAK_PLANKS) || p.getY() > at.getY() + 3, "no trunk on a floor");
         }
-        Grimoire.sow(b.player, new Grove(at.offset(3, 0, 2), 9, 0), 60);
+        Grimoire.sow(b.player, new Grove(at.offset(2, 0, 1), 9, 0), 60);
         Grimoire.sow(b.player, new Grove(at, 12, 0), 60);
         Grimoire.sow(b.player, new Grove(at, 12, 0), 61);
         b.same(b.draftSize(), once, "a place that was sown is not sown again");
