@@ -84,6 +84,9 @@ public final class Job {
     private int cutAt, fillAt;
     private boolean secondPass;
     private final LongArrayList later = new LongArrayList();
+    /** Places to be dried, from the top down, once everything that keeps the water out is there; and what is left to be cut after that, for it holds water back now. */
+    private final LongArrayList dry = new LongArrayList(), dams = new LongArrayList();
+    private boolean open;
     private final ArrayDeque<Landing> air = new ArrayDeque<>();
     private final List<Held> held = new ArrayList<>();
     private long moveBill = -1;
@@ -114,7 +117,7 @@ public final class Job {
         for (var e : todo.map.cells.long2ObjectEntrySet()) {
             long p = e.getLongKey();
             if (todo.isPinned(p)) continue;
-            (e.getValue().isAir() ? c : f).add(p);
+            (e.getValue() == BlockMap.DRY ? dry : e.getValue().isAir() ? c : f).add(p);
             if (!e.getValue().isAir() && !todo.map.loose.contains(p)) exact.addTo(Bill.line(e.getValue()), Cost.of(e.getValue()).item().getCount());
         }
         cuts = c.toLongArray();
@@ -129,6 +132,7 @@ public final class Job {
             int y = Integer.compare(BlockPos.getY(a), BlockPos.getY(b));
             return y != 0 ? y : Long.compare(sweep(a), sweep(b));
         });
+        dry.sort((a, b) -> Integer.compare(BlockPos.getY(b), BlockPos.getY(a)));
         cutAt = fillAt = 0;
     }
 
@@ -149,7 +153,7 @@ public final class Job {
     }
 
     public boolean isDone() {
-        return cutAt >= cuts.length && fillAt >= fills.length && later.isEmpty() && air.isEmpty() && held.isEmpty() && todo.moves.isEmpty();
+        return cutAt >= cuts.length && fillAt >= fills.length && later.isEmpty() && dry.isEmpty() && dams.isEmpty() && air.isEmpty() && held.isEmpty() && todo.moves.isEmpty();
     }
 
     /** The block it will work on next, to keep that place loaded. */
@@ -157,7 +161,8 @@ public final class Job {
     public BlockPos next() {
         if (cutAt < cuts.length) return BlockPos.of(cuts[cutAt]);
         if (!todo.moves.isEmpty()) return BlockPos.of(todo.moves.keySet().iterator().nextLong());
-        return fillAt < fills.length ? BlockPos.of(fills[fillAt]) : null;
+        if (fillAt < fills.length) return BlockPos.of(fills[fillAt]);
+        return !dry.isEmpty() ? BlockPos.of(dry.getLong(0)) : !dams.isEmpty() ? BlockPos.of(dams.getLong(0)) : null;
     }
 
     // ---- one tick
@@ -203,6 +208,11 @@ public final class Job {
                 secondPass = true;
             }
         }
+        if (cutAt >= cuts.length && !dams.isEmpty() && status == Status.NO_MATERIAL) openDams(); // what holds the water may be what is missing
+        else if (cutAt >= cuts.length && fillAt >= fills.length && later.isEmpty() && air.isEmpty()) {
+            while (!dry.isEmpty() && budget >= 1 && stepDry(w, t, dry.getLong(0))) dry.removeLong(0);
+            if (dry.isEmpty() && !dams.isEmpty()) openDams();
+        }
         for (int i = cutAt; i < Math.min(cuts.length, cutAt + (int) Math.ceil(w.speed() / 3)); i++) t.soon.add(cuts[i]);
         if (status == Status.WORKING) waited = 0;
         else if (before == Status.WORKING) waited = 0;
@@ -223,6 +233,49 @@ public final class Job {
         return undo || w.power().pay(amount);
     }
 
+    private void openDams() {
+        cuts = dams.toLongArray();
+        dams.clear();
+        cutAt = 0;
+        open = true;
+        status = Status.WORKING;
+    }
+
+    /** Whether there is water beside it, in a place that is about to be walled or dried. */
+    private boolean isDam(Worker w, BlockPos pos) {
+        for (var d : net.minecraft.core.Direction.values()) {
+            var n = pos.relative(d);
+            if (!w.level().isLoaded(n) || w.level().getFluidState(n).isEmpty()) continue;
+            long k = n.asLong();
+            var want = todo.map.get(k);
+            if (want != null && want != BlockMap.AIR || air.stream().anyMatch(l -> l.pos == k)) return true;
+        }
+        return false;
+    }
+
+    /** Takes the water out, and tells nobody beside it, so what is still to be taken does not run into the place. */
+    private boolean stepDry(Worker w, Tick t, long p) {
+        var pos = BlockPos.of(p);
+        if (!w.level().isLoaded(pos)) return stop(Status.AWAY);
+        var there = w.level().getBlockState(pos);
+        if (!there.getFluidState().isEmpty()) {
+            if (!undo && w.power().stored() < Config.CUT.get()) return stop(Status.NO_ENERGY);
+            if (there.getBlock() instanceof LiquidBlock) {
+                if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(w.level(), pos, there, w.actor()))) {
+                    drop(p, Skip.PROTECTED);
+                    return true;
+                }
+                if (!pay(w, Config.CUT.get())) return stop(Status.NO_ENERGY);
+            } else if (!breakBlock(w, t, pos, there, Config.CUT.get())) return status == Status.WORKING;
+            if (!journal.before.cells.containsKey(p)) journal.before.put(p, there, false);
+            w.level().setBlock(pos, BlockMap.AIR, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            journal.after.put(p, BlockMap.AIR, false);
+            budget--;
+        }
+        todo.map.remove(p);
+        return true;
+    }
+
     /** True when the position is settled, one way or another. */
     private boolean stepCut(Worker w, Tick t, long p) {
         var pos = BlockPos.of(p);
@@ -230,6 +283,10 @@ public final class Job {
         var there = w.level().getBlockState(pos);
         if (there.isAir() || there.getBlock() instanceof LiquidBlock) {
             todo.map.remove(p);
+            return true;
+        }
+        if (!open && isDam(w, pos)) {
+            dams.add(p);
             return true;
         }
         if (!breakBlock(w, t, pos, there, Config.CUT.get())) return status == Status.WORKING;
@@ -291,7 +348,7 @@ public final class Job {
             todo.map.remove(p);
             return true;
         }
-        boolean gift = undo && want.canBeReplaced() && price.item().isEmpty() || undo && Terrain.isGrowth(want) && want.canBeReplaced();
+        boolean gift = undo && Cost.isBorrowed(price.item()) || undo && want.canBeReplaced() && price.item().isEmpty() || undo && Terrain.isGrowth(want) && want.canBeReplaced();
         if (price.impossible() && !gift) {
             drop(p, Skip.NO_ITEM);
             return true;

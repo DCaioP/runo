@@ -43,6 +43,10 @@ public final class Bill {
             at.set(p);
             var there = view.real(at.getX(), at.getY(), at.getZ());
             if (there == want) continue;
+            if (want == BlockMap.DRY) {
+                b.energy += Config.CUT.get();
+                continue;
+            }
             boolean cut = !Terrain.isOpen(there) || want.isAir() && !there.isAir() && there.getFluidState().isEmpty();
             if (cut) {
                 var tool = rack.pick(there);

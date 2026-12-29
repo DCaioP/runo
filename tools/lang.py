@@ -76,6 +76,9 @@ w('runo.mode.whole', 'whole face', 'face inteira')
 w('runo.mode.pebble.0', 'polish', 'polir')
 w('runo.mode.pebble.1', 'carve', 'tirar')
 w('runo.mode.pebble.2', 'add', 'pôr')
+w('runo.mode.trail.0', 'on the ground', 'no chão')
+w('runo.mode.trail.1', 'bridge', 'ponte')
+w('runo.mode.trail.2', 'tunnel', 'túnel')
 w('runo.mode.compass.0', 'line', 'linha')
 w('runo.mode.compass.1', 'wall', 'parede')
 w('runo.mode.compass.2', 'floor', 'piso')
@@ -86,6 +89,10 @@ w('runo.mode.compass.6', 'dome', 'cúpula')
 w('runo.mode.compass.7', 'sphere', 'esfera')
 w('runo.mode.compass.8', 'cone', 'cone')
 w('runo.hud.trail', '%s long', '%s de comprimento')
+w('runo.hud.trail.piers', 'on piers', 'sobre pilares')
+w('runo.hud.trail.arch', 'arch %s', 'arco %s')
+w('runo.hud.trail.hangs', 'hangs %s', 'pende %s')
+w('runo.hud.bend', 'Wheel: arch it or let it hang', 'Roda: arquear ou deixar pender')
 w('runo.hud.trail.end', 'click: done', 'clique: pronto')
 w('runo.hud.full', 'full', 'cheia')
 w('runo.hud.thick', 'hollow, wall of %s', 'oca, parede de %s')
@@ -389,6 +396,7 @@ GUIDE = [
         t('Rune of the Trail: each click of the {use} sets a post, and the trail bends through all of them. Click the last one again and it is drawn.', 'Runa da Trilha: cada clique do {use} finca um poste, e a trilha faz curva por todos. Clique de novo no último e ela fica desenhada.'),
         t('Held down, the {use} draws it by hand, following where you look. The {hit} takes the last post back.', 'Segurado, o {use} desenha à mão, seguindo o seu olhar. O {hit} tira o último poste.'),
         t('It is level from side to side and never too steep to walk. It is worn earth, or the blocks you choose with the {hit} before the first post.', 'Ela é plana de um lado ao outro e nunca íngreme demais para andar. É de terra batida, ou dos blocos que você escolher com o {hit} antes do primeiro poste.'),
+        t('{mode} turns it into a bridge or a tunnel, from the first post to the last. A straight bridge stands on piers; the wheel makes it an arch, or lets it hang. A tunnel walls off the water it meets.', '{mode} faz dela uma ponte ou um túnel, do primeiro poste ao último. A ponte reta fica sobre pilares; a roda faz dela um arco, ou a deixa pender. O túnel fecha a água que encontrar.'),
         r('rune_river'),
         t('Rune of the River: hold the {use} where the river begins and let go where it ends. Before letting go, the wheel changes the depth.', 'Runa do Rio: segure o {use} onde o rio começa e solte onde ele termina. Antes de soltar, a roda muda a profundidade.'),
         t('{mode} chooses between water and a dry bed.', '{mode} escolhe entre água e leito seco.')]),

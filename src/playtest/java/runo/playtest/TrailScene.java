@@ -50,6 +50,89 @@ final class TrailScene {
         });
     }
 
+    /** Over a canyon and through a hill, with the fan and the wheel. */
+    static void spans() {
+        fresh(BAR);
+        int g = Land.height(0, 0);
+        server(() -> {
+            for (int x = -9; x <= 9; x++) for (int z = -16; z <= 16; z++) {
+                int top = Land.height(x, z);
+                for (int y = top + 1; y <= g + 2; y++) level().setBlock(new BlockPos(x, y, z), Blocks.STONE.defaultBlockState(), 2);
+                for (int y = g - 9; y <= top; y++) if (Math.abs(x) < 7) level().setBlock(new BlockPos(x, y, z), (y < g - 7 ? Blocks.WATER : Blocks.AIR).defaultBlockState(), 2);
+                for (int y = g + 3; y <= top; y++) level().setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                if (Math.abs(x) < 7) for (int y = g; y <= g + 2; y++) level().setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+            }
+            for (int i = 0; i < 6; i++) me().getInventory().setItem(20 + i, new ItemStack(Items.COBBLESTONE, 64));
+        });
+        rest(20);
+        hover(-3, g + 13, -19, 0, g + 2, 0);
+        page(Page.TRAIL);
+        rest(10);
+        tap(code("key.runo.mode"));
+        rest(4);
+        check("the mode key makes it a bridge", (int) kept("Gesture", "way") == 1, kept("Gesture", "way"));
+        look(-8, g + 3, 0.5, 6);
+        rest(2);
+        click(USE);
+        rest(3);
+        look(8.5, g + 3, 2.5, 6);
+        rest(3);
+        shot("span-0-straight");
+        for (int i = 0; i < 3; i++) wheel(1);
+        rest(4);
+        shot("span-1-arched");
+        check("the wheel bends it, and the page stays", posts() == 1 && (int) kept("Gesture", "wheel") == 3, kept("Gesture", "wheel"));
+        for (int i = 0; i < 5; i++) wheel(-1);
+        rest(4);
+        shot("span-2-hanging");
+        for (int i = 0; i < 5; i++) wheel(1);
+        rest(2);
+        click(USE);
+        rest(3);
+        click(USE);
+        rest(10);
+        check("it is drawn", posts() == 0 && drawn() > 40, posts() + ", " + drawn());
+        tap(code("key.runo.execute"));
+        check("the bridge is made", finish(1500), "still working");
+        rest(20);
+        hover(-1, g + 8, -13, 0, g + 2, 1.5);
+        rest(60);
+        shot("span-3-made");
+
+        // Through the side of the canyon.
+        tap(code("key.runo.mode"));
+        rest(4);
+        hover(0.5, g + 1, -12, 9, g - 1, -8);
+        look(7.02, g - 0.5, -9.5, 6);
+        rest(3);
+        click(USE);
+        rest(3);
+        check("against a wall a post stands too", posts() == 1, posts());
+        shot("span-4-into-the-wall");
+        server(() -> { // flies over to the other side, with the post still in the ground
+            me().teleportTo(level(), 26, g + 12, -20, 0, 30);
+            return null;
+        });
+        rest(10);
+        at(22.5, -9.5, 6);
+        rest(4);
+        check("the first post waits", posts() == 1, posts());
+        shot("span-5-through");
+        click(USE);
+        rest(3);
+        click(USE);
+        rest(10);
+        check("the tunnel is drawn", posts() == 0 && drawn() >= 40, posts() + ", " + drawn());
+        tap(code("key.runo.execute"));
+        check("the tunnel is made", finish(1500), "still working");
+        hover(3, g + 1, -9.5, 12, g - 1, -9.5);
+        rest(70);
+        shot("span-6-tunnel");
+        tap(code("key.runo.mode"));
+        rest(4);
+        check("and back to the ground", (int) kept("Gesture", "way") == 0, kept("Gesture", "way"));
+    }
+
     static void run() {
         fresh(BAR);
         int g = Land.height(0, 0);

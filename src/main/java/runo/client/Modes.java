@@ -66,6 +66,9 @@ final class Modes {
             case COMPASS -> {
                 for (var k : runo.core.Shape.Kind.values()) l.add(new Mode(k.name().toLowerCase(java.util.Locale.ROOT), Component.translatable("runo.mode.compass." + k.ordinal())));
             }
+            case TRAIL -> {
+                for (int i = 0; i < 3; i++) l.add(new Mode(List.of("ground", "bridge", "tunnel").get(i), Component.translatable("runo.mode.trail." + i)));
+            }
             default -> { }
         }
         return l;
@@ -80,6 +83,7 @@ final class Modes {
             case PEBBLE -> Gesture.sculpt;
             case PLATE -> Gesture.turn;
             case COMPASS -> Gesture.shape;
+            case TRAIL -> Gesture.way;
             default -> 0;
         };
     }
@@ -92,6 +96,7 @@ final class Modes {
             case PEBBLE -> Gesture.sculpt = i;
             case PLATE -> Gesture.turn = i;
             case COMPASS -> Gesture.shape = i;
+            case TRAIL -> Gesture.way = i;
             default -> { }
         }
     }

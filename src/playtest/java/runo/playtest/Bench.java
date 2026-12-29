@@ -156,8 +156,13 @@ final class Bench {
 
     /** A trail through those points. */
     void trail(int radius, BlockPos... points) {
+        trail(Op.GROUND, 0, radius, points);
+    }
+
+    /** On the ground, over it or through it; {@code bend} below zero hangs. */
+    void trail(int way, int bend, int radius, BlockPos... points) {
         page(Page.TRAIL);
-        Grimoire.stroke(player, new Op(Op.Type.TRAIL, points[0], points[points.length - 1], Direction.UP, 0, radius, 0, false, data.selection, List.of(), false, List.of(points)), 0);
+        Grimoire.stroke(player, new Op(Op.Type.TRAIL, points[0], points[points.length - 1], Direction.UP, Math.abs(bend), radius, way, bend < 0, data.selection, List.of(), false, List.of(points)), 0);
     }
 
     /** Sprout or well on everything flush with a block. The size sent says nothing: the server knows how wide the cover lets it be. */

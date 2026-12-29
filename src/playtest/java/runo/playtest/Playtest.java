@@ -294,6 +294,7 @@ public final class Playtest {
         m.put("fan", WaysScene::fan);
         m.put("compass", CompassScene::run);
         m.put("trail", TrailScene::run);
+        m.put("span", TrailScene::spans);
         m.put("river", Playtest::river);
         m.put("mountain", Playtest::mountain);
         m.put("plate", Playtest::plate);

@@ -104,7 +104,7 @@ final class Mesh implements AutoCloseable {
                     at.set(x, y, z);
                     if (want.isAir()) {
                         var there = view.real(x, y, z);
-                        if (loose || there.isAir() || there.canBeReplaced()) continue;
+                        if (loose || there.isAir() || there.canBeReplaced() && want != BlockMap.DRY) continue;
                         if (net == null) net = begin(NET);
                         cage(net, view, map, x - x0, y - y0, z - z0, at, Light.CUT, 0xD0FF4030, true);
                         continue;
@@ -149,7 +149,7 @@ final class Mesh implements AutoCloseable {
     private boolean hidden(View view, BlockMap map, BlockPos at, Direction d, boolean cut) {
         int x = at.getX() + d.getStepX(), y = at.getY() + d.getStepY(), z = at.getZ() + d.getStepZ();
         var next = map.get(BlockPos.asLong(x, y, z));
-        if (cut) return next != null && next.isAir() && !Terrain.isOpen(view.real(x, y, z)) || view.real(x, y, z).canOcclude();
+        if (cut) return next != null && next.isAir() && (next == BlockMap.DRY || !Terrain.isOpen(view.real(x, y, z))) || view.real(x, y, z).canOcclude();
         if (next != null) return next.canOcclude();
         return !loose && view.real(x, y, z).canOcclude();
     }

@@ -268,8 +268,9 @@ final class Hud {
             if (p == Page.RIVER) c = c.copy().append(Component.literal("  ")).append(Component.translatable("runo.hud.depth", Gesture.amount()));
         } else if (p == Page.COMPASS && Gesture.dragging() && Gesture.end() != null) c = measured();
         else if (p == Page.COMPASS) c = Component.translatable("runo.mode.compass." + Gesture.shape);
-        else if (p == Page.TRAIL && !Gesture.path.isEmpty()) c = Gesture.closes() ? Component.translatable("runo.hud.trail.end") : Component.translatable("runo.hud.trail", walked()).append(Component.literal("  "))
+        else if (p == Page.TRAIL && Gesture.middle.size() > 1) c = Gesture.closes() ? Component.translatable("runo.hud.trail.end") : Component.translatable("runo.hud.trail", walked()).append(Component.literal("  ")).append(bent())
                 .append(Component.translatable("runo.hud.pull", number(Gesture.ghost.size())).withStyle(ChatFormatting.GRAY));
+        else if (p == Page.TRAIL) c = Component.translatable("runo.mode.trail." + Gesture.way);
         else if (p == Page.RIVER) c = Component.translatable(Gesture.dry ? "runo.mode.river.dry" : "runo.mode.river.water");
         else if (p == Page.PEBBLE) c = Component.translatable("runo.mode.pebble." + Gesture.sculpt);
         else if (p == Page.WIND) c = Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST);
@@ -283,9 +284,16 @@ final class Hud {
         else if (p == Page.MOSS && aim != null) c = Gesture.seen(aim.getBlockPos()).getBlock().getName(); // many look the same from here
         if (c != null) center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
         if (p.mixes() && ClientBook.book != null) {
-            var pal = p == Page.COMPASS ? Gesture.stuff() : ClientBook.book.palette();
+            var pal = p == Page.COMPASS || p == Page.TRAIL ? Gesture.stuff() : ClientBook.book.palette();
             for (int i = 0; i < pal.size(); i++) g.renderItem(new ItemStack(pal.get(i).getBlock()), w / 2 - pal.size() * 9 + i * 18, h / 2 + 24);
         }
+    }
+
+    /** What holds the bridge up. */
+    private static Component bent() {
+        int by = Gesture.arch();
+        if (Gesture.way != runo.core.Op.BRIDGE) return Component.empty();
+        return (by == 0 ? Component.translatable("runo.hud.trail.piers") : Component.translatable(by > 0 ? "runo.hud.trail.arch" : "runo.hud.trail.hangs", Math.abs(by))).append(Component.literal("  "));
     }
 
     /** Blocks from one end of the trail to the other, along it. */
@@ -458,6 +466,7 @@ final class Hud {
         for (var part : Words.hints("runo.hint." + (bare ? "hand" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
         if (p == Page.RIVER || p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.mode", key(Keys.MODE)), room));
         if (p == Page.MOSS) rows.addAll(f.split(Component.translatable("runo.hud.choose", key(Keys.MODE)), room));
+        if (p == Page.TRAIL && Gesture.way == runo.core.Op.BRIDGE) rows.addAll(f.split(Component.translatable("runo.hud.bend"), room));
         if (p == Page.COMPASS) rows.addAll(f.split(Component.translatable("runo.hud.shape", key(Keys.MODE)), room));
         if (p == Page.PEBBLE) rows.addAll(f.split(Component.translatable("runo.hud.sculpt", key(Keys.MODE)), room));
         if (p == Page.SPROUT || p == Page.WELL) rows.addAll(f.split(Component.translatable(Gesture.whole(p) ? "runo.hud.brush" : "runo.hud.whole", key(Keys.MODE)), room));
@@ -466,7 +475,7 @@ final class Hud {
         if (p != null && p.op != null && some) rows.addAll(f.split(Component.translatable("runo.hud.rub", capital(key(Minecraft.getInstance().options.keyAttack))), room));
         rows.addAll(f.split(Component.translatable("runo.hud.undo", key(Keys.UNDO)).append("  ").append(Component.translatable("runo.hud.redo", Words.redo())), room));
         rows.addAll(f.split(Component.translatable("runo.hud.close", key(Keys.BOOK)), room));
-        int wide = rows.stream().mapToInt(f::width).max().orElse(0), y = h * 2 / 5 - rows.size() * 10, o = (int) (a * 255) << 24;
+        int wide = rows.stream().mapToInt(f::width).max().orElse(0), y = Math.max(20, h * 2 / 5 - rows.size() * 10), o = (int) (a * 255) << 24;
         int x = MINIMAP ? w - wide - 18 : 4;
         if (MINIMAP && (y = billTop - 6 - rows.size() * 10) < 18) return; // a long bill has more to say
         g.fill(x, y - 16, x + wide + 10, y + rows.size() * 10 + 2, (int) (a * 0x70) << 24 | 0x140C0A);

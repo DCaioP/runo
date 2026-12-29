@@ -89,6 +89,14 @@ public final class Terrain {
         }
     }
 
+    /** Empties one place: a tree goes whole. Water stays, for nobody can dig it, unless the place has to be dry. */
+    public static void clear(View v, BlockMap out, int x, int y, int z, boolean dry) {
+        var s = v.get(x, y, z);
+        if (s.is(BlockTags.LOGS)) fell(v, out, x, y, z);
+        else if (dry && !s.getFluidState().isEmpty()) out.put(x, y, z, BlockMap.DRY, false);
+        else if (!s.isAir() && !(s.getBlock() instanceof LiquidBlock)) out.put(x, y, z, BlockMap.AIR, false);
+    }
+
     private static final int MAX_LOGS = 256, MAX_LEAVES = 1024, LEAF_STEPS = 6;
 
     /** Leaves know how far their log is; one that is closer to another tree stays with it. */

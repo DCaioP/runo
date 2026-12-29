@@ -48,6 +48,8 @@ final class Gesture {
     /** The points the trail goes through so far; whether it is being drawn by hand, without letting go; and the middle of it, as it will be. */
     static final List<BlockPos> path = new java.util.ArrayList<>();
     private static boolean loose;
+    /** How the trail goes on: on the ground, as a bridge or as a tunnel. */
+    static int way;
     private static long pressedAt;
     static List<Vec3> middle = List.of();
     /** The face that would move, or null: what it was worked out from, and when. */
@@ -159,12 +161,14 @@ final class Gesture {
         if (p == Page.WIND) return wind;
         if (p == Page.PEBBLE) return sculpt;
         if (p == Page.COMPASS) return Math.abs(tall());
+        if (p == Page.TRAIL) return Math.abs(arch());
         if (p == null || !p.pulls()) return 0;
         return Mth.clamp((int) Math.round(p == Page.WELL ? -pull : pull) + wheel, 0, Op.MAX_AMOUNT);
     }
 
     /** What the shape is made of, or would be if it began here. */
     static List<BlockState> stuff() {
+        if (ClientBook.page() == Page.TRAIL) return ClientBook.book == null ? List.of() : way == Op.GROUND || path.isEmpty() ? ClientBook.book.palette() : trail(null).stuff(view(path.get(0)));
         var from = start != null ? start : aim == null ? null : aim.getBlockPos().relative(aim.getDirection());
         if (from == null || ClientBook.book == null) return List.of();
         return new Op(Op.Type.COMPASS, from, from, start != null ? face : aim.getDirection(), 0, 0, false, null, ClientBook.book.palette()).stuff(view(from));
@@ -262,13 +266,13 @@ final class Gesture {
                 face = aim.getDirection();
                 grab = aim.getLocation();
                 pull = 0;
-                wheel = 0;
+                if (p != Page.TRAIL) wheel = 0;
                 wait = 0;
                 lastDab = null;
                 id++;
                 if (p == Page.MOUNTAIN) face = Direction.UP;
                 if (p == Page.COMPASS) tip = start = at.relative(face); // a shape stands on what was touched
-                if (p == Page.TRAIL) mark(at);
+                if (p == Page.TRAIL) mark(foot());
             }
         }
         if (p == Page.PLUMB || p == Page.PLATE || p == Page.LINK) {
@@ -384,7 +388,10 @@ final class Gesture {
             ClientBook.turnTo(ClientBook.book.page());
             return true;
         }
-        if (pressing && p != null && (p.pulls() || p == Page.RIVER || p == Page.COMPASS)) wheel += by;
+        if (p == Page.TRAIL && way == Op.BRIDGE && !path.isEmpty() && !sneak) {
+            int most = most();
+            wheel = Mth.clamp(arch() + by, -most, most);
+        } else if (pressing && p != null && (p.pulls() || p == Page.RIVER || p == Page.COMPASS)) wheel += by;
         else if (sneak && p != null && p != Page.PLATE && p.max > 0) {
             if (whole(p)) whole = false; // whoever asks for a size wants the brush
             else if (p == Page.COMPASS) THICK[shape] = Mth.clamp(THICK[shape] + by, shape <= Shape.Kind.WALL.ordinal() ? 1 : 0, p.max); // a line has no inside
@@ -598,6 +605,29 @@ final class Gesture {
     }
 
     /** Whether a click here would end the trail: on its last point again. From far away that is a small thing to hit. */
+    /** Where a post would stand. Against a wall a tunnel begins at the foot of it. */
+    @Nullable
+    private static BlockPos foot() {
+        if (aim == null) return null;
+        var at = aim.getBlockPos();
+        if (way != Op.TUNNEL || aim.getDirection().getAxis() == Direction.Axis.Y) return at;
+        var front = at.relative(aim.getDirection());
+        int y = Terrain.surface(view(at), front.getX(), front.getZ(), front.getY());
+        return at.atY(y == Terrain.NONE || y < at.getY() - 6 ? at.getY() - 1 : y);
+    }
+
+    /** How far the middle of the bridge is from straight, and how far it can be: below zero it hangs. */
+    static int arch() {
+        int most = most();
+        return way == Op.BRIDGE ? Mth.clamp(wheel, -most, most) : 0;
+    }
+
+    private static int most() {
+        double l = 0;
+        for (int i = 1; i < middle.size(); i++) l += Math.hypot(middle.get(i).x - middle.get(i - 1).x, middle.get(i).z - middle.get(i - 1).z);
+        return middle.size() < 2 ? Op.MAX_AMOUNT : Op.bend(l, middle.get(middle.size() - 1).y - middle.get(0).y);
+    }
+
     static boolean closes() {
         if (aim == null || path.size() < 2 || pressing && loose) return false;
         var last = path.get(path.size() - 1);
@@ -632,7 +662,7 @@ final class Gesture {
     /** With the button held it is drawn by hand: the points follow the pointer. */
     private static void sketch() {
         if (aim == null || ClientBook.ticks - pressedAt < 5 || path.isEmpty()) return;
-        var at = aim.getBlockPos();
+        var at = foot();
         if (flat(at, path.get(path.size() - 1)) < 4) return;
         loose = true;
         if (path.size() >= Op.MAX_PATH - 1) for (int i = path.size() - 2; i > 0; i -= 2) path.remove(i); // a long one is told with fewer of them
@@ -647,13 +677,14 @@ final class Gesture {
         letGo = ClientBook.ticks;
         path.clear();
         loose = false;
+        wheel = 0;
         return true;
     }
 
     private static Op trail(@Nullable BlockPos more) {
         var all = new java.util.ArrayList<>(path);
         if (more != null) all.add(more);
-        return new Op(Op.Type.TRAIL, all.get(0), all.get(all.size() - 1), Direction.UP, 0, size(Page.TRAIL), 0, false, null, ClientBook.book == null ? List.of() : ClientBook.book.palette(), false, all);
+        return new Op(Op.Type.TRAIL, all.get(0), all.get(all.size() - 1), Direction.UP, Math.abs(arch()), size(Page.TRAIL), way, arch() < 0, null, ClientBook.book == null ? List.of() : ClientBook.book.palette(), false, all);
     }
 
     /** Keeps a selection inside what the cover allows, growing from where it started. */
@@ -706,7 +737,7 @@ final class Gesture {
         Motion.did(Motion.Act.LET_GO);
         if (p == null || start == null) return;
         if (p == Page.TRAIL && loose) {
-            if (aim != null && flat(aim.getBlockPos(), path.get(path.size() - 1)) > 1) path.add(aim.getBlockPos());
+            if (aim != null && flat(aim.getBlockPos(), path.get(path.size() - 1)) > 1) path.add(foot());
             pave();
         }
         if (p == Page.STAKE) {
@@ -731,7 +762,7 @@ final class Gesture {
         if (p != null && p.op != null && !ClientBook.working() && !rubbing) {
             if (p.dragsAlong()) now = pressing && start != null && end() != null && !end().equals(start) ? make(p, start, end(), face) : null;
             else if (p == Page.TRAIL) {
-                var more = aim == null || path.isEmpty() || closes() || flat(aim.getBlockPos(), path.get(path.size() - 1)) <= 1 ? null : aim.getBlockPos();
+                var more = aim == null || path.isEmpty() || closes() || flat(aim.getBlockPos(), path.get(path.size() - 1)) <= 1 ? null : foot();
                 now = path.size() + (more == null ? 0 : 1) < 2 ? null : trail(more);
             } else if (p.pulls()) now = pressing && start != null && amount() > 0 ? make(p, start, start, face) : null;
             else if (aim != null && !(p == Page.MOSS && ClientBook.book.palette().isEmpty())) {

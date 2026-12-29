@@ -34,6 +34,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL }
 
     /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
+    /** Ways of the trail: on the ground, over what is between its ends, or through it. */
+    public static final int GROUND = 0, BRIDGE = 1, TUNNEL = 2;
     public static final int POLISH = 0, CARVE = 1, GROW = 2;
     public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PALETTE = 6, MAX_PATH = 24;
 
@@ -361,7 +363,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     /** What a shape is made of: the blocks that were chosen, or else the one it was begun on. */
     public List<BlockState> stuff(View v) {
         if (!palette.isEmpty()) return palette;
-        var s = Terrain.under(Cost.plain(Terrain.clean(v.get(a.relative(face.getOpposite())))));
+        if (type == Type.TRAIL && v.get(a).is(Terrain.NATURAL)) return List.of(Blocks.COBBLESTONE.defaultBlockState()); // nobody would cross on loose earth
+        var s = type == Type.TRAIL ? Cost.plain(v.get(a)) : Terrain.under(Cost.plain(Terrain.clean(v.get(a.relative(face.getOpposite())))));
         return List.of(Terrain.isGround(s) && !s.hasBlockEntity() && !Cost.of(s).impossible() && !Cost.of(s).free() ? s : Blocks.COBBLESTONE.defaultBlockState());
     }
 
@@ -518,11 +521,26 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     /** How fast a trail climbs at most, in blocks a block. */
     private static final double CLIMB = 0.5;
 
+    /** How far the middle of a bridge can be from straight before its ends are too steep for steps of one block. */
+    public static int bend(double length, double rise) {
+        return Mth.clamp((int) ((length - Math.abs(rise)) / 4), 0, MAX_AMOUNT);
+    }
+
     /** The middle of the trail, {@code {x, height of the ground, z}} at each step. */
     public List<double[]> middle(View v) {
         var points = new ArrayList<double[]>();
         for (var p : path.size() > 1 ? path : List.of(a, b)) points.add(new double[]{p.getX(), p.getZ()});
         var line = Curve.through(points);
+        if (mode != GROUND) { // only its ends rest on something: from one to the other it goes straight, or in an arch
+            var out = new ArrayList<double[]>();
+            double all = Curve.length(line), gone = 0, arch = mode == BRIDGE ? Math.min(amount, bend(all, b.getY() - a.getY())) * (alt ? -4 : 4) : 0;
+            for (int i = 0; i < line.size(); i++) {
+                if (i > 0) gone += Curve.far(line.get(i - 1), line.get(i));
+                double u = all == 0 ? 0 : gone / all;
+                out.add(new double[]{line.get(i)[0], Mth.lerp(u, a.getY(), b.getY()) + arch * u * (1 - u), line.get(i)[1]});
+            }
+            return out;
+        }
         var land = new double[line.size()];
         int ref = a.getY();
         for (int i = 0; i < land.length; i++) {
@@ -552,8 +570,10 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         var p = new Patch(v, x0, z0, x1, z1, 1, a.getY());
         var near = new double[p.now.length];
         var high = new double[near.length];
+        var at = new double[near.length]; // how far along it, from 0 to 1
         java.util.Arrays.fill(near, Double.MAX_VALUE);
-        for (var m : mid)
+        for (int k = 0; k < mid.size(); k++) {
+            var m = mid.get(k);
             for (int x = (int) Math.floor(m[0]) - pad; x <= m[0] + pad; x++)
                 for (int z = (int) Math.floor(m[2]) - pad; z <= m[2] + pad; z++) {
                     int i = (z - p.z0) * p.w + x - p.x0;
@@ -561,9 +581,19 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                     if (d < near[i]) {
                         near[i] = d;
                         high[i] = m[1];
+                        at[i] = k / (mid.size() - 1.0);
                     }
                 }
+        }
         double edge = radius + 0.5;
+        if (mode == BRIDGE) {
+            bridge(v, out, p, mid, near, high, at);
+            return;
+        }
+        if (mode == TUNNEL) {
+            tunnel(v, out, p, near, high);
+            return;
+        }
         for (int i = 0; i < near.length; i++) {
             if (p.old[i] == Terrain.NONE || near[i] == Double.MAX_VALUE) continue;
             double off = Math.sqrt(near[i]) - edge, h = Math.round(high[i]);
@@ -581,6 +611,77 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             if (y == p.old[i]) Terrain.clearGrowth(v, out, x, y, z);
             if (worn) out.put(x, y, z, palette.isEmpty() ? Blocks.DIRT_PATH.defaultBlockState() : mixed(palette, x, y, z), false);
         }
+    }
+
+    /** Air over a floor for somebody to pass, and blocks between two piers. */
+    private static final int ROOM = 3, SPAN = 10;
+
+    /** Puts a block where there is nothing firm yet. */
+    private static void lay(View v, BlockMap out, List<BlockState> of, int x, int y, int z) {
+        if (y >= v.minY() && y <= v.maxY() && v.loaded(x, z) && !Terrain.isGround(v.get(x, y, z))) out.put(x, y, z, mixed(of, x, y, z), false);
+    }
+
+    /** A floor from one end to the other. Straight it stands on piers, bent upwards it carries itself, and bent downwards it hangs. */
+    private void bridge(View v, BlockMap out, Patch p, List<double[]> mid, double[] near, double[] high, double[] at) {
+        var of = stuff(v);
+        double edge = radius + 0.5, all = 0;
+        for (int k = 1; k < mid.size(); k++) all += Math.hypot(mid.get(k)[0] - mid.get(k - 1)[0], mid.get(k)[2] - mid.get(k - 1)[2]);
+        int arch = Math.min(amount, bend(all, b.getY() - a.getY()));
+        for (int i = 0; i < near.length; i++) {
+            if (Math.sqrt(near[i]) > edge) continue;
+            int x = p.x(i), z = p.z(i), h = (int) Math.round(high[i]);
+            for (int y = h + 1; y <= h + ROOM; y++) Terrain.clear(v, out, x, y, z, false);
+        }
+        for (int i = 0; i < near.length; i++) {
+            if (Math.sqrt(near[i]) > edge) continue;
+            int h = (int) Math.round(high[i]), under = alt ? 0 : (int) Math.round(0.7 * arch * (1 - 4 * at[i] * (1 - at[i]))); // an arch is thicker where it rests
+            for (int y = h - under; y <= h; y++) lay(v, out, of, p.x(i), y, p.z(i));
+        }
+        if (arch > 0) return;
+        int spans = (int) Math.round(all / SPAN);
+        for (int s = 1; s < spans; s++) {
+            int k = Mth.clamp((mid.size() - 1) * s / spans, 1, mid.size() - 2);
+            var m = mid.get(k);
+            double dx = mid.get(k + 1)[0] - mid.get(k - 1)[0], dz = mid.get(k + 1)[2] - mid.get(k - 1)[2], l = Math.max(1e-6, Math.hypot(dx, dz));
+            for (int side = radius == 0 ? 0 : -1; side <= (radius == 0 ? 0 : 1); side += 2) {
+                int x = (int) Math.round(m[0] - dz / l * radius * side), z = (int) Math.round(m[2] + dx / l * radius * side), top = (int) Math.round(m[1]) - 1, low = top;
+                if (!v.loaded(x, z)) continue;
+                while (low > top - 2 * FOOT && low >= v.minY() && !Terrain.isGround(v.get(x, low, z))) low--;
+                if (Terrain.isGround(v.get(x, low, z))) for (int y = low + 1; y <= top; y++) lay(v, out, of, x, y, z);
+            }
+        }
+    }
+
+    /** A vault from one end to the other. What would come in, water or loose gravel, is walled off; with blocks that were picked the whole of it is lined. */
+    private void tunnel(View v, BlockMap out, Patch p, double[] near, double[] high) {
+        var of = stuff(v);
+        double edge = radius + 0.5;
+        var hollow = new LongOpenHashSet();
+        for (int i = 0; i < near.length; i++) {
+            double d = Math.sqrt(near[i]) / edge;
+            if (d > 1 || !v.loaded(p.x(i), p.z(i))) continue;
+            int h = (int) Math.round(high[i]), top = h + (radius == 0 ? ROOM : 2 + (int) Math.round(0.2 + (radius + 0.6) * Math.sqrt(1 - d * d)));
+            for (int y = Math.max(h + 1, v.minY()); y <= Math.min(Math.max(top, h + ROOM), v.maxY()); y++) hollow.add(BlockPos.asLong(p.x(i), y, p.z(i)));
+        }
+        hollow.forEach((long c) -> Terrain.clear(v, out, BlockPos.getX(c), BlockPos.getY(c), BlockPos.getZ(c), true));
+        hollow.forEach((long c) -> {
+            for (var d : Direction.values()) {
+                long k = BlockPos.offset(c, d);
+                if (hollow.contains(k)) continue;
+                int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
+                var s = v.get(x, y, z);
+                boolean firm = Terrain.isGround(s), floor = d == Direction.DOWN;
+                if (!firm && floor || !s.getFluidState().isEmpty() && !firm || !floor && s.getBlock() instanceof net.minecraft.world.level.block.FallingBlock) {
+                    out.put(k, mixed(of, x, y, z), false);
+                } else if (!palette.isEmpty() && (firm ? s.is(Terrain.NATURAL) : roofed(p, x, y, z))) out.put(k, mixed(of, x, y, z), false);
+            }
+        });
+    }
+
+    /** Whether there is ground over that place. */
+    private static boolean roofed(Patch p, int x, int y, int z) {
+        int i = (z - p.z0) * p.w + x - p.x0;
+        return x >= p.x0 && x < p.x0 + p.w && z >= p.z0 && z < p.z0 + p.d && p.old[i] != Terrain.NONE && p.old[i] > y;
     }
 
     private void river(View v, BlockMap out) {

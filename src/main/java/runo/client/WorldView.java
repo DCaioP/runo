@@ -381,6 +381,9 @@ final class WorldView {
         boolean closes = Gesture.closes();
         if (aim != null && !closes) brush(aim.getBlockPos(), Gesture.size(Page.TRAIL), Page.TRAIL, shown);
         var mid = Gesture.middle;
+        if (Gesture.way == Op.TUNNEL) Light.through(() -> { // it is inside the hill, and has to be seen from outside
+            for (int i = 1; i < mid.size(); i++) Light.line(mid.get(i - 1), mid.get(i), 0.09f, Light.fade(rgb, 0.5f * shown));
+        });
         for (int i = 1; i < mid.size(); i++) {
             float walk = (float) Math.pow(Math.max(0, Math.cos((i * 0.5 - t * 7) * 0.42)), 18);
             Light.line(mid.get(i - 1), mid.get(i), 0.05f + 0.05f * walk, Light.fade(Light.mix(rgb, Light.PALE, walk), (0.55f + 0.45f * walk) * shown));

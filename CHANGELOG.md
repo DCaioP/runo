@@ -20,6 +20,7 @@ First release.
   a hanging rope. They are made of the block they are begun on, or of the mix that was picked, and walls reach down to the ground. They never dig and never replace what is built.
 - The Trail bends through every post that is set, or follows the eye while the button is held. The ground is made level from side to side and easy to walk, with banks that come to meet
   it. It is worn earth, or paved with the mix that was picked.
+- The Trail also goes over and through: as a bridge, on piers, arched or hanging, and as a tunnel that walls off the water it meets.
 - A tap of the mode key goes on to the next way a rune can work; held, it opens all of them as a fan, with a picture of each: the wheel goes over them and a number picks one.
 - The middle button puts the block one aims at in the hand, to be placed by hand while the book stays open: from the bag, or a stack of it from the base. It also reads
   what is only drawn, and choosing a page brings the rune back.

@@ -25,6 +25,8 @@ import java.util.List;
  */
 public final class BlockMap {
     public static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    /** Where water, or lava, has to go. What becomes of the place is plain air; the other kind of air only says that somebody meant it. */
+    public static final BlockState DRY = Blocks.CAVE_AIR.defaultBlockState();
 
     public final Long2ObjectOpenHashMap<BlockState> cells = new Long2ObjectOpenHashMap<>();
     public final LongOpenHashSet loose = new LongOpenHashSet();

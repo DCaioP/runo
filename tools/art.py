@@ -380,6 +380,9 @@ MODES = {
     'box': {(x, y, z): 's' for x in range(7) for y in range(4) for z in range(7) if x in (0, 6) or z in (0, 6)}, 'disc': solid(lambda x, y, z: x * x + z * z < 12 and y < 1),
     'tower': solid(lambda x, y, z: 4 < x * x + z * z < 12 and y < 5), 'dome': solid(lambda x, y, z: x * x + z * z + y * y < 12.5), 'sphere': solid(lambda x, y, z: x * x + z * z + (y - 3) ** 2 < 12.5),
     'cone': solid(lambda x, y, z: math.hypot(x, z) < 3.6 * (1 - y / 6.2)),
+    'ground': {**heights(lambda x, z: 2), **{(x, 1, z): 'm' for x in range(7) for z in (2, 3, 4)}},
+    'bridge': {**{(x, round(3 - (x - 3) ** 2 / 4.5), z): 's' for x in range(7) for z in (2, 3, 4)}, **{(x, 0, z): 'w' for x in range(1, 6) for z in range(7)}, **{(x, y, z): 'g' for x in (0, 6) for y in (0, 1) for z in range(7) if not (y == 1 and z in (2, 3, 4))}},
+    'tunnel': {(x, y, z): 's' for x in range(7) for y in range(6) for z in range(7) if (x - 3) ** 2 + max(0, y - 2) ** 2 >= 4.2},
 }
 sheet = Image.new('RGBA', (256, 256))
 for i, at in enumerate(MODES.values()): sheet.paste(cubes(at), (i % 8 * 32, i // 8 * 32))

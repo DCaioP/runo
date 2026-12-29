@@ -57,6 +57,9 @@ a viga de uma casa. Parede, caixa e torre descem até o chão onde o terreno cai
 **Trilhas:** a Runa da Trilha faz curva por vários pontos: cada clique finca um poste, clicar de novo no último termina, e segurar o botão desenha à mão livre. O esquerdo, ou o
 desfazer, tira o último poste. O chão fica plano de lado a lado, sobe no máximo meio bloco por bloco andado (nunca íngreme demais para andar) e o barranco vem ao encontro dela.
 Sem bloco escolhido é terra batida, com a borda comida pelo mato, e se paga com terra; ou a mistura do Musgo.
+Ela também vira **ponte** ou **túnel**, e aí só as pontas encostam no chão. A ponte reta fica sobre pilares, um a cada dez blocos; a roda a arqueia (e o arco engrossa onde apoia) ou a deixa
+pender, sem passar de um degrau por bloco. O túnel é uma abóbada: fecha a água, a lava e o cascalho que encontrar, tapa o chão onde houver caverna e, com blocos escolhidos, é revestido inteiro.
+Sem escolher, os dois usam pedregulho, ou o bloco em que o primeiro poste foi fincado, se não for do terreno.
 **Escolher os blocos:** na conta da folha Rascunhos, clicar numa linha abre a folha de escolha; o desenho todo troca aquele bloco pelo escolhido e a conta muda junto.
 O que fica enterrado aceita qualquer enchimento, mas nunca gasta o que falta para as partes que exigem aquele bloco.
 

@@ -819,6 +819,84 @@ public final class WorkTests {
         });
     }
 
+    /** Over a canyon three times: on piers, arched and hanging. Whoever crosses never meets a gap, a step of two or a low branch. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_bridge_can_be_crossed(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> x > 9 && x < 31 ? 3 : 10);
+        for (int x = 10; x <= 30; x++) for (int z = 0; z < Bench.SIZE; z++) b.set(x, 3, z, Blocks.WATER);
+        b.set(8, 10, 6, Blocks.OAK_LOG);
+        b.set(8, 11, 6, Blocks.OAK_LOG);
+        b.give(Items.COBBLESTONE, 1600);
+        int before = b.matter();
+        int[] bend = {0, 4, -3}, row = {6, 18, 31};
+        for (int i = 0; i < 3; i++) b.trail(Op.BRIDGE, bend[i], 1, b.abs(6, 9, row[i]), b.abs(34, 9, row[i]));
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            for (int i = 0; i < 3; i++) {
+                int y = 9, low = 99, high = 0;
+                for (int x = 6; x <= 34; x++) {
+                    int now = -1;
+                    for (int d = -1; d <= 1; d++) if (Terrain.isGround(b.at(x, y + d, row[i])) && !Terrain.isGround(b.at(x, y + d + 1, row[i]))) now = y + d;
+                    b.check(now >= 0, "bridge " + i + " has a floor at " + x + ", one step from " + y);
+                    y = now;
+                    for (int d = -1; d <= 1; d++) b.check(b.at(x, y + 2, row[i] + d).isAir() && b.at(x, y + 3, row[i] + d).isAir(), "bridge " + i + " has room at " + x);
+                    low = Math.min(low, y);
+                    high = Math.max(high, y);
+                }
+                b.same(y, 9, "bridge " + i + " ends where it should");
+                b.same(high, 9 + Math.max(0, bend[i]), "top of bridge " + i);
+                b.same(low, 9 + Math.min(0, bend[i]), "bottom of bridge " + i);
+            }
+            int piers = 0;
+            for (int x = 10; x <= 30; x++) if (b.at(x, 5, row[0] - 1).is(Blocks.COBBLESTONE) && b.at(x, 3, row[0] - 1).is(Blocks.COBBLESTONE) && b.at(x, 5, row[0] + 1).is(Blocks.COBBLESTONE)) piers++;
+            b.check(piers >= 2, "the straight one stands on piers, down to the bed: " + piers);
+            for (int x = 14; x <= 26; x++) for (int i = 1; i < 3; i++) b.check(b.at(x, 5, row[i]).isAir(), "the others do not");
+            b.same(b.matter(), before, "earth in the world");
+            b.same(b.litter(), 0, "blocks on the floor");
+            b.done();
+        });
+    }
+
+    /** Through a hill with a lake on top and a cave in the middle. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_tunnel_stays_dry(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> x > 5 && x < 34 ? 16 : 6);
+        for (int x = 14; x <= 18; x++) for (int z = 15; z <= 25; z++) for (int y = x < 17 ? 9 : 5; y <= 15; y++) b.set(x, y, z, Blocks.WATER); // comes down to the vault, and then right through the way
+        for (int x = 24; x <= 27; x++) for (int z = 18; z <= 22; z++) for (int y = 3; y <= 6; y++) b.set(x, y, z, Blocks.AIR);
+        b.give(Items.COBBLESTONE, 640);
+        int before = b.matter();
+        var land = b.snapshot();
+        b.trail(Op.TUNNEL, 0, 1, b.abs(3, 5, 20), b.abs(36, 5, 20));
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            for (int x = 3; x <= 36; x++)
+                for (int z = 19; z <= 21; z++) {
+                    b.check(Terrain.isGround(b.at(x, 5, z)), "a floor at " + x + ", " + z);
+                    for (int y = 6; y <= 8; y++) b.check(b.at(x, y, z).isAir(), "room at " + x + ", " + y + ", " + z + ": " + b.at(x, y, z));
+                }
+            b.check(b.at(16, 12, 20).is(Blocks.WATER), "the lake is still there");
+            b.check(b.at(16, 7, 22).is(Blocks.COBBLESTONE) == (b.at(16, 7, 23).is(Blocks.WATER)), "and walled off where it was beside the way");
+            b.check(Terrain.isGround(b.at(20, 12, 20)), "and so is the hill");
+            b.same(b.matter(), before, "earth in the world");
+            b.same(b.litter(), 0, "blocks on the floor");
+            b.act(Action.UNDO);
+            b.whenDone(() -> {
+                var now = b.snapshot();
+                now.entrySet().removeIf(e -> land.get(e.getKey()) == e.getValue());
+                b.check(now.isEmpty(), "undone, the hill and the lake are whole: " + now);
+                b.same(b.snapshot().size(), land.size(), "blocks, undone");
+                b.same(b.matter(), before, "earth in the world, undone");
+                b.done();
+            });
+        });
+    }
+
     /** On uneven land a wall reaches the ground, a line bends to both sides, and nothing is drawn beyond what the book can hold. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void the_compass_minds_the_land(GameTestHelper t) {
