@@ -92,6 +92,8 @@ final class TrailScene {
         click(USE);
         rest(10);
         check("it is drawn", posts() == 0 && drawn() > 40, posts() + ", " + drawn());
+        int top = server(() -> data().drafts[0].map.cells.long2ObjectEntrySet().stream().filter(e -> !e.getValue().isAir()).mapToInt(e -> BlockPos.getY(e.getLongKey())).max().orElse(0));
+        check("bent as the wheel said before the last post", top >= g + 5, top - g);
         tap(code("key.runo.execute"));
         check("the bridge is made", finish(1500), "still working");
         rest(20);

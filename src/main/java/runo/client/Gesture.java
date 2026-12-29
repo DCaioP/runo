@@ -867,6 +867,7 @@ final class Gesture {
     static boolean unmark() {
         if (ClientBook.page() != Page.TRAIL || path.isEmpty()) return false;
         path.remove(path.size() - 1);
+        if (path.isEmpty()) wheel = 0;
         loose = false;
         Chime.note(Math.min(9, path.size() + 1), 0.4f);
         return true;
@@ -975,7 +976,7 @@ final class Gesture {
             }
         }
         start = tip = null;
-        wheel = 0;
+        if (p != Page.TRAIL) wheel = 0; // the bend of a bridge is of the whole bridge, and not of one post
     }
 
     // ---- the preview, made with the very same function the server uses
