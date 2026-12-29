@@ -269,7 +269,10 @@ final class ShapeScene {
         look(-5.5, Land.height(-6, -11) + 1, -10.5);
         rest(6);
         shot("choose-7-moss");
+        down(sneak());
+        rest(3);
         tap(code("key.runo.mode"));
+        up(sneak());
         check("the key of the tool opens the palette", until(30, () -> MC.screen instanceof BookScreen b && field(b, "choosing") != null), MC.screen);
         rest(16);
         press(14 + 2 + 8, 67 + 8);

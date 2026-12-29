@@ -82,6 +82,10 @@ w('runo.mode.pebble.2', 'add', 'pôr')
 w('runo.mode.plumb.0', 'measure', 'medir')
 w('runo.mode.plumb.1', 'mirror', 'espelho')
 w('runo.mode.plumb.2', 'four corners', 'quatro cantos')
+w('runo.mode.moss.0', 'mixed', 'misturado')
+w('runo.mode.moss.1', 'by height', 'por altura')
+w('runo.mode.moss.2', 'by slope', 'por inclinação')
+w('runo.mode.moss.3', 'one kind only', 'só um tipo')
 w('runo.mode.rain.0', 'drizzle', 'garoa')
 w('runo.mode.rain.1', 'rain', 'chuva')
 w('runo.mode.rain.2', 'storm', 'tempestade')
@@ -136,6 +140,7 @@ w('runo.hud.mode', '%s mode', '%s modo')
 w('runo.hud.modes', 'hold %s: see all the ways', 'segurar %s: ver todos os modos')
 w('runo.hud.shape', '%s: another shape', '%s: outra forma')
 w('runo.hud.sculpt', '%s: polish, carve or add', '%s: polir, tirar ou pôr')
+w('runo.hud.only', 'only %s', 'só %s')
 w('runo.hud.choose', '%s: choose from a list', '%s: escolher numa lista')
 w('runo.hud.no_tools', 'No tools in the book', 'Sem ferramentas no livro')
 w('runo.hud.open', '%s: open the book', '%s: abrir o livro')
@@ -454,7 +459,9 @@ GUIDE = [
         s('With the Rune of the Moss, press the {hit} on each block you want in the mix.', 'Com a Runa do Musgo, aperte o {hit} em cada bloco que você quer na mistura.'),
         s('Hold the {use} and sweep over the ground. Only the surface changes; the shape stays.', 'Segure o {use} e passe a mira no chão. Só a superfície muda; a forma fica.'),
         s('{sneak} + {hit} forgets the mix.', '{sneak} + {hit} esquece a mistura.'),
-        t('{mode} opens a list of every block, to choose from there.', '{mode} abre uma lista com todos os blocos, para escolher por ela.'),
+        t('{sneak} + {mode} opens a list of every block, to choose from there.', '{sneak} + {mode} abre uma lista com todos os blocos, para escolher por ela.'),
+        t('{mode} changes how the mix lies. By height, the first block you picked is at the foot of the land and the last at its top. By slope, the first is for the flat and the last for the cliffs.', '{mode} muda como a mistura se espalha. Por altura, o primeiro bloco escolhido fica no pé do terreno e o último no topo. Por inclinação, o primeiro fica no plano e o último nos paredões.'),
+        t('And in place of one kind only: what you touch first is painted, and everything else stays.', 'E só no lugar de um tipo: o que você tocar primeiro é pintado, e todo o resto fica.'),
         r('rune_seed'),
         t('Rune of the Seed: hold the {use} and sweep over bare earth. Grass and wild flowers come up, close together in one place and thin in the next. Each costs its own item, or bone meal.', 'Runa da Semente: segure o {use} e passe a mira na terra nua. Nascem mato e flores do campo, juntos num lugar e ralos no outro. Cada planta custa o item dela, ou farinha de osso.'),
         t('Press the {hit} on a plant to choose it, or {sneak} + {mode} for a list. Saplings keep their distance, so each has room to become a tree. {mode} changes how much is sown.', 'Aperte o {hit} numa planta para escolhê-la, ou {sneak} + {mode} para uma lista. As mudas guardam distância, para cada uma ter espaço de virar árvore. {mode} muda o quanto se semeia.'),

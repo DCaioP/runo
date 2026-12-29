@@ -50,7 +50,7 @@ final class HandTool {
         MINE.busy = Gesture.busy();
         MINE.pulled = Gesture.pulled();
         MINE.steep = Gesture.steep();
-        MINE.turn = ClientBook.page() == Page.PLUMB ? Gesture.fold : Gesture.turn;
+        MINE.turn = Gesture.posture();
         MINE.mirror = Gesture.mirror;
         MINE.dry = Gesture.turned();
         MINE.tied = ClientBook.book != null && ClientBook.book.link() != null;

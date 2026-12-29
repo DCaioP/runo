@@ -238,7 +238,11 @@ final class Tools {
             case PLAIN -> part.to(Mth.clamp(-swingZ.x * 0.05f, -1.6f, 1.6f), 9, 0.3f, dt); // the bubble
             case SLOPE -> part.to(hold > 0.3f ? steep : 24 + 7 * idle + 30 * go, 11, 0.42f, dt);
             case SPROUT -> part.to(hold > 0.3f ? 14 + 62 * amount : 7 + 6 * idle + 50 * go, 12, 0.35f, dt);
-            case MOSS -> part.to(Mth.clamp(-vx * 75 * hold, -48, 48), 20, 0.3f, dt);
+            case MOSS -> {
+                part.to(Mth.clamp(-vx * 75 * hold, -48, 48), 20, 0.3f, dt);
+                second.to(turn == 2 ? 1 : 0, 11, 0.5f, dt); // cut aslant
+                third.to(turn == 3 ? 1 : 0, 10, 0.55f, dt); // the stencil swings before it
+            }
             case PLATE -> {
                 float want = turn * -90;
                 part.x += Math.round((want - part.x) / 360) * 360; // the short way round
@@ -522,13 +526,26 @@ final class Tools {
         var level = Minecraft.getInstance().level;
         for (int i = 0; i < 6; i++)
             for (int j = 0; j < 2; j++) {
-                double wide = (i - 2.5) * 0.66, late = Math.sin(Light.time() * 2.2 + i * 0.9 + j) * 1.5;
-                int c = palette.isEmpty() || level == null ? 0x86B75A : palette.get((i + j * 3) % palette.size()).getMapColor(level, BlockPos.ZERO).col;
+                double wide = (i - 2.5) * 0.66, late = Math.sin(Light.time() * 2.2 + i * 0.9 + j) * 1.5, tall = 1 + second.x * (i - 2.5) * 0.2;
+                int n = palette.size(), c = paint(level, turn == 2 ? i * n / 6 : i + j * 3), low = turn == 1 ? paint(level, 0) : c, mid = turn == 1 ? paint(level, n / 2) : c;
+                if (turn == 1) c = paint(level, n - 1); // one over the other, as they will lie
                 k.push().move(wide * 0.86, 5.9, (j - 0.5) * 0.85).turnZ(-wide * 2 - part.x * 0.35 + late);
-                k.box(BRISTLE, -0.32, 0, -0.38, 0.32, 1.9, 0.38).move(0, 1.85, 0).turnZ(-part.x * 0.6).turnX((j - 0.5) * -10);
-                k.box(BRISTLE, -0.3, 0, -0.34, 0.3, 1, 0.34).tint(Light.mix(0xFFFFFF, c, 0.55f)).box(BRISTLE, -0.29, 1, -0.32, 0.29, 1.7, 0.32).tint(c == 0 ? 0x86B75A : c).box(WHITE, -0.25, 1.7, -0.27, 0.25, 2.3 + 0.2 * (i % 2), 0.27).tint(0xFFFFFF).pop();
+                if (turn == 1) k.tint(low == 0 ? 0x86B75A : low);
+                k.box(turn == 1 ? WHITE : BRISTLE, -0.32, 0, -0.38, 0.32, 1.9, 0.38).tint(0xFFFFFF).move(0, 1.85, 0).turnZ(-part.x * 0.6).turnX((j - 0.5) * -10).scale(1, tall, 1);
+                if (turn == 1) k.tint(mid == 0 ? 0x86B75A : mid);
+                k.box(turn == 1 ? WHITE : BRISTLE, -0.3, 0, -0.34, 0.3, 1, 0.34).tint(Light.mix(0xFFFFFF, c, turn == 1 ? 1 : 0.55f)).box(turn == 1 ? WHITE : BRISTLE, -0.29, 1, -0.32, 0.29, 1.7, 0.32).tint(c == 0 ? 0x86B75A : c).box(WHITE, -0.25, 1.7, -0.27, 0.25, 2.3 + 0.2 * (i % 2), 0.27).tint(0xFFFFFF).pop();
             }
+        if (third.x > 0.03f) { // a plate with a window in it: only what is seen through it gets painted
+            k.push().move(-2.4, 5.2, 1.5).turnZ(-100 * (1 - third.x));
+            k.box(COPPER, 0, 0, -0.12, 4.8, 1, 0.12).box(COPPER, 0, 3.6, -0.12, 4.8, 4.6, 0.12).box(COPPER, 0, 1, -0.12, 1.2, 3.6, 0.12).box(COPPER, 3.6, 1, -0.12, 4.8, 3.6, 0.12);
+            k.box(TELURITE, 1.1, 0.9, -0.16, 3.7, 1.15, 0.16).box(TELURITE, 1.1, 3.45, -0.16, 3.7, 3.7, 0.16).box(TELURITE, 1.1, 1.15, -0.16, 1.35, 3.45, 0.16).box(TELURITE, 3.45, 1.15, -0.16, 3.7, 3.45, 0.16).pop();
+        }
         head.set(k.where(0, 8, 0));
+    }
+
+    /** The colour of one of the blocks of the mix, and the green of moss while there are none. */
+    private int paint(@org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level, int i) {
+        return palette.isEmpty() || level == null ? 0x86B75A : palette.get(i % palette.size()).getMapColor(level, BlockPos.ZERO).col;
     }
 
     /** A dried gourd full of seeds: it rattles as it goes, and what falls out of it already shines. The flower on it opens while it is at work. */

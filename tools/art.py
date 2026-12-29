@@ -392,6 +392,10 @@ MODES = {
     'measure': {(x, y, z): 'bbmr'[min(3, h)] if y == h and (h % 2 == 0) else 'g' for x in range(7) for z in range(7) for h in [int(max(0, 4.2 - math.hypot(x - 3, z - 3) * 1.25))] for y in range(h + 1)},
     'mirror': {**{(x, 0, z): 'g' for x in range(7) for z in range(7)}, **{(3, y, z): 'n' for y in range(1, 3) for z in range(7)}, **{(x, y, z): 'sm'[y == 4] for x in (0, 1, 5, 6) for z in (2, 3, 4) for y in range(1, 2 + (x in (0, 6)) * (1 + 2 * (z == 3)))}},
     'quarters': {**{(x, 0, z): 'g' for x in range(7) for z in range(7)}, **{(3, y, z): 'n' for y in range(1, 3) for z in range(7)}, **{(x, y, 3): 'n' for y in range(1, 3) for x in range(7)}, **{(x, y, z): 's' for x in (0, 1, 5, 6) for z in (0, 1, 5, 6) for y in range(1, 2 + 2 * (x in (0, 6) and z in (0, 6)))}},
+    'mix': {(x, y, z): 'gsvm'[(x * 3 + z * 5 + x * z) % 4] if y == h - 1 else 'e' for x in range(7) for z in range(7) for h in [max(1, round(bump(1.6, 9)(x - 3, z - 3)))] for y in range(h)},
+    'bands': {(x, y, z): 'vgssnn'[min(5, y)] if y == h - 1 else 'e' for x in range(7) for z in range(7) for h in [max(1, round(bump(5, 6)(x - 3, z - 3)))] for y in range(h)},
+    'cliffs': {(x, y, z): 'g' if y == h - 1 else 's' for x in range(7) for z in range(7) for h in [5 if x < 3 else 2 if x < 5 or z > 3 else 1] for y in range(h)},
+    'only': {**heights(lambda x, z: 1), **{(x, 0, z): 'm' if x < 4 else 's' for x in range(7) for z in range(7) if (x * 5 + z * 3) % 7 < 3 or 1 < x < 5 and 1 < z < 5}},
 }
 known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
 assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'

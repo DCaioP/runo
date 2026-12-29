@@ -1660,6 +1660,50 @@ public final class WorkTests {
         t.succeed();
     }
 
+    /** The mix by height, by slope, and in place of one kind of block only; asked for with what the book itself would work out. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void moss_knows_where_each_block_belongs(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> 7 + 14 * Math.exp(-((x - 20) * (x - 20) + (z - 20) * (z - 20)) / 60.0));
+        b.data.palette.addAll(java.util.List.of(Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.SNOW_BLOCK.defaultBlockState()));
+        b.select(4, 4, 4, 36, 24, 36);
+        b.page(Page.MOSS);
+        var at = b.abs(20, b.top(20, 20), 20);
+        var range = Op.range(new View(b.level, null), at, b.data.selection);
+        b.same(range[1] - range[0], b.top(20, 20) - b.top(4, 4), "from the foot to the top");
+        var found = Op.range(new View(b.level, null), b.abs(16, b.top(16, 18), 18), null); // the foot may be further down, on the land of another test
+        b.check(found[1] == range[1] && found[0] <= range[0], "found from the side of the hill, too: " + java.util.Arrays.toString(found));
+        Grimoire.stroke(b.player, new Op(Op.Type.MOSS, at, at.atY(range[0]), Direction.UP, range[1] - range[0], 3, Op.BY_HEIGHT, false, b.data.selection, java.util.List.of(), false), 0);
+        double[] sum = new double[3];
+        int[] n = new int[3];
+        for (var e : b.drawing().entrySet()) {
+            int i = b.data.palette.indexOf(e.getValue());
+            sum[i] += BlockPos.getY(e.getKey()) - range[0];
+            n[i]++;
+        }
+        b.check(n[0] > 20 && n[1] > 20 && n[2] > 5, "all three: " + java.util.Arrays.toString(n));
+        b.check(sum[0] / n[0] + 3 < sum[1] / n[1] && sum[1] / n[1] + 3 < sum[2] / n[2], "one over the other: " + sum[0] / n[0] + ", " + sum[1] / n[1] + ", " + sum[2] / n[2]);
+        b.same(b.drawing().get(at.asLong()), b.data.palette.get(2), "the top");
+        b.act(Action.CLEAR);
+
+        // Flat ground gets the first and the walls get the last, whatever their height.
+        b.land((x, z) -> x < 20 ? 8 : 17);
+        at = b.abs(10, 8, 20);
+        Grimoire.stroke(b.player, new Op(Op.Type.MOSS, at, at, Direction.UP, 0, 3, Op.BY_SLOPE, false, b.data.selection, java.util.List.of(), false), 0);
+        var all = b.drawing();
+        b.same(all.get(b.abs(10, 8, 20).asLong()), b.data.palette.get(0), "low and flat");
+        b.same(all.get(b.abs(30, 17, 20).asLong()), b.data.palette.get(0), "high and flat");
+        b.same(all.get(b.abs(20, 13, 20).asLong()), b.data.palette.get(2), "the wall between them");
+        b.act(Action.CLEAR);
+
+        // Only the sand turns.
+        for (int x = 8; x < 12; x++) b.set(x, 8, 20, Blocks.SAND);
+        Grimoire.stroke(b.player, new Op(Op.Type.MOSS, at, at, Direction.UP, 0, 3, Op.ONLY, false, b.data.selection, java.util.List.of(), false, java.util.List.of(), Blocks.SAND.defaultBlockState()), 0);
+        b.same(b.drawing().size(), 4, "in place of the sand, and of nothing else");
+        b.done();
+    }
+
     private static void mirror(Bench b, int x, int z, int bits) {
         b.page(Page.PLUMB);
         Grimoire.point(b.player, runo.net.ToServer.Use.MIRROR, b.abs(x, 10, z), Direction.UP, bits);

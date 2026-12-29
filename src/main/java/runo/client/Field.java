@@ -43,6 +43,8 @@ final class Field extends Lesson {
     /** The Plumb's zero; the Stake's box; what the Moss paints with; the building of the Plate, its copy and the blocks of that; the Link. */
     private int zero;
     @Nullable private int[] box;
+    /** What the moss touched first. */
+    @Nullable private BlockState touched;
     private final List<BlockState> palette = new ArrayList<>();
     /** The columns the trail passed so far. */
     private final List<Integer> route = new ArrayList<>();
@@ -77,7 +79,7 @@ final class Field extends Lesson {
 
     /** The runes that have more than one way to work here; the rest of them have theirs told in words. */
     private boolean ways() {
-        return page() == Page.PLUMB || page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN;
+        return page() == Page.PLUMB || page() == Page.MOSS || page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN;
     }
 
     private Page page() {
@@ -205,6 +207,7 @@ final class Field extends Lesson {
                 return false;
             }
             case MOSS -> {
+                touched = land.skin[x][z];
                 if (!palette.isEmpty()) return true;
                 aside("runo.say.no_palette");
                 return false;
@@ -390,7 +393,7 @@ final class Field extends Lesson {
                 land.mirror(way == 2);
             }
             case MOSS -> Plot.around(x1, z1, size, (x, z) -> {
-                if (land.paint[x][z] == null && z < 8) land.paint[x][z] = palette.get((x * 31 + z * 17 + x * z) % palette.size());
+                if (land.paint[x][z] == null && z < 8 && (way != Op.ONLY || land.skin[x][z] == touched)) land.paint[x][z] = palette.get(belongs(x, z));
             });
             default -> { }
         }
@@ -403,6 +406,21 @@ final class Field extends Lesson {
         Pen.face(g, Light.FACE, c, m, top, 0, m, top, Plot.W, m, 1, Plot.W, m, 1, 0);
         if (way == 2) Pen.face(g, Light.FACE, c, 0, top, m, Plot.W, top, m, Plot.W, 1, m, 0, 1, m);
         Pen.flush(g);
+    }
+
+    /** Which of the mix goes there. */
+    private int belongs(int x, int z) {
+        int n = palette.size(), h = land.high[x][z], low = Plot.MOST, top = 0, step = 0;
+        if (way == Op.BY_HEIGHT) {
+            for (var row : land.high) for (int y : row) {
+                low = Math.min(low, y);
+                top = Math.max(top, y);
+            }
+            return Math.min(n - 1, (h - low) * n / Math.max(1, top - low + 1));
+        }
+        if (way != Op.BY_SLOPE) return (x * 31 + z * 17 + x * z) % n;
+        for (var d : Direction.Plane.HORIZONTAL) if (Plot.in(x + d.getStepX(), z + d.getStepZ())) step = Math.max(step, Math.abs(land.high[x + d.getStepX()][z + d.getStepZ()] - h));
+        return Math.min(n - 1, step);
     }
 
     private void stakes(GuiGraphics g) {
@@ -474,7 +492,7 @@ final class Field extends Lesson {
         }
         g.pose().pushPose();
         g.pose().translate(0, 0, 130);
-        for (int i = 0; i < palette.size(); i++) item(g, new ItemStack(palette.get(i).getBlock()), 8 + i * 13, HIGH - 8, 0.75f, 0);
+        for (int i = 0; i < palette.size(); i++) item(g, new ItemStack(palette.get(i).getBlock()), 26 + i * 13, HIGH - 8, 0.75f, 0);
         for (int i = 0; i < pages.size() && pages.size() > 1; i++) {
             boolean on = i == at, fresh = !used.contains(pages.get(i));
             Pen.mark(g, tab(i), HIGH - 9, on ? 12 : 10 + (fresh ? 2 * Light.pulse(4, 0) : 0), 0, Light.RING, Light.fade(on ? Pen.AMBER : Reading.FAINT, on ? 1 : fresh ? 0.8f : 0.4f));

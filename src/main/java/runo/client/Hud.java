@@ -227,6 +227,7 @@ final class Hud {
         } else if (size >= 0 && p != Page.PLATE) how = Component.translatable("runo.size", size * 2 + 1);
         if (p == Page.PEBBLE) how = Component.translatable("runo.mode.pebble." + Gesture.sculpt).append(" · ").append(how);
         if (p == Page.WIND) how = how.copy().append(" · ").append(Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST));
+        if (p == Page.MOSS && Gesture.moss > 0) how = Component.translatable("runo.mode.moss." + Gesture.moss).append(" · ").append(how);
         if (p == Page.PLUMB && Gesture.fold > 0) how = Component.translatable("runo.mode.plumb." + Gesture.fold);
         else if (Gesture.mirror(mc.player.blockPosition()) != null && (p.op != null || p == Page.PLATE)) { // as a picture: a word would not always have room
             at -= 15;
@@ -292,10 +293,21 @@ final class Hud {
             if (Gesture.mirror) m.append(" · ").append(Component.translatable("runo.mode.mirror"));
             c = m;
         } else if (p == Page.PLAIN && aim != null) c = Component.literal("y " + aim.getBlockPos().getY());
-        else if (p == Page.MOSS && aim != null) c = Gesture.seen(aim.getBlockPos()).getBlock().getName(); // many look the same from here
+        else if (p == Page.MOSS && aim != null) c = switch (Gesture.moss) {
+            case runo.core.Op.BY_HEIGHT -> Component.translatable("runo.mode.moss.1").append(Component.literal("  y " + Gesture.range[0] + " – " + Gesture.range[1]).withStyle(ChatFormatting.GRAY));
+            case runo.core.Op.BY_SLOPE -> Component.translatable("runo.mode.moss.2").append(Component.literal("  " + runo.core.Op.steep(Gesture.view(aim.getBlockPos()), aim.getBlockPos()) + "°").withStyle(ChatFormatting.GRAY));
+            case runo.core.Op.ONLY -> Component.translatable("runo.hud.only", (Gesture.touched == null ? Gesture.seen(aim.getBlockPos()) : Gesture.touched).getBlock().getName());
+            default -> Gesture.seen(aim.getBlockPos()).getBlock().getName(); // many look the same from here
+        };
         if (c != null) center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
         if (p.mixes() && ClientBook.book != null) {
             var pal = p == Page.COMPASS || p == Page.TRAIL ? Gesture.stuff() : p == Page.SEED && Gesture.sown == runo.core.Op.FELL ? List.<net.minecraft.world.level.block.state.BlockState>of() : ClientBook.mix();
+            int band = pal.size() > 1 ? Gesture.band() : -1;
+            if (band >= 0) { // the one that belongs here
+                int x = w / 2 - pal.size() * 9 + band * 18;
+                g.fill(x - 2, h / 2 + 22, x + 18, h / 2 + 42, 0xC0FFD060);
+                g.fill(x - 1, h / 2 + 23, x + 17, h / 2 + 41, 0xB0241810);
+            }
             for (int i = 0; i < pal.size(); i++) g.renderItem(new ItemStack(pal.get(i).getBlock()), w / 2 - pal.size() * 9 + i * 18, h / 2 + 24);
         }
     }
@@ -487,8 +499,7 @@ final class Hud {
         var rows = new ArrayList<net.minecraft.util.FormattedCharSequence>();
         for (var part : Words.hints("runo.hint." + (bare ? "hand" : reaping ? p == Page.PLUMB ? "mirror" : "reap" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
         if (p == Page.RIVER || p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.mode", key(Keys.MODE)), room));
-        if (p == Page.MOSS) rows.addAll(f.split(Component.translatable("runo.hud.choose", key(Keys.MODE)), room));
-        if (p == Page.SEED) rows.addAll(f.split(Component.translatable("runo.hud.choose", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
+        if (p == Page.MOSS || p == Page.SEED) rows.addAll(f.split(Component.translatable("runo.hud.choose", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
         if (p == Page.TRAIL && Gesture.way == runo.core.Op.BRIDGE) rows.addAll(f.split(Component.translatable("runo.hud.bend"), room));
         if (p == Page.COMPASS) rows.addAll(f.split(Component.translatable("runo.hud.shape", key(Keys.MODE)), room));
         if (p == Page.PEBBLE) rows.addAll(f.split(Component.translatable("runo.hud.sculpt", key(Keys.MODE)), room));

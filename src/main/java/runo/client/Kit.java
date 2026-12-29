@@ -107,6 +107,11 @@ final class Kit {
         return this;
     }
 
+    Kit scale(double x, double y, double z) {
+        m.scale((float) x, (float) y, (float) z);
+        return this;
+    }
+
     Kit tint(int rgb) {
         tint = rgb;
         return this;

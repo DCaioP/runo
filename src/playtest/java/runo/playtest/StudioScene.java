@@ -401,6 +401,7 @@ final class StudioScene {
             set(tool, "pulled", busy ? (int) (16 * ease((u - 0.24f) / 0.36f)) : 0);
             set(tool, "turn", p != Page.PLATE || u < 0.28f ? 0 : u < 0.5f ? 1 : u < 0.72f ? 2 : 3);
             set(tool, "dry", p == Page.RIVER && u > 0.5f && u < 0.86f || p == Page.TIDE && u > 0.5f && u < 0.72f || p == Page.PLUMB && u > 0.42f && u < 0.86f);
+            if (p == Page.MOSS) set(tool, "turn", u < 0.25f ? 0 : u < 0.5f ? 1 : u < 0.75f ? 2 : 3); // each of its ways
             if (p == Page.PLUMB) set(tool, "turn", u > 0.64f && u < 0.86f ? 2 : 1);
             if (Math.abs(t - 0.22f * 3.9f) < step / 2) call(tool, "did", acts[p == Page.PLATE ? 6 : 0]); // a mode, or a use
             call(tool, "frame", step, 120 * sin(u + 0.25), 0f);

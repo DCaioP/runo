@@ -55,6 +55,33 @@ final class Gesture {
     /** How much is sown. */
     static int sown = Op.EVEN;
     static int rain = Op.SHOWER;
+    /** How the moss lays its mix; from which height to which, when it goes by height; and what was touched first. */
+    static int moss;
+    static int[] range = {0, 0};
+    @Nullable private static BlockPos rangeAt;
+    private static long rangeWhen;
+    @Nullable static BlockState touched;
+
+    /** Looked at again as the pointer moves, and left alone while the button is down: one sweep has one foot and one top. */
+    private static void survey() {
+        if (ClientBook.page() != Page.MOSS || aim == null || pressing) return;
+        var at = aim.getBlockPos();
+        touched = seen(at);
+        if (moss != Op.BY_HEIGHT || rangeAt != null && rangeAt.distManhattan(at) < 3 && ClientBook.ticks - rangeWhen < 20) return;
+        rangeAt = at;
+        rangeWhen = ClientBook.ticks;
+        range = Op.range(view(at), at, ClientBook.selection());
+    }
+
+    /** Which block of the mix belongs where the pointer is, or -1. */
+    static int band() {
+        return moss == Op.MIXED || moss == Op.ONLY || aim == null || ClientBook.page() != Page.MOSS ? -1 : make(Page.MOSS, aim.getBlockPos(), aim.getBlockPos(), Direction.UP).band(view(aim.getBlockPos()), aim.getBlockPos());
+    }
+
+    /** The way the tool in the hand is in, for the ones that show it. */
+    static int posture() {
+        return ClientBook.page() == Page.PLUMB ? fold : ClientBook.page() == Page.MOSS ? moss : turn;
+    }
 
     /** What the Plumb is: a plumb, a mirror, or two of them. */
     static int fold;
@@ -292,7 +319,7 @@ final class Gesture {
         }, v -> null);
     }
 
-    private static View view(BlockPos at) {
+    static View view(BlockPos at) {
         var d = ClientBook.draftAt(at);
         return new View(Minecraft.getInstance().level, d == null ? null : d.map);
     }
@@ -496,7 +523,7 @@ final class Gesture {
     /** A tap of the mode key. */
     static void mode(boolean sneak) {
         var p = ClientBook.page();
-        if (p == Page.MOSS || p == Page.SEED && sneak) BookScreen.choose();
+        if ((p == Page.MOSS || p == Page.SEED) && sneak) BookScreen.choose();
         else if (p == Page.PLATE && sneak) mirror = !mirror;
         else if (p != null) Modes.step(p, sneak ? -1 : 1);
     }
@@ -633,6 +660,7 @@ final class Gesture {
         if (boxFace == null && !pressing && box != null && letGo < 0) letGo = ClientBook.ticks;
         if (boxFace == null && !pressing && box != null && ClientBook.ticks - letGo > 10) box = null;
         dab(p);
+        survey();
         preview(p);
         light(p);
     }
@@ -807,8 +835,10 @@ final class Gesture {
 
     private static Op make(Page p, BlockPos a, BlockPos b, Direction f) {
         if (p == Page.TIDE) b = a.east(ClientBook.side() - 1); // as far as a lake can go
-        return new Op(p.op, a, b, f, amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : 0,
-                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false);
+        boolean high = p == Page.MOSS && moss == Op.BY_HEIGHT;
+        if (high) b = a.atY(range[0]);
+        return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : 0,
+                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null);
     }
 
     private static void release(@Nullable Page p) {

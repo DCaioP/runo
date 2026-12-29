@@ -586,6 +586,15 @@ final class LessonScene {
         drag(USE, () -> over(2, 3), () -> over(4, 4), () -> over(6, 4), () -> over(5, 2));
         shot("field-moss-1");
         check("moss settles", until(200, LessonScene::still), null);
+        for (int i = 1; i < 4; i++) {
+            tap(code("key.runo.mode"));
+            rest(4);
+            drag(USE, () -> over(6, 4), () -> over(4, 4), () -> over(2, 3), () -> over(3, 6));
+            shot("field-moss-way-" + i);
+            check("moss settles, in way " + i, until(200, LessonScene::still), null);
+            rest(3);
+            shot("field-moss-way-" + i + "-done");
+        }
         other();
         tried("seed", 4, () -> drag(USE, () -> over(2, 3), () -> over(4, 4), () -> over(6, 5)));
         for (int i = 0; i < 2; i++) {

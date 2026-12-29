@@ -22,7 +22,7 @@ import java.util.List;
  * while the mouse moves and the server reaches the very same result on its own.
  *
  * @param a      block the stroke starts on
- * @param b      block it ends on (slope, river and compass); for the tide, how far to the east the drawing could reach
+ * @param b      block it ends on (slope, river and compass); for the moss, how low the land goes that is painted, and {@code amount} how much higher its top is; for the tide, how far to the east the drawing could reach
  * @param face   side of the block that was grabbed
  * @param amount blocks to pull or push, strength of the wind, height of a mountain or of a shape, depth of a river, what the pebble does
  * @param radius brush radius, when there is no selection around {@code a}; how thick a shape is, 0 when it is full
@@ -30,9 +30,10 @@ import java.util.List;
  * @param alt    the rune's second mode
  * @param path   the points a trail goes through, from {@code a} to {@code b}
  * @param erase  takes back what is drawn under the brush, instead of drawing
+ * @param only   paint nothing but this kind of block; for the moss
  */
 public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt,
-                 @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path) {
+                 @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path, @Nullable BlockState only) {
     public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL, SEED, RAIN, TIDE }
 
     /** Ways of the trail: on the ground, over what is between its ends, or through it. */
@@ -41,12 +42,14 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     public static final int THIN = 0, EVEN = 1, THICK = 2, MOW = 3, FELL = 4;
     /** How hard it rains; or, instead of rain, a landslide. */
     public static final int DRIZZLE = 0, SHOWER = 1, STORM = 2, SLIDE = 3;
+    /** How the moss lays its mix: here and there, from the foot of the land to its top, from the flat to the cliffs, or here and there in place of one kind of block. */
+    public static final int MIXED = 0, BY_HEIGHT = 1, BY_SLOPE = 2, ONLY = 3;
     /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
     public static final int POLISH = 0, CARVE = 1, GROW = 2;
     public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PALETTE = 6, MAX_PATH = 24;
 
     public Op {
-        amount = Mth.clamp(amount, 0, MAX_AMOUNT);
+        amount = Mth.clamp(amount, 0, type == Type.MOSS ? 512 : MAX_AMOUNT);
         radius = Mth.clamp(radius, 0, MAX_RADIUS);
         palette = List.copyOf(palette.subList(0, Math.min(palette.size(), MAX_PALETTE)));
         path = List.copyOf(path.subList(0, Math.min(path.size(), MAX_PATH)));
@@ -54,6 +57,10 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     public Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt, @Nullable BoundingBox selection, List<BlockState> palette, boolean erase) {
         this(type, a, b, face, amount, radius, mode, alt, selection, palette, erase, List.of());
+    }
+
+    public Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt, @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path) {
+        this(type, a, b, face, amount, radius, mode, alt, selection, palette, erase, path, null);
     }
 
     public Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, boolean alt, @Nullable BoundingBox selection, List<BlockState> palette) {
@@ -72,13 +79,20 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         buf.writeCollection(palette, (f, s) -> f.writeVarInt(Block.getId(s)));
         buf.writeBoolean(erase);
         buf.writeCollection(path, FriendlyByteBuf::writeBlockPos);
+        buf.writeVarInt(only == null ? -1 : Block.getId(only));
     }
 
     public static Op read(FriendlyByteBuf buf) {
         return new Op(buf.readEnum(Type.class), buf.readBlockPos(), buf.readBlockPos(), buf.readEnum(Direction.class),
                 buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), readBox(buf),
                 buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PALETTE)), f -> Block.stateById(f.readVarInt())), buf.readBoolean(),
-                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PATH)), FriendlyByteBuf::readBlockPos));
+                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PATH)), FriendlyByteBuf::readBlockPos), readKind(buf));
+    }
+
+    @Nullable
+    private static BlockState readKind(FriendlyByteBuf buf) {
+        int id = buf.readVarInt();
+        return id < 0 ? null : Block.stateById(id);
     }
 
     public static void writeBox(FriendlyByteBuf buf, @Nullable BoundingBox b) {
@@ -449,17 +463,89 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         if (palette.isEmpty()) return;
         boolean sel = selection != null && selection.isInside(a);
         var r = sel ? selection : new BoundingBox(a.getX() - radius, a.getY() - radius, a.getZ() - radius, a.getX() + radius, a.getY() + radius, a.getZ() + radius);
+        var land = mode == BY_SLOPE ? new Patch(v, r.minX(), r.minZ(), r.maxX(), r.maxZ(), 2, a.getY()) : null;
         for (int x = r.minX(); x <= r.maxX(); x++)
             for (int z = r.minZ(); z <= r.maxZ(); z++) {
                 if (!v.loaded(x, z)) continue;
+                int i = land == null ? 0 : (z - land.z0) * land.w + x - land.x0;
+                double steep = land == null ? 0 : steep(land, i);
                 for (int y = Math.max(r.minY(), v.minY()); y <= Math.min(r.maxY(), v.maxY()); y++) {
                     if (!sel && !inBall(a, x, y, z)) continue;
                     var s = v.get(x, y, z);
-                    if (!Terrain.isGround(s) || !exposed(v, x, y, z)) continue;
-                    var pick = mixed(palette, x, y, z);
+                    if (!Terrain.isGround(s) || only != null && s.getBlock() != only.getBlock() || !exposed(v, x, y, z)) continue;
+                    var pick = mode == BY_HEIGHT || mode == BY_SLOPE ? palette.get(band(x, y, z, land != null && y < land.old[i] ? 90 : steep)) : mixed(palette, x, y, z);
                     if (s != pick) out.put(x, y, z, pick, false);
                 }
             }
+    }
+
+    /** In degrees, over a few blocks: a step of one is no cliff. */
+    private static double steep(Patch p, int i) {
+        int h = p.old[i];
+        if (h == Terrain.NONE) return 90;
+        int w = p.old[i - 2], e = p.old[i + 2], n = p.old[i - 2 * p.w], s = p.old[i + 2 * p.w];
+        return Math.toDegrees(Math.atan(Math.hypot((e == Terrain.NONE ? h : e) - (w == Terrain.NONE ? h : w), (s == Terrain.NONE ? h : s) - (n == Terrain.NONE ? h : n)) / 4));
+    }
+
+    /** Which block of the mix lies at that height, or on so steep a slope. Where two of them meet, the edge is ragged. */
+    private int band(int x, int y, int z, double steep) {
+        int n = palette.size();
+        double rag = HeightMath.noise(x * 0.31, z * 0.31, 1213) * 0.6 + HeightMath.noise(x * 0.83 + y * 0.3, z * 0.83, 3187) * 0.4 - 0.5, at;
+        if (mode == BY_HEIGHT) {
+            double thick = Math.max(1, (amount + 1.0) / n);
+            at = (y + 0.5 - b.getY()) / thick + rag * Math.min(1.1, 7 / thick);
+        } else at = (steep - 10) / 48 * n + rag * 0.8;
+        return Mth.clamp((int) Math.floor(at), 0, n - 1);
+    }
+
+    /** The place in the mix of the block that belongs there, or -1 when that is left to chance. */
+    public int band(View v, BlockPos at) {
+        if (mode != BY_HEIGHT && mode != BY_SLOPE || palette.isEmpty()) return -1;
+        var p = new Patch(v, at.getX(), at.getZ(), at.getX(), at.getZ(), 2, at.getY());
+        int i = 2 * p.w + 2;
+        return band(at.getX(), at.getY(), at.getZ(), at.getY() < p.old[i] ? 90 : steep(p, i));
+    }
+
+    /** How steep it is there. */
+    public static int steep(View v, BlockPos at) {
+        var p = new Patch(v, at.getX(), at.getZ(), at.getX(), at.getZ(), 2, at.getY());
+        int i = 2 * p.w + 2;
+        return at.getY() < p.old[i] ? 90 : (int) Math.round(steep(p, i));
+    }
+
+    /** From where to where the land goes: all of the selection, or the hill that is pointed at, from its foot to its top. */
+    public static int[] range(View v, BlockPos at, @Nullable BoundingBox of) {
+        if (of == null || !of.isInside(at)) return new int[]{climb(v, at, -1), climb(v, at, 1)};
+        int low = at.getY(), high = low;
+        for (int x = of.minX(); x <= of.maxX(); x++)
+            for (int z = of.minZ(); z <= of.maxZ(); z++) {
+                int y = Terrain.surface(v, x, z, at.getY());
+                if (y < of.minY() || y > of.maxY()) continue;
+                low = Math.min(low, y);
+                high = Math.max(high, y);
+            }
+        return new int[]{low, high};
+    }
+
+    /** Goes up, or down, to whatever is highest or lowest a few steps away, until there is nothing more: over a bump, and not over a whole plain. */
+    private static int climb(View v, BlockPos at, int way) {
+        int x = at.getX(), y = at.getY(), z = at.getZ(), step = 6;
+        for (int n = 0; n < 32; n++) {
+            int bx = x, by = y, bz = z;
+            for (int i = -step; i <= step; i++)
+                for (int k = -step; k <= step; k++) {
+                    int h = Terrain.surface(v, x + i, z + k, y);
+                    if (h == Terrain.NONE || (h - by) * way <= 0 || i * i + k * k > step * step) continue;
+                    bx = x + i;
+                    by = h;
+                    bz = z + k;
+                }
+            if (by == y) break;
+            x = bx;
+            y = by;
+            z = bz;
+        }
+        return y;
     }
 
     /** Which of the blocks of a mix goes there: always the same one for the same place, and the same ones close together. */

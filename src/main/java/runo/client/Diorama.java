@@ -73,10 +73,10 @@ final class Diorama {
         return 1.7f * Mth.sin(x * 0.62f + 0.4f);
     }
 
-    private static int top(Page p, int x, int z, float h, float k) {
+    private static int top(Page p, int x, int z, float h, float k, float t) {
         float cx = x - (W - 1) / 2f, cz = z - (D - 1) / 2f, r = Mth.sqrt(cx * cx + cz * cz);
         return switch (p) {
-            case MOSS -> r < k * 7.2f ? new int[]{Kit.MOSS, STONE, Kit.MOSS, GRASS, LEAF}[(x * 5 + z * 3) % 5] : EARTH;
+            case MOSS -> r < k * 7.2f ? (int) (t / ROUND) % 2 == 1 ? h > 3 ? SNOW : h > 2 ? STONE : Kit.MOSS : new int[]{Kit.MOSS, STONE, Kit.MOSS, GRASS, LEAF}[(x * 5 + z * 3) % 5] : EARTH;
             case PEBBLE -> h > 1.3f ? STONE : GRASS;
             case TRAIL -> Math.abs(cz - way(x)) < 0.8f && k * (W + 3) - x > 1 ? PLANK : GRASS;
             case MOUNTAIN -> h > 6.6f ? SNOW : h > 3.4f ? STONE : GRASS;
@@ -97,7 +97,7 @@ final class Diorama {
                 if (x == 0 || h[x - 1][z] < a) faces |= 16;
                 if (x == W - 1 || h[x + 1][z] < a) faces |= 32;
                 double x0 = (x - W / 2.0) * CELL, z0 = (z - D / 2.0) * CELL, y1 = a * STEP, y0 = Math.min(low, a - 1) * STEP;
-                int top = top(p, x, z, a, k), side = top == GRASS && a - low < 1.6f ? GRASS_SIDE : top == GRASS ? EARTH : top == SNOW ? STONE : top;
+                int top = top(p, x, z, a, k, t), side = top == GRASS && a - low < 1.6f ? GRASS_SIDE : top == GRASS ? EARTH : top == SNOW ? STONE : top;
                 kit.box(side, top, x0, Math.max(0, y0), z0, x0 + CELL, y1, z0 + CELL, faces, 0);
                 if (side == EARTH && top == GRASS) kit.box(GRASS, GRASS, x0 - 0.0006, y1 - 0.012, z0 - 0.0006, x0 + CELL + 0.0006, y1 + 0.0004, z0 + CELL + 0.0006, faces & ~2, 0);
                 if (p == Page.RIVER && a < 2.9f && k > 0.05f) { // water follows the cut

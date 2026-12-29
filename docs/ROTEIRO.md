@@ -50,6 +50,9 @@ inteira**: anda junto tudo que está no mesmo plano do bloco pego, até o lado q
 
 **Lapidar:** a Runa do Seixo trabalha em volume, não em altura: pole cantos, tira uma camada ou põe uma, em chão, parede e teto, no mundo e no que só está
 desenhado. No menor tamanho é bloco por bloco. O Vento só mexe na altura do chão, e tem força de 1 a 5 (a 2 é a de antes de haver escolha; começa na 3).
+**Pintar:** a Runa do Musgo espalha a mistura de quatro jeitos: ao acaso; por altura, do pé do morro apontado (ou da área marcada) até o topo; por inclinação, do plano
+aos paredões; ou só no lugar do tipo de bloco tocado primeiro. A ordem é a ordem em que os blocos foram escolhidos. Onde dois se encontram, a borda é irregular.
+**Espelho:** o Prumo também é espelho, um ou dois. O traço é feito de novo do outro lado, sobre o terreno de lá, e cada lado paga a própria conta. Mudar de lugar continua um só.
 **Formas:** a Runa do Compasso ergue linha, parede, piso, caixa, disco, torre, cúpula, esfera e cone. Aperta-se num ponto (o centro, nas redondas) e arrasta-se até o outro;
 a roda, arrastando, muda a altura, e na linha a curva: arco para cima, corda para baixo. Agachar + roda deixa cheia ou oca, e cada forma lembra a sua espessura e a sua altura.
 O material é o bloco em que se começou, ou a mistura escolhida com o botão esquerdo, a mesma do Musgo. Ela só ocupa ar, folha e mato: nunca cava e não troca tronco, que pode ser
