@@ -19,7 +19,7 @@ import static runo.client.Kit.*;
 import static runo.client.Motion.beat;
 
 /**
- * The thirteen tools the pages turn into: how each is made, how it is held, and what it does when its owner does something.
+ * The tools the pages turn into: how each is made, how it is held, and what it does when its owner does something.
  * <p>
  * Each is built around the place where it is held, handle along +y, away from the player towards -z. One unit is a pixel, 1/24 of a block.
  */
@@ -172,6 +172,10 @@ final class Tools {
                 yield new float[]{0.55f - 0.10f * h + 0.05f * h * x, -0.44f + 0.03f * h + 0.035f * h * y * (1 - carve) + beat(use, 0, 0, 0.1f, 0.05f, 0.3f, 0), -0.92f - 0.13f * h - 0.07f * h * y * carve,
                         -14 - 34 * h - 7 * h * y, 6 + 9 * h * x, 11 + 8 * h * x};
             }
+            case COMPASS -> { // one leg stands, the other goes round
+                float c = t * 3.1f;
+                yield new float[]{0.56f - 0.12f * h + 0.03f * h * Mth.cos(c), -0.44f + 0.04f * h + beat(use, 0, 0, 0.1f, 0.06f, 0.24f, -0.05f, 0.5f, 0), -0.92f - 0.10f * h - 0.03f * h * Mth.sin(c), -10 - 14 * h, 8 + 4 * h * Mth.cos(c), 8 - 4 * h + 4 * h * Mth.sin(c)};
+            }
             case MOUNTAIN -> {
                 float blow = h * (0.35f + 0.65f * amount);
                 yield new float[]{0.56f - 0.24f * h + Mth.sin(t * 61) * 0.003f * blow, -0.42f + 0.05f * h + Mth.sin(t * 53) * 0.003f * blow, -0.90f + 0.10f * h - beat(use, 0, 0, 0.1f, 0.06f, 0.3f, 0), -4 - 28 * h, 8 + 6 * h, 8 - 4 * h};
@@ -220,6 +224,7 @@ final class Tools {
             }
             case LINK -> part.to(beat(use, 0, 0, 0.12f, -0.5f, 0.24f, 1, 0.5f, 1, 0.9f, 0), 18, 0.35f, dt);
             case RIVER -> part.to(dry ? 180 : 0, 11, 0.45f, dt);
+            case COMPASS -> part.to(hold > 0.3f ? 12 + 58 * amount : 15 + 6 * idle + 45 * go + beat(since(Act.LET_GO), 0, 18, 0.5f, 0), 11, 0.36f, dt);
             case PEBBLE -> {
                 part.to(pulled == runo.core.Op.CARVE ? 1 : 0, 13, 0.45f, dt);
                 second.to(pulled == runo.core.Op.GROW ? 1 : 0, 13, 0.45f, dt);
@@ -232,6 +237,7 @@ final class Tools {
             case STAKE -> 720 * hold;
             case PEBBLE -> 50 + 700 * hold * (1 - part.x) + 700 * go;
             case PLUMB -> part.v * 30;
+            case COMPASS -> 40 + 420 * hold + 600 * go;
             default -> 60 + 200 * go;
         };
         speed += (want - speed) * (1 - (float) Math.exp(-dt * 4));
@@ -287,6 +293,7 @@ final class Tools {
             case RIVER -> oar(k, t);
             case MOUNTAIN -> horn(k);
             case PEBBLE -> pebble(k, t);
+            case COMPASS -> dividers(k, t);
         }
     }
 
@@ -589,6 +596,34 @@ final class Tools {
             k.box(EARTH, i % 2 == 0 ? GRASS : EARTH, -s, -s, -s, s, s, s, 0x3F, 0).pop();
         }
         head.set(k.where(0, 9 + 4 * carve, 0));
+    }
+
+    /** A pair of dividers that opens as wide as what is drawn: a needle that stands, a pen of light that goes round it, and between them the arc that tells how far. */
+    private void dividers(Kit k, float t) {
+        handle(k, -4.6, 4.2);
+        pommel(k, -4.6);
+        k.rod(COPPER, 1.9, 4, 4.9).rod(GREEN_COPPER, 2.15, 4.3, 4.6);
+        k.push().move(0, 6, 0).turnY(spin);
+        for (int i = 0; i < 3; i++) k.push().turnZ(i * 60).box(COPPER, -1.35, -0.75, -0.8, 1.35, 0.75, 0.8).pop(); // the hinge, round enough
+        k.push().turnZ(-spin * 0.5).box(IRON, -0.55, -0.55, -1.1, 0.55, 0.55, 1.1).box(HEART, -0.32, -0.32, -1.3, 0.32, 0.32, 1.3).pop();
+        float open = part.x;
+        for (int i = -1; i <= 1; i += 2) {
+            k.push().turnZ(-i * open * 0.62).move(0, 0.6, i * 0.12);
+            k.box(COPPER, -0.55, 0, -0.42, 0.55, 3.6, 0.42).box(GREEN_COPPER, -0.7, 3.4, -0.55, 0.7, 4.2, 0.55).box(TELURITE, -0.3, 1.2, 0.36, 0.3, 2.6, 0.52);
+            k.move(0, 4, 0).turnZ(i * open * 0.34); // the knees bend inwards
+            k.box(IRON, -0.4, 0, -0.32, 0.4, 3, 0.32);
+            if (i < 0) k.box(IRON, -0.26, 3, -0.22, 0.26, 4.2, 0.22).box(TELURITE, -0.16, 4.2, -0.14, 0.16, 5.4, 0.14);
+            else {
+                k.box(PALE_WOOD, -0.5, 2.6, -0.5, 0.5, 4.4, 0.5).box(ROPE, -0.6, 2.9, -0.6, 0.6, 3.3, 0.6).box(HEART, -0.26, 4.4, -0.26, 0.26, 5.3 + 0.2 * Math.sin(t * 5), 0.26);
+                head.set(k.where(0, 5, 0));
+            }
+            k.pop();
+        }
+        for (int i = 0; i * 9 < open * 1.24f; i++) { // the arc between the knees
+            double g = -open * 0.62 + i * 9;
+            k.push().turnZ(g).lit(HEART, 0.8, -0.32, 4.7, -0.1, 0.32, 5, 0.1).pop();
+        }
+        k.pop();
     }
 
     /** It is blown to raise a mountain, and the bell lights up with it. */

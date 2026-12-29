@@ -20,7 +20,8 @@ import java.util.List;
 final class Modes {
     private static final ResourceLocation SHEET = Runo.id("textures/gui/modes.png");
     /** The pictures of tools/art.py, in the same order. */
-    private static final List<String> PICTURES = List.of("brush", "whole", "water", "dry", "wind1", "wind2", "wind3", "wind4", "wind5", "polish", "carve", "grow", "turn0", "turn1", "turn2", "turn3");
+    private static final List<String> PICTURES = List.of("brush", "whole", "water", "dry", "wind1", "wind2", "wind3", "wind4", "wind5", "polish", "carve", "grow", "turn0", "turn1", "turn2", "turn3",
+            "line", "wall", "floor", "box", "disc", "tower", "dome", "sphere", "cone");
     /** Ticks the key is down before the fan opens; less than that is a tap. */
     private static final int HOLD = 5;
     private static final int WIDE = 24;
@@ -59,6 +60,9 @@ final class Modes {
             case PLATE -> {
                 for (int i = 0; i < 4; i++) l.add(new Mode("turn" + i, Component.translatable("runo.mode.turn", i * 90)));
             }
+            case COMPASS -> {
+                for (var k : runo.core.Shape.Kind.values()) l.add(new Mode(k.name().toLowerCase(java.util.Locale.ROOT), Component.translatable("runo.mode.compass." + k.ordinal())));
+            }
             default -> { }
         }
         return l;
@@ -72,6 +76,7 @@ final class Modes {
             case WIND -> Gesture.wind - 1;
             case PEBBLE -> Gesture.sculpt;
             case PLATE -> Gesture.turn;
+            case COMPASS -> Gesture.shape;
             default -> 0;
         };
     }
@@ -83,6 +88,7 @@ final class Modes {
             case WIND -> Gesture.wind = i + 1;
             case PEBBLE -> Gesture.sculpt = i;
             case PLATE -> Gesture.turn = i;
+            case COMPASS -> Gesture.shape = i;
             default -> { }
         }
     }

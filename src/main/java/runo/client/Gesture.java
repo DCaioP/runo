@@ -18,6 +18,7 @@ import runo.book.Page;
 import runo.core.BlockMap;
 import runo.core.HeightMath;
 import runo.core.Op;
+import runo.core.Shape;
 import runo.core.Terrain;
 import runo.core.View;
 import runo.net.Net;
@@ -38,6 +39,12 @@ final class Gesture {
     static int wind = 3;
     /** Sprout and well move the whole face, and not only what the brush covers. */
     static boolean whole;
+    /** What the compass draws, as in {@link Shape.Kind}; how tall each was made last, over what is natural to it; and where the other point is. */
+    static int shape = Shape.Kind.TOWER.ordinal();
+    private static final int[] TALL = {0, 4, 1, 4, 1, 6, 0, 0, 0};
+    /** How thick the outside of each is; 0 is full, as floors are for most. */
+    private static final int[] THICK = {1, 1, 0, 1, 0, 1, 1, 1, 1};
+    @Nullable private static BlockPos tip;
     /** The face that would move, or null: what it was worked out from, and when. */
     @Nullable static Side side;
     @Nullable private static Op sideOf;
@@ -92,10 +99,12 @@ final class Gesture {
     static void settle() {
         pressing = rubbing = false;
         boxFace = null;
-        start = null;
+        start = tip = null;
+        wheel = 0;
     }
 
     static int size(Page p) {
+        if (p == Page.COMPASS) return THICK[shape];
         int max = p == Page.PLATE ? p.max : Math.min(p.max, (ClientBook.side() - 1) / 2);
         return Mth.clamp(SIZE.getOrDefault(p, p.size), p.min, Math.max(p.min, max));
     }
@@ -142,8 +151,45 @@ final class Gesture {
         if (p == Page.RIVER) return Mth.clamp(3 + wheel, 1, 12);
         if (p == Page.WIND) return wind;
         if (p == Page.PEBBLE) return sculpt;
+        if (p == Page.COMPASS) return Math.abs(tall());
         if (p == null || !p.pulls()) return 0;
         return Mth.clamp((int) Math.round(p == Page.WELL ? -pull : pull) + wheel, 0, Op.MAX_AMOUNT);
+    }
+
+    /** What the shape is made of, or would be if it began here. */
+    static List<BlockState> stuff() {
+        var from = start != null ? start : aim == null ? null : aim.getBlockPos().relative(aim.getDirection());
+        if (from == null || ClientBook.book == null) return List.of();
+        return new Op(Op.Type.COMPASS, from, from, start != null ? face : aim.getDirection(), 0, 0, false, null, ClientBook.book.palette()).stuff(view(from));
+    }
+
+    static Shape.Kind shape() {
+        return Shape.Kind.of(shape);
+    }
+
+    /** Layers of the shape being drawn. For a line, how far its middle is from straight, and below zero when it hangs. */
+    static int tall() {
+        var k = shape();
+        if (k == Shape.Kind.LINE) return Mth.clamp(wheel, -Op.MAX_AMOUNT, Op.MAX_AMOUNT);
+        return Mth.clamp(Shape.natural(k, across()) + TALL[shape] + wheel, 1, Op.MAX_AMOUNT);
+    }
+
+    /** Blocks from the centre of the shape to its edge, or from one of its ends to the other. */
+    static int across() {
+        if (start == null || tip == null) return 0;
+        int x = tip.getX() - start.getX(), z = tip.getZ() - start.getZ();
+        return shape() == Shape.Kind.LINE ? (int) Math.round(Math.sqrt(start.distSqr(tip))) : Shape.radius(x, z);
+    }
+
+    /** Where what is being drawn ends, for the runes that go from one place to another. */
+    @Nullable
+    static BlockPos end() {
+        return ClientBook.page() == Page.COMPASS ? tip : aim == null ? null : aim.getBlockPos();
+    }
+
+    /** For the tool in the hand: how much is pulled, or how far apart its legs are. */
+    static int pulled() {
+        return ClientBook.page() == Page.COMPASS ? pressing ? Math.min(across(), 100) : 0 : amount();
     }
 
     /** How steep the ramp being drawn is, in degrees. */
@@ -214,6 +260,7 @@ final class Gesture {
                 lastDab = null;
                 id++;
                 if (p == Page.MOUNTAIN) face = Direction.UP;
+                if (p == Page.COMPASS) tip = start = at.relative(face); // a shape stands on what was touched
             }
         }
         if (p == Page.PLUMB || p == Page.PLATE || p == Page.LINK) {
@@ -233,7 +280,7 @@ final class Gesture {
         if (p == null || mc.player == null) return false;
         if (rubbing || hitting) return true;
         if (!mining && rub(p)) return true;
-        if (p != Page.STAKE && p != Page.MOSS && p != Page.PLATE) {
+        if (p != Page.STAKE && !p.mixes() && p != Page.PLATE) {
             mining = true;
             return false;
         }
@@ -243,7 +290,7 @@ final class Gesture {
         if (p == Page.STAKE) {
             if (sneak) Net.toServer(new ToServer.Select(null));
             else grabFace();
-        } else if (p == Page.MOSS) {
+        } else if (p.mixes()) {
             if (sneak) ClientBook.act(ToServer.Action.PALETTE_CLEAR);
             else if (aim != null) Net.toServer(new ToServer.Point(ToServer.Use.PICK, aim.getBlockPos(), aim.getDirection(), 0));
         } else Net.toServer(new ToServer.Point(sneak ? ToServer.Use.TAKE : ToServer.Use.COPY, mc.player.blockPosition(), Direction.UP, 0));
@@ -258,7 +305,7 @@ final class Gesture {
         if (p.op == null || aim == null || pressing || mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) return false;
         var at = aim.getBlockPos();
         var d = ClientBook.draftAt(at);
-        if (d == null || p == Page.MOSS && !d.map.cells.containsKey(at.asLong())) return false; // beside the paint, the button picks a block
+        if (d == null || p.mixes() && !d.map.cells.containsKey(at.asLong())) return false; // beside the paint, the button picks a block
         boolean wall = (p == Page.SPROUT || p == Page.WELL) && aim.getDirection().getAxis() != Direction.Axis.Y && !view(at).get(at).is(Terrain.NATURAL);
         rubFace = wall ? aim.getDirection() : Direction.UP;
         rubFrom = aim.getLocation();
@@ -273,13 +320,18 @@ final class Gesture {
     }
 
     private static Op eraser(Page p) {
-        return Op.eraser(p.op, rub, rubFace, size(p));
+        return Op.eraser(p.op, rub, rubFace, rubber(p));
+    }
+
+    /** How wide the other button takes back. What is chosen for the compass is how thick its walls are, which says nothing of that. */
+    private static int rubber(Page p) {
+        return p == Page.COMPASS ? 2 : size(p);
     }
 
     /** Where the brush is. The land rises and sinks as it comes back, so it goes along the plane the gesture began on, not over the land. */
     @Nullable
     private static BlockPos under(Page p) {
-        if (p == Page.MOSS || p == Page.PEBBLE) {
+        if (p.mixes() || p == Page.PEBBLE) {
             if (aim == null) return null;
             var at = aim.getBlockPos();
             var d = p == Page.PEBBLE && size(p) == 0 ? ClientBook.draftAt(at) : null;
@@ -298,7 +350,7 @@ final class Gesture {
         var at = under(p);
         if (at == null) return;
         rub = at;
-        double step = Math.max(1, size(p) * 0.5);
+        double step = Math.max(1, rubber(p) * 0.5);
         if (lastDab != null && lastDab.distSqr(at) < step * step) return;
         lastDab = at;
         var op = eraser(p);
@@ -319,9 +371,10 @@ final class Gesture {
             ClientBook.turnTo(ClientBook.book.page());
             return true;
         }
-        if (pressing && p != null && (p.pulls() || p == Page.RIVER)) wheel += by;
+        if (pressing && p != null && (p.pulls() || p == Page.RIVER || p == Page.COMPASS)) wheel += by;
         else if (sneak && p != null && p != Page.PLATE && p.max > 0) {
             if (whole(p)) whole = false; // whoever asks for a size wants the brush
+            else if (p == Page.COMPASS) THICK[shape] = Mth.clamp(THICK[shape] + by, shape <= Shape.Kind.WALL.ordinal() ? 1 : 0, p.max); // a line has no inside
             else SIZE.put(p, Mth.clamp(size(p) + by, p.min, p.max));
         }
         else if (sneak && p == Page.PLATE) turn = turn + by & 3;
@@ -472,6 +525,7 @@ final class Gesture {
         if (rubbing && p != null && p.op != null) wipe(p);
         if (pressing && !mc.options.keyUse.isDown()) release(p);
         if (pressing && start != null && p != null && p.pulls()) pull = along(grab, face);
+        if (pressing && start != null && p == Page.COMPASS) point();
         if (p == Page.STAKE && pressing && start != null && aim != null) {
             var b = aim.getBlockPos();
             box = limit(BoundingBox.fromCorners(start, b), start);
@@ -500,6 +554,26 @@ final class Gesture {
         // On open ground the brush is a ring, and it is shown as one.
         var all = !now.whole() && f == Direction.UP && land.get(at).is(Terrain.NATURAL) ? List.<BlockPos>of() : now.wall(land);
         side = all.isEmpty() ? null : new Side(all, f);
+    }
+
+    /** The other point of the compass. A line ends on whatever is looked at; everything else lies on the plane it was begun on, whatever the land does there. */
+    private static void point() {
+        if (shape() == Shape.Kind.LINE || shape() == Shape.Kind.WALL && aim != null && aim.getDirection() == Direction.UP) {
+            if (aim != null) tip = within(aim.getBlockPos().relative(aim.getDirection()));
+            return;
+        }
+        var mc = Minecraft.getInstance();
+        var e = mc.player.getEyePosition(1);
+        var look = mc.player.getViewVector(1);
+        double t = (start.getY() - e.y) / look.y;
+        if (Math.abs(look.y) > 1e-4 && t > 0 && t <= Config.REACH.get()) tip = within(BlockPos.containing(e.x + look.x * t, start.getY(), e.z + look.z * t));
+    }
+
+    /** As far as the cover of the book allows, in the same direction: the shape stops growing there instead of being refused. */
+    private static BlockPos within(BlockPos to) {
+        double x = to.getX() - start.getX(), z = to.getZ() - start.getZ();
+        double far = shape().round() ? Math.hypot(x, z) : Math.max(Math.abs(x), Math.abs(z)), most = shape().round() ? (ClientBook.side() - 1) / 2 : ClientBook.side() - 1;
+        return far <= most ? to : new BlockPos(start.getX() + (int) (x * most / far), to.getY(), start.getZ() + (int) (z * most / far));
     }
 
     /** Keeps a selection inside what the cover allows, growing from where it started. */
@@ -543,7 +617,8 @@ final class Gesture {
     }
 
     private static Op make(Page p, BlockPos a, BlockPos b, Direction f) {
-        return new Op(p.op, a, b, f, amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.RIVER && dry || whole(p), ClientBook.selection(), ClientBook.book == null ? List.of() : ClientBook.book.palette());
+        return new Op(p.op, a, b, f, amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : 0,
+                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.book == null ? List.of() : ClientBook.book.palette(), false);
     }
 
     private static void release(@Nullable Page p) {
@@ -554,13 +629,15 @@ final class Gesture {
             if (box != null) Net.toServer(new ToServer.Select(box));
             letGo = -1;
         } else if (p.op != null && (p.dragsAlong() || p.pulls())) {
-            var end = p.dragsAlong() ? aim == null ? null : aim.getBlockPos() : start;
+            var end = p.dragsAlong() ? end() : start;
             if (end != null && (!p.pulls() || amount() > 0) && (!p.dragsAlong() || !end.equals(start))) {
                 Net.toServer(new ToServer.Stroke(make(p, start, end, face), id));
                 letGo = ClientBook.ticks;
+                if (p == Page.COMPASS && shape() != Shape.Kind.LINE && Shape.natural(shape(), 1) == 0) TALL[shape] = tall(); // the next tower is as tall as this one
             }
         }
-        start = null;
+        start = tip = null;
+        wheel = 0;
     }
 
     // ---- the preview, made with the very same function the server uses
@@ -568,7 +645,7 @@ final class Gesture {
     private static void preview(@Nullable Page p) {
         Op now = null;
         if (p != null && p.op != null && !ClientBook.working() && !rubbing) {
-            if (p.dragsAlong()) now = pressing && start != null && aim != null && !aim.getBlockPos().equals(start) ? make(p, start, aim.getBlockPos(), face) : null;
+            if (p.dragsAlong()) now = pressing && start != null && end() != null && !end().equals(start) ? make(p, start, end(), face) : null;
             else if (p.pulls()) now = pressing && start != null && amount() > 0 ? make(p, start, start, face) : null;
             else if (aim != null && !(p == Page.MOSS && ClientBook.book.palette().isEmpty())) {
                 var at = aim.getBlockPos();

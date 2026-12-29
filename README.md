@@ -109,6 +109,7 @@ runes, turns its pages with magic, and knows your own keys and the recipes of yo
 | <img src="art/readme/well.gif" width="64" alt=""> | **Rune of the Well** | pushes ground and walls in | <img src="art/readme/does-well.gif" width="100" alt=""> |
 | <img src="art/readme/moss.gif" width="64" alt=""> | **Rune of the Moss** | repaints a surface with a mix of blocks | <img src="art/readme/does-moss.gif" width="100" alt=""> |
 | <img src="art/readme/pebble.gif" width="64" alt=""> | **Rune of the Pebble** | the brush to sculpt with: polishes, carves or adds, on any side, and on what is only drawn too | <img src="art/readme/does-pebble.gif" width="100" alt=""> |
+| <img src="art/readme/compass.gif" width="64" alt=""> | **Rune of the Compass** | builds shapes: lines, arches, walls, floors, boxes, towers, domes, spheres and cones, full or hollow, of the blocks you pick | <img src="art/readme/does-compass.gif" width="100" alt=""> |
 | <img src="art/readme/river.gif" width="64" alt=""> | **Rune of the River** | carves a riverbed, with or without water | <img src="art/readme/does-river.gif" width="100" alt=""> |
 | <img src="art/readme/mountain.gif" width="64" alt=""> | **Rune of the Mountain** | raises a mountain with ridges | <img src="art/readme/does-mountain.gif" width="100" alt=""> |
 | <img src="art/readme/plate.gif" width="64" alt=""> | **Memory Plate** | copies, turns, mirrors and pastes a building, or moves it to another place | <img src="art/readme/does-plate.gif" width="100" alt=""> |

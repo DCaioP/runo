@@ -221,7 +221,10 @@ final class Hud {
         Component how = null;
         if (p == Page.SLOPE || p == Page.RIVER) how = Component.translatable("runo.width", size * 2 + 1);
         else if (whole) how = Component.translatable("runo.mode.whole");
-        else if (size >= 0 && p != Page.PLATE) how = Component.translatable("runo.size", size * 2 + 1);
+        else if (p == Page.COMPASS) {
+            how = Component.translatable("runo.mode.compass." + Gesture.shape).append(" · ").append(size == 0 ? Component.translatable("runo.hud.full") : Component.translatable(Gesture.shape <= runo.core.Shape.Kind.WALL.ordinal() ? "runo.hud.wide" : "runo.hud.thick", size));
+            if (runo.core.Shape.natural(Gesture.shape(), 1) == 0 && Gesture.shape() != runo.core.Shape.Kind.LINE) how = how.copy().append(" · ").append(Component.translatable("runo.hud.height", Gesture.tall()));
+        } else if (size >= 0 && p != Page.PLATE) how = Component.translatable("runo.size", size * 2 + 1);
         if (p == Page.PEBBLE) how = Component.translatable("runo.mode.pebble." + Gesture.sculpt).append(" · ").append(how);
         if (p == Page.WIND) how = how.copy().append(" · ").append(Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST));
         int tx = x + 18, room = at - tx;
@@ -263,7 +266,9 @@ final class Hud {
             var d = aim.getBlockPos().subtract(Gesture.start());
             c = Component.literal((int) Math.round(Math.hypot(d.getX(), d.getZ())) + (d.getY() == 0 ? "" : "  " + (d.getY() > 0 ? "+" : "") + d.getY()));
             if (p == Page.RIVER) c = c.copy().append(Component.literal("  ")).append(Component.translatable("runo.hud.depth", Gesture.amount()));
-        } else if (p == Page.RIVER) c = Component.translatable(Gesture.dry ? "runo.mode.river.dry" : "runo.mode.river.water");
+        } else if (p == Page.COMPASS && Gesture.dragging() && Gesture.end() != null) c = measured();
+        else if (p == Page.COMPASS) c = Component.translatable("runo.mode.compass." + Gesture.shape);
+        else if (p == Page.RIVER) c = Component.translatable(Gesture.dry ? "runo.mode.river.dry" : "runo.mode.river.water");
         else if (p == Page.PEBBLE) c = Component.translatable("runo.mode.pebble." + Gesture.sculpt);
         else if (p == Page.WIND) c = Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST);
         else if (p == Page.PLATE && !ClientBook.plan.isEmpty()) {
@@ -275,10 +280,24 @@ final class Hud {
         } else if (p == Page.PLAIN && aim != null) c = Component.literal("y " + aim.getBlockPos().getY());
         else if (p == Page.MOSS && aim != null) c = Gesture.seen(aim.getBlockPos()).getBlock().getName(); // many look the same from here
         if (c != null) center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
-        if (p == Page.MOSS && ClientBook.book != null) {
-            var pal = ClientBook.book.palette();
+        if (p.mixes() && ClientBook.book != null) {
+            var pal = p == Page.COMPASS ? Gesture.stuff() : ClientBook.book.palette();
             for (int i = 0; i < pal.size(); i++) g.renderItem(new ItemStack(pal.get(i).getBlock()), w / 2 - pal.size() * 9 + i * 18, h / 2 + 24);
         }
+    }
+
+    /** The size of the shape being drawn, and how many blocks it asks for; in red when the book cannot hold that many. */
+    private static Component measured() {
+        var d = Gesture.end().subtract(Gesture.start());
+        var k = Gesture.shape();
+        int r = Gesture.across() * 2 + 1, n = Gesture.ghost.size(), most = runo.Config.BLOCKS[Mth.clamp(ClientBook.book.cover(), 0, 2)].get();
+        var c = switch (k) {
+            case LINE -> Component.literal(String.valueOf(Gesture.across())).append(Gesture.tall() == 0 ? "" : (Gesture.tall() > 0 ? "  +" : "  ") + Gesture.tall());
+            case WALL -> Component.literal(Gesture.across() + 1 + " × " + Gesture.tall());
+            case FLOOR, BOX -> Component.translatable("runo.hud.area", Math.abs(d.getX()) + 1, Math.abs(d.getZ()) + 1, Gesture.tall());
+            default -> Component.translatable("runo.hud.area", r, r, Gesture.tall());
+        };
+        return c.append(Component.literal("  ")).append(Component.translatable("runo.hud.pull", number(n)).withStyle(n > most ? ChatFormatting.RED : ChatFormatting.GRAY));
     }
 
     // ---- the bill
@@ -430,6 +449,7 @@ final class Hud {
         for (var part : Words.hints("runo.hint." + (bare ? "hand" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
         if (p == Page.RIVER || p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.mode", key(Keys.MODE)), room));
         if (p == Page.MOSS) rows.addAll(f.split(Component.translatable("runo.hud.choose", key(Keys.MODE)), room));
+        if (p == Page.COMPASS) rows.addAll(f.split(Component.translatable("runo.hud.shape", key(Keys.MODE)), room));
         if (p == Page.PEBBLE) rows.addAll(f.split(Component.translatable("runo.hud.sculpt", key(Keys.MODE)), room));
         if (p == Page.SPROUT || p == Page.WELL) rows.addAll(f.split(Component.translatable(Gesture.whole(p) ? "runo.hud.brush" : "runo.hud.whole", key(Keys.MODE)), room));
         if (p == Page.WIND) rows.addAll(f.split(Component.translatable("runo.hud.strength", key(Keys.MODE), capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));

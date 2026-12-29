@@ -11,7 +11,7 @@ import static runo.playtest.Playtest.*;
 
 /** What is seen of the player's own hands: the book over either palm, each of the tools, and that every action moves them. */
 final class HandsScene {
-    static final Page[][] BARS = {{Page.PLUMB, Page.STAKE, Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.PLATE}, {Page.LINK, Page.RIVER, Page.MOUNTAIN, Page.PEBBLE}};
+    static final Page[][] BARS = {{Page.PLUMB, Page.STAKE, Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.PLATE}, {Page.LINK, Page.RIVER, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS}};
 
     private HandsScene() {}
 

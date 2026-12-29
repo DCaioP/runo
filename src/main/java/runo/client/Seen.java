@@ -107,7 +107,7 @@ public final class Seen {
     private static ToServer.Doing now(int act) {
         var t = Tools.MINE;
         var mc = Minecraft.getInstance();
-        return new ToServer.Doing((byte) act, t.way > 0, Gesture.busy(), mc.gameMode != null && mc.gameMode.isDestroying(), Gesture.mirror, Gesture.dry, (byte) Gesture.turn, (byte) Mth.clamp(Gesture.amount(), 0, 100), (byte) Gesture.steep());
+        return new ToServer.Doing((byte) act, t.way > 0, Gesture.busy(), mc.gameMode != null && mc.gameMode.isDestroying(), Gesture.mirror, Gesture.dry, (byte) Gesture.turn, (byte) Mth.clamp(Gesture.pulled(), 0, 100), (byte) Gesture.steep());
     }
 
     private static boolean alone() {

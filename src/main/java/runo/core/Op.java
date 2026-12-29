@@ -20,16 +20,17 @@ import java.util.List;
  * while the mouse moves and the server reaches the very same result on its own.
  *
  * @param a      block the stroke starts on
- * @param b      block it ends on (slope and river)
+ * @param b      block it ends on (slope, river and compass)
  * @param face   side of the block that was grabbed
- * @param amount blocks to pull or push, strength of the wind, height of a mountain, depth of a river, what the pebble does
- * @param radius brush radius, when there is no selection around {@code a}
+ * @param amount blocks to pull or push, strength of the wind, height of a mountain or of a shape, depth of a river, what the pebble does
+ * @param radius brush radius, when there is no selection around {@code a}; how thick a shape is, 0 when it is full
+ * @param mode   which of the ways of the rune, for those with many: the {@link Shape.Kind} of the compass
  * @param alt    the rune's second mode
  * @param erase  takes back what is drawn under the brush, instead of drawing
  */
-public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, boolean alt,
+public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt,
                  @Nullable BoundingBox selection, List<BlockState> palette, boolean erase) {
-    public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE }
+    public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS }
 
     /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
     public static final int POLISH = 0, CARVE = 1, GROW = 2;
@@ -42,17 +43,17 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     }
 
     public Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, boolean alt, @Nullable BoundingBox selection, List<BlockState> palette) {
-        this(type, a, b, face, amount, radius, alt, selection, palette, false);
+        this(type, a, b, face, amount, radius, 0, alt, selection, palette, false);
     }
 
     /** The other side of a rune: its brush, and only the brush, gives back what was there before the drawing. */
     public static Op eraser(Type type, BlockPos at, Direction face, int radius) {
-        return new Op(type, at, at, face, 0, radius, false, null, List.of(), true);
+        return new Op(type, at, at, face, 0, radius, 0, false, null, List.of(), true);
     }
 
     public void write(FriendlyByteBuf buf) {
         buf.writeEnum(type).writeBlockPos(a).writeBlockPos(b).writeEnum(face);
-        buf.writeVarInt(amount).writeVarInt(radius).writeBoolean(alt);
+        buf.writeVarInt(amount).writeVarInt(radius).writeVarInt(mode).writeBoolean(alt);
         writeBox(buf, selection);
         buf.writeCollection(palette, (f, s) -> f.writeVarInt(Block.getId(s)));
         buf.writeBoolean(erase);
@@ -60,7 +61,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     public static Op read(FriendlyByteBuf buf) {
         return new Op(buf.readEnum(Type.class), buf.readBlockPos(), buf.readBlockPos(), buf.readEnum(Direction.class),
-                buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), readBox(buf),
+                buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), readBox(buf),
                 buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PALETTE)), f -> Block.stateById(f.readVarInt())), buf.readBoolean());
     }
 
@@ -102,8 +103,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         } else for (var it = drawn.cells.keySet().iterator(); it.hasNext(); ) {
             long k = it.nextLong();
             int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
-            // These two work with a ball, on any side of a shape; everything else shapes whole columns, and half a column would be left hanging.
-            if (type == Type.MOSS || type == Type.PEBBLE ? inBall(a, x, y, z) : inBrush(x, z)) gone.add(k);
+            // These work with a ball, on any side of a shape; everything else shapes whole columns, and half a column would be left hanging.
+            if (type == Type.MOSS || type == Type.PEBBLE || type == Type.COMPASS ? inBall(a, x, y, z) : inBrush(x, z)) gone.add(k);
         }
         for (var it = gone.iterator(); it.hasNext(); ) {
             long k = it.nextLong();
@@ -157,6 +158,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             case SPROUT, WELL -> pull(v, out);
             case RIVER -> river(v, out);
             case PEBBLE -> sculpt(v, out);
+            case COMPASS -> build(v, out);
             default -> land(v, out);
         }
         return out;
@@ -326,15 +328,60 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                     if (!sel && !inBall(a, x, y, z)) continue;
                     var s = v.get(x, y, z);
                     if (!Terrain.isGround(s) || !exposed(v, x, y, z)) continue;
-                    var pick = palette.get((int) (HeightMath.noise(x * 0.71 + y * 0.37, z * 0.71 - y * 0.29, 977) * 7919) % palette.size());
+                    var pick = mixed(palette, x, y, z);
                     if (s != pick) out.put(x, y, z, pick, false);
                 }
             }
     }
 
+    /** Which of the blocks of a mix goes there: always the same one for the same place, and the same ones close together. */
+    private static BlockState mixed(List<BlockState> of, int x, int y, int z) {
+        return of.get((int) (HeightMath.noise(x * 0.71 + y * 0.37, z * 0.71 - y * 0.29, 977) * 7919) % of.size());
+    }
+
     private static boolean exposed(View v, int x, int y, int z) {
         for (var d : Direction.values()) if (!v.get(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ()).canOcclude()) return true;
         return false;
+    }
+
+    // ---- compass
+
+    /** How far down a wall goes to look for the ground it stands on. */
+    private static final int FOOT = 24;
+
+    /** What a shape is made of: the blocks that were chosen, or else the one it was begun on. */
+    public List<BlockState> stuff(View v) {
+        if (!palette.isEmpty()) return palette;
+        var s = Terrain.under(Cost.plain(Terrain.clean(v.get(a.relative(face.getOpposite())))));
+        return List.of(Terrain.isGround(s) && !s.hasBlockEntity() && !Cost.of(s).impossible() && !Cost.of(s).free() ? s : Blocks.COBBLESTONE.defaultBlockState());
+    }
+
+    /** A shape takes the place of air, leaves and small plants, and of nothing else: what is built or is ground stays, and so does a trunk, which may be the beam of a house. */
+    private void build(View v, BlockMap out) {
+        var kind = Shape.Kind.of(mode);
+        var of = stuff(v);
+        boolean stands = kind.stands() && face == Direction.UP;
+        var foot = new java.util.HashMap<Long, Integer>();
+        Shape.each(kind, b.getX() - a.getX(), b.getY() - a.getY(), b.getZ() - a.getZ(), amount, radius, alt, (dx, dy, dz) -> {
+            int x = a.getX() + dx, y = a.getY() + dy, z = a.getZ() + dz;
+            if (!v.loaded(x, z)) return;
+            put(v, out, of, x, y, z);
+            if (stands) foot.merge(BlockPos.asLong(x, 0, z), y, Math::min);
+        });
+        foot.forEach((k, y) -> {
+            int x = BlockPos.getX(k), z = BlockPos.getZ(k), low = y - 1;
+            while (low > y - FOOT && low >= v.minY() && !Terrain.isGround(v.get(x, low, z))) low--;
+            if (Terrain.isGround(v.get(x, low, z))) for (int i = low + 1; i < y; i++) put(v, out, of, x, i, z);
+        });
+    }
+
+    private static void put(View v, BlockMap out, List<BlockState> of, int x, int y, int z) {
+        if (y < v.minY() || y > v.maxY()) return;
+        var there = v.get(x, y, z);
+        if (!Terrain.isOpen(there) && !Terrain.isGrowth(there) || there.is(net.minecraft.tags.BlockTags.LOGS)) return;
+        out.put(x, y, z, mixed(of, x, y, z), false);
+        // The other half of a tall plant goes with it, unless a block comes there too.
+        for (int i = y + 1; i < y + 4 && v.get(x, i, z).getBlock() instanceof net.minecraft.world.level.block.BushBlock; i++) if (!out.cells.containsKey(BlockPos.asLong(x, i, z))) out.put(x, i, z, BlockMap.AIR, false);
     }
 
     // ---- pebble

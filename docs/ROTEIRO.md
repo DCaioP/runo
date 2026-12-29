@@ -28,7 +28,7 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
 - **Botão do meio:** pega o bloco da mira (também o que só está desenhado, e de longe) e o põe na mão, para colocar à mão com o livro aberto: da mochila, ou uma pilha
   da base. A ferramenta sai da mão até se escolher uma página (número ou roda); no ar, o mesmo botão a traz de volta. Antes ele abria a tela; por isso a tela foi para o B.
 - **Leque de modos:** um toque na tecla de modo passa ao próximo; segurada, abre todos em leque, cada um com o seu desenho. A roda ou um número escolhe.
-- **Páginas:** prumo, estaca, runas, placa e elo são itens; colocados no livro viram página. Ordem livre, dá para tirar. São duas barras de nove, e só existem 13
+- **Páginas:** prumo, estaca, runas, placa e elo são itens; colocados no livro viram página. Ordem livre, dá para tirar. São duas barras de nove, e só existem 14
   páginas: cabe tudo, e nenhuma fica num lugar de onde não se possa usar. V, ou correr + roda, passa de uma barra para a outra; a que está guardada aparece pequena ao lado.
 - **Três encaixes de ferramenta:** picareta, pá, machado (também paxel e ferramentas dos mods). Orbitam o livro. Ele escolhe a certa por bloco, ou
   quem joga trava uma. Gasta durabilidade, vale nível de mineração, Fortuna e Toque de Seda. Se nenhuma dá conta, o bloco fica. Ferramenta a 1 de quebrar para a obra.
@@ -50,6 +50,10 @@ inteira**: anda junto tudo que está no mesmo plano do bloco pego, até o lado q
 
 **Lapidar:** a Runa do Seixo trabalha em volume, não em altura: pole cantos, tira uma camada ou põe uma, em chão, parede e teto, no mundo e no que só está
 desenhado. No menor tamanho é bloco por bloco. O Vento só mexe na altura do chão, e tem força de 1 a 5 (a 2 é a de antes de haver escolha; começa na 3).
+**Formas:** a Runa do Compasso ergue linha, parede, piso, caixa, disco, torre, cúpula, esfera e cone. Aperta-se num ponto (o centro, nas redondas) e arrasta-se até o outro;
+a roda, arrastando, muda a altura, e na linha a curva: arco para cima, corda para baixo. Agachar + roda deixa cheia ou oca, e cada forma lembra a sua espessura e a sua altura.
+O material é o bloco em que se começou, ou a mistura escolhida com o botão esquerdo, a mesma do Musgo. Ela só ocupa ar, folha e mato: nunca cava e não troca tronco, que pode ser
+a viga de uma casa. Parede, caixa e torre descem até o chão onde o terreno cai. A forma para de crescer no lado que a capa aceita, em vez de ser recusada.
 **Escolher os blocos:** na conta da folha Rascunhos, clicar numa linha abre a folha de escolha; o desenho todo troca aquele bloco pelo escolhido e a conta muda junto.
 O que fica enterrado aceita qualquer enchimento, mas nunca gasta o que falta para as partes que exigem aquele bloco.
 
@@ -78,7 +82,7 @@ rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um dep
 | 2. Escutar antes de mexer | Prumo (página) | curvas de nível acesas no chão, altura de cada ponto | 1 lasca, 2 cobres, linha |
 | | Estaca (página) | clique e arraste; quatro estacas de luz e o fio | 1 lasca, 2 gravetos, lã vermelha |
 | 3. A primeira conversa | Ninho de telurita (bloco) | cresce telurita; vira farm. Muito raro, um geodo novo já nasce com um (mais ou menos 1 em 20, `nestChance`) | 4 blocos de ametista, 4 lascas, gravado com o livro |
-| | Runas: Planície, Vento, Ladeira, Broto, Poço, Musgo, Seixo | nivelar, suavizar, rampa, erguer (extrude), afundar (intrude), pintar, lapidar | pedra lisa, 2 lascas, tema |
+| | Runas: Planície, Vento, Ladeira, Broto, Poço, Musgo, Seixo, Compasso | nivelar, suavizar, rampa, erguer (extrude), afundar (intrude), pintar, lapidar, formas | pedra lisa, 2 lascas, tema |
 | 4. O chão lembra | Placa de Memória (página) | copiar, girar, espelhar, colar; ou mover a construção | 4 cobres, 4 lascas, livro |
 | | Elo (página) | Applied ou baú | 2 lascas, corrente, pérola do Ender |
 | 5. A obra grande | Monólito | executa rascunho entregue, camada por camada; miniatura flutuando em cima | aço, obsidiana, bloco de telurita |
@@ -86,7 +90,7 @@ rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um dep
 | 6. A montanha de Ilara | Coração da Montanha | melhora o Monólito | estrela do Nether, netherite, telurita |
 | | Runas: Rio, Montanha | leito com margem natural; morro com erosão | pedra lisa, 4 lascas, tema |
 
-Temas das runas: Planície pedra lisa a mais, Vento pena, Ladeira escada de pedra, Broto muda de árvore, Poço balde, Musgo musgo, Seixo cascalho, Rio argila, Montanha ardósia.
+Temas das runas: Planície pedra lisa a mais, Vento pena, Ladeira escada de pedra, Broto muda de árvore, Poço balde, Musgo musgo, Seixo cascalho, Compasso bússola, Rio argila, Montanha ardósia.
 Final: erguer a montanha pagando tudo. Conquista "Dívida quitada"; prêmio só de aparência.
 Saíram da 1ª versão: Cinzel (virou a ferramenta de luz conjurada na mão), Diário (virou o livro), Mesa de Maquete (o rascunho faz o papel; a miniatura foi para o Monólito).
 
@@ -98,7 +102,7 @@ Saíram da 1ª versão: Cinzel (virou a ferramenta de luz conjurada na mão), Di
 | Pedra, cascalho, areia | gerador de pedregulho e triturador |
 | Cobre, ferro, ouro, carvão, diamante, detritos ancestrais | broca a laser do Industrial Foregoing; minério de diamante também no gerador sobre rocha-mãe (`cobblegen.json5`) |
 | Aço, obsidiana | Mekanism; lava com água |
-| Vidro, relógio (ouro e redstone) | areia do triturador na fornalha; ouro e redstone na broca a laser, redstone também de bruxa |
+| Vidro, relógio e bússola (ouro, ferro e redstone) | areia do triturador na fornalha; ouro, ferro e redstone na broca a laser, redstone também de bruxa |
 | Estrela do Nether, pérola do Ender | Hostile Neural Networks (modelos Wither e Enderman) |
 | Lã, linha, livro, pena, muda, musgo, argila | animais, aranha, cana, árvore, farinha de osso; argila: lama escorrida com espeleotema |
 

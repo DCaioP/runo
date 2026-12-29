@@ -292,6 +292,7 @@ public final class Playtest {
         m.put("gale", ShapeScene::gale);
         m.put("grab", ShapeScene::grab);
         m.put("fan", WaysScene::fan);
+        m.put("compass", CompassScene::run);
         m.put("river", Playtest::river);
         m.put("mountain", Playtest::mountain);
         m.put("plate", Playtest::plate);

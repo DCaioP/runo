@@ -16,7 +16,7 @@ for k, en, pt in [
     ('item.runo.plumb', 'Plumb', 'Prumo'), ('item.runo.stake', 'Stake', 'Estaca'),
     ('item.runo.rune_plain', 'Rune of the Plain', 'Runa da Planície'), ('item.runo.rune_wind', 'Rune of the Wind', 'Runa do Vento'), ('item.runo.rune_slope', 'Rune of the Slope', 'Runa da Ladeira'),
     ('item.runo.rune_sprout', 'Rune of the Sprout', 'Runa do Broto'), ('item.runo.rune_well', 'Rune of the Well', 'Runa do Poço'), ('item.runo.rune_moss', 'Rune of the Moss', 'Runa do Musgo'),
-    ('item.runo.rune_river', 'Rune of the River', 'Runa do Rio'), ('item.runo.rune_mountain', 'Rune of the Mountain', 'Runa da Montanha'), ('item.runo.rune_pebble', 'Rune of the Pebble', 'Runa do Seixo'), ('item.runo.telurite_hourglass', 'Telurite Hourglass', 'Ampulheta de Telurita'),
+    ('item.runo.rune_river', 'Rune of the River', 'Runa do Rio'), ('item.runo.rune_mountain', 'Rune of the Mountain', 'Runa da Montanha'), ('item.runo.rune_pebble', 'Rune of the Pebble', 'Runa do Seixo'), ('item.runo.rune_compass', 'Rune of the Compass', 'Runa do Compasso'), ('item.runo.telurite_hourglass', 'Telurite Hourglass', 'Ampulheta de Telurita'),
     ('item.runo.memory_plate', 'Memory Plate', 'Placa de Memória'), ('item.runo.link', 'Link', 'Elo'), ('item.runo.heart_of_the_mountain', 'Heart of the Mountain', 'Coração da Montanha'),
     ('block.runo.telurite_block', 'Block of Telurite', 'Bloco de Telurita'), ('block.runo.telurite_nest', 'Telurite Nest', 'Ninho de Telurita'),
     ('block.runo.small_telurite_bud', 'Small Telurite Bud', 'Cristal de Telurita Pequeno'), ('block.runo.medium_telurite_bud', 'Medium Telurite Bud', 'Cristal de Telurita Médio'),
@@ -64,6 +64,7 @@ P = {
     'link': (('Ties the book to a network or a chest', 'Liga o livro a uma rede ou a um baú'), ('{use} on a network block or a chest   {use} on a Monolith: tie it too', '{use} num bloco da rede ou num baú   {use} num Monólito: ligar ele também')),
     'river': (('Carves a river bed with natural banks', 'Cava um leito de rio com margem natural'), ('{use} and drag: from here to there   {sneak} + wheel: width', '{use} e arrastar: daqui até lá   {sneak} + roda: largura')),
     'pebble': (('The brush to sculpt with: rounds, carves or adds, on any side', 'O pincel de lapidar: arredonda, tira ou põe, de qualquer lado'), ('Hold {use}: sculpt   {sneak} + wheel: brush size', 'Segurar {use}: lapidar   {sneak} + roda: tamanho')),
+    'compass': (('Builds shapes: walls, floors, towers, domes', 'Constrói formas: paredes, pisos, torres, cúpulas'), ('{use} and drag: draw   Wheel, while dragging: height   {hit}: pick a block   {sneak} + wheel: full or hollow', '{use} e arrastar: desenhar   Roda, arrastando: altura   {hit}: escolher bloco   {sneak} + roda: cheia ou oca')),
     'mountain': (('Raises a weathered hill', 'Ergue um morro com cara de natureza'), ('Hold {use} and pull: raise   {sneak} + wheel: size', 'Segurar {use} e puxar: erguer   {sneak} + roda: tamanho')),
 }
 for k, (d, h) in P.items():
@@ -74,6 +75,18 @@ w('runo.mode.whole', 'whole face', 'face inteira')
 w('runo.mode.pebble.0', 'polish', 'polir')
 w('runo.mode.pebble.1', 'carve', 'tirar')
 w('runo.mode.pebble.2', 'add', 'pôr')
+w('runo.mode.compass.0', 'line', 'linha')
+w('runo.mode.compass.1', 'wall', 'parede')
+w('runo.mode.compass.2', 'floor', 'piso')
+w('runo.mode.compass.3', 'box', 'caixa')
+w('runo.mode.compass.4', 'disc', 'disco')
+w('runo.mode.compass.5', 'tower', 'torre')
+w('runo.mode.compass.6', 'dome', 'cúpula')
+w('runo.mode.compass.7', 'sphere', 'esfera')
+w('runo.mode.compass.8', 'cone', 'cone')
+w('runo.hud.full', 'full', 'cheia')
+w('runo.hud.thick', 'hollow, wall of %s', 'oca, parede de %s')
+w('runo.hud.wide', '%s thick', 'grossura %s')
 w('runo.mode.wind', 'strength %s of %s', 'força %s de %s')
 w('runo.mode.river.water', 'with water', 'com água')
 w('runo.mode.river.dry', 'dry bed', 'leito seco')
@@ -93,6 +106,7 @@ w('runo.hud.whole', '%s: move the whole face', '%s: mover a face inteira')
 w('runo.hud.brush', '%s: back to the brush', '%s: voltar ao pincel')
 w('runo.hud.mode', '%s mode', '%s modo')
 w('runo.hud.modes', 'hold %s: see all the ways', 'segurar %s: ver todos os modos')
+w('runo.hud.shape', '%s: another shape', '%s: outra forma')
 w('runo.hud.sculpt', '%s: polish, carve or add', '%s: polir, tirar ou pôr')
 w('runo.hud.choose', '%s: choose from a list', '%s: escolher numa lista')
 w('runo.hud.no_tools', 'No tools in the book', 'Sem ferramentas no livro')
@@ -136,7 +150,7 @@ SAY = {
     'skipped': ('Left behind: %s', 'Ficam para trás: %s'),
     'none_of': ('You have no %s', 'Você não tem %s'),
     'bad_palette': ('This block cannot be used to paint', 'Esse bloco não serve para pintar'),
-    'picked': ('Painting with %s', 'Pintando com %s'), 'unpicked': ('No longer painting with %s', 'Não pinta mais com %s'),
+    'picked': ('Chosen: %s', 'Escolhido: %s'), 'unpicked': ('No longer painting with %s', 'Não pinta mais com %s'),
     'swapped': ('%s blocks are now %s', '%s blocos agora são %s'),
     'bad_link': ('Point at a chest, or at any block of a network', 'Aponte um baú ou qualquer bloco de uma rede'),
     'linked_far': ('Tied, but no wireless access point of that network reaches here', 'Ligado, mas nenhum ponto de acesso sem fio dessa rede alcança aqui'),
@@ -184,7 +198,7 @@ for k, en, pt in [
     ('draft.away', '%s blocks away', 'a %s blocos'), ('draft.elsewhere', 'in another dimension', 'em outra dimensão'), ('execute', 'Do the work', 'Executar'), ('stop', 'Stop', 'Parar'), ('order', 'Craft what is missing', 'Fabricar o que falta'), ('erase', 'Erase', 'Apagar'), ('undo', 'Undo', 'Desfazer'), ('redo', 'Redo', 'Refazer'),
     ('bill.head', 'Need', 'Precisa'), ('bill.cut', 'From the cut', 'Do corte'), ('bill.bag', 'Bag', 'Mochila'), ('bill.network', 'Network', 'Rede'), ('energy', 'Energy', 'Energia'),
     ('bill.change', 'Click a block to change it', 'Clique num bloco para trocar'), ('choose', 'Change %s', 'Trocar %s'), ('choose.search', 'Search', 'Buscar'), ('choose.none', 'Nothing by that name', 'Nada com esse nome'), ('choose.back', '‹ Back', '‹ Voltar'),
-    ('palette', 'Blocks of the Moss', 'Blocos do Musgo'), ('palette.add', 'Click to choose', 'Clique para escolher'), ('palette.off', 'Click to take it out', 'Clique para tirar'),
+    ('palette', 'Blocks of the mix', 'Blocos da mistura'), ('palette.add', 'Click to choose', 'Clique para escolher'), ('palette.off', 'Click to take it out', 'Clique para tirar'),
     ('glass', 'Telurite Hourglass: up to %s, and each one makes the work %s%% faster', 'Ampulheta de Telurita: até %s, e cada uma deixa a obra %s%% mais rápida'), ('speed', '%s blocks/s', '%s blocos/s'),
     ('plans.save', 'Save this plan', 'Salvar esta planta'), ('plans.none', 'No plan remembered', 'Nenhuma planta guardada'), ('plans.size', '%s × %s × %s, %s blocks', '%s × %s × %s, %s blocos'), ('plans.files', 'Schematics folder', 'Pasta schematics'), ('plans.nofiles', 'No files yet', 'Nenhum arquivo ainda'),
     ('plans.move', 'Being moved', 'De mudança'), ('plans.name', 'Name', 'Nome'), ('locked', 'Blank for now', 'Em branco por enquanto'), ('locked.hint', 'The book only writes what you already understood', 'O livro só escreve o que você já entendeu'),
@@ -382,6 +396,13 @@ GUIDE = [
         t('Rune of the Pebble: hold the {use} over corners and edges, and they get round.', 'Runa do Seixo: segure o {use} em cantos e quinas, e eles ficam arredondados.'),
         t('{mode} changes what it does: polish, carve a layer off, or add one.', '{mode} muda o que ela faz: polir, tirar uma camada ou pôr uma.'),
         t('It works on walls and ceilings too, and over what is only drawn. At size 1, it is one block at a time.', 'Vale em paredes e tetos também, e por cima do que está só desenhado. No tamanho 1, é um bloco por vez.')]),
+    ('shape', 'rune_compass', None, 'Build shapes', 'Erguer formas', [
+        r('rune_compass'),
+        t('Rune of the Compass: hold the {use} where the shape begins, or at its centre, and drag. It is as wide as you open it.', 'Runa do Compasso: segure o {use} onde a forma começa, ou no centro dela, e arraste. Ela fica da largura que você abrir.'),
+        t('{mode} changes the shape; held, it shows all nine: line, wall, floor, box, disc, tower, dome, sphere and cone.', '{mode} muda a forma; segurada, mostra as nove: linha, parede, piso, caixa, disco, torre, cúpula, esfera e cone.'),
+        t('While you drag, the wheel changes the height. A line bends with it: up is an arch, down is a hanging rope.', 'Enquanto arrasta, a roda muda a altura. A linha se curva com ela: para cima vira arco, para baixo vira corda pendurada.'),
+        t('{sneak} + wheel makes it full, or hollow with walls as thick as you like.', '{sneak} + roda deixa a forma cheia, ou oca com a parede da grossura que você quiser.'),
+        t('It is made of the block you began on. To choose others, press the {hit} on them: the mix is the same one of the Moss.', 'Ela é feita do bloco em que você começou. Para escolher outros, aperte o {hit} neles: a mistura é a mesma do Musgo.')]),
     ('paint', 'rune_moss', None, 'Paint the ground', 'Pintar o chão', [
         r('rune_moss'),
         s('With the Rune of the Moss, press the {hit} on each block you want in the mix.', 'Com a Runa do Musgo, aperte o {hit} em cada bloco que você quer na mistura.'),

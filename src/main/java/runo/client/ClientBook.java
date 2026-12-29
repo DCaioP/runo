@@ -170,6 +170,11 @@ public final class ClientBook {
         return book != null && book.pages().stream().anyMatch(s -> Page.of(s) == p);
     }
 
+    /** Whether some page of the book works with blocks that are picked. */
+    static boolean mixes() {
+        return has(Page.MOSS) || has(Page.COMPASS);
+    }
+
     static boolean working() {
         return bills != null && bills.jobTotal() > 0;
     }

@@ -735,6 +735,78 @@ public final class WorkTests {
         });
     }
 
+    /** Each of the shapes, of what it was begun on, only where there was nothing, and paid for block by block. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void the_compass_draws_every_shape(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        b.set(24, 9, 20, Blocks.OAK_LOG);
+        b.set(20, 9, 24, Blocks.GRASS);
+        var a = b.abs(20, 9, 20);
+        for (var k : runo.core.Shape.Kind.values()) for (int thick = 0; thick < 3; thick++) {
+            int high = Math.max(k == runo.core.Shape.Kind.LINE ? 3 : 4, runo.core.Shape.natural(k, 4)), n = thick;
+            var want = new java.util.HashSet<Long>();
+            runo.core.Shape.each(k, 4, 0, 0, high, thick, false, (x, y, z) -> {
+                if (y >= 0 && !(x == 4 && y == 0 && z == 0)) want.add(a.offset(x, y, z).asLong());
+            });
+            b.shape(k, a, a.east(4), Direction.UP, high, thick, false);
+            var got = b.drawing();
+            b.same(new java.util.HashSet<>(got.keySet()), want, k + " " + n);
+            b.check(got.values().stream().allMatch(s -> s.is(Blocks.DIRT)), k + " is made of the ground it was begun on: " + got.values());
+            b.act(Action.UNDO);
+            b.same(b.draftSize(), 0, k + " can be undone");
+        }
+        // Of a mix, begun on a wall, and really made.
+        b.data.palette.add(Blocks.STONE_BRICKS.defaultBlockState());
+        b.data.palette.add(Blocks.COBBLESTONE.defaultBlockState());
+        b.shape(runo.core.Shape.Kind.TOWER, a, a.east(4), Direction.UP, 6, 1, false);
+        var plan = b.drawing();
+        b.check(plan.values().stream().anyMatch(s -> s.is(Blocks.STONE_BRICKS)) && plan.values().stream().anyMatch(s -> s.is(Blocks.COBBLESTONE)), "both blocks are used: " + plan.values());
+        b.rub(Page.COMPASS, a.east(4).above(4), Direction.EAST, 2);
+        b.check(b.draftSize() < plan.size() && b.draftSize() > plan.size() / 2, "the other button takes a piece back");
+        b.act(Action.UNDO);
+        b.same(b.drawing(), plan, "and that can be undone too");
+        int bricks = (int) plan.values().stream().filter(s -> s.is(Blocks.STONE_BRICKS)).count(), cobble = plan.size() - bricks, power = b.energy();
+        b.give(Items.STONE_BRICKS, bricks);
+        b.give(Items.COBBLESTONE, cobble);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            for (var e : plan.entrySet()) b.same(b.level.getBlockState(BlockPos.of(e.getKey())), e.getValue(), "made as drawn");
+            b.same(b.has(Items.STONE_BRICKS) + b.has(Items.COBBLESTONE), 0, "every block was paid, and none twice");
+            b.check(b.energy() < power, "and so was the energy");
+            b.check(b.at(24, 9, 20).is(Blocks.OAK_LOG), "what was there stays");
+            b.same(b.litter(), 0, "blocks on the floor");
+            b.done();
+        });
+    }
+
+    /** On uneven land a wall reaches the ground, a line bends to both sides, and nothing is drawn beyond what the book can hold. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void the_compass_minds_the_land(GameTestHelper t) {
+        var b = new Bench(t);
+        b.land((x, z) -> x < 20 ? 8 : 5);
+        var a = b.abs(14, 9, 20);
+        b.shape(runo.core.Shape.Kind.WALL, a, a.east(12), Direction.UP, 3, 1, false);
+        var wall = b.drawing();
+        for (int x = 14; x <= 26; x++) for (int y = x < 20 ? 9 : 6; y <= 11; y++) b.check(wall.containsKey(b.abs(x, y, 20).asLong()), "the wall has a hole at " + x + "," + y);
+        b.same(wall.size(), 6 * 3 + 7 * 6, "and nothing else");
+        b.act(Action.UNDO);
+        for (boolean hangs : new boolean[]{false, true}) {
+            var high = b.abs(8, 16, 20);
+            b.shape(runo.core.Shape.Kind.LINE, high, high.east(20), Direction.WEST, 5, 1, hangs);
+            b.check(b.drawing().containsKey(b.abs(18, hangs ? 11 : 21, 20).asLong()), hangs ? "a rope hangs" : "an arch rises");
+            b.act(Action.UNDO);
+        }
+        // What is sent may be anything.
+        b.shape(runo.core.Shape.Kind.BOX, a, a.offset(5000, 0, 0), Direction.UP, 3, 1, false);
+        b.shape(runo.core.Shape.Kind.BOX, a, a.offset(3, 0, 3), Direction.UP, 3, 40, false);
+        b.same(b.draftSize(), 0, "too far, or thicker than the rune goes");
+        Grimoire.stroke(b.player, new Op(Op.Type.COMPASS, a, a.east(3), Direction.UP, 3, 1, 9999, false, null, java.util.List.of(), false), 0);
+        b.check(b.draftSize() < 200, "a shape that does not exist is only the last one");
+        b.done();
+    }
+
     /** On ground it keeps the grass on top, inside an area it stays there, and it shapes a hill that nobody made yet. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void the_pebble_on_a_drawn_hill(GameTestHelper t) {
@@ -1198,7 +1270,7 @@ public final class WorkTests {
         b.give(Items.DIRT, 1400);
         b.give(Items.COBBLESTONE, 500);
         int before = b.matter();
-        var pages = new Page[]{Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOUNTAIN, Page.PEBBLE};
+        var pages = new Page[]{Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS};
         for (int n = 0; n < 50; n++) {
             var pick = new ItemStack(Items.NETHERITE_PICKAXE);
             b.tools(pick, new ItemStack(Items.NETHERITE_SHOVEL));

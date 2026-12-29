@@ -135,6 +135,7 @@ GRAIN = {
     'river': lambda s: s.hit('sea', 0, .5, 1.3, 1.5, -.2, .5, start=O.R.uniform(1, 4)),
     'mountain': lambda s: s.hit('drum', 0, .8, D_DRUM, 1.4).hit('slam', 0, .3, .75, high=2500).hit('stones fall', .03, .4, .75, 1.0, .2, high=5000),
     'pebble': lambda s: s.hit('pebbles', 0, .42, O.R.uniform(.7, .9), .9, -.15, .3).hit('stones', .16, .2, 1.25, .5, .25, high=6000),
+    'compass': lambda s: s.hit('click', 0, .34, O.R.uniform(.9, 1.1), .3).hit('anvil soft', .02, .16, 1.3, .5, .2, .4).hit('slab', .12, .3, O.R.uniform(1, 1.2), .6, -.2, .3),
 }
 # And who sings over it, from the third recording on: whoever draws for an hour does not hear the same harp for an hour.
 SINGERS = [
@@ -197,6 +198,8 @@ def stroke(rune=None):
         s.play('cellos trem', 'A2', .01, 1.0, .4, .03, .6, FALL, .2).run('harp', 'A4', 0, 0, .3, 1.4)
     elif rune == 'pebble':  # one stone turning over another
         s.hit('pebbles', 0, .42, .75, .9, -.15, .3).hit('stones', .16, .2, 1.25, .5, .25, high=6000).run('harp', 'A4 G4 A4 D5', .02, .06, .36, 1.3, wide=.5, far=.6).play('vibes', 'A5', .05, 1.2, .18, .08, .8, FALL, .2, .9).play('cellos', 'D3', .02, 1.1, .3, .06, .8, FALL, -.2)
+    elif rune == 'compass':  # the needle goes in, and the other leg goes round until it comes home
+        s.hit('click', 0, .34, 1, .3).hit('anvil soft', .0, .16, 1.3, .5, .2, .4).run('harp', 'A4 C5 E5 D5 A4', .02, .07, .38, 1.3, wide=.8, far=.5).play('psaltery', 'A5', .04, 1.2, .16, .1, .7, HILL, .3, .8).play('cellos', 'A3', .02, 1.1, .32, .05, .8, FALL, -.2).run('violins short', 'A4', .3, 0, .3, .5)
     else:
         s.hit('whip', 0, .1, .8, .3, far=.4).hit('frame tap', 0, .3, 1, .5).run('harp', 'A4', 0, 0, .5, 1.5, far=.5).run('violins short', 'A4', 0, 0, .34, .6).play('violas', 'A4', .03, 1.1, .26, .06, .8, FALL, -.2).play('vibes', 'A5', .02, 1.2, .1, .08, .8, FALL, .3, .9)
     return s.out(1.8, .5)
@@ -521,7 +524,7 @@ def learnt():
 
 # name: (how it is made, how loud its loudest moment is, how many there are, for one ear / both)
 BOTH, ONE, WIDE = 'both', 'one', 'wide'
-RUNES = ('plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain', 'pebble')
+RUNES = ('plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain', 'pebble', 'compass')
 HELD = ('plain', 'wind', 'moss', 'pebble', 'rub')  # what goes on for as long as the button is down; the last one is the eraser
 TONES = ('harp', 'glass', 'pluck', 'flute', 'bow')
 ALL = {

@@ -12,7 +12,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import runo.book.Page;
-import runo.core.HeightMath;
 import runo.core.Op;
 import runo.registry.ModRegistry;
 
@@ -37,10 +36,8 @@ final class Field extends Lesson {
     private float size, fromY;
     private double let = -10, smoothed;
     private boolean pending, hitting;
-    /** What the pebble does, as in {@link runo.core.Op}, and whether the key for it was found. */
-    private int sculpt;
-    /** How strong the Wind blows. */
-    private int wind = 3;
+    /** Which of its {@link Modes} the rune is in, and whether the key for them was found. */
+    private int way;
     private boolean turned;
     private double turnedAt = -10;
     /** The Plumb's zero; the Stake's box; what the Moss paints with; the building of the Plate, its copy and the blocks of that; the Link. */
@@ -59,6 +56,7 @@ final class Field extends Lesson {
             case "path" -> new Field(id, Page.SLOPE, Page.RIVER);
             case "pull" -> new Field(id, Page.SPROUT, Page.WELL);
             case "sculpt" -> new Field(id, Page.PEBBLE);
+            case "shape" -> new Field(id, Page.COMPASS);
             case "paint" -> new Field(id, Page.MOSS);
             case "mountain" -> new Field(id, Page.MOUNTAIN);
             case "copy" -> new Field(id, Page.PLATE);
@@ -72,11 +70,22 @@ final class Field extends Lesson {
     private Field(String id, Page... pages) {
         super(id, 0);
         this.pages = List.of(pages);
-        reset();
+        begin();
+    }
+
+    /** The runes that have more than one way to work here; the rest of them have theirs told in words. */
+    private boolean ways() {
+        return page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS;
     }
 
     private Page page() {
         return pages.get(at);
+    }
+
+    /** Another rune: it starts in the way it has in a new book. */
+    private void begin() {
+        way = page() == Page.WIND ? 2 : page() == Page.COMPASS ? runo.core.Shape.Kind.TOWER.ordinal() : 0;
+        reset();
     }
 
     @Override
@@ -87,11 +96,12 @@ final class Field extends Lesson {
             case RIVER -> new Plot((x, z) -> 3 + (x * 5 + z * 7) % 11 / 9);
             case SPROUT -> Plot.flat(2);
             case WELL -> Plot.flat(5);
-            case MOUNTAIN, PLATE, LINK -> Plot.flat(2);
+            case MOUNTAIN, PLATE, LINK, COMPASS -> Plot.flat(2);
             case PEBBLE -> Plot.block();
             default -> Plot.rough();
         };
         land.rate = 40;
+        if (p == Page.COMPASS) land.stuff = Blocks.STONE_BRICKS.defaultBlockState();
         size = switch (p) {
             case SLOPE, RIVER, WELL, SPROUT -> 1;
             case MOUNTAIN -> 3;
@@ -129,7 +139,7 @@ final class Field extends Lesson {
         for (int i = 0; i < pages.size() && pages.size() > 1; i++)
             if (Math.hypot(mx - tab(i), my - (HIGH - 9)) < 11) {
                 at = i;
-                reset();
+                begin();
                 Paper.play(ModRegistry.SOUND_PAGE.get(), 1.2f, 0.6f);
                 return false;
             }
@@ -235,18 +245,11 @@ final class Field extends Lesson {
 
     @Override
     boolean key(int key, int scan) {
-        if (page() == Page.PEBBLE && Lessons.is(Keys.MODE, key, scan)) {
-            sculpt = (sculpt + 1) % 3;
+        if (ways() && Lessons.is(Keys.MODE, key, scan)) {
+            way = Math.floorMod(way + (held(Minecraft.getInstance().options.keyShift) >= 0 ? -1 : 1), Modes.of(page()).size());
             turned = true;
             turnedAt = Light.time();
-            Chime.note(4, 0.5f);
-            return true;
-        }
-        if (page() == Page.WIND && Lessons.is(Keys.MODE, key, scan)) {
-            wind = 1 + Math.floorMod(wind - 1 + (held(Minecraft.getInstance().options.keyShift) >= 0 ? -1 : 1), HeightMath.STRONGEST);
-            turned = true;
-            turnedAt = Light.time();
-            Chime.note(1 + wind, 0.5f);
+            Chime.note(1 + way, 0.5f);
             return true;
         }
         if (!Lessons.is(Keys.UNDO, key, scan)) return false;
@@ -297,7 +300,7 @@ final class Field extends Lesson {
             case LINK -> Plot.block(g.pose(), g.bufferSource(), Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, Direction.SOUTH), 2, 2, 5, 1);
             default -> { }
         }
-        if (c >= 0 && page().op != null) land.brush(g, x, z, page() == Page.SLOPE || page() == Page.RIVER ? 0 : size, page() != Page.PEBBLE || sculpt == Op.POLISH ? Light.GOLD : sculpt == Op.CARVE ? 0xFF6A4A : 0x5FB4FF);
+        if (c >= 0 && page().op != null) land.brush(g, x, z, page() == Page.SLOPE || page() == Page.RIVER || page() == Page.COMPASS ? 0 : size, page() != Page.PEBBLE || way == Op.POLISH ? Light.GOLD : way == Op.CARVE ? 0xFF6A4A : 0x5FB4FF);
         var chest = where(2.5f, 2.6f, 5.5f);
         leave(g);
         if (page() == Page.LINK) link(g, chest.x, chest.y);
@@ -316,23 +319,26 @@ final class Field extends Lesson {
             return;
         }
         if (hitting) return;
-        if (p.pulls() || p == Page.SLOPE || p == Page.RIVER) land.forget();
+        if (p.pulls() || p.dragsAlong()) land.forget();
         switch (p) {
             case PLAIN -> land.level(x1, z1, size, level);
             case WIND -> {
-                if (Light.time() - smoothed > (wind == 1 ? 0.4 : 0.13)) {
+                if (Light.time() - smoothed > (way == 0 ? 0.4 : 0.13)) {
                     smoothed = Light.time();
-                    for (int i = 0; i < Math.max(1, 2 * wind - 3); i++) land.smooth(x1, z1, size);
+                    for (int i = 0; i < Math.max(1, 2 * way - 1); i++) land.smooth(x1, z1, size);
                 }
             }
             case PEBBLE -> {
-                if (Light.time() - smoothed > (sculpt == Op.POLISH ? 0.13 : 0.35)) {
+                if (Light.time() - smoothed > (way == Op.POLISH ? 0.13 : 0.35)) {
                     smoothed = Light.time();
-                    if (sculpt == Op.POLISH) land.smooth(x1, z1, size);
-                    else land.layer(x1, z1, size, sculpt == Op.GROW ? 1 : -1);
+                    if (way == Op.POLISH) land.smooth(x1, z1, size);
+                    else land.layer(x1, z1, size, way == Op.GROW ? 1 : -1);
                 }
             }
             case SLOPE -> land.ramp(x0, z0, x1, z1, size);
+            case COMPASS -> {
+                if (aim != start) land.shape(runo.core.Shape.Kind.of(way), x0, z0, x1, z1);
+            }
             case RIVER -> land.river(x0, z0, x1, z1, size);
             case SPROUT -> land.pull(x0, z0, size, Math.max(0, Math.round((fromY - my) / 6)));
             case WELL -> land.pull(x0, z0, size, -Math.max(0, Math.round((my - fromY) / 6)));
@@ -395,14 +401,14 @@ final class Field extends Lesson {
     private void over(GuiGraphics g, int c) {
         var font = Minecraft.getInstance().font;
         // What a rune is set to is told where the bill goes: until there is one, and for a moment when it changes.
-        boolean set = (page() == Page.PEBBLE || page() == Page.WIND) && (land.busy() || !land.drawn() || Light.time() - turnedAt < 1.5);
+        boolean set = ways() && (land.busy() || !land.drawn() || Light.time() - turnedAt < 1.5);
         if (!land.busy() && !set) bill(g, land, 0);
         if (page() == Page.PLUMB && c >= 0) {
             var h = Component.translatable("runo.hud.height", land.high[c / Plot.W][c % Plot.W] - zero);
             g.drawString(font, h, WIDE / 2 - font.width(h) / 2, 1, Reading.RUST, false);
         }
         if (set) {
-            var h = page() == Page.WIND ? Component.translatable("runo.mode.wind", wind, HeightMath.STRONGEST) : Component.translatable("runo.mode.pebble." + sculpt);
+            var h = Modes.of(page()).get(way).name();
             g.drawString(font, h, WIDE / 2 - font.width(h) / 2, 1, Reading.RUST, false);
         }
         if (page() == Page.STAKE && box != null) {
@@ -423,7 +429,7 @@ final class Field extends Lesson {
 
     @Override
     void hint(GuiGraphics g, float t) {
-        if ((page() == Page.PEBBLE || page() == Page.WIND) && used.contains(page()) && !turned) {
+        if (ways() && used.contains(page()) && !turned) {
             pressing(g, Keys.MODE, WIDE - 16, 20, t);
             return;
         }
@@ -436,6 +442,7 @@ final class Field extends Lesson {
             case PLUMB -> mouse(g, 60, 52, USE, t % 0.5f > 0.25f, 1);
             case STAKE -> sweep(g, t, USE, 40, 62, 74, 66);
             case SLOPE -> sweep(g, t, USE, 90, 70, 40, 34);
+            case COMPASS -> sweep(g, t, USE, 60, 60, 88, 66);
             case RIVER -> sweep(g, t, USE, 18, 62, 96, 64);
             case SPROUT, MOUNTAIN -> sweep(g, t, USE, 60, 66, 60, 34);
             case WELL -> sweep(g, t, USE, 60, 44, 60, 76);

@@ -346,6 +346,31 @@
   ]
  },
  {
+  "id": "shape",
+  "icon": "runo:rune_compass",
+  "first": false,
+  "body": [
+   {
+    "r": "rune_compass"
+   },
+   {
+    "t": "runo.guide.shape.1"
+   },
+   {
+    "t": "runo.guide.shape.2"
+   },
+   {
+    "t": "runo.guide.shape.3"
+   },
+   {
+    "t": "runo.guide.shape.4"
+   },
+   {
+    "t": "runo.guide.shape.5"
+   }
+  ]
+ },
+ {
   "id": "paint",
   "icon": "runo:rune_moss",
   "first": false,

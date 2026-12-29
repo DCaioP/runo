@@ -41,7 +41,7 @@ final class Diorama {
         float b = Math.round(bumps(x, z)), cx = x - (W - 1) / 2f, cz = z - (D - 1) / 2f, r = Mth.sqrt(cx * cx + cz * cz);
         return switch (p) {
             case PLUMB, MOSS -> b;
-            case STAKE, LINK, PLATE -> 1.6f;
+            case STAKE, LINK, PLATE, COMPASS -> 1.6f;
             // Levelled from one side to the other, as the board passes.
             case PLAIN -> Mth.lerp(Mth.clamp((k * (W + 3) - x) / 3, 0, 1), b, 2);
             case WIND -> Mth.lerp(k, b + (x * 7 + z * 5) % 3 * 0.9f, 2.2f + 0.9f * Mth.sin(x * 0.55f + 1) + 0.3f * Mth.sin(z * 0.8f));
@@ -155,6 +155,22 @@ final class Diorama {
                     if (c > k * 1.1) break;
                     double x = Mth.lerp(c, -0.18, 0.18), y = 1.6 * STEP + 0.055 + Math.sin(Math.PI * c) * 0.075, big = 0.006 + 0.006 * Math.max(0, 1 - 5 * Math.abs(c - t * 0.7 % 1));
                     kit.box(i % 2 == 0 ? HEART : TELURITE, x - big, y - big, -big, x + big, y + big, big);
+                }
+            }
+            case COMPASS -> { // a tower goes round and up, and its roof closes over it
+                double y = 1.6 * STEP, s = CELL * 0.92;
+                int n = 11, floors = 4, made = (int) (k * n * (floors + 3)), i = 0;
+                for (int f = 0; f < floors; f++)
+                    for (int c = 0; c < n; c++, i++) {
+                        if (i >= made) break;
+                        double g = c * Math.PI * 2 / n + f * 0.22, r = 0.082;
+                        kit.push().move(Math.cos(g) * r, y + f * s, Math.sin(g) * r).turnY(-Math.toDegrees(g)).box(f == 2 && c % 3 == 0 ? HEART : STONE, -s / 2, 0, -s * 0.52, s / 2, s, s * 0.52).pop();
+                    }
+                for (int f = 0; f < 3 && made >= n * (floors + f); f++) kit.push().move(0, y + (floors + f) * s, 0).turnY(f * 22.5).box(ROOF, -0.105 + f * 0.034, 0, -0.105 + f * 0.034, 0.105 - f * 0.034, s, 0.105 - f * 0.034).pop();
+                double g = t * 2.2; // what draws it goes round it
+                for (int c = 0; c < 28; c++) {
+                    double a = c * Math.PI * 2 / 28, near = Math.pow(Math.max(0, Math.cos((a - g) * 0.5)), 12);
+                    kit.lit(HEART, 0.35 + 0.6 * near, Math.cos(a) * 0.135 - 0.004, y + 0.001, Math.sin(a) * 0.135 - 0.004, Math.cos(a) * 0.135 + 0.004, y + 0.005 + 0.02 * near, Math.sin(a) * 0.135 + 0.004);
                 }
             }
             case PEBBLE -> { // what wears it goes round and round over it

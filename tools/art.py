@@ -9,7 +9,7 @@ ART = os.path.join(ROOT, 'art')
 C = {k: tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) + (255,) for k, v in dict(
     k='2b1a14', m='f0a52a', M='ffd05c', W='fff3c4', o='b5661a', O='7a3f12', c='c9683f', C='f09a6b', d='7d3a22', b='7a5232', B='a87a4a', n='4a2f1c',
     s='8b8b93', S='b9b9c2', t='54545e', T='3d3d46', p='efe0bd', P='cdb688', r='8f2f2a', R='c04a3c', q='5c1c1c', A='b893dc', a='8461ad', e='553a78', v='4fb3a0', V='8fe0cd', u='2f7a6d').items()}
-PAGES = ['plumb', 'stake', 'plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'plate', 'link', 'river', 'mountain', 'pebble']
+PAGES = ['plumb', 'stake', 'plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'plate', 'link', 'river', 'mountain', 'pebble', 'compass']
 
 
 def save(im, path):
@@ -34,7 +34,7 @@ def outline(im, dark):
 # ---- items, from the hand drawn icons
 NAMES = {'telurite_shard': 'lasca', 'heart_of_the_mountain': 'coracao', 'telurite_hourglass': 'ampulheta', 'plumb': 'prumo', 'stake': 'estaca', 'memory_plate': 'placa', 'link': 'elo', 'apprentice_grimoire': 'grimorio_aprendiz', 'grimoire': 'grimorio', 'grimoire_diamond': 'grimorio_diamante',
          'grimoire_netherite': 'grimorio_netherite', 'rune_plain': 'runa_planicie', 'rune_wind': 'runa_vento', 'rune_slope': 'runa_ladeira', 'rune_sprout': 'runa_broto', 'rune_well': 'runa_poco', 'rune_moss': 'runa_musgo',
-         'rune_river': 'runa_rio', 'rune_mountain': 'runa_montanha', 'rune_pebble': 'runa_seixo'}
+         'rune_river': 'runa_rio', 'rune_mountain': 'runa_montanha', 'rune_pebble': 'runa_seixo', 'rune_compass': 'runa_compasso'}
 for k, v in NAMES.items(): save(art(v), 'item/' + k)
 
 
@@ -330,7 +330,7 @@ cell(12, puff * .8)
 cell(13, np.clip(1 - np.abs(cx), 0, 1) ** 1.6 * np.clip((1 - cy) / 2, 0, 1) ** .8)   # a curtain of light, strong at the foot
 arrow = Image.new('L', (CELL, CELL)); da = ImageDraw.Draw(arrow); da.polygon([(16, 3), (27, 16), (20, 16), (20, 28), (12, 28), (12, 16), (5, 16)], fill=255)
 cell(14, np.array(arrow, dtype=float) / 255)
-ICON = dict(plumb='prumo', stake='estaca', plain='runa_planicie', wind='runa_vento', slope='runa_ladeira', sprout='runa_broto', well='runa_poco', moss='runa_musgo', plate='placa', link='elo', river='runa_rio', mountain='runa_montanha', pebble='runa_seixo')
+ICON = dict(plumb='prumo', stake='estaca', plain='runa_planicie', wind='runa_vento', slope='runa_ladeira', sprout='runa_broto', well='runa_poco', moss='runa_musgo', plate='placa', link='elo', river='runa_rio', mountain='runa_montanha', pebble='runa_seixo', compass='runa_compasso')
 gold = [np.array(C[k][:3]) for k in 'MWm']
 for i, p in enumerate(PAGES):
     a = np.array(art(ICON[p]))
@@ -376,6 +376,10 @@ MODES = {
     **{f'wind{i + 1}': heights(bump(h, w)) for i, (h, w) in enumerate(((5.2, 5), (4.2, 7), (3.2, 9), (2.0, 12), (.4, 20)))},
     'polish': solid(lambda x, y, z: x * x + z * z + (y - 2.5) ** 2 < 11.5), 'carve': {**STONE, **{(x, 4, z): 'r' for x in range(1, 6) for z in range(1, 6)}}, 'grow': {**STONE, **{(x, 5, z): 'b' for x in range(1, 6) for z in range(1, 6)}},
     **{f'turn{i}': (lambda i: {(a, y, b): k for (x, y, z), k in HOUSE.items() for a, b in [((x, z), (6 - z, x), (6 - x, 6 - z), (z, 6 - x))[i]]})(i) for i in range(4)},
+    'line': {(i, round(i * .8), 3): 's' for i in range(7)}, 'wall': {(x, y, 3): 's' for x in range(7) for y in range(4)}, 'floor': {(x, 0, z): 's' for x in range(7) for z in range(7)},
+    'box': {(x, y, z): 's' for x in range(7) for y in range(4) for z in range(7) if x in (0, 6) or z in (0, 6)}, 'disc': solid(lambda x, y, z: x * x + z * z < 12 and y < 1),
+    'tower': solid(lambda x, y, z: 4 < x * x + z * z < 12 and y < 5), 'dome': solid(lambda x, y, z: x * x + z * z + y * y < 12.5), 'sphere': solid(lambda x, y, z: x * x + z * z + (y - 3) ** 2 < 12.5),
+    'cone': solid(lambda x, y, z: math.hypot(x, z) < 3.6 * (1 - y / 6.2)),
 }
 sheet = Image.new('RGBA', (256, 256))
 for i, at in enumerate(MODES.values()): sheet.paste(cubes(at), (i % 8 * 32, i // 8 * 32))

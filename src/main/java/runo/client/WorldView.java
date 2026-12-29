@@ -168,6 +168,7 @@ final class WorldView {
             case PLATE -> plate(shown, pose, e, cam);
             case SPROUT, WELL, MOUNTAIN -> pull(p, shown);
             case SLOPE, RIVER -> along(p, shown);
+            case COMPASS -> compass(shown);
             case PEBBLE -> {
                 if (aim != null) ball(aim.getBlockPos(), aim.getDirection(), Gesture.size(p), shown);
             }
@@ -185,6 +186,7 @@ final class WorldView {
             case MOSS -> 0x9BE07A;
             case RIVER -> 0x6FC3FF;
             case MOUNTAIN -> 0xD9C7A2;
+            case COMPASS -> 0x9BE0D0;
             case PEBBLE -> Gesture.sculpt == Op.CARVE ? 0xFF8A5C : Gesture.sculpt == Op.GROW ? 0x6FC3FF : 0xF2E6CC; // red leaves, blue comes in
             default -> Light.GOLD;
         };
@@ -322,6 +324,61 @@ final class WorldView {
             double t = (double) i / n, off = HeightMath.meander(t, len, w, seed);
             var at = new Vec3(Mth.lerp(t, a.x, b.x) - uz * off, Mth.lerp(t, a.y, b.y), Mth.lerp(t, a.z, b.z) + ux * off);
             if (last != null) Light.line(last, at, 0.08f, Light.fade(rgb, 0.85f * shown));
+            last = at;
+        }
+    }
+
+    /** One leg stands and the other goes round it, and beside them how tall it will be. */
+    private static void compass(float shown) {
+        int rgb = color(Page.COMPASS);
+        var from = Gesture.start();
+        double t = Light.time();
+        if (!Gesture.dragging() || from == null) {
+            var aim = Gesture.aim;
+            if (aim == null) return;
+            var at = new AABB(aim.getBlockPos().relative(aim.getDirection()));
+            Light.box(at.inflate(-0.02), 0.03f, Light.fade(rgb, 0.8f * shown));
+            Light.side(at, aim.getDirection().getOpposite(), Light.FACE, Light.fade(rgb, 0.5f * shown));
+            Light.billboard(at.getCenter(), 0.42f, 0, Light.GLYPH + Page.COMPASS.ordinal(), Light.fade(Light.PALE, 0.8f * shown));
+            return;
+        }
+        var to = Gesture.end() == null ? from : Gesture.end();
+        var k = Gesture.shape();
+        int high = Math.max(1, Gesture.tall());
+        var a = Vec3.atBottomCenterOf(from).add(0, 0.06, 0);
+        var b = Vec3.atBottomCenterOf(to).add(0, 0.06, 0);
+        post(a, rgb, shown);
+        if (k.round()) {
+            double r = Gesture.across() + 0.5, turn = t * 1.6;
+            for (double y : k == runo.core.Shape.Kind.DISC || k == runo.core.Shape.Kind.TOWER ? new double[]{0, high} : new double[]{0}) hoop(a.add(0, y, 0), r, turn, rgb, shown);
+            var tip = a.add(Math.cos(turn) * r, 0, Math.sin(turn) * r);
+            var top = a.add(0, Math.max(1.2, high * 0.5), 0);
+            Light.line(a, b, 0.05f, Light.fade(Light.PALE, 0.7f * shown));
+            Light.line(top, tip, 0.06f, Light.fade(Light.PALE, 0.85f * shown));
+            Light.line(top, a, 0.06f, Light.fade(Light.PALE, 0.85f * shown));
+            Light.billboard(tip, 0.5f, 0, Light.DOT, Light.fade(rgb, 0.9f * shown));
+        } else {
+            post(b, rgb, shown);
+            if (k == runo.core.Shape.Kind.LINE || k == runo.core.Shape.Kind.WALL) Light.line(a, b, 0.06f, Light.fade(Light.PALE, 0.7f * shown));
+            else Light.box(new AABB(Math.min(from.getX(), to.getX()), from.getY(), Math.min(from.getZ(), to.getZ()), Math.max(from.getX(), to.getX()) + 1, from.getY() + high, Math.max(from.getZ(), to.getZ()) + 1).inflate(0.03), 0.05f, Light.fade(rgb, 0.85f * shown));
+        }
+        if (k == runo.core.Shape.Kind.LINE || high < 2) return;
+        // A ruler as tall as it will be, beside the point that is being moved.
+        var foot = k.round() ? a : b;
+        Light.line(foot, foot.add(0, high, 0), 0.07f, Light.fade(rgb, 0.8f * shown));
+        for (int i = 1; i <= high; i++) Light.billboard(foot.add(0, i, 0), i % 5 == 0 ? 0.24f : 0.12f, 0, Light.DOT, Light.fade(Light.PALE, 0.9f * shown));
+        Light.billboard(foot.add(0, high, 0), 0.4f, (float) t, Light.GEM, Light.fade(Light.PALE, shown));
+    }
+
+    /** A flat circle of light with a brighter spot that goes round it. */
+    private static void hoop(Vec3 c, double r, double turn, int rgb, float shown) {
+        int n = Mth.clamp((int) (r * 6), 20, 160);
+        Vec3 last = null;
+        for (int i = 0; i <= n; i++) {
+            double g = i * Math.PI * 2 / n;
+            var at = c.add(Math.cos(g) * r, 0, Math.sin(g) * r);
+            float near = (float) Math.pow(Math.max(0, Math.cos((g - turn) * 0.5)), 24);
+            if (last != null) Light.line(last, at, 0.05f, Light.fade(Light.mix(rgb, Light.PALE, near), (0.6f + 0.4f * near) * shown));
             last = at;
         }
     }

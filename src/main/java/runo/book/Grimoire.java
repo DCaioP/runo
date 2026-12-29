@@ -394,7 +394,7 @@ public final class Grimoire {
             return;
         }
         int radius = op.whole() ? (Config.SIDE[cover(find(p))].get() - 1) / 2 : op.radius(); // a whole face is as wide as the cover allows
-        op = new Op(op.type(), op.a(), op.b(), op.face(), op.amount(), radius, op.alt(), sel, d.palette);
+        op = new Op(op.type(), op.a(), op.b(), op.face(), op.amount(), radius, op.mode(), op.alt(), sel, d.palette, false);
         if (op.type() == Op.Type.MOSS && d.palette.isEmpty()) {
             say(p, Tone.BAD, "no_palette");
             return;
@@ -595,7 +595,7 @@ public final class Grimoire {
             }
             case PASTE -> paste(p, d, pos, Rotation.values()[arg & 3], (arg & 4) != 0 ? Mirror.FRONT_BACK : Mirror.NONE);
             case PICK -> {
-                if (!ready(p, d, Page.MOSS)) return;
+                if (!ready(p, d, null) || d.current() == null || !d.current().mixes()) return;
                 pick(p, new View(p.level(), drawnHere(p, d, pos)).get(pos.getX(), pos.getY(), pos.getZ()));
             }
             case LINK -> {
@@ -668,7 +668,7 @@ public final class Grimoire {
     /** Puts a block in the palette of the moss, or takes it out. */
     public static void pick(ServerPlayer p, BlockState seen) {
         var d = BookStore.of(p);
-        if (find(p).isEmpty() || !d.has(Page.MOSS)) return;
+        if (find(p).isEmpty() || !d.has(Page.MOSS) && !d.has(Page.COMPASS)) return;
         var s = Cost.plain(Terrain.clean(seen));
         if (Cost.of(s).impossible() || Cost.of(s).free() || !Terrain.isGround(s) || s.hasBlockEntity()) {
             say(p, Tone.BAD, "bad_palette");

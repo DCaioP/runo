@@ -467,7 +467,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         word(LEFT, by + 18, tr("screen.order"), () -> any && b.network() && b.lines().stream().anyMatch(l -> l.missing() > 0 && l.craftable()), () -> ClientBook.act(Action.ORDER));
         word(LEFT, by + 32, tr("screen.undo"), () -> !busy, () -> ClientBook.act(Action.UNDO));
         word(LEFT + WIDE - font.width(tr("screen.redo")), by + 32, tr("screen.redo"), () -> !busy, () -> ClientBook.act(Action.REDO));
-        if (!busy && ClientBook.has(Page.MOSS)) { // what the moss paints with, in reach of the mouse
+        if (!busy && ClientBook.mixes()) { // what the moss paints with, in reach of the mouse
             word(LEFT, 117, tr("screen.palette"), () -> true, () -> choosing(Choosing.palette(false)));
             var pal = ClientBook.book.palette();
             for (int i = 0; i < runo.core.Op.MAX_PALETTE; i++) {
@@ -641,7 +641,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 choosing(c);
                 return true;
             }
-            if (choosing == null && !ClientBook.working() && ClientBook.has(Page.MOSS) && hovering(LEFT, 128, WIDE, 18, mx, my)) {
+            if (choosing == null && !ClientBook.working() && ClientBook.mixes() && hovering(LEFT, 128, WIDE, 18, mx, my)) {
                 click();
                 choosing(Choosing.palette(false));
                 return true;

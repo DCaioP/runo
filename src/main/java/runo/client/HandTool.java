@@ -48,7 +48,7 @@ final class HandTool {
         HeldBook.frame();
         if (Motion.dt <= 0) return;
         MINE.busy = Gesture.busy();
-        MINE.pulled = Gesture.amount();
+        MINE.pulled = Gesture.pulled();
         MINE.steep = Gesture.steep();
         MINE.turn = Gesture.turn;
         MINE.mirror = Gesture.mirror;

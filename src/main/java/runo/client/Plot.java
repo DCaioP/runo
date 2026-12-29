@@ -33,6 +33,9 @@ final class Plot {
     int[][] high = new int[W][W], want = new int[W][W];
     BlockState[][] skin = new BlockState[W][W], paint = new BlockState[W][W];
     boolean[][] wet = new boolean[W][W], soak = new boolean[W][W];
+    /** What the blocks that come in are made of, when it is not the land itself; and in each column, how many blocks up it starts. */
+    @Nullable BlockState stuff;
+    private final int[][] built = new int[W][W];
     /** What grows on it. */
     final BlockState[][] grown = new BlockState[W][W];
     private final int[][] coming = new int[W][W];
@@ -56,6 +59,7 @@ final class Plot {
             for (int z = 0; z < W; z++) {
                 high[x][z] = want[x][z] = Mth.clamp(s.at(x, z), 1, MOST);
                 skin[x][z] = GRASS;
+                built[x][z] = MOST + 1;
             }
     }
 
@@ -184,6 +188,19 @@ final class Plot {
         });
     }
 
+    /** One of the shapes of the compass, as far as a land of columns can show it. */
+    void shape(runo.core.Shape.Kind k, int x0, int z0, int x1, int z1) {
+        int from = high[x0][z0], r = runo.core.Shape.radius(x1 - x0, z1 - z0), tall = switch (k) {
+            case LINE, FLOOR, DISC -> 1;
+            case WALL, BOX -> 3;
+            case TOWER -> 4;
+            default -> Math.min(MOST - from, runo.core.Shape.natural(k, r));
+        };
+        runo.core.Shape.each(k, x1 - x0, 0, z1 - z0, k == runo.core.Shape.Kind.LINE ? 0 : tall, k == runo.core.Shape.Kind.BOX || k == runo.core.Shape.Kind.TOWER ? 1 : 0, false, (x, y, z) -> {
+            if (in(x0 + x, z0 + z)) want[x0 + x][z0 + z] = Mth.clamp(Math.max(want[x0 + x][z0 + z], from + y + 1), 1, MOST);
+        });
+    }
+
     boolean drawn() {
         for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (want[x][z] != high[x][z] || paint[x][z] != null || soak[x][z] != wet[x][z]) return true;
         return false;
@@ -236,19 +253,22 @@ final class Plot {
 
     /** Takes the top off a column and gives it to the lowest place that is missing one, if there is any. */
     void take(int x, int z, @Nullable int[] to) {
+        var what = built[x][z] < high[x][z] ? stuff : skin[x][z];
         int y = --high[x][z];
+        if (built[x][z] >= y) built[x][z] = MOST + 1;
         grown[x][z] = null;
         wet[x][z] &= y < 2;
         moved++;
         rustle(true);
-        if (to == null) fly(x, y, z, storeX, storeY, storeZ, skin[x][z], true, false, () -> {});
+        if (to == null) fly(x, y, z, storeX, storeY, storeZ, what, true, false, () -> {});
         else send(x, y, z, to[0], to[1], true);
     }
 
     private void send(float x, float y, float z, int tx, int tz, boolean from) {
         int ty = high[tx][tz] + coming[tx][tz]++;
-        fly(x, y, z, tx, ty, tz, skin[tx][tz], from, true, () -> {
+        fly(x, y, z, tx, ty, tz, stuff != null ? stuff : skin[tx][tz], from, true, () -> {
             coming[tx][tz]--;
+            if (stuff != null) built[tx][tz] = Math.min(built[tx][tz], high[tx][tz]);
             high[tx][tz]++;
             grown[tx][tz] = null;
             rustle(false);
@@ -343,7 +363,7 @@ final class Plot {
         for (int x = 0; x < W; x++)
             for (int z = 0; z < W; z++) {
                 int h = high[x][z], low = Math.min(h - 1, Math.min(x < W - 1 ? high[x + 1][z] : 0, z < W - 1 ? high[x][z + 1] : 0)); // only what can be seen from here
-                for (int y = Math.max(0, low); y < h; y++) block(ps, buffers, y == h - 1 ? skin[x][z] : y >= h - 3 ? DIRT : ROCK, x, y, z, 1);
+                for (int y = Math.max(0, low); y < h; y++) block(ps, buffers, y >= built[x][z] ? stuff : y == Math.min(h, built[x][z]) - 1 ? skin[x][z] : y >= h - 3 ? DIRT : ROCK, x, y, z, 1);
                 if (grown[x][z] != null) block(ps, buffers, grown[x][z], x, h, z, 1);
             }
         for (var f : air) {

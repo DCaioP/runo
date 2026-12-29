@@ -375,6 +375,7 @@ final class StudioScene {
             case RIVER -> new float[]{10, 10, -26, 34, 0.062f};
             case MOUNTAIN -> new float[]{14, 40, -6, 36, 0.080f};
             case PEBBLE -> new float[]{12, 20, -14, 34, 0.088f};
+            case COMPASS -> new float[]{10, 16, -14, 36, 0.056f};
         };
     }
 

@@ -116,10 +116,29 @@ final class LessonScene {
         rest(2);
     }
 
+    /** One of the chapters to look things up in, wherever it is in the contents. */
+    private static void open(String id) {
+        int n = 0;
+        try (var in = MC.getResourceManager().open(runo.Runo.id("guide.json"))) {
+            for (var e : com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonArray()) {
+                var c = e.getAsJsonObject();
+                if (c.get("first").getAsBoolean()) continue;
+                if (c.get("id").getAsString().equals(id)) {
+                    open(n, false);
+                    return;
+                }
+                n++;
+            }
+        } catch (java.io.IOException x) {
+            throw new java.io.UncheckedIOException(x);
+        }
+        check("there is a chapter called " + id, false, null);
+    }
+
     private static void open(int line, boolean first) {
         while ((int) game(() -> (int) field(guide(), "spread")) > 0) wheel(1);
         rest(14);
-        point((MC.screen.width - 288) / 2.0 + (first ? 14 : 157) + 40, (MC.screen.height - 226) / 2.0 + 14 + 19 + (first ? 20 : 12) * line + 5);
+        point((MC.screen.width - 288) / 2.0 + (first ? 14 : 157) + 40, (MC.screen.height - 226) / 2.0 + 14 + 19 + (first ? 20 : 11) * line + 5);
         rest(1);
         click(HIT);
         rest(2);
@@ -474,13 +493,13 @@ final class LessonScene {
 
     static void fieldsA() {
         begin();
-        open(0, false);
+        open("keys");
         rest(70);
         down(GLFW.GLFW_KEY_X);
         rest(3);
         shot("field-keys");
         up(GLFW.GLFW_KEY_X);
-        open(1, false);
+        open("measure");
         rest(24);
         over(3, 5);
         rest(2);
@@ -494,15 +513,15 @@ final class LessonScene {
         var l = lesson();
         check("the stake marks an area", game(() -> field(l, "box") != null), null);
 
-        open(2, false);
+        open("level");
         tried("plain", 12, () -> drag(USE, () -> over(6, 7), () -> over(5, 6), () -> over(4, 5), () -> over(3, 4), () -> over(4, 3), () -> over(6, 3)));
         other();
         tried("wind", 4, () -> drag(USE, () -> over(6, 6), () -> over(5, 5), () -> rest(4), () -> over(4, 4), () -> rest(4), () -> over(3, 3), () -> rest(4)));
-        open(3, false);
+        open("path");
         tried("slope", 6, () -> drag(USE, () -> over(8, 4), () -> over(5, 4), () -> over(3, 4), () -> over(1, 4)));
         other();
         tried("river", 12, () -> drag(USE, () -> over(0, 4), () -> over(4, 4), () -> over(8, 4)));
-        open(4, false);
+        open("pull");
         tried("sprout", 5, () -> drag(USE, () -> over(4, 4), () -> to(58, 50), () -> to(58, 40)));
         other();
         tried("well", 5, () -> drag(USE, () -> over(4, 4), () -> to(58, 62), () -> to(58, 74)));
@@ -511,14 +530,21 @@ final class LessonScene {
 
     static void fieldsB() {
         begin();
-        open(5, false);
+        open("sculpt");
         tried("sculpt", 4, () -> drag(USE, () -> over(3, 3), () -> rest(4), () -> over(4, 4), () -> rest(4), () -> over(5, 5), () -> rest(6)));
         for (int i = 0; i < 2; i++) {
             tap(GLFW.GLFW_KEY_R);
             rest(2);
             tried("sculpt-" + (i == 0 ? "off" : "on"), 4, () -> drag(USE, () -> over(3, 3), () -> rest(9), () -> over(5, 5), () -> rest(9)));
         }
-        open(6, false);
+        open("shape");
+        tried("shape", 6, () -> drag(USE, () -> over(3, 4), () -> over(4, 4), () -> over(5, 4)));
+        for (int i = 0; i < 2; i++) {
+            tap(GLFW.GLFW_KEY_R);
+            rest(2);
+            tried("shape-" + (i == 0 ? "dome" : "sphere"), 6, () -> drag(USE, () -> over(3, 4), () -> over(4, 4), () -> over(5, 4)));
+        }
+        open("paint");
         rest(24);
         for (int i = 0; i < 3; i++) {
             over(1 + i * 2, 8);
@@ -529,9 +555,9 @@ final class LessonScene {
         check("moss settles", until(200, LessonScene::still), null);
         rest(4);
         shot("field-moss-3");
-        open(7, false);
+        open("mountain");
         tried("mountain", 20, () -> drag(USE, () -> over(4, 4), () -> to(58, 40), () -> to(58, 30)));
-        open(8, false);
+        open("copy");
         rest(24);
         over(1, 1);
         click(HIT);
@@ -543,13 +569,13 @@ final class LessonScene {
         shot("field-plate-2");
         var m = lesson();
         check("the house is copied", game(() -> ((List<?>) field(m, "houses")).size()) == 2, null);
-        open(9, false);
+        open("stock");
         rest(24);
         over(2, 5);
         click(USE);
         rest(30);
         shot("field-link");
-        open(10, false);
+        open("farm");
         BooleanSupplier over = LessonScene::done;
         rest(24);
         for (int i = 0; i < 60 && !done(); i++) {
@@ -565,7 +591,7 @@ final class LessonScene {
             } else rest(8);
         }
         check("the nest was harvested", over.getAsBoolean(), step());
-        open(11, false);
+        open("covers");
         rest(50);
         shot("field-covers-0");
         to(60, 50);

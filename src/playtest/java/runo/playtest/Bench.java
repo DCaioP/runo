@@ -148,6 +148,12 @@ final class Bench {
         Grimoire.stroke(player, new Op(p.op, a, b, face, amount, radius, false, data.selection, List.of()), 0);
     }
 
+    /** A shape of the compass. */
+    void shape(runo.core.Shape.Kind k, BlockPos a, BlockPos b, Direction face, int high, int thick, boolean hangs) {
+        page(Page.COMPASS);
+        Grimoire.stroke(player, new Op(Op.Type.COMPASS, a, b, face, high, thick, k.ordinal(), hangs, data.selection, List.of(), false), 0);
+    }
+
     /** Sprout or well on everything flush with a block. The size sent says nothing: the server knows how wide the cover lets it be. */
     void whole(Page p, BlockPos at, Direction face, int amount) {
         page(p);

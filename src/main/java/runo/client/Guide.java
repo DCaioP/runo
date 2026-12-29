@@ -128,7 +128,7 @@ final class Guide {
                 var id = o.get("id").getAsString();
                 boolean done = done(o.has("done") ? o.get("done").getAsString() : null), tried = tried(id), now = firsts && !done && !tried && !found;
                 found |= now;
-                r.link(stack(o.get("icon").getAsString()), tr("guide." + id), Reading.INK, firsts ? 20 : 12, done, done ? null : now ? Reading.NOW : tried ? Reading.TRIED : null, () -> r.go(first[to]));
+                r.link(stack(o.get("icon").getAsString()), tr("guide." + id), Reading.INK, firsts ? 20 : 11, done, done ? null : now ? Reading.NOW : tried ? Reading.TRIED : null, () -> r.go(first[to]));
             }
         }
         for (int i = 0; i < all.size(); i++) {

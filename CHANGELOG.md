@@ -5,7 +5,7 @@
 First release.
 
 - The Apprentice's Grimoire, a book and an amethyst shard: where everybody begins. The first telurite shard turns it into the grimoire.
-- A guide in every book: seven first steps and fourteen chapters to look things up in, with the recipes of this world and the keys of this player.
+- A guide in every book: seven first steps and fifteen chapters to look things up in, with the recipes of this world and the keys of this player.
   Each step is done on its own leaf, in a small scene that waits for the reader and shows the gesture to whoever stops; and most of the other
   chapters have a piece of land to try their runes on. The book remembers how far one got.
 - A question mark beside every title of the grimoire and of the Monolith opens the guide right where that is explained, with the paragraph lit,
@@ -13,9 +13,11 @@ First release.
 - The books write themselves: every letter is born as a rune and dries into ink, and a leaf made of light turns the pages.
 - The grimoire, in copper, diamond and netherite, with a diary, two bars of nine pages, room for every page there is, and slots for a pickaxe, a shovel and an axe. With the book open,
   `B` opens its screen, and the end of the bar says so. `V`, or sprint and the wheel, goes from one bar to the other.
-- Pages: Plumb, Stake, nine runes (Plain, Wind, Slope, Sprout, Well, Moss, Pebble, River, Mountain), Memory Plate and Link.
+- Pages: Plumb, Stake, ten runes (Plain, Wind, Slope, Sprout, Well, Moss, Pebble, Compass, River, Mountain), Memory Plate and Link.
 - The Pebble is the brush to sculpt with. It polishes, carves a layer off or adds one, on floors, walls and ceilings, and on what is only drawn; at its smallest it works
   block by block. The Wind has five strengths, on the mode key.
+- The Compass builds shapes: line, wall, floor, box, disc, tower, dome, sphere and cone, full or hollow, as tall as the wheel says while they are dragged; a line bends into an arch or
+  a hanging rope. They are made of the block they are begun on, or of the mix that was picked, and walls reach down to the ground. They never dig and never replace what is built.
 - A tap of the mode key goes on to the next way a rune can work; held, it opens all of them as a fan, with a picture of each: the wheel goes over them and a number picks one.
 - The middle button puts the block one aims at in the hand, to be placed by hand while the book stays open: from the bag, or a stack of it from the base. It also reads
   what is only drawn, and choosing a page brings the rune back.

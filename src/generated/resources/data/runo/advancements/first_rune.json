@@ -122,6 +122,18 @@
           }
         ]
       }
+    },
+    "has_9": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runo:rune_compass"
+            ]
+          }
+        ]
+      }
     }
   },
   "parent": "runo:listen",
@@ -135,7 +147,8 @@
       "has_5",
       "has_6",
       "has_7",
-      "has_8"
+      "has_8",
+      "has_9"
     ]
   ]
 }

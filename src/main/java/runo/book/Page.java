@@ -26,11 +26,12 @@ public enum Page {
     LINK("link", null, 0, 0, 0),
     RIVER("rune_river", Op.Type.RIVER, 3, 1, 10),
     MOUNTAIN("rune_mountain", Op.Type.MOUNTAIN, 12, 4, 40),
-    PEBBLE("rune_pebble", Op.Type.PEBBLE, 3, 0, 12);
+    PEBBLE("rune_pebble", Op.Type.PEBBLE, 3, 0, 12),
+    COMPASS("rune_compass", Op.Type.COMPASS, 1, 0, 5);
 
     public final String item;
     @Nullable public final Op.Type op;
-    /** Brush size: the starting value and its limits. For the plate, quarter turns. */
+    /** Brush size: the starting value and its limits. For the plate, quarter turns; for the compass, how thick its walls are, 0 for a full shape. */
     public final int size, min, max;
 
     Page(String item, @Nullable Op.Type op, int size, int min, int max) {
@@ -64,12 +65,17 @@ public enum Page {
 
     /** Drawn by pressing in one place and letting go in another. */
     public boolean dragsAlong() {
-        return this == STAKE || this == SLOPE || this == RIVER;
+        return this == STAKE || this == SLOPE || this == RIVER || this == COMPASS;
     }
 
     /** Goes on for as long as the button is held, even in the same place: each time it does a little more. */
     public boolean wears() {
         return this == WIND || this == PEBBLE;
+    }
+
+    /** Works with blocks that are picked with the other button. */
+    public boolean mixes() {
+        return this == MOSS || this == COMPASS;
     }
 
     /** Drawn by grabbing a face and pulling it. */
