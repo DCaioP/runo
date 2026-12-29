@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraftforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import runo.core.HeightMath;
+import runo.core.Op;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -331,8 +333,17 @@ final class Plot {
         around(cx, cz, r, (x, z) -> want[x][z] = Mth.clamp(want[x][z] + by, 1, MOST));
     }
 
-    void mountain(int cx, int cz, float r, int by) {
+    void mountain(int cx, int cz, float r, int way, int by) {
         int from = high[cx][cz];
+        if (way != Op.PEAK) {
+            around(cx, cz, r + 1, (x, z) -> {
+                int u = cx - x + cz - z, w = x - cx - z + cz; // the farther corner is ahead
+                double far = r + 0.7, a = u * 0.71, b = w * 0.71;
+                double h = way == Op.RANGE ? HeightMath.range(a, b, far + 1, 1.9, by, 5) : way == Op.MESA ? HeightMath.mesa(a, b, far, by, 2) : way == Op.DUNE ? HeightMath.dune(a, b, far, by) : HeightMath.crater(a, b, far + 0.4, by, 5);
+                want[x][z] = Mth.clamp(from + (int) Math.round(h), 1, MOST);
+            });
+            return;
+        }
         around(cx, cz, r + 1, (x, z) -> {
             double d = Math.hypot(x - cx, z - cz) / (r + 1);
             want[x][z] = Mth.clamp(Math.max(want[x][z], from + (int) Math.round(by * (1 - d * d) + 0.5 * Math.sin(x * 2.3 + z * 1.7))), 1, MOST);

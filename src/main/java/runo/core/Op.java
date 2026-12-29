@@ -22,7 +22,7 @@ import java.util.List;
  * while the mouse moves and the server reaches the very same result on its own.
  *
  * @param a      block the stroke starts on
- * @param b      block it ends on (slope, river and compass); for the moss, how low the land goes that is painted, and {@code amount} how much higher its top is; for the tide, how far to the east the drawing could reach
+ * @param b      block it ends on (slope, river and compass); for the moss, how low the land goes that is painted, and {@code amount} how much higher its top is; for the tide, how far to the east the drawing could reach; for the mountain, some way ahead of whoever makes it
  * @param face   side of the block that was grabbed
  * @param amount blocks to pull or push, how high each step of a terrace is, strength of the wind, height of a mountain or of a shape, depth of a river, what the pebble does
  * @param radius brush radius, when there is no selection around {@code a}; how thick a shape is, 0 when it is full
@@ -38,6 +38,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     /** What the plain does: brings all to one height, or to the nearest of many, so many blocks apart. */
     public static final int LEVEL = 0, TERRACES = 1;
+    /** What the mountain is: a hill worn by the rain, a range that goes from left to right, a table, a dune the wind made, or a rim around a bowl. */
+    public static final int PEAK = 0, RANGE = 1, MESA = 2, DUNE = 3, CRATER = 4;
     /** Ways of the trail: on the ground, over what is between its ends, or through it. */
     public static final int GROUND = 0, BRIDGE = 1, TUNNEL = 2;
     /** What the seed does: sow, so much of it; or take what grows, alone or with the trees. */
@@ -277,14 +279,28 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                     p.now[i] = Mth.lerp(t, from, to);
                 }
                 case MOUNTAIN -> {
-                    double top = HeightMath.mountain(x - a.getX(), z - a.getZ(), sel ? Math.min(r.getXSpan(), r.getZSpan()) / 2.0 : radius, amount, seed);
-                    p.now[i] = p.old[i] + top;
+                    p.now[i] = p.old[i] + heap(x - a.getX(), z - a.getZ(), sel ? Math.min(r.getXSpan(), r.getZSpan()) / 2.0 : radius, seed);
                 }
                 default -> { }
             }
             p.in[i] = true;
         }
-        settle(v, out, p, type == Type.MOUNTAIN);
+        settle(v, out, p, type == Type.MOUNTAIN && mode != DUNE);
+    }
+
+    /** What the mountain adds at a place, counted from its middle. */
+    private double heap(int dx, int dz, double wide, long seed) {
+        double ax = b.getX() - a.getX(), az = b.getZ() - a.getZ(), l = Math.hypot(ax, az);
+        ax = l == 0 ? 0 : ax / l;
+        az = l == 0 ? -1 : az / l;
+        double ahead = dx * ax + dz * az, right = dz * ax - dx * az;
+        return switch (mode) {
+            case RANGE -> HeightMath.range(ahead, right, wide, Math.max(2, wide * 0.45), amount, seed);
+            case MESA -> HeightMath.mesa(ahead, right, wide, amount, seed);
+            case DUNE -> HeightMath.dune(ahead, right, wide, amount);
+            case CRATER -> HeightMath.crater(ahead, right, wide, amount, seed);
+            default -> HeightMath.mountain(dx, dz, wide, amount, seed);
+        };
     }
 
     /** Which step a column belongs to, above or below the one all of them are counted from. It goes by what is around it too, or every loose block would dent the edge. */

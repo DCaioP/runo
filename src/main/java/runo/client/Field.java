@@ -79,7 +79,7 @@ final class Field extends Lesson {
 
     /** The runes that have more than one way to work here; the rest of them have theirs told in words. */
     private boolean ways() {
-        return page() == Page.PLUMB || page() == Page.PLAIN || page() == Page.MOSS || page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN;
+        return page() == Page.PLUMB || page() == Page.PLAIN || page() == Page.MOUNTAIN || page() == Page.MOSS || page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN;
     }
 
     private Page page() {
@@ -389,7 +389,7 @@ final class Field extends Lesson {
             }
             case SPROUT -> land.pull(x0, z0, size, Math.max(0, Math.round((fromY - my) / 6)));
             case WELL -> land.pull(x0, z0, size, -Math.max(0, Math.round((my - fromY) / 6)));
-            case MOUNTAIN -> land.mountain(x0, z0, size, Math.max(0, Math.round((fromY - my) / 6)));
+            case MOUNTAIN -> land.mountain(x0, z0, size, way, Math.max(0, Math.round((fromY - my) / 6)));
             case PLUMB -> {
                 land.forget();
                 land.level(x1, z1, 1, land.high[x0][z0] + 2);

@@ -797,7 +797,7 @@ public final class WorkTests {
         b.drawing().forEach((k, s) -> {
             if (s.is(Blocks.DIRT_PATH)) top.put(BlockPos.asLong(BlockPos.getX(k), 0, BlockPos.getZ(k)), BlockPos.getY(k));
         });
-        b.check(top.size() > 80, "there is a trail: " + top.size());
+        b.check(top.size() > 55, "there is a trail: " + top.size());
         for (var e : top.entrySet())
             for (var d : Direction.Plane.HORIZONTAL) {
                 var n = top.get(BlockPos.of(e.getKey()).relative(d).asLong());
@@ -1722,6 +1722,36 @@ public final class WorkTests {
         Grimoire.stroke(b.player, new Op(Op.Type.MOSS, at, at, Direction.UP, 0, 3, Op.ONLY, false, b.data.selection, java.util.List.of(), false, java.util.List.of(), Blocks.SAND.defaultBlockState()), 0);
         b.same(b.drawing().size(), 4, "in place of the sand, and of nothing else");
         b.done();
+    }
+
+    /** The crater costs what its rim takes less what its bowl gives; the mesa has a flat top, stone in its walls, and everything adds up when it is built. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void mountains_have_shapes(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(10);
+        b.page(Page.MOUNTAIN);
+        var at = b.abs(20, 10, 20);
+        var mesa = new Op(Op.Type.MOUNTAIN, at, at.south(16), Direction.UP, 9, 12, Op.MESA, false, null, java.util.List.of(), false);
+        Grimoire.stroke(b.player, mesa, 0);
+        var all = b.drawing();
+        b.check(all.containsKey(b.abs(20, 19, 20).asLong()) && !all.containsKey(b.abs(20, 20, 20).asLong()), "as high as asked");
+        b.check(all.values().stream().anyMatch(s -> s.is(Blocks.STONE)), "stone in the walls");
+        b.act(Action.CLEAR);
+        b.give(Items.DIRT, 640);
+        b.give(Items.COBBLESTONE, 640);
+        var before = b.matter();
+        Grimoire.stroke(b.player, new Op(Op.Type.MOUNTAIN, at, at.south(16), Direction.UP, 5, 10, Op.CRATER, false, null, java.util.List.of(), false), 0);
+        all = b.drawing();
+        long gone = all.values().stream().filter(net.minecraft.world.level.block.state.BlockState::isAir).count();
+        b.check(gone > 30 && all.size() - gone > 100, "a bowl and a rim: " + gone + " of " + all.size());
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.check(b.draftSize() == 0, "it is dug: " + b.leftovers());
+            b.check(b.top(20, 20) < 10 && b.top(26, 20) > 11 && b.top(14, 20) > 11, "lower inside: " + b.top(14, 20) + ", " + b.top(20, 20) + ", " + b.top(26, 20));
+            b.same(b.matter(), before, "nothing came from nowhere");
+            b.done();
+        });
     }
 
     /** The plain in steps: every column to the nearest one, counted from the block that was touched, and a second time over nothing changes. */

@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import runo.book.Page;
+import runo.core.Op;
 
 import static runo.client.Kit.*;
 
@@ -67,8 +68,19 @@ final class Diorama {
             }
             // A square block of stone, and what the water of a river would leave of it.
             case PEBBLE -> Math.max(1, Mth.lerp(k, Math.abs(cx) <= 3.6f && Math.abs(cz) <= 2.6f ? 6 : 1, 1 + 5.4f * Mth.sqrt(Math.max(0, 1 - cx * cx / 17 - cz * cz / 10))));
-            case MOUNTAIN -> 1 + k * Math.max(0, 9.5f - r * 2.1f + 0.9f * Mth.sin(x * 2.3f + z * 1.7f)) * (r > 4.4f ? 0 : 1);
+            case MOUNTAIN -> switch (heap(t)) { // one after the other, from the one that is chosen
+                case Op.RANGE -> 1 + k * Math.max(0, 6.4f - Math.abs(cz - 0.7f * Mth.sin(x * 0.9f)) * 2.6f + 1.5f * Mth.sin(x * 1.5f + 0.4f)) * (Math.abs(cx) > 4.6f ? 0.3f : 1);
+                case Op.MESA -> 1 + k * (r < 2.9f ? 5.6f : r < 3.6f ? 3 : r < 4.4f ? 1 : 0);
+                case Op.DUNE -> 1 + k * (float) runo.core.HeightMath.dune(cx, cz * 1.35f, 4.6, 6);
+                case Op.CRATER -> 2.6f + k * (r < 1.2f ? -2.2f : r < 2 ? 0.6f : r < 3 ? 3.4f + 0.7f * Mth.sin(x * 2.3f + z) : r < 4 ? 1.6f : 0);
+                default -> 1 + k * Math.max(0, 9.5f - r * 2.1f + 0.9f * Mth.sin(x * 2.3f + z * 1.7f)) * (r > 4.4f ? 0 : 1);
+            };
         };
+    }
+
+    /** Which mountain it shows this time. */
+    private static int heap(float t) {
+        return (Gesture.heap + (int) (t / ROUND)) % 5;
     }
 
     /** How far the board of the plain has gone, twice in each round. */
@@ -87,7 +99,12 @@ final class Diorama {
             case MOSS -> r < k * 7.2f ? (int) (t / ROUND) % 2 == 1 ? h > 3 ? SNOW : h > 2 ? STONE : Kit.MOSS : new int[]{Kit.MOSS, STONE, Kit.MOSS, GRASS, LEAF}[(x * 5 + z * 3) % 5] : EARTH;
             case PEBBLE -> h > 1.3f ? STONE : GRASS;
             case TRAIL -> Math.abs(cz - way(x)) < 0.8f && k * (W + 3) - x > 1 ? PLANK : GRASS;
-            case MOUNTAIN -> h > 6.6f ? SNOW : h > 3.4f ? STONE : GRASS;
+            case MOUNTAIN -> switch (heap(t)) {
+                case Op.MESA -> h > 5 ? ROOF : h > 1.8f ? EARTH : GRASS;
+                case Op.DUNE -> h > 1.3f ? HORN : GRASS;
+                case Op.CRATER -> h < 1.2f ? HEART : h > 4 ? STONE : h > 2.9f ? EARTH : GRASS;
+                default -> h > 6.6f ? SNOW : h > 3.4f ? STONE : GRASS;
+            };
             case WELL -> Math.abs(cx) <= 1.1f && Math.abs(cz) <= 1.1f && k > 0.1f ? STONE : GRASS;
             default -> GRASS;
         };

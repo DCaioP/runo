@@ -619,6 +619,11 @@ final class LessonScene {
         shot("field-moss-3");
         open("mountain");
         tried("mountain", 20, () -> drag(USE, () -> over(4, 4), () -> to(58, 40), () -> to(58, 30)));
+        for (int i = 1; i < 5; i++) {
+            tap(code("key.runo.mode"));
+            rest(2);
+            tried("heap-" + i, 10, () -> drag(USE, () -> over(4, 4), () -> to(58, 40), () -> to(58, 30)));
+        }
         other();
         tried("rain", 4, () -> drag(USE, () -> over(4, 4), () -> rest(12), () -> over(5, 5), () -> rest(12)));
         for (int i = 0; i < 2; i++) {

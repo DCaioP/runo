@@ -121,6 +121,62 @@ public final class HeightMath {
         return Math.max(0, height * body * (0.55 + 0.45 * Math.min(1, rock)));
     }
 
+    /**
+     * Height that one of the other shapes adds, or takes, below zero; all of them as high as asked where they were asked, but the crater, whose rim is.
+     *
+     * @param u   how far ahead of whoever makes it, in blocks, and {@code w} how far to the right
+     * @param far how far it goes to the sides, and {@code deep} ahead and back
+     */
+    public static double range(double u, double w, double far, double deep, double height, long seed) {
+        double s = Math.abs(w) / (far + 0.5);
+        if (s >= 1) return 0;
+        double away = Math.min(1, s * 2.5);
+        away *= away * (3 - 2 * away);
+        double crest = u - (noise(w / 11, 3.7, seed + 5) - 0.5) * deep * 0.9 * away * (1 - s * s); // it winds
+        double d = Math.abs(crest) / ((deep + 0.5) * (1 - 0.55 * s * s));
+        d += noise(u / 7, w / 7, seed + 31) * 0.28 * Math.min(1, d * d * 3);
+        if (d >= 1) return 0;
+        double peaks = 1 - away * 0.42 * (1 - Math.pow(noise(w / 8, 9.1, seed + 77), 0.8)); // one top after the other
+        double rock = Math.max(1 - Math.min(1, d / 0.4), ridges(u / (deep * 0.8 + 3), w / (deep * 0.8 + 3), seed));
+        double bell = 1 - d * d;
+        return height * peaks * (1 - Math.pow(s, 6)) * (0.68 * bell * bell + 0.32 * (1 - d)) * (0.6 + 0.4 * Math.min(1, rock));
+    }
+
+    /** Flat on top, walls round about, and at their foot what fell from them. */
+    public static double mesa(double u, double w, double radius, double height, long seed) {
+        double r = Math.sqrt(u * u + w * w) / (radius + 0.5);
+        r += (noise(u / 8, w / 8, seed + 31) * 0.24 + noise(u / 3.5, w / 3.5, seed + 57) * 0.08) * Math.min(1, r * 2);
+        if (r >= 1) return 0;
+        if (r < 0.66) return height - (r > 0.3 && noise(u / 6, w / 6, seed + 3) > 0.66 ? 1 : 0);
+        if (r < 0.72) return height * 0.66; // a ledge in the wall
+        double t = (1 - r) / 0.28;
+        return height * 0.34 * t * t;
+    }
+
+    /** Built by a wind that comes from behind: long and gentle on this side, steep on the other, with two horns that run ahead. */
+    public static double dune(double u, double w, double radius, double height) {
+        double s = w / (radius + 0.5) / 0.9;
+        if (Math.abs(s) >= 1) return 0;
+        double edge = Math.sqrt(1 - s * s * 0.81) * (radius + 0.5), crest = 0.5 * radius * s * s, top = height * (1 - s * s);
+        if (u > crest) return Math.max(0, top - (u - crest) * Math.max(1, top / Math.max(1, 0.62 * (edge - crest))));
+        double t = Math.max(0, Math.min(1, (u + edge) / (crest + edge)));
+        return top * t * t * (2.2 - 1.2 * t);
+    }
+
+    /** A rim with a bowl inside it that goes below the land. */
+    public static double crater(double u, double w, double radius, double height, long seed) {
+        double r = Math.sqrt(u * u + w * w) / (radius + 0.5), rim = 0.56;
+        r += (noise(u / 9, w / 9, seed + 31) - 0.5) * 0.16 * Math.min(1, r * 2) * Math.min(1, (1 - r) * 5);
+        if (r >= 1) return 0;
+        double top = height * (0.8 + 0.2 * noise(u / 5, w / 5, seed + 11)), floor = -0.45 * height;
+        if (r > rim) {
+            double t = (1 - r) / (1 - rim);
+            return top * t * t * (1.6 - 0.6 * t);
+        }
+        double t = Math.max(0, (r / rim - 0.35) / 0.65);
+        return floor + (top - floor) * t * t * (3 - 2 * t);
+    }
+
     /** Sideways wander of a river, in blocks, at a fraction of its length. */
     public static double meander(double t, double length, double width, long seed) {
         double swing = Math.min(length * 0.12, width * 1.6);

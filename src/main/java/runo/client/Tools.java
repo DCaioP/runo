@@ -241,6 +241,7 @@ final class Tools {
                 third.to(turn == 0 ? 0 : 1, 10, 0.6f, dt); // and how far they have come out
             }
             case SLOPE -> part.to(hold > 0.3f ? steep : 24 + 7 * idle + 30 * go, 11, 0.42f, dt);
+            case MOUNTAIN -> second.to(beat(since(Act.MODE), 0, 0, 0.08f, 1, 0.3f, 0), 16, 0.4f, dt); // the new one jumps
             case SPROUT -> part.to(hold > 0.3f ? 14 + 62 * amount : 7 + 6 * idle + 50 * go, 12, 0.35f, dt);
             case MOSS -> {
                 part.to(Mth.clamp(-vx * 75 * hold, -48, 48), 20, 0.3f, dt);
@@ -850,6 +851,7 @@ final class Tools {
 
     /** It is blown to raise a mountain, and the bell lights up with it. */
     private void horn(Kit k) {
+        var up = k.now();
         k.push().move(0, -4.2, 1.4).turnX(16);
         k.rod(COPPER, 1.1, -1.2, 0).rod(IRON, 1.5, -1.6, -1.1);
         for (int i = 0; i < 9; i++) {
@@ -863,9 +865,36 @@ final class Tools {
         for (int i = 0; i < 4; i++) k.push().turnY(i * 90).box(COPPER, -r - 0.2, 0, r - 0.35, r + 0.2, 0.7, r + 0.25).pop();
         k.lit(TELURITE, 0.45 + 0.55 * hold, -r + 0.3, 0.05, -r + 0.3, r - 0.3, 0.3, r - 0.3).lit(HEART, 0.4 + 0.6 * hold, -r * 0.5, 0.25, -r * 0.5, r * 0.5, 0.45, r * 0.5);
         head.set(k.where(0, 1, 0));
+        // What it calls, small, over its mouth.
+        float grown = 1.15f + 0.35f * hold + 0.3f * second.x;
+        k.push().move(0, 3.6 + 0.25 * Math.sin(Light.time() * 1.7) + 1.4 * hold, 0).like(up).turnY(Light.time() * 22 % 360).move(0, -1.2, 0).scale(grown);
+        heap(k, turn);
+        k.pop();
         k.pop();
         // A tassel that swings.
         k.push().move(0.2, -2.6, 1.6).turnZ(swingZ.x * 0.8).turnX(swingX.x * 0.6 + 6).rod(ROPE, 0.3, -2, 0).rod(COPPER, 0.8, -2.5, -2).rod(CLOTH, 0.95, -4.2, -2.5).rod(TELURITE, 0.5, -4.8, -4.2).pop();
+    }
+
+    /** A small one of each kind of mountain. */
+    private void heap(Kit k, int way) {
+        switch (way) {
+            case runo.core.Op.RANGE -> {
+                for (int i = 0; i < 3; i++) {
+                    double x = (i - 1) * 1.15, h = i == 1 ? 1.7 : i == 0 ? 1.1 : 1.3;
+                    k.box(STONE, x - 0.75, 0, -0.6, x + 0.75, h * 0.5, 0.6).box(STONE, x - 0.45, h * 0.5, -0.4, x + 0.45, h, 0.4).box(SNOW, x - 0.22, h, -0.22, x + 0.22, h + 0.35, 0.22);
+                }
+            }
+            case runo.core.Op.MESA -> k.box(EARTH, -1.7, 0, -1.4, 1.7, 0.35, 1.4).box(ROOF, -1.25, 0.35, -1, 1.25, 1.1, 1).box(EARTH, -1.15, 1.1, -0.9, 1.15, 1.35, 0.9).box(ROOF, -1.05, 1.35, -0.8, 1.05, 1.75, 0.8);
+            case runo.core.Op.DUNE -> {
+                for (int i = 0; i < 5; i++) k.box(HORN, -1.8 + i * 0.62, 0, -1.3 + i * 0.12, -1.18 + i * 0.62, 0.25 + i * 0.27, 1.3 - i * 0.12);
+                for (int j = -1; j <= 1; j += 2) k.box(HORN, 1.3, 0, j * 1.05 - 0.25, 1.95, 0.35, j * 1.05 + 0.25);
+            }
+            case runo.core.Op.CRATER -> {
+                for (int i = 0; i < 4; i++) k.push().turnY(i * 90).box(EARTH, -1.7, 0, 0.75, 1.7, 0.5, 1.7).box(STONE, -1.35, 0.5, 0.75, 1.35, 1.1, 1.3).pop();
+                k.lit(HEART, 0.6 + 0.4 * hold, -0.7, 0.2, -0.7, 0.7, 0.4, 0.7);
+            }
+            default -> k.box(GRASS, -1.5, 0, -1.5, 1.5, 0.5, 1.5).box(STONE, -1.05, 0.5, -1.05, 1.05, 1.1, 1.05).box(STONE, -0.65, 1.1, -0.65, 0.65, 1.6, 0.65).box(SNOW, -0.35, 1.6, -0.35, 0.35, 2.05, 0.35);
+        }
     }
 
     private static float rad(float degrees) {

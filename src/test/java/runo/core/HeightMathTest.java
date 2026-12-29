@@ -127,6 +127,25 @@ class HeightMathTest {
         }
     }
 
+    /** As high as asked where it was asked, and nothing outside the brush: no foot that ends as a wall. */
+    @Test
+    void everyMountainStandsWhereItWasAsked() {
+        for (long seed = 0; seed < 20; seed++) for (int radius : new int[]{6, 12, 20, 40}) {
+            assertEquals(16, HeightMath.range(0, 0, radius, radius * 0.45, 16, seed), 0.01);
+            assertEquals(16, HeightMath.mesa(0, 0, radius, 16, seed), 0.01);
+            assertEquals(16, HeightMath.dune(0, 0, radius, 16), 0.01);
+            assertTrue(HeightMath.crater(0, 0, radius, 16, seed) < -5);
+            double rim = 0;
+            for (int i = 0; i < 360; i++) {
+                double u = Math.cos(Math.toRadians(i)), w = Math.sin(Math.toRadians(i)), r = radius + 0.5;
+                for (double h : new double[]{HeightMath.range(u * r, w * r, radius, radius * 0.45, 16, seed), HeightMath.mesa(u * r, w * r, radius, 16, seed), HeightMath.dune(u * r, w * r, radius, 16), HeightMath.crater(u * r, w * r, radius, 16, seed)})
+                    assertTrue(Math.abs(h) < 2, "the edge at " + i + " of " + radius + ": " + h);
+                rim = Math.max(rim, HeightMath.crater(u * r * 0.56, w * r * 0.56, radius, 16, seed));
+            }
+            assertTrue(rim > 10 && rim <= 16.01, "the rim: " + rim);
+        }
+    }
+
     @Test
     void riverStartsAndEndsWhereItWasAsked() {
         assertEquals(0, HeightMath.meander(0, 60, 4, 9), 1e-6);

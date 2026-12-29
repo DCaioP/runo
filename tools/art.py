@@ -398,6 +398,11 @@ MODES = {
     'only': {**heights(lambda x, z: 1), **{(x, 0, z): 'm' if x < 4 else 's' for x in range(7) for z in range(7) if (x * 5 + z * 3) % 7 < 3 or 1 < x < 5 and 1 < z < 5}},
     'level': {**heights(lambda x, z: 2), **{(x, y, z): 'r' for x in range(4) for z in range(4) for y in (2, 3) if x + z + (y - 2) * 3 < 5}},
     **{f'step{n}': {(x, y, z): 'g' if y == h - 1 else 'e' for x in range(7) for z in range(7) for h in [min(6, 1 + n * int((12 - x - z) / 12 * 4.4 / n + .5))] for y in range(h)} for n in (2, 3, 4, 6)},
+    'peak': {(x, y, z): 'n' if y > 4 else 's' if y > 2 else 'g' if y == h - 1 else 'e' for x in range(7) for z in range(7) for h in [max(1, round(6.6 - 1.75 * math.hypot(x - 3, z - 3)))] for y in range(h)},
+    'range': {(x, y, z): 'n' if y > 3 else 's' if y > 1 else 'g' if y == h - 1 else 'e' for x in range(7) for z in range(7) for h in [max(1, round((5.6 if x in (1, 4) else 3.8) - 1.9 * abs(x * .0 + z - 3)))] for y in range(h)},
+    'mesa': {(x, y, z): 'c' if y > 1 else 'g' if y == h - 1 else 'e' for x in range(7) for z in range(7) for h in [4 if math.hypot(x - 3, z - 3) < 2.6 else 2 if math.hypot(x - 3, z - 3) < 3.3 else 1] for y in range(h)},
+    'dune': {(x, y, z): 'm' if h > 1 else 'g' for x in range(7) for z in range(7) for h in [max(1, round(1 + (x + .4) * .85 * (1 - ((z - 3) / 3.6) ** 2))) if x < 4 + abs(z - 3) * .5 else 1] for y in range(h)},
+    'crater': {(x, y, z): 'r' if h == 1 and r < 1.5 else 's' if y > 1 else 'g' if y == h - 1 else 'e' for x in range(7) for z in range(7) for r in [math.hypot(x - 3, z - 3)] for h in [1 if r < 1.5 else 3 if r < 2.9 else 2 if r < 3.7 else 1] for y in range(h)},
 }
 known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
 assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'

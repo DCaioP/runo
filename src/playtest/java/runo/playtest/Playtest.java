@@ -304,6 +304,7 @@ public final class Playtest {
         m.put("mirror", MirrorScene::run);
         m.put("bands", BandScene::run);
         m.put("terrace", TerraceScene::run);
+        m.put("heaps", HeapScene::run);
         m.put("river", Playtest::river);
         m.put("mountain", Playtest::mountain);
         m.put("plate", Playtest::plate);

@@ -67,6 +67,17 @@ final class Kit {
         return this;
     }
 
+    /** Where it is now, and which way up. */
+    Matrix4f now() {
+        return new Matrix4f(m);
+    }
+
+    /** Stays where it is, and stands the way it did then. */
+    Kit like(Matrix4f then) {
+        m = new Matrix4f(then).setTranslation(m.getTranslation(new org.joml.Vector3f()));
+        return this;
+    }
+
     Kit pop() {
         m = below.pop();
         return this;

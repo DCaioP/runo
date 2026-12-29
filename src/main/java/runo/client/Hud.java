@@ -227,6 +227,7 @@ final class Hud {
         } else if (size >= 0 && p != Page.PLATE) how = Component.translatable("runo.size", size * 2 + 1);
         if (p == Page.PEBBLE) how = Component.translatable("runo.mode.pebble." + Gesture.sculpt).append(" · ").append(how);
         if (p == Page.WIND) how = how.copy().append(" · ").append(Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST));
+        if (p == Page.MOUNTAIN) how = Component.translatable("runo.mode.mountain." + Gesture.heap).append(" · ").append(how);
         if (p == Page.PLAIN && Gesture.plain > 0) how = Component.translatable("runo.mode.plain.1", Gesture.amount()).append(" · ").append(how);
         if (p == Page.MOSS && Gesture.moss > 0) how = Component.translatable("runo.mode.moss." + Gesture.moss).append(" · ").append(how);
         if (p == Page.PLUMB && Gesture.fold > 0) how = Component.translatable("runo.mode.plumb." + Gesture.fold);
@@ -286,6 +287,7 @@ final class Hud {
         else if (p == Page.RAIN) c = Component.translatable("runo.mode.rain." + Gesture.rain);
         else if (p == Page.RIVER) c = Component.translatable(Gesture.dry ? "runo.mode.river.dry" : "runo.mode.river.water");
         else if (p == Page.PEBBLE) c = Component.translatable("runo.mode.pebble." + Gesture.sculpt);
+        else if (p == Page.MOUNTAIN) c = Component.translatable("runo.mode.mountain." + Gesture.heap);
         else if (p == Page.WIND) c = Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST);
         else if (p == Page.PLATE && !ClientBook.plan.isEmpty()) {
             var s = ClientBook.planSize;

@@ -52,6 +52,8 @@ inteira**: anda junto tudo que está no mesmo plano do bloco pego, até o lado q
 desenhado. No menor tamanho é bloco por bloco. O Vento só mexe na altura do chão, e tem força de 1 a 5 (a 2 é a de antes de haver escolha; começa na 3).
 **Terraços:** a Runa da Planície nivela tudo na altura do primeiro bloco, ou leva cada coluna ao degrau mais próximo, de 2, 3, 4 ou 6 blocos, contado desse mesmo bloco. O morro
 continua morro e a borda segue as curvas de nível. Passar de novo não muda o que já está no degrau.
+**Montanhas:** pico, serra, mesa, duna e cratera, todas na altura pedida e dentro do tamanho do pincel. A serra vai da esquerda à direita de quem ergue e a duna tem o lado íngreme à frente;
+a direção é a do momento em que se começa, e uma linha no chão a mostra antes. A cratera cava uma bacia abaixo do terreno, e essa terra paga parte da borda.
 **Pintar:** a Runa do Musgo espalha a mistura de quatro jeitos: ao acaso; por altura, do pé do morro apontado (ou da área marcada) até o topo; por inclinação, do plano
 aos paredões; ou só no lugar do tipo de bloco tocado primeiro. A ordem é a ordem em que os blocos foram escolhidos. Onde dois se encontram, a borda é irregular.
 **Espelho:** o Prumo também é espelho, um ou dois. O traço é feito de novo do outro lado, sobre o terreno de lá, e cada lado paga a própria conta. Mudar de lugar continua um só.

@@ -115,7 +115,7 @@ runes, turns its pages with magic, and knows your own keys and the recipes of yo
 | <img src="art/readme/rain.gif" width="64" alt=""> | **Rune of the Rain** | water carves gullies into a slope and leaves the earth at its foot: it costs almost no blocks | <img src="art/readme/does-rain.gif" width="100" alt=""> |
 | <img src="art/readme/river.gif" width="64" alt=""> | **Rune of the River** | carves a riverbed, with or without water | <img src="art/readme/does-river.gif" width="100" alt=""> |
 | <img src="art/readme/tide.gif" width="64" alt=""> | **Rune of the Tide** | water rises to the height you point at, never over the rim; aim at the bottom of a lake and it dries | <img src="art/readme/does-tide.gif" width="100" alt=""> |
-| <img src="art/readme/mountain.gif" width="64" alt=""> | **Rune of the Mountain** | raises a mountain with ridges | <img src="art/readme/does-mountain.gif" width="100" alt=""> |
+| <img src="art/readme/mountain.gif" width="64" alt=""> | **Rune of the Mountain** | raises a mountain: a peak, a range, a mesa, a dune or a crater | <img src="art/readme/does-mountain.gif" width="100" alt=""> |
 | <img src="art/readme/plate.gif" width="64" alt=""> | **Memory Plate** | copies, turns, mirrors and pastes a building, or moves it to another place | <img src="art/readme/does-plate.gif" width="100" alt=""> |
 | <img src="art/readme/link.gif" width="64" alt=""> | **Link** | connects the book, or a Monolith, to an Applied Energistics 2 network or to a chest | <img src="art/readme/does-link.gif" width="100" alt=""> |
 

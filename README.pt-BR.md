@@ -115,7 +115,7 @@ com magia e conhece as suas teclas e as receitas do seu mundo.
 | <img src="art/readme/rain.gif" width="64" alt=""> | **Runa da Chuva** | a água cava sulcos na encosta e deixa a terra no pé: quase não gasta bloco | <img src="art/readme/does-rain.gif" width="100" alt=""> |
 | <img src="art/readme/river.gif" width="64" alt=""> | **Runa do Rio** | cava o leito de um rio, com ou sem água | <img src="art/readme/does-river.gif" width="100" alt=""> |
 | <img src="art/readme/tide.gif" width="64" alt=""> | **Runa da Maré** | a água sobe até a altura que você apontar, sem nunca passar da borda; no fundo de um lago, ela o seca | <img src="art/readme/does-tide.gif" width="100" alt=""> |
-| <img src="art/readme/mountain.gif" width="64" alt=""> | **Runa da Montanha** | ergue uma montanha com cristas | <img src="art/readme/does-mountain.gif" width="100" alt=""> |
+| <img src="art/readme/mountain.gif" width="64" alt=""> | **Runa da Montanha** | ergue uma montanha: pico, serra, mesa, duna ou cratera | <img src="art/readme/does-mountain.gif" width="100" alt=""> |
 | <img src="art/readme/plate.gif" width="64" alt=""> | **Placa de Memória** | copia, gira, espelha e cola uma construção, ou muda ela de lugar | <img src="art/readme/does-plate.gif" width="100" alt=""> |
 | <img src="art/readme/link.gif" width="64" alt=""> | **Elo** | liga o livro, ou um Monólito, a uma rede do Applied Energistics 2 ou a um baú | <img src="art/readme/does-link.gif" width="100" alt=""> |
 

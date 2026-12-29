@@ -58,6 +58,17 @@ final class Gesture {
     /** Whether the plain makes one level of it, or steps, and of how many blocks each. */
     static int plain;
     static final int[] STEPS = {2, 3, 4, 6};
+    /** What the mountain is, and the way that was ahead when it was begun: it does not turn with the head while it is pulled up. */
+    static int heap;
+    @Nullable private static BlockPos ahead;
+
+    /** The way one looks, so many blocks on, over the ground. */
+    static BlockPos ahead(BlockPos from) {
+        if (pressing && ahead != null) return from.offset(ahead);
+        double g = Math.toRadians(Minecraft.getInstance().player.getYRot());
+        return from.offset((int) Math.round(-Math.sin(g) * 16), 0, (int) Math.round(Math.cos(g) * 16));
+    }
+
     /** How the moss lays its mix; from which height to which, when it goes by height; and what was touched first. */
     static int moss;
     static int[] range = {0, 0};
@@ -83,7 +94,7 @@ final class Gesture {
 
     /** The way the tool in the hand is in, for the ones that show it. */
     static int posture() {
-        return ClientBook.page() == Page.PLUMB ? fold : ClientBook.page() == Page.MOSS ? moss : ClientBook.page() == Page.PLAIN ? plain : turn;
+        return ClientBook.page() == Page.PLUMB ? fold : ClientBook.page() == Page.MOSS ? moss : ClientBook.page() == Page.PLAIN ? plain : ClientBook.page() == Page.MOUNTAIN ? heap : turn;
     }
 
     /** What the Plumb is: a plumb, a mirror, or two of them. */
@@ -352,6 +363,7 @@ final class Gesture {
             case PLATE -> Net.toServer(new ToServer.Point(ToServer.Use.PASTE, pasteAt(), aim.getDirection(), turn | (mirror ? 4 : 0)));
             case LINK -> Net.toServer(new ToServer.Point(ToServer.Use.LINK, at, aim.getDirection(), 0));
             default -> {
+                ahead = ahead(BlockPos.ZERO);
                 pressing = true;
                 start = at;
                 face = aim.getDirection();
@@ -839,9 +851,10 @@ final class Gesture {
 
     private static Op make(Page p, BlockPos a, BlockPos b, Direction f) {
         if (p == Page.TIDE) b = a.east(ClientBook.side() - 1); // as far as a lake can go
+        if (p == Page.MOUNTAIN) b = ahead(a);
         boolean high = p == Page.MOSS && moss == Op.BY_HEIGHT;
         if (high) b = a.atY(range[0]);
-        return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN && plain > 0 ? Op.TERRACES : 0,
+        return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN && plain > 0 ? Op.TERRACES : p == Page.MOUNTAIN ? heap : 0,
                 p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null);
     }
 

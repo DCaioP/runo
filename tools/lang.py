@@ -82,6 +82,7 @@ w('runo.mode.pebble.2', 'add', 'pôr')
 w('runo.mode.plumb.0', 'measure', 'medir')
 w('runo.mode.plumb.1', 'mirror', 'espelho')
 w('runo.mode.plumb.2', 'four corners', 'quatro cantos')
+for i, (en, pt) in enumerate((('peak', 'pico'), ('range', 'serra'), ('mesa', 'mesa'), ('dune', 'duna'), ('crater', 'cratera'))): w(f'runo.mode.mountain.{i}', en, pt)
 w('runo.mode.plain.0', 'one level', 'um nível')
 w('runo.mode.plain.1', 'steps of %s', 'degraus de %s')
 w('runo.mode.moss.0', 'mixed', 'misturado')
@@ -474,6 +475,7 @@ GUIDE = [
     ('mountain', 'rune_mountain', None, 'Mountains and rain', 'Montanhas e chuva', [
         r('rune_mountain'),
         t('Hold the {use} on the ground and look up: a hill rises, with slopes worn by the rain.', 'Segure o {use} no chão e olhe para cima: nasce um morro, com encostas gastas pela chuva.'),
+        t('{mode} gives it another shape: a range, which goes from your left to your right; a mesa, flat on top with walls around; a dune, long on your side and steep on the other; or a crater, a rim with a bowl in it.', '{mode} dá outra forma: serra, que vai da sua esquerda à sua direita; mesa, plana em cima e com paredão em volta; duna, comprida do seu lado e íngreme do outro; ou cratera, uma borda com um buraco no meio.'),
         t('{sneak} + wheel, before you begin, changes how wide it is.', '{sneak} + roda, antes de começar, muda a largura.'),
         t('A mountain takes a lot of earth. Read the bill first.', 'Montanha pede muita terra. Leia a conta antes.'),
         r('rune_rain'),

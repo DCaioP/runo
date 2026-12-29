@@ -278,6 +278,31 @@ final class WorldView {
         }
     }
 
+    /** Where the crest of what is to rise will be, on the ground: a range and a dune have a front and a back. */
+    private static void plan(BlockPos at, float shown) {
+        var s = ClientBook.selection();
+        boolean in = s != null && at.getX() >= s.minX() && at.getX() <= s.maxX() && at.getZ() >= s.minZ() && at.getZ() <= s.maxZ();
+        double r = in ? Math.min(s.getXSpan(), s.getZSpan()) / 2.0 : Gesture.size(Page.MOUNTAIN) + 0.5;
+        var to = Gesture.ahead(BlockPos.ZERO);
+        double l = Math.max(1, Math.hypot(to.getX(), to.getZ())), ax = to.getX() / l, az = to.getZ() / l;
+        int rgb = color(Page.MOUNTAIN), n = Mth.clamp((int) (r * 4), 16, 120);
+        if (Gesture.heap == Op.MESA || Gesture.heap == Op.CRATER) {
+            ring(at, r * (Gesture.heap == Op.MESA ? 0.66 : 0.56), rgb, 0.6f * shown);
+            return;
+        }
+        var view = view(at);
+        Vec3 last = null;
+        for (int i = 0; i <= n; i++) {
+            double w = (i * 2.0 / n - 1) * 0.9, u = Gesture.heap == Op.DUNE ? 0.62 * w * w * r : 0;
+            double x = at.getX() + 0.5 + ax * u - az * w * r, z = at.getZ() + 0.5 + az * u + ax * w * r;
+            int y = Terrain.surface(view, Mth.floor(x), Mth.floor(z), at.getY());
+            var here = y == Terrain.NONE ? null : new Vec3(x, y + 1.06, z);
+            float wave = (float) Math.pow(Math.max(0, Math.cos((i * 1.0 / n - Light.time() * 0.4) * Math.PI * 2)), 6);
+            if (here != null && last != null) Light.line(last, here, 0.09f, Light.fade(Light.mix(rgb, Light.PALE, wave), (0.65f + 0.35f * wave) * shown));
+            last = here;
+        }
+    }
+
     private static void pull(Page p, float shown) {
         boolean on = Gesture.dragging() && Gesture.start() != null;
         var aim = Gesture.aim;
@@ -293,6 +318,7 @@ final class WorldView {
             Light.box(one, 0.03f, Light.fade(rgb, 0.8f * shown));
             Light.side(one, face, Light.FACE, Light.fade(rgb, 0.6f * shown));
         }
+        if (p == Page.MOUNTAIN && Gesture.heap != Op.PEAK) plan(at, shown);
         if (!on) return;
         int n = Gesture.amount();
         var from = Vec3.atCenterOf(at).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.52));
