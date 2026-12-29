@@ -190,7 +190,7 @@ public final class Job {
                 long p = fills[fillAt];
                 var want = todo.map.loose.contains(p) ? null : todo.map.get(p);
                 if (stepFill(w, t, p)) fillAt++;
-                else if (status == Status.NO_MATERIAL && cutAt < cuts.length && cutStatus == Status.WORKING) status = Status.WORKING; // what is cut next may be what is missing
+                else if (status == Status.NO_MATERIAL && (cutAt < cuts.length && cutStatus == Status.WORKING || swap(w))) status = Status.WORKING; // what is cut next may be what is missing
                 if (want != null && todo.map.get(p) == null) exact.addTo(Bill.line(want), -Cost.of(want).item().getCount());
             }
             if (cutStatus != Status.WORKING) status = cutStatus;
@@ -393,6 +393,26 @@ public final class Job {
         t.fillState.add(found.state);
         budget--;
         return true;
+    }
+
+    private static final int AHEAD = 4096;
+
+    /** Something is missing: a block further on that takes the place of another, and can be paid for, goes first, for what comes out of there may be just that. */
+    private boolean swap(Worker w) {
+        for (int i = fillAt + 1; i < Math.min(fills.length, fillAt + AHEAD); i++) {
+            long p = fills[i];
+            var pos = BlockPos.of(p);
+            var want = todo.map.get(p);
+            if (want == null || !w.level().isLoaded(pos)) continue;
+            var there = w.level().getBlockState(pos);
+            if (Terrain.isOpen(there) || there == want || Terrain.isOwned(w.level(), pos, there)) continue;
+            var price = Cost.of(want);
+            if (price.free() || price.impossible() || find(w.stock(), want, price, todo.map.loose.contains(p)) == null) continue;
+            fills[i] = fills[fillAt];
+            fills[fillAt] = p;
+            return true;
+        }
+        return false;
     }
 
     private record Found(BlockState state, ItemStack item) {}

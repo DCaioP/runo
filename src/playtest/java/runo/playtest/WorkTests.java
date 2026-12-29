@@ -947,6 +947,26 @@ public final class WorkTests {
         });
     }
 
+    /** Dirt is missing for the first block, and there is some under the last one: it is fetched. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void what_is_missing_comes_from_further_on(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> x < 26 ? 8 : 12); // the work goes from the bottom up
+        b.give(Items.STONE_BRICKS, 9);
+        b.op(Page.SPROUT, b.abs(10, 8, 10), b.abs(10, 8, 10), Direction.UP, 1, 1);
+        b.data.palette.add(Blocks.STONE_BRICKS.defaultBlockState());
+        b.op(Page.MOSS, b.abs(30, 12, 30), b.abs(30, 12, 30), Direction.UP, 0, 1);
+        int all = b.draftSize();
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.check(all >= 12, "both are drawn: " + all);
+            b.check(b.at(10, 9, 10).is(Blocks.GRASS_BLOCK) || b.at(10, 9, 10).is(Blocks.DIRT), "raised with what was under the bricks: " + b.leftovers());
+            b.check(b.at(30, 12, 30).is(Blocks.STONE_BRICKS), "and the bricks are there: " + b.leftovers());
+            b.done();
+        });
+    }
+
     /** With nothing in the bag: the bill says it is all there, and so it has to be. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void dirt_turns_to_grass_with_what_it_is(GameTestHelper t) {

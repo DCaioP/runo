@@ -295,14 +295,18 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     /** What lies at the foot is what came from above: where rock was cut there is rock under the earth. And a gully that is down to the rock shows it. */
     private static void rubble(View v, BlockMap out) {
         out.cells.long2ObjectEntrySet().removeIf(e -> e.getValue().is(Terrain.TOPSOIL) && v.get(BlockPos.of(e.getLongKey())).requiresCorrectToolForDrops());
+        out.loose.clear();
+        var drawn = v.over();
+        int any = 0; // what was drawn before as "any block will do" gives nothing one could name: as many of those are put again
         var left = new java.util.HashMap<net.minecraft.world.item.Item, Integer>();
         var top = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
         for (var e : out.cells.long2ObjectEntrySet()) {
             var at = BlockPos.of(e.getLongKey());
             var was = v.get(at);
-            if (Terrain.isGround(was)) left.merge(Cost.dug(was), 1, Integer::sum);
+            if (drawn != null && drawn.loose.contains(e.getLongKey())) any++;
+            else if (Terrain.isGround(was)) left.merge(Cost.dug(was), 1, Integer::sum);
             if (e.getValue().isAir()) continue;
-            if (!out.loose.contains(e.getLongKey())) left.merge(Cost.dug(e.getValue()), -1, Integer::sum);
+            left.merge(Cost.dug(e.getValue()), -1, Integer::sum);
             top.merge(BlockPos.asLong(at.getX(), 0, at.getZ()), at.getY(), Math::max);
         }
         var rest = new java.util.ArrayList<BlockState>();
@@ -310,17 +314,21 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             var s = Cost.laid(e.getKey());
             if (s.is(Terrain.NATURAL)) for (int i = 0; i < e.getValue(); i++) rest.add(s);
         }
-        if (rest.isEmpty()) return;
+        if (rest.isEmpty() && any == 0) return;
         rest.sort(java.util.Comparator.comparing(s -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock())));
         // The deepest first, so that it is still earth on top for as long as there is any.
-        var cells = out.cells.long2ObjectEntrySet().stream().filter(e -> !e.getValue().isAir() && !out.loose.contains(e.getLongKey())).map(e -> e.getLongKey())
+        var cells = out.cells.long2ObjectEntrySet().stream().filter(e -> !e.getValue().isAir()).map(e -> e.getLongKey())
                 .sorted(java.util.Comparator.<Long>comparingInt(k -> BlockPos.getY(k) - top.get(BlockPos.asLong(BlockPos.getX(k), 0, BlockPos.getZ(k)))).thenComparing(k -> k)).toList();
         int used = 0;
         for (long k : cells) {
             var want = Cost.dug(out.get(k));
-            if (used == rest.size() || left.getOrDefault(want, 0) >= 0) continue;
+            if (left.getOrDefault(want, 0) >= 0 || used == rest.size() && any == 0) continue;
             left.merge(want, 1, Integer::sum);
-            out.put(k, rest.get(used++), false);
+            if (used < rest.size()) out.put(k, rest.get(used++), false);
+            else {
+                out.put(k, out.get(k), true);
+                any--;
+            }
         }
     }
 
