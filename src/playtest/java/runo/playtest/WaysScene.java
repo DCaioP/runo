@@ -9,7 +9,7 @@ import static runo.playtest.Playtest.*;
 
 /** The fan of ways that the mode key opens. */
 final class WaysScene {
-    private static final Page[] BAR = {Page.PEBBLE, Page.WIND, Page.SPROUT, Page.RIVER, Page.PLATE, Page.MOSS, Page.PLAIN};
+    private static final Page[] BAR = {Page.PEBBLE, Page.WIND, Page.SPROUT, Page.RIVER, Page.PLATE, Page.MOSS, Page.PLAIN, Page.TRAIL};
 
     private WaysScene() {}
 
@@ -89,7 +89,7 @@ final class WaysScene {
         shot("fan-4-wind");
         check("a number picks one", (int) kept("Gesture", "wind") == 5 && server(() -> data().pages.getStackInSlot(data().page)).getItem() == runo.registry.ModRegistry.PAGES.get(Page.WIND).get(), kept("Gesture", "wind"));
         up(mode);
-        for (var p : List.of(Page.SPROUT, Page.RIVER, Page.PLATE)) {
+        for (var p : List.of(Page.SPROUT, Page.RIVER, Page.PLATE, Page.TRAIL)) {
             page(p);
             rest(8);
             down(mode);

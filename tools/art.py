@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draws every texture of the mod. Items come from art/*.png, the rest is made here. Needs Pillow and numpy."""
-import math, os, random
+import math, os, random, re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -384,6 +384,8 @@ MODES = {
     'bridge': {**{(x, round(3 - (x - 3) ** 2 / 4.5), z): 's' for x in range(7) for z in (2, 3, 4)}, **{(x, 0, z): 'w' for x in range(1, 6) for z in range(7)}, **{(x, y, z): 'g' for x in (0, 6) for y in (0, 1) for z in range(7) if not (y == 1 and z in (2, 3, 4))}},
     'tunnel': {(x, y, z): 's' for x in range(7) for y in range(6) for z in range(7) if (x - 3) ** 2 + max(0, y - 2) ** 2 >= 4.2},
 }
+known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
+assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'
 sheet = Image.new('RGBA', (256, 256))
 for i, at in enumerate(MODES.values()): sheet.paste(cubes(at), (i % 8 * 32, i // 8 * 32))
 save(sheet, 'gui/modes')
