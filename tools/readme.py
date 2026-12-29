@@ -4,6 +4,7 @@
     tools/play/play.sh studio             films everything (FILMS=plumb,stake only those), into build/studio
     python3 tools/readme.py               writes art/readme/*.gif
     python3 tools/readme.py plumb banner  only those
+    python3 tools/readme.py social        art/social.png, the picture of a link to the project
 
 Needs Pillow and numpy. A GIF knows no half transparency, so everything gets a dark edge that sits well on a light page and on a dark one.
 """
@@ -161,23 +162,24 @@ def shape(x, k):
     return rough * (1 - k) + wanted * k
 
 
-def landscape(u):
-    """The sky of the logo and three rows of hills; the last is redrawn in light and then made, and goes back at the end."""
-    px = np.zeros((H, W, 3), dtype=np.uint8)
-    y, x = np.mgrid[0:H, 0:W]
-    t = np.clip(y / 74 * (len(SKY) - 1) + np.where((x + y) % 2, .25, -.25), 0, len(SKY) - 1)
+def landscape(u, more=0):
+    """The sky of the logo, `more` pixels taller, and three rows of hills; the last is redrawn in light and then made, and goes back at the end."""
+    high_ = H + more
+    px = np.zeros((high_, W, 3), dtype=np.uint8)
+    y, x = np.mgrid[0:high_, 0:W]
+    t = np.clip(y / (74 + more) * (len(SKY) - 1) + np.where((x + y) % 2, .25, -.25), 0, len(SKY) - 1)
     px[:] = np.array(SKY, dtype=np.uint8)[np.rint(t).astype(int)]
     r = random.Random(3)
     for _ in range(46):
-        sx, sy, at = r.randrange(W), r.randrange(38), r.random()
+        sx, sy, at = r.randrange(W), r.randrange(38 + more), r.random()
         lit = 0.5 + 0.5 * wave(u + at)
         if lit > 0.3: px[sy, sx] = PALE if lit > 0.8 else (150, 122, 150)
     for k, (top, body, base) in enumerate(HILLS[:2]):
         for cx in range(W):
-            high = base - round([5 * math.sin(cx / 21 + 1.2) + 3 * math.sin(cx / 9.1), 6 * math.sin(cx / 27 + 3.6) + 2.4 * math.sin(cx / 8.3 + 1)][k])
+            high = base + more - round([5 * math.sin(cx / 21 + 1.2) + 3 * math.sin(cx / 9.1), 6 * math.sin(cx / 27 + 3.6) + 2.4 * math.sin(cx / 8.3 + 1)][k])
             px[high:, cx] = body
             px[high:high + 2, cx] = top
-            for yy in range(high + 3, H):
+            for yy in range(high + 3, high_):
                 if (cx * 7 + yy * 13) % 11 == 0: px[yy, cx] = [max(0, v - 10) for v in body]
             run = (cx / W - u * (1 if k else -1)) % 1  # light runs along the contour lines
             px[high, cx] = PALE if run < 0.05 else GOLD if k or run < 0.12 else (188, 150, 110)
@@ -187,14 +189,14 @@ def landscape(u):
     plan = lambda c: 0.06 + 0.0022 * c < u < 0.40 + 0.0032 * c
     last = None
     for c in range(wide):
-        now = base - round(shape(c, done(c)) )
-        want = base - round(shape(c, 1))
+        now = base + more - round(shape(c, done(c)))
+        want = base + more - round(shape(c, 1))
         x0 = c * 4
         px[now:, x0:x0 + 4] = body
         px[now:now + 3, x0:x0 + 4] = top
         px[now, x0:x0 + 4] = [min(255, v + 26) for v in top]
         px[now + 3, x0 + 1:x0 + 3] = top
-        for yy in range(now + 4, H):
+        for yy in range(now + 4, high_):
             for xx in range(x0, x0 + 4):
                 if (xx * 5 + yy * 11) % 13 == 0: px[yy, xx] = [max(0, v - 12) for v in body]
         if plan(c) and want != now:  # red leaves, blue comes in
@@ -251,7 +253,7 @@ def edged(a, n):
 
 def aura(shape_, cx, cy, wide, high, k):
     """A glow in steps, as large as the pixels of the landscape."""
-    y, x = np.mgrid[0:H, 0:W]
+    y, x = np.mgrid[0:shape_[0] // PX, 0:W]
     r = np.hypot((x + .5 - cx / PX) / (wide / PX), (y + .5 - cy / PX) / (high / PX))
     v = np.clip(1 - r, 0, 1) * k
     v = np.floor(v * 7 + np.where((x + y) % 2, .3, -.0)) / 7
@@ -287,11 +289,34 @@ def banner():
     return 'banner', gif(OUT / 'banner.gif', out, delay, 127)
 
 
-def make(name): return banner() if name == 'banner' else icon(name)
+def social():
+    """What is seen where somebody pastes the address of the project: 1280 x 640, still, with a draft over the land. GitHub takes it by hand, in Settings."""
+    u, more = .37, 60
+    px = landscape(u, more).repeat(PX, 0).repeat(PX, 1).astype(np.float32)
+    book = film('tools', False, 560)[0]
+    bx, by = 330, 330
+    lit = aura(px.shape, bx, by, 440, 340, .56)
+    px = px * (1 - lit) + np.array(GOLD, dtype=np.float32) * lit
+    r = random.Random(11)
+    for _ in range(34):
+        x, y, colour, big = bx + (r.random() - .5) * 560, by + 60 - r.random() * 330, r.choice((PALE, GOLD, GOLD)), r.randint(1, 2) * PX
+        x, y = int(x // PX * PX), int(y // PX * PX)
+        px[max(0, y):y + big, x:x + big] = colour
+    im = Image.fromarray(px.astype(np.uint8))
+    title(ImageDraw.Draw(im), .7, 640, 190, 22)
+    px = np.asarray(im, dtype=np.float32).copy()
+    b = edged(np.pad(book[len(book) * 7 // 10], ((4, 4), (4, 4), (0, 0))), 3)
+    paste(px, b, bx - b.shape[1] // 2, by - b.shape[0] // 2)
+    path = ROOT / 'art/social.png'
+    Image.fromarray(px.clip(0, 255).astype(np.uint8)).save(path, optimize=True)
+    return 'social', path.stat().st_size
+
+
+def make(name): return {'banner': banner, 'social': social}[name]() if name in ('banner', 'social') else icon(name)
 
 
 if __name__ == '__main__':
-    names = sys.argv[1:] or sorted(p.parent.name for p in STUDIO.glob('*/film.txt')) + ['banner']
+    names = sys.argv[1:] or sorted(p.parent.name for p in STUDIO.glob('*/film.txt')) + ['banner', 'social']
     with ProcessPoolExecutor(3) as pool:
         total = 0
         for name, size in pool.map(make, names):
