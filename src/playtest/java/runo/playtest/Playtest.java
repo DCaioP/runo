@@ -237,6 +237,10 @@ public final class Playtest {
         rest(4);
         if (!data().open) tap(code("key.runo.book"));
         until(40, () -> data().open && runo.client.ClientBook.open());
+        server(() -> { // what a scene without the book at hand could not erase
+            for (int i = 0; i < BookData.DRAFTS; i++) if (data().drafts[i] != null) runo.book.Grimoire.act(me(), runo.net.ToServer.Action.FORGET, i);
+            data().undo.clear();
+        });
         rest(16);
     }
 
