@@ -459,6 +459,93 @@ final class ShowScene {
             look(7, g + 1, 3, 10);
         });
 
+        take("mold", () -> {
+            bag(Items.POLISHED_ANDESITE, Items.STONE_BRICKS, Items.STONE_BRICK_WALL, Items.LANTERN, Items.POLISHED_ANDESITE, Items.DIRT);
+            land(g, (x, z) -> Math.abs(x - 7 - Math.sin(z * 0.3)) < 6 ? -9 : 1.6 * Math.sin(x * 0.16 + 1) * Math.cos(z * 0.13) + hill(x + 12, z - 24, 9, 10), Blocks.GRASS_BLOCK, Blocks.DIRT);
+            turn(0, g + 13, -16, 5, g, 1);
+        }, () -> {
+            MoldScene.enter();
+            rest(8);
+            for (int i = 2; i < 5; i++) {
+                MoldScene.line(i);
+                rest(16);
+            }
+            MoldScene.word("molds.add");
+            rest(8);
+            MoldScene.take(Blocks.POLISHED_ANDESITE, "polished andesite");
+            MoldScene.at(-3, 0);
+            button(HIT, true);
+            for (int s = -3; s <= 0; s++) {
+                MoldScene.at(s, 0);
+                rest(3);
+            }
+            button(HIT, false);
+            rest(6);
+            MoldScene.take(Blocks.STONE_BRICK_WALL, "brick wall");
+            MoldScene.at(3, 1);
+            rest(3);
+            click(HIT);
+            for (int i = 0; i < 5; i++) {
+                MoldScene.to(MoldScene.n("LEFT") + MoldScene.n("WIDE") - 3, 149);
+                click(HIT);
+                rest(2);
+            }
+            MoldScene.slice(0);
+            rest(6);
+            MoldScene.take(Blocks.LANTERN, "lantern");
+            MoldScene.at(3, 2);
+            rest(3);
+            click(HIT);
+            rest(5);
+            MoldScene.take(Blocks.STONE_BRICKS, "stone bricks");
+            for (int s = 1; s < 3; s++) {
+                MoldScene.at(s, -1);
+                rest(2);
+                click(HIT);
+                MoldScene.to(MoldScene.n("GRID_X") + (s + 5.5) * MoldScene.n("CELL"), MoldScene.n("FEET_Y") + 3);
+                rest(2);
+                click(HIT);
+                rest(3);
+            }
+            MoldScene.slice(0);
+            MoldScene.to(MoldScene.n("RIGHT") + 30, MoldScene.n("SHOWN_Y") + 40);
+            button(HIT, true);
+            for (int i = 0; i < 14; i++) MoldScene.to(MoldScene.n("RIGHT") + 30 + i * 5, MoldScene.n("SHOWN_Y") + 40);
+            button(HIT, false);
+            rest(12);
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
+            rest(8);
+            way(1);
+            look(-1.5, aimed(-1.5, 2, g), 2, 10);
+            rest(6);
+            click(USE);
+            rest(6);
+            look(15.5, aimed(15.5, 3, g), 3, 16);
+            rest(12);
+            click(USE);
+            rest(6);
+            click(USE);
+            rest(14);
+            work(900);
+            look(5, g - 2, 3, 12);
+            rest(20);
+            way(0);
+            for (var p : new double[][]{{-3, 2}, {-9, 3}, {-13, 10}}) {
+                look(p[0], aimed(p[0], p[1], g), p[1], 10);
+                rest(4);
+                click(USE);
+                rest(5);
+            }
+            click(USE);
+            rest(14);
+            work(900);
+            look(0, g + 1, 4, 14);
+            rest(10);
+            MoldScene.enter();
+            MoldScene.line(0);
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
+        }, Page.TRAIL, Page.MOSS);
+
         take(Page.SEED, Page.MOSS, () -> {
             bag(Items.BONE_MEAL);
             land(g, (x, z) -> 2 * Math.sin(x * 0.15) * Math.cos(z * 0.13) + hill(x + 6, z - 26, 7, 12), Blocks.GRASS_BLOCK, Blocks.DIRT);

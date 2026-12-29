@@ -29,16 +29,16 @@ final class MoldScene {
 
     private MoldScene() {}
 
-    private static int n(String name) {
+    static int n(String name) {
         return (int) kept("MoldScreen", name);
     }
 
     /** Moves the pointer to a place of the open leaves, counted from the corner of the book. */
-    private static void to(double x, double y) {
+    static void to(double x, double y) {
         aim((int) field(MC.screen, "left") + x, (int) field(MC.screen, "top") + y);
     }
 
-    private static void at(int side, int up) {
+    static void at(int side, int up) {
         to(n("GRID_X") + (side + Mold.HALF + 0.5) * n("CELL"), n("GRID_Y") + (Mold.UP - up + 0.5) * n("CELL"));
     }
 
@@ -46,7 +46,7 @@ final class MoldScene {
         return MC.screen != null && MC.screen.getClass().getSimpleName().equals("MoldScreen");
     }
 
-    private static void enter() {
+    static void enter() {
         down(sneak());
         rest(2);
         tap(code("key.runo.mode"));
@@ -56,7 +56,7 @@ final class MoldScene {
     }
 
     /** A word on the leaves, by the name of its text. */
-    private static void word(String key) {
+    static void word(String key) {
         var want = game(() -> Component.translatable("runo.screen." + key).getString());
         for (var w : List.copyOf((List<?>) field(MC.screen, "words")))
             if (((Component) field(w, "text")).getString().equals(want)) {
@@ -69,19 +69,19 @@ final class MoldScene {
         check("there is a word for it", false, key);
     }
 
-    private static void line(int i) {
+    static void line(int i) {
         to(n("RIGHT") + 40, n("LIST_Y") + (i - (int) field(MC.screen, "from")) * n("LINE") + 4);
         click(HIT);
         rest(3);
     }
 
-    private static void slice(int j) {
+    static void slice(int j) {
         to(n("LEFT") + (j + 0.5) * Math.min(11, (double) n("WIDE") / mold().length), n("SLICES_Y") + 4);
         click(HIT);
         rest(2);
     }
 
-    private static void take(Block b, String text) {
+    static void take(Block b, String text) {
         to(n("LEFT") + (n("PAINTS") + 0.5) * n("PAINT"), n("PAINTS_Y") + 8);
         click(HIT);
         rest(3);
@@ -359,6 +359,7 @@ final class MoldScene {
             shot("mold-10-" + code);
         }
         game(() -> runo.client.Words.choose("en_us"));
+        line(0); // as the other scenes find it
         tap(GLFW.GLFW_KEY_ESCAPE);
     }
 
