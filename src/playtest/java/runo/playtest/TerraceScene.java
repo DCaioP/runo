@@ -50,6 +50,7 @@ final class TerraceScene {
         });
         hover(4, g + 22, -20, 4, g + 7, 6);
         page(Page.PLAIN);
+        while ((int) kept("Gesture", "plain") != 0) tap(code("key.runo.mode")); // whatever way the scene before left it in
         rest(20);
         shot("terrace-0-level");
         down(sneak());

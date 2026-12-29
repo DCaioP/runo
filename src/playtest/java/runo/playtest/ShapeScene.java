@@ -421,9 +421,9 @@ final class ShapeScene {
         film("glass-4-floating", 3, 8);
 
         // The same work with ten of them is over in less than a third of the time.
-        stand(-10, -14, 0.5, Land.height(0, 0) + 1, 0.5);
         int[] took = new int[2];
         for (int n = 0; n < 2; n++) {
+            stand(-10, -14, 0.5, Land.height(0, 0) + 1, 0.5); // the work lifts who is in its way, and who flies does not come down when it is undone
             int left = n == 0 ? 10 : 0;
             server(() -> {
                 for (int i = 3; i < 5; i++) data().tools.setStackInSlot(i, left == 0 ? ItemStack.EMPTY : new ItemStack(ModRegistry.HOURGLASS.get(), left / 2));
@@ -440,7 +440,10 @@ final class ShapeScene {
             var done = until(1200, () -> server(() -> runo.book.Works.of(level().getServer()).byBook(me().getUUID()) != null)) ? 1 : 0;
             long t = level().getGameTime();
             if (n == 0) shot("glass-5-working");
-            check("done", finish(1200) && done == 1, "still working");
+            check("done", finish(1200) && done == 1, server(() -> {
+                var j = runo.book.Works.of(level().getServer()).byBook(me().getUUID());
+                return j == null ? "nothing to be done" : j.status + " " + j.missing + ", " + j.remaining() + " of " + j.total + ", aside " + j.aside;
+            }));
             took[n] = (int) (level().getGameTime() - t);
             System.out.println("[playtest] " + left + " hourglasses: " + most + " blocks in " + took[n] + " ticks");
             tap(code("key.runo.undo"));
