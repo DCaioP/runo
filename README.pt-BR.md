@@ -220,8 +220,8 @@ As imagens animadas desta página são os modelos de verdade: o robô filma cada
 
 ## Como foi feito
 
-O código, os textos e a arte deste mod foram feitos com IA (Claude, da Anthropic), a partir das ideias, das escolhas e da direção de uma pessoa que
-joga. Está escrito aqui para ninguém precisar adivinhar.
+O Runo é o projeto de uma pessoa, que o desenhou, pensou a engenharia e responde por tudo. Ele foi programado com o auxílio de IA (Claude, da
+Anthropic), uma ferramenta usada no código, nos textos e na arte. Está escrito aqui para ninguém precisar adivinhar.
 
 O Runo não tem código de outros mods, mas aprendeu com o que eles fazem: WorldEdit, FastAsyncWorldEdit, VoxelSniper, Litematica, Building
 Gadgets 2 e Create. Obrigado.

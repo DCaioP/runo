@@ -220,8 +220,8 @@ The moving pictures on this page are the real models: the robot films them in th
 
 ## How it was made
 
-The code, the texts and the art of this mod were made with AI (Claude, by Anthropic), from the ideas, the choices and the direction of a human
-player. It is said here so that nobody has to guess.
+Runo is the project of one person, who designed it, thought out its engineering and answers for all of it. It was programmed with the help of AI (Claude,
+by Anthropic), a tool used for the code, the texts and the art. It is said here so that nobody has to guess.
 
 Runo contains no code from other mods, but it learned from what they do: WorldEdit, FastAsyncWorldEdit, VoxelSniper, Litematica, Building
 Gadgets 2 and Create. Thank you.

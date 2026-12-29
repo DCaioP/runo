@@ -28,9 +28,10 @@ Rules checked in December 2026: [CurseForge moderation policies](https://support
 
 ## Modrinth
 
-**As the rules stand, this mod cannot be a public project there.** Since August 2026 a project made mainly by AI may not be listed publicly, and icon and gallery
-may not be AI-made. Projects that only had AI help are welcome, with the disclosure "Contains AI-generated content". The honest options are an unlisted project,
-or a public one after people have rewritten and redrawn enough of it for the human part to be the main one. Do not send it as something it is not.
+**Ask their moderators before sending it.** Runo is one person's project, with AI as a tool, and says so. But since August 2026 the rule there looks at how much of the work came out
+of AI, not at who directed it: a project whose code or images are mostly AI output may not be listed publicly, and icon and gallery may not be AI-made. What is accepted needs the
+disclosure "Contains AI-generated content". Tell them plainly how the code and the art were made and let them decide; until then, an unlisted project at most. Do not send it as
+something it is not.
 
 ## Before each release
 

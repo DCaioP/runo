@@ -5,7 +5,7 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 
 ## Onde está cada coisa
 - `docs/ROTEIRO.md`: história, as quatro leis, preços, jornada. É a referência do que o mod *é*; mudou uma regra, mude lá.
-- `docs/PUBLISHING.md`: lojas e lista de antes de cada versão. O Modrinth não aceita como público um mod feito principalmente por IA; não esconder isso.
+- `docs/PUBLISHING.md`: lojas e lista de antes de cada versão. O Runo é o projeto de uma pessoa, que pensou a engenharia e responde por tudo, programado com o auxílio de IA: dizer sempre assim, sem esconder a IA. Para o Modrinth, perguntar à moderação antes.
 - `src/main/java/runo/`
   - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`). `Mold` é o molde da trilha, `Cast` o assenta numa linha com curvas, `Joints` liga cercas e muros antes de existirem.
   - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar.

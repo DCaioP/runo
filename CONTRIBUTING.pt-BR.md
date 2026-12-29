@@ -93,10 +93,10 @@ Os dois primeiros também rodam no GitHub a cada pull request; se você não con
 - Mudou uma mensagem em `net`? Suba o `Net.VERSION`: cliente e servidor precisam trocar juntos.
 - Quem joga vai notar? Ponha uma linha no `CHANGELOG.md`, em inglês.
 
-## Feito com IA, e o seu também pode ser
+## IA aqui é ferramenta
 
-A maior parte deste mod foi feita com IA, e o README diz isso. Você pode usar também, ou não; os dois jeitos são bem-vindos. Se usar, diga no pull request, e mande só o que
-você leu, testou no jogo e sabe explicar.
+O Runo foi programado com o auxílio de IA, e o README diz isso. Você pode usar também, ou não; os dois jeitos são bem-vindos. Quem manda o trabalho responde por ele: diga no pull
+request que usou IA, e mande só o que você leu, testou no jogo e sabe explicar.
 
 ## De quem é o trabalho
 

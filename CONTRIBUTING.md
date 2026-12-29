@@ -93,10 +93,10 @@ The first two also run on GitHub for every pull request, so if you cannot run th
 - Changed a message in `net`? Raise `Net.VERSION`: client and server have to change together.
 - Something players will notice? Add a line to `CHANGELOG.md`.
 
-## Made with AI, and so may yours be
+## AI is a tool here
 
-Most of this mod was made with AI, and the README says so. You may use it too, or not; both are welcome. If you do, say it in the pull request, and send only what you have
-read, tried in the game and can answer questions about.
+Runo was programmed with the help of AI, and the README says so. You may use it too, or not; both are welcome. Whoever sends the work answers for it: say in the pull request that
+you used AI, and send only what you have read, tried in the game and can answer questions about.
 
 ## Whose work it is
 
