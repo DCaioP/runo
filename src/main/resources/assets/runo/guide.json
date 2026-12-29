@@ -294,13 +294,25 @@
     "t": "runo.guide.path.1"
    },
    {
-    "r": "rune_river"
+    "r": "rune_trail"
    },
    {
     "t": "runo.guide.path.3"
    },
    {
     "t": "runo.guide.path.4"
+   },
+   {
+    "t": "runo.guide.path.5"
+   },
+   {
+    "r": "rune_river"
+   },
+   {
+    "t": "runo.guide.path.7"
+   },
+   {
+    "t": "runo.guide.path.8"
    }
   ]
  },

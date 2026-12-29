@@ -16,7 +16,7 @@ for k, en, pt in [
     ('item.runo.plumb', 'Plumb', 'Prumo'), ('item.runo.stake', 'Stake', 'Estaca'),
     ('item.runo.rune_plain', 'Rune of the Plain', 'Runa da Planície'), ('item.runo.rune_wind', 'Rune of the Wind', 'Runa do Vento'), ('item.runo.rune_slope', 'Rune of the Slope', 'Runa da Ladeira'),
     ('item.runo.rune_sprout', 'Rune of the Sprout', 'Runa do Broto'), ('item.runo.rune_well', 'Rune of the Well', 'Runa do Poço'), ('item.runo.rune_moss', 'Rune of the Moss', 'Runa do Musgo'),
-    ('item.runo.rune_river', 'Rune of the River', 'Runa do Rio'), ('item.runo.rune_mountain', 'Rune of the Mountain', 'Runa da Montanha'), ('item.runo.rune_pebble', 'Rune of the Pebble', 'Runa do Seixo'), ('item.runo.rune_compass', 'Rune of the Compass', 'Runa do Compasso'), ('item.runo.telurite_hourglass', 'Telurite Hourglass', 'Ampulheta de Telurita'),
+    ('item.runo.rune_river', 'Rune of the River', 'Runa do Rio'), ('item.runo.rune_mountain', 'Rune of the Mountain', 'Runa da Montanha'), ('item.runo.rune_pebble', 'Rune of the Pebble', 'Runa do Seixo'), ('item.runo.rune_compass', 'Rune of the Compass', 'Runa do Compasso'), ('item.runo.rune_trail', 'Rune of the Trail', 'Runa da Trilha'), ('item.runo.telurite_hourglass', 'Telurite Hourglass', 'Ampulheta de Telurita'),
     ('item.runo.memory_plate', 'Memory Plate', 'Placa de Memória'), ('item.runo.link', 'Link', 'Elo'), ('item.runo.heart_of_the_mountain', 'Heart of the Mountain', 'Coração da Montanha'),
     ('block.runo.telurite_block', 'Block of Telurite', 'Bloco de Telurita'), ('block.runo.telurite_nest', 'Telurite Nest', 'Ninho de Telurita'),
     ('block.runo.small_telurite_bud', 'Small Telurite Bud', 'Cristal de Telurita Pequeno'), ('block.runo.medium_telurite_bud', 'Medium Telurite Bud', 'Cristal de Telurita Médio'),
@@ -64,6 +64,7 @@ P = {
     'link': (('Ties the book to a network or a chest', 'Liga o livro a uma rede ou a um baú'), ('{use} on a network block or a chest   {use} on a Monolith: tie it too', '{use} num bloco da rede ou num baú   {use} num Monólito: ligar ele também')),
     'river': (('Carves a river bed with natural banks', 'Cava um leito de rio com margem natural'), ('{use} and drag: from here to there   {sneak} + wheel: width', '{use} e arrastar: daqui até lá   {sneak} + roda: largura')),
     'pebble': (('The brush to sculpt with: rounds, carves or adds, on any side', 'O pincel de lapidar: arredonda, tira ou põe, de qualquer lado'), ('Hold {use}: sculpt   {sneak} + wheel: brush size', 'Segurar {use}: lapidar   {sneak} + roda: tamanho')),
+    'trail': (('A trail that bends through every point', 'Uma trilha que faz curva por todos os pontos'), ('{use}: set a post   Again on the last: done   Held: draw by hand   {hit}: take the last back, or pick a block   {sneak} + wheel: width', '{use}: fincar um poste   De novo no último: pronto   Segurado: desenhar à mão   {hit}: tirar o último, ou escolher bloco   {sneak} + roda: largura')),
     'compass': (('Builds shapes: walls, floors, towers, domes', 'Constrói formas: paredes, pisos, torres, cúpulas'), ('{use} and drag: draw   Wheel, while dragging: height   {hit}: pick a block   {sneak} + wheel: full or hollow', '{use} e arrastar: desenhar   Roda, arrastando: altura   {hit}: escolher bloco   {sneak} + roda: cheia ou oca')),
     'mountain': (('Raises a weathered hill', 'Ergue um morro com cara de natureza'), ('Hold {use} and pull: raise   {sneak} + wheel: size', 'Segurar {use} e puxar: erguer   {sneak} + roda: tamanho')),
 }
@@ -84,6 +85,8 @@ w('runo.mode.compass.5', 'tower', 'torre')
 w('runo.mode.compass.6', 'dome', 'cúpula')
 w('runo.mode.compass.7', 'sphere', 'esfera')
 w('runo.mode.compass.8', 'cone', 'cone')
+w('runo.hud.trail', '%s long', '%s de comprimento')
+w('runo.hud.trail.end', 'click: done', 'clique: pronto')
 w('runo.hud.full', 'full', 'cheia')
 w('runo.hud.thick', 'hollow, wall of %s', 'oca, parede de %s')
 w('runo.hud.wide', '%s thick', 'grossura %s')
@@ -379,9 +382,13 @@ GUIDE = [
         r('rune_wind'),
         t('Rune of the Wind: hold the {use} over steps and edges. The longer you hold, the smoother it gets.', 'Runa do Vento: segure o {use} sobre degraus e quinas. Quanto mais tempo, mais liso fica.'),
         t('{mode} makes it stronger, {sneak} + {mode} softer. At full strength a small hill comes out nearly flat.', '{mode} deixa mais forte, {sneak} + {mode} mais fraco. Na força máxima, um morro pequeno fica quase plano.')]),
-    ('path', 'rune_slope', None, 'Ramps and rivers', 'Rampas e rios', [
+    ('path', 'rune_slope', None, 'Ways and rivers', 'Caminhos e rios', [
         r('rune_slope'),
         t('Rune of the Slope: hold the {use} where the ramp begins and let go where it ends. It joins the two heights.', 'Runa da Ladeira: segure o {use} onde a rampa começa e solte onde ela termina. Ela liga as duas alturas.'),
+        r('rune_trail'),
+        t('Rune of the Trail: each click of the {use} sets a post, and the trail bends through all of them. Click the last one again and it is drawn.', 'Runa da Trilha: cada clique do {use} finca um poste, e a trilha faz curva por todos. Clique de novo no último e ela fica desenhada.'),
+        t('Held down, the {use} draws it by hand, following where you look. The {hit} takes the last post back.', 'Segurado, o {use} desenha à mão, seguindo o seu olhar. O {hit} tira o último poste.'),
+        t('It is level from side to side and never too steep to walk. It is worn earth, or the blocks you choose with the {hit} before the first post.', 'Ela é plana de um lado ao outro e nunca íngreme demais para andar. É de terra batida, ou dos blocos que você escolher com o {hit} antes do primeiro poste.'),
         r('rune_river'),
         t('Rune of the River: hold the {use} where the river begins and let go where it ends. Before letting go, the wheel changes the depth.', 'Runa do Rio: segure o {use} onde o rio começa e solte onde ele termina. Antes de soltar, a roda muda a profundidade.'),
         t('{mode} chooses between water and a dry bed.', '{mode} escolhe entre água e leito seco.')]),

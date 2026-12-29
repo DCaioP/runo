@@ -249,7 +249,8 @@ GLIFO = {  # 6x6 no meio da pedra: um desenho por runa
 'ladeira': '.....M ....MM ...MMM ..MM.M .MM..M MMMMMM', 'broto': '..MM.. .MMMM. MMMMMM ..WW.. ..WW.. WWWWWW',
 'poco': 'WWWWWW ..WW.. ..WW.. MMMMMM .MMMM. ..MM..', 'musgo': 'M.W.M. .M.W.M W.M.W. .W.M.M M.M.W. .M.W.M',
 'rio': 'MM.... .MMM.. ...MM. ..WW.. .WW... WWW...', 'montanha': '..M... .MWM.. .M.M.M M...MM M....M MMMMMM', 'seixo': '.MMMM. MWWMMM MWMMMM .MMMM. ...... WW..WW',
-'compasso': '..MM.. ..MM.. .M..M. .M..M. M....M W.WW.W'}
+'compasso': '..MM.. ..MM.. .M..M. .M..M. M....M W.WW.W',
+'trilha': '....MM ...MW. ..MM.. .WM... .MM... MMW...'}
 lisa = [l[:4] + l[4:12].replace('M', 's').replace('W', 's') + l[12:] for l in I.pop('runa').strip('\n').split('\n')]
 for nome, g in GLIFO.items():
     L = [list(l) for l in lisa]

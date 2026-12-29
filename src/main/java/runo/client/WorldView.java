@@ -154,11 +154,11 @@ final class WorldView {
     private static void page(Page p, float shown, Matrix4f pose, RenderLevelStageEvent e, Vec3 cam) {
         if (p == Page.PLUMB) contours(shown);
         if (Gesture.rub() != null) {
-            rub(Gesture.rub(), Gesture.size(p), p, shown);
+            rub(Gesture.rub(), Gesture.rubber(p), p, shown);
             return;
         }
         var aim = Gesture.aim;
-        if (aim == null && !Gesture.dragging()) return;
+        if (aim == null && !Gesture.dragging() && (p != Page.TRAIL || Gesture.path.isEmpty())) return;
         switch (p) {
             case PLUMB -> plumb(aim.getBlockPos(), shown);
             case STAKE -> {
@@ -169,6 +169,7 @@ final class WorldView {
             case SPROUT, WELL, MOUNTAIN -> pull(p, shown);
             case SLOPE, RIVER -> along(p, shown);
             case COMPASS -> compass(shown);
+            case TRAIL -> trail(shown);
             case PEBBLE -> {
                 if (aim != null) ball(aim.getBlockPos(), aim.getDirection(), Gesture.size(p), shown);
             }
@@ -187,6 +188,7 @@ final class WorldView {
             case RIVER -> 0x6FC3FF;
             case MOUNTAIN -> 0xD9C7A2;
             case COMPASS -> 0x9BE0D0;
+            case TRAIL -> 0xF0C27A;
             case PEBBLE -> Gesture.sculpt == Op.CARVE ? 0xFF8A5C : Gesture.sculpt == Op.GROW ? 0x6FC3FF : 0xF2E6CC; // red leaves, blue comes in
             default -> Light.GOLD;
         };
@@ -368,6 +370,30 @@ final class WorldView {
         Light.line(foot, foot.add(0, high, 0), 0.07f, Light.fade(rgb, 0.8f * shown));
         for (int i = 1; i <= high; i++) Light.billboard(foot.add(0, i, 0), i % 5 == 0 ? 0.24f : 0.12f, 0, Light.DOT, Light.fade(Light.PALE, 0.9f * shown));
         Light.billboard(foot.add(0, high, 0), 0.4f, (float) t, Light.GEM, Light.fade(Light.PALE, shown));
+    }
+
+    /** A thread over the middle of it, from post to post, with lights that walk along; and what the next click would do. */
+    private static void trail(float shown) {
+        var aim = Gesture.aim;
+        var path = Gesture.path;
+        double t = Light.time();
+        int rgb = color(Page.TRAIL);
+        boolean closes = Gesture.closes();
+        if (aim != null && !closes) brush(aim.getBlockPos(), Gesture.size(Page.TRAIL), Page.TRAIL, shown);
+        var mid = Gesture.middle;
+        for (int i = 1; i < mid.size(); i++) {
+            float walk = (float) Math.pow(Math.max(0, Math.cos((i * 0.5 - t * 7) * 0.42)), 18);
+            Light.line(mid.get(i - 1), mid.get(i), 0.05f + 0.05f * walk, Light.fade(Light.mix(rgb, Light.PALE, walk), (0.55f + 0.45f * walk) * shown));
+        }
+        for (int i = 0; i < path.size(); i++) {
+            var at = Vec3.atBottomCenterOf(path.get(i)).add(0, 1.06, 0);
+            post(at, rgb, shown);
+            Light.billboard(at.add(0, 1.25, 0), i == path.size() - 1 ? 0.45f : 0.3f, (float) t, Light.GEM, Light.fade(i == path.size() - 1 ? Light.PALE : rgb, shown));
+        }
+        if (path.size() < 2) return;
+        // The place that ends it asks to be touched.
+        var last = Vec3.atBottomCenterOf(path.get(path.size() - 1)).add(0, 1.08, 0);
+        hoop(last, closes ? 1.1 : 0.75 + 0.2 * Light.pulse(3, 0), t * 2.4, closes ? Light.GOLD : rgb, closes ? shown : 0.6f * shown);
     }
 
     /** A flat circle of light with a brighter spot that goes round it. */

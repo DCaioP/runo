@@ -13,11 +13,13 @@ First release.
 - The books write themselves: every letter is born as a rune and dries into ink, and a leaf made of light turns the pages.
 - The grimoire, in copper, diamond and netherite, with a diary, two bars of nine pages, room for every page there is, and slots for a pickaxe, a shovel and an axe. With the book open,
   `B` opens its screen, and the end of the bar says so. `V`, or sprint and the wheel, goes from one bar to the other.
-- Pages: Plumb, Stake, ten runes (Plain, Wind, Slope, Sprout, Well, Moss, Pebble, Compass, River, Mountain), Memory Plate and Link.
+- Pages: Plumb, Stake, eleven runes (Plain, Wind, Slope, Sprout, Well, Moss, Pebble, Compass, Trail, River, Mountain), Memory Plate and Link.
 - The Pebble is the brush to sculpt with. It polishes, carves a layer off or adds one, on floors, walls and ceilings, and on what is only drawn; at its smallest it works
   block by block. The Wind has five strengths, on the mode key.
 - The Compass builds shapes: line, wall, floor, box, disc, tower, dome, sphere and cone, full or hollow, as tall as the wheel says while they are dragged; a line bends into an arch or
   a hanging rope. They are made of the block they are begun on, or of the mix that was picked, and walls reach down to the ground. They never dig and never replace what is built.
+- The Trail bends through every post that is set, or follows the eye while the button is held. The ground is made level from side to side and easy to walk, with banks that come to meet
+  it. It is worn earth, or paved with the mix that was picked.
 - A tap of the mode key goes on to the next way a rune can work; held, it opens all of them as a fan, with a picture of each: the wheel goes over them and a number picks one.
 - The middle button puts the block one aims at in the hand, to be placed by hand while the book stays open: from the bag, or a stack of it from the base. It also reads
   what is only drawn, and choosing a page brings the rune back.

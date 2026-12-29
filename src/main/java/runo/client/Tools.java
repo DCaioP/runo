@@ -176,6 +176,7 @@ final class Tools {
                 float c = t * 3.1f;
                 yield new float[]{0.56f - 0.12f * h + 0.03f * h * Mth.cos(c), -0.44f + 0.04f * h + beat(use, 0, 0, 0.1f, 0.06f, 0.24f, -0.05f, 0.5f, 0), -0.92f - 0.10f * h - 0.03f * h * Mth.sin(c), -10 - 14 * h, 8 + 4 * h * Mth.cos(c), 8 - 4 * h + 4 * h * Mth.sin(c)};
             }
+            case TRAIL -> new float[]{0.56f - 0.02f * h, -0.42f - 0.07f * h + beat(use, 0, 0, 0.09f, 0.08f, 0.2f, -0.05f, 0.4f, 0) + 0.006f * h * Mth.sin(spin * 0.2f), -0.90f - 0.10f * h, -10 - 24 * h, 10, 8 + 2 * h};
             case MOUNTAIN -> {
                 float blow = h * (0.35f + 0.65f * amount);
                 yield new float[]{0.56f - 0.24f * h + Mth.sin(t * 61) * 0.003f * blow, -0.42f + 0.05f * h + Mth.sin(t * 53) * 0.003f * blow, -0.90f + 0.10f * h - beat(use, 0, 0, 0.1f, 0.06f, 0.3f, 0), -4 - 28 * h, 8 + 6 * h, 8 - 4 * h};
@@ -238,6 +239,7 @@ final class Tools {
             case PEBBLE -> 50 + 700 * hold * (1 - part.x) + 700 * go;
             case PLUMB -> part.v * 30;
             case COMPASS -> 40 + 420 * hold + 600 * go;
+            case TRAIL -> Math.min(1400, 30 + (Math.abs(turning) + Math.abs(nodding)) * (2 + 5 * hold)) + 700 * go; // it rolls as far as the eye goes
             default -> 60 + 200 * go;
         };
         speed += (want - speed) * (1 - (float) Math.exp(-dt * 4));
@@ -294,6 +296,7 @@ final class Tools {
             case MOUNTAIN -> horn(k);
             case PEBBLE -> pebble(k, t);
             case COMPASS -> dividers(k, t);
+            case TRAIL -> wheel(k, t);
         }
     }
 
@@ -596,6 +599,25 @@ final class Tools {
             k.box(EARTH, i % 2 == 0 ? GRASS : EARTH, -s, -s, -s, s, s, s, 0x3F, 0).pop();
         }
         head.set(k.where(0, 9 + 4 * carve, 0));
+    }
+
+    /** The wheel road makers measured with: it rolls ahead of whoever walks, and a small bell rings at every post. */
+    private void wheel(Kit k, float t) {
+        handle(k, -4.6, 4.2);
+        pommel(k, -4.6);
+        k.rod(COPPER, 1.9, 4, 4.9).box(COPPER, -1.5, 4.9, -0.7, 1.5, 5.9, 0.7);
+        for (int i = -1; i <= 1; i += 2) k.box(WOOD, -0.42, 5.4, i * 1.35 - 0.3, 0.42, 11.4, i * 1.35 + 0.3).box(GREEN_COPPER, -0.6, 10.5, i * 1.35 - 0.42, 0.6, 11.7, i * 1.35 + 0.42).box(COPPER, -0.5, 5.1, Math.min(0, i * 1.6), 0.5, 5.7, Math.max(0, i * 1.6));
+        k.push().move(0, 11.1, 0).turnZ(-spin);
+        k.box(IRON, -0.35, -0.35, -1.9, 0.35, 0.35, 1.9);
+        for (int i = 0; i < 4; i++) k.push().turnZ(i * 45).box(i % 2 == 0 ? PALE_WOOD : WOOD, -0.2, -4, -0.2, 0.2, 4, 0.2).pop();
+        for (int i = 0; i < 12; i++) k.push().turnZ(i * 30).move(4.1, 0, 0).box(i % 3 == 0 ? COPPER : WOOD, -0.42, -1.16, -0.62, 0.42, 1.16, 0.62).box(IRON, 0.36, -1.2, -0.42, 0.6, 1.2, 0.42).pop();
+        k.push().move(3.4, 0, 0).box(TELURITE, -0.4, -0.4, -0.85, 0.4, 0.4, 0.85).box(HEART, -0.22, -0.22, -1, 0.22, 0.22, 1).pop();
+        k.pop();
+        head.set(k.where(0, 15.4f, 0));
+        // The bell on its spring.
+        float ring = beat(since(Act.USE), 0, 0, 0.05f, 1, 1.1f, 0);
+        k.push().move(1.9, 6.4, 0).turnZ(-24 + ring * 26 * Mth.sin(t * 38)).box(COPPER, -0.16, 0, -0.16, 0.16, 1.1, 0.16);
+        k.rod(HEART, 0.5, 0.7, 1.2).rod(COPPER, 0.75, 1.1, 2.2).rod(COPPER, 0.5, 2.2, 2.6).pop();
     }
 
     /** A pair of dividers that opens as wide as what is drawn: a needle that stands, a pen of light that goes round it, and between them the arc that tells how far. */

@@ -44,6 +44,8 @@ final class Field extends Lesson {
     private int zero;
     @Nullable private int[] box;
     private final List<BlockState> palette = new ArrayList<>();
+    /** The columns the trail passed so far. */
+    private final List<Integer> route = new ArrayList<>();
     private final List<float[]> houses = new ArrayList<>();
     private boolean copied, moving;
     private double tied, flash;
@@ -53,7 +55,7 @@ final class Field extends Lesson {
         return switch (id) {
             case "measure" -> new Field(id, Page.PLUMB, Page.STAKE);
             case "level" -> new Field(id, Page.PLAIN, Page.WIND);
-            case "path" -> new Field(id, Page.SLOPE, Page.RIVER);
+            case "path" -> new Field(id, Page.SLOPE, Page.TRAIL, Page.RIVER);
             case "pull" -> new Field(id, Page.SPROUT, Page.WELL);
             case "sculpt" -> new Field(id, Page.PEBBLE);
             case "shape" -> new Field(id, Page.COMPASS);
@@ -103,7 +105,7 @@ final class Field extends Lesson {
         land.rate = 40;
         if (p == Page.COMPASS) land.stuff = Blocks.STONE_BRICKS.defaultBlockState();
         size = switch (p) {
-            case SLOPE, RIVER, WELL, SPROUT -> 1;
+            case SLOPE, RIVER, WELL, SPROUT, TRAIL -> 1;
             case MOUNTAIN -> 3;
             default -> 1.4f;
         };
@@ -175,6 +177,7 @@ final class Field extends Lesson {
             default -> false;
         };
         start = aim = c;
+        route.clear();
         level = land.high[x][z];
         switch (page()) {
             case PLUMB -> {
@@ -260,7 +263,7 @@ final class Field extends Lesson {
     // ---- what it looks like
 
     private float tab(int i) {
-        return i == 0 ? 9 : WIDE - 9;
+        return 9 + i * (WIDE - 18) / Math.max(1, pages.size() - 1f);
     }
 
     @Override
@@ -300,7 +303,7 @@ final class Field extends Lesson {
             case LINK -> Plot.block(g.pose(), g.bufferSource(), Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, Direction.SOUTH), 2, 2, 5, 1);
             default -> { }
         }
-        if (c >= 0 && page().op != null) land.brush(g, x, z, page() == Page.SLOPE || page() == Page.RIVER || page() == Page.COMPASS ? 0 : size, page() != Page.PEBBLE || way == Op.POLISH ? Light.GOLD : way == Op.CARVE ? 0xFF6A4A : 0x5FB4FF);
+        if (c >= 0 && page().op != null) land.brush(g, x, z, page() == Page.SLOPE || page() == Page.RIVER || page() == Page.COMPASS || page() == Page.TRAIL ? 0 : size, page() != Page.PEBBLE || way == Op.POLISH ? Light.GOLD : way == Op.CARVE ? 0xFF6A4A : 0x5FB4FF);
         var chest = where(2.5f, 2.6f, 5.5f);
         leave(g);
         if (page() == Page.LINK) link(g, chest.x, chest.y);
@@ -319,7 +322,7 @@ final class Field extends Lesson {
             return;
         }
         if (hitting) return;
-        if (p.pulls() || p.dragsAlong()) land.forget();
+        if (p.pulls() || p.dragsAlong() || p == Page.TRAIL) land.forget();
         switch (p) {
             case PLAIN -> land.level(x1, z1, size, level);
             case WIND -> {
@@ -336,6 +339,10 @@ final class Field extends Lesson {
                 }
             }
             case SLOPE -> land.ramp(x0, z0, x1, z1, size);
+            case TRAIL -> {
+                if (route.isEmpty() || route.get(route.size() - 1) != aim) route.add(aim);
+                if (route.size() > 1) land.trail(route, size);
+            }
             case COMPASS -> {
                 if (aim != start) land.shape(runo.core.Shape.Kind.of(way), x0, z0, x1, z1);
             }
@@ -444,6 +451,7 @@ final class Field extends Lesson {
             case SLOPE -> sweep(g, t, USE, 90, 70, 40, 34);
             case COMPASS -> sweep(g, t, USE, 60, 60, 88, 66);
             case RIVER -> sweep(g, t, USE, 18, 62, 96, 64);
+            case TRAIL -> sweep(g, t, USE, 24, 62, 92, 50 + 14 * Mth.sin(t * Mth.TWO_PI));
             case SPROUT, MOUNTAIN -> sweep(g, t, USE, 60, 66, 60, 34);
             case WELL -> sweep(g, t, USE, 60, 44, 60, 76);
             case MOSS -> {

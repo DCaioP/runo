@@ -41,6 +41,10 @@ final class Diorama {
         float b = Math.round(bumps(x, z)), cx = x - (W - 1) / 2f, cz = z - (D - 1) / 2f, r = Mth.sqrt(cx * cx + cz * cz);
         return switch (p) {
             case PLUMB, MOSS -> b;
+            case TRAIL -> { // the land gives way under it
+                float off = Math.abs(cz - way(x)), done = Mth.clamp((k * (W + 3) - x) / 2, 0, 1);
+                yield Mth.lerp(off < 0.8f ? done : off < 1.8f ? done * 0.5f : 0, b, 2.4f + 1.1f * Mth.sin(x * 0.45f));
+            }
             case STAKE, LINK, PLATE, COMPASS -> 1.6f;
             // Levelled from one side to the other, as the board passes.
             case PLAIN -> Mth.lerp(Mth.clamp((k * (W + 3) - x) / 3, 0, 1), b, 2);
@@ -58,11 +62,17 @@ final class Diorama {
         };
     }
 
+    /** Where the small trail goes. */
+    private static float way(float x) {
+        return 1.7f * Mth.sin(x * 0.62f + 0.4f);
+    }
+
     private static int top(Page p, int x, int z, float h, float k) {
         float cx = x - (W - 1) / 2f, cz = z - (D - 1) / 2f, r = Mth.sqrt(cx * cx + cz * cz);
         return switch (p) {
             case MOSS -> r < k * 7.2f ? new int[]{Kit.MOSS, STONE, Kit.MOSS, GRASS, LEAF}[(x * 5 + z * 3) % 5] : EARTH;
             case PEBBLE -> h > 1.3f ? STONE : GRASS;
+            case TRAIL -> Math.abs(cz - way(x)) < 0.8f && k * (W + 3) - x > 1 ? PLANK : GRASS;
             case MOUNTAIN -> h > 6.6f ? SNOW : h > 3.4f ? STONE : GRASS;
             case WELL -> Math.abs(cx) <= 1.1f && Math.abs(cz) <= 1.1f && k > 0.1f ? STONE : GRASS;
             default -> GRASS;
@@ -171,6 +181,16 @@ final class Diorama {
                 for (int c = 0; c < 28; c++) {
                     double a = c * Math.PI * 2 / 28, near = Math.pow(Math.max(0, Math.cos((a - g) * 0.5)), 12);
                     kit.lit(HEART, 0.35 + 0.6 * near, Math.cos(a) * 0.135 - 0.004, y + 0.001, Math.sin(a) * 0.135 - 0.004, Math.cos(a) * 0.135 + 0.004, y + 0.005 + 0.02 * near, Math.sin(a) * 0.135 + 0.004);
+                }
+            }
+            case TRAIL -> { // somebody goes along it with a light, and the posts are lit one after another
+                double x = Mth.clamp(k * (W + 3) - 1.5, 0, W - 1), y = (2.4 + 1.1 * Math.sin(x * 0.45) + 0.2) * STEP, hop = 0.008 * Math.abs(Math.sin(t * 9)) * (u < 0.55f ? 1 : 0);
+                kit.push().move((x - (W - 1) / 2.0) * CELL, y + hop, way((float) x) * CELL);
+                kit.box(LEATHER, -0.009, 0, -0.007, 0.009, 0.03, 0.007).box(PALE_WOOD, -0.008, 0.03, -0.008, 0.008, 0.046, 0.008).box(HEART, 0.012, 0.014, -0.005, 0.022, 0.026, 0.005).pop();
+                for (int i = 0; i < 3; i++) {
+                    float at = 1 + i * 4, on = Mth.clamp((k * (W + 3) - at - 1) * 1.5f, 0, 1), z = way(at) + 1.35f;
+                    double h = Math.round(bumps((int) at, Math.round(z + (D - 1) / 2f))) * STEP;
+                    kit.push().move((at - (W - 1) / 2f) * CELL, h, z * CELL).box(WOOD, -0.004, 0, -0.004, 0.004, 0.05, 0.004).box(on > 0.5f ? HEART : ROPE, -0.009, 0.05, -0.009, 0.009, 0.066, 0.009).pop();
                 }
             }
             case PEBBLE -> { // what wears it goes round and round over it

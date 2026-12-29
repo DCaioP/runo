@@ -781,6 +781,44 @@ public final class WorkTests {
         });
     }
 
+    /** Over a hill and a pond: level across, never steeper than one can walk, through every post, and made of the earth that is there. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void the_trail_is_easy_to_walk(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> 8 + Bench.bump(x, z, 20, 20, 60, 9));
+        for (int x = 23; x <= 27; x++) for (int z = 24; z <= 33; z++) for (int y = 6; y <= 8; y++) b.set(x, y, z, y > 6 ? Blocks.WATER : Blocks.DIRT);
+        b.give(Items.DIRT, 1200);
+        b.give(Items.COBBLESTONE, 128);
+        int before = b.matter();
+        BlockPos[] posts = {b.abs(9, b.top(9, 9), 9), b.abs(18, b.top(18, 17), 17), b.abs(20, b.top(20, 28), 28), b.abs(30, b.top(30, 28), 28)};
+        b.trail(1, posts);
+        var top = new java.util.HashMap<Long, Integer>();
+        b.drawing().forEach((k, s) -> {
+            if (s.is(Blocks.DIRT_PATH)) top.put(BlockPos.asLong(BlockPos.getX(k), 0, BlockPos.getZ(k)), BlockPos.getY(k));
+        });
+        b.check(top.size() > 80, "there is a trail: " + top.size());
+        for (var e : top.entrySet())
+            for (var d : Direction.Plane.HORIZONTAL) {
+                var n = top.get(BlockPos.of(e.getKey()).relative(d).asLong());
+                b.check(n == null || Math.abs(n - e.getValue()) <= 1, "a step of more than one at " + BlockPos.of(e.getKey()).subtract(b.abs(0, 0, 0)));
+            }
+        for (var p : posts) b.check(top.keySet().stream().anyMatch(k -> Math.abs(BlockPos.getX(k) - p.getX()) <= 1 && Math.abs(BlockPos.getZ(k) - p.getZ()) <= 1), "it goes through every post");
+        b.check(top.values().stream().min(Integer::compare).orElse(0) >= b.abs(0, 8, 0).getY() - 1, "and over the water, not under it");
+        var plan = b.drawing();
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            for (var e : plan.entrySet()) b.check(Cost.sameGround(b.level.getBlockState(BlockPos.of(e.getKey())), e.getValue()), "made as drawn at " + BlockPos.of(e.getKey()).subtract(b.abs(0, 0, 0)));
+            b.same(b.matter(), before, "earth in the world");
+            b.same(b.litter(), 0, "blocks on the floor");
+            // Nothing that is sent may be too far.
+            b.trail(1, b.abs(9, 8, 9), b.abs(5000, 8, 9));
+            b.same(b.draftSize(), 0, "too far");
+            b.done();
+        });
+    }
+
     /** On uneven land a wall reaches the ground, a line bends to both sides, and nothing is drawn beyond what the book can hold. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void the_compass_minds_the_land(GameTestHelper t) {
@@ -1270,12 +1308,18 @@ public final class WorkTests {
         b.give(Items.DIRT, 1400);
         b.give(Items.COBBLESTONE, 500);
         int before = b.matter();
-        var pages = new Page[]{Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS};
+        var pages = new Page[]{Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS, Page.TRAIL};
         for (int n = 0; n < 50; n++) {
             var pick = new ItemStack(Items.NETHERITE_PICKAXE);
             b.tools(pick, new ItemStack(Items.NETHERITE_SHOVEL));
             int x = 6 + r.nextInt(28), z = 6 + r.nextInt(28), x2 = 6 + r.nextInt(28), z2 = 6 + r.nextInt(28);
             var p = pages[r.nextInt(pages.length)];
+            if (p == Page.TRAIL) { // its banks reach ten blocks to each side, and only what is inside the plot is counted
+                x = Math.min(28, Math.max(11, x));
+                z = Math.min(28, Math.max(11, z));
+                x2 = Math.min(28, Math.max(11, x2));
+                z2 = Math.min(28, Math.max(11, z2));
+            }
             for (int s = 0; s <= r.nextInt(3); s++) b.op(p, b.abs(x, b.top(x, z), z), b.abs(x2, b.top(x2, z2), z2), Direction.UP, 1 + r.nextInt(4), 1 + r.nextInt(5));
             if (b.data.drafts[0] == null || b.data.drafts[0].isEmpty()) continue;
             var job = new Job(b.player.getUUID(), "runo", null, b.data.drafts[0], false, java.util.Map.of());

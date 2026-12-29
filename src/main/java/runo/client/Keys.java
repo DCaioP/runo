@@ -88,6 +88,7 @@ final class Keys {
     }
 
     private static void step(boolean back) {
+        if (back && Gesture.unmark()) return; // what is still being marked goes first
         ClientBook.act(back ? Action.UNDO : Action.REDO);
         Motion.did(back ? Motion.Act.UNDO : Motion.Act.REDO);
     }
@@ -109,6 +110,7 @@ final class Keys {
         while (PAGES.consumeClick()) ClientBook.act(Action.SCREEN);
         while (BAR.consumeClick()) ClientBook.swapBar();
         while (EXECUTE.consumeClick()) {
+            if (Gesture.pave()) continue; // first it is drawn, and seen
             ClientBook.act(Action.EXECUTE);
             Motion.did(Motion.Act.EXECUTE);
         }
@@ -116,7 +118,8 @@ final class Keys {
         while (UNDO.consumeClick()) step(true);
         while (REDO.consumeClick()) step(false);
         while (CLEAR.consumeClick()) {
-            ClientBook.act(Action.CLEAR);
+            if (Gesture.path.isEmpty()) ClientBook.act(Action.CLEAR);
+            Gesture.settle();
             Motion.did(Motion.Act.CLEAR);
         }
         press = false;

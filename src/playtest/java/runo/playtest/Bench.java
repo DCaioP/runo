@@ -154,6 +154,12 @@ final class Bench {
         Grimoire.stroke(player, new Op(Op.Type.COMPASS, a, b, face, high, thick, k.ordinal(), hangs, data.selection, List.of(), false), 0);
     }
 
+    /** A trail through those points. */
+    void trail(int radius, BlockPos... points) {
+        page(Page.TRAIL);
+        Grimoire.stroke(player, new Op(Op.Type.TRAIL, points[0], points[points.length - 1], Direction.UP, 0, radius, 0, false, data.selection, List.of(), false, List.of(points)), 0);
+    }
+
     /** Sprout or well on everything flush with a block. The size sent says nothing: the server knows how wide the cover lets it be. */
     void whole(Page p, BlockPos at, Direction face, int amount) {
         page(p);
@@ -255,12 +261,13 @@ final class Bench {
     int matter() {
         int n = 0;
         for (var s : snapshot().values()) if (isMatter(s.getBlock())) n++;
+        for (int x = 0; x < SIZE; x++) for (int y = HIGH; y < HIGH + 24; y++) for (int z = 0; z < SIZE; z++) if (isMatter(at(x, y, z).getBlock())) n++; // what was piled up over the plot
         for (var s : player.getInventory().items) if (isMatter(Block.byItem(s.getItem()))) n += s.getCount();
         return n + litter();
     }
 
     private static boolean isMatter(Block b) {
         var k = BuiltInRegistries.BLOCK.getKey(b).getPath();
-        return k.equals("grass_block") || k.equals("dirt") || k.equals("stone") || k.equals("cobblestone");
+        return k.equals("grass_block") || k.equals("dirt") || k.equals("dirt_path") || k.equals("stone") || k.equals("cobblestone");
     }
 }

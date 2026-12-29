@@ -26,20 +26,26 @@ import java.util.List;
  * @param radius brush radius, when there is no selection around {@code a}; how thick a shape is, 0 when it is full
  * @param mode   which of the ways of the rune, for those with many: the {@link Shape.Kind} of the compass
  * @param alt    the rune's second mode
+ * @param path   the points a trail goes through, from {@code a} to {@code b}
  * @param erase  takes back what is drawn under the brush, instead of drawing
  */
 public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt,
-                 @Nullable BoundingBox selection, List<BlockState> palette, boolean erase) {
-    public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS }
+                 @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path) {
+    public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL }
 
     /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
     public static final int POLISH = 0, CARVE = 1, GROW = 2;
-    public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PALETTE = 6;
+    public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PALETTE = 6, MAX_PATH = 24;
 
     public Op {
         amount = Mth.clamp(amount, 0, MAX_AMOUNT);
         radius = Mth.clamp(radius, 0, MAX_RADIUS);
         palette = List.copyOf(palette.subList(0, Math.min(palette.size(), MAX_PALETTE)));
+        path = List.copyOf(path.subList(0, Math.min(path.size(), MAX_PATH)));
+    }
+
+    public Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt, @Nullable BoundingBox selection, List<BlockState> palette, boolean erase) {
+        this(type, a, b, face, amount, radius, mode, alt, selection, palette, erase, List.of());
     }
 
     public Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, boolean alt, @Nullable BoundingBox selection, List<BlockState> palette) {
@@ -57,12 +63,14 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         writeBox(buf, selection);
         buf.writeCollection(palette, (f, s) -> f.writeVarInt(Block.getId(s)));
         buf.writeBoolean(erase);
+        buf.writeCollection(path, FriendlyByteBuf::writeBlockPos);
     }
 
     public static Op read(FriendlyByteBuf buf) {
         return new Op(buf.readEnum(Type.class), buf.readBlockPos(), buf.readBlockPos(), buf.readEnum(Direction.class),
                 buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), readBox(buf),
-                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PALETTE)), f -> Block.stateById(f.readVarInt())), buf.readBoolean());
+                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PALETTE)), f -> Block.stateById(f.readVarInt())), buf.readBoolean(),
+                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PATH)), FriendlyByteBuf::readBlockPos));
     }
 
     public static void writeBox(FriendlyByteBuf buf, @Nullable BoundingBox b) {
@@ -159,6 +167,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             case RIVER -> river(v, out);
             case PEBBLE -> sculpt(v, out);
             case COMPASS -> build(v, out);
+            case TRAIL -> trail(v, out);
             default -> land(v, out);
         }
         return out;
@@ -503,6 +512,76 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     }
 
     // ---- river
+
+    /** Blocks beyond the edge of a trail where the ground still comes to meet it, one step for each block; what is higher than that is left as a cliff. */
+    private static final int BANK = 6;
+    /** How fast a trail climbs at most, in blocks a block. */
+    private static final double CLIMB = 0.5;
+
+    /** The middle of the trail, {@code {x, height of the ground, z}} at each step. */
+    public List<double[]> middle(View v) {
+        var points = new ArrayList<double[]>();
+        for (var p : path.size() > 1 ? path : List.of(a, b)) points.add(new double[]{p.getX(), p.getZ()});
+        var line = Curve.through(points);
+        var land = new double[line.size()];
+        int ref = a.getY();
+        for (int i = 0; i < land.length; i++) {
+            int x = (int) Math.round(line.get(i)[0]), z = (int) Math.round(line.get(i)[1]), y = Terrain.surface(v, x, z, ref);
+            if (y == Terrain.NONE) y = ref;
+            while (y < v.maxY() && v.get(x, y + 1, z).getFluidState().is(net.minecraft.tags.FluidTags.WATER)) y++; // over water it goes at its height
+            land[i] = ref = y;
+        }
+        var high = Curve.grade(line, land, CLIMB);
+        var out = new ArrayList<double[]>();
+        for (int i = 0; i < land.length; i++) out.add(new double[]{line.get(i)[0], high[i], line.get(i)[1]});
+        return out;
+    }
+
+    /** A way over the ground: level from side to side, never too steep to walk, with banks that come to meet it. */
+    private void trail(View v, BlockMap out) {
+        var mid = middle(v);
+        if (mid.size() < 2) return;
+        int pad = radius + BANK + 1, x0 = Integer.MAX_VALUE, z0 = x0, x1 = Integer.MIN_VALUE, z1 = x1;
+        for (var m : mid) {
+            x0 = Math.min(x0, (int) Math.floor(m[0]) - pad);
+            z0 = Math.min(z0, (int) Math.floor(m[2]) - pad);
+            x1 = Math.max(x1, (int) Math.ceil(m[0]) + pad);
+            z1 = Math.max(z1, (int) Math.ceil(m[2]) + pad);
+        }
+        if ((long) (x1 - x0) * (z1 - z0) > 512 * 512) return; // no cover allows it, and it would be long work for nothing
+        var p = new Patch(v, x0, z0, x1, z1, 1, a.getY());
+        var near = new double[p.now.length];
+        var high = new double[near.length];
+        java.util.Arrays.fill(near, Double.MAX_VALUE);
+        for (var m : mid)
+            for (int x = (int) Math.floor(m[0]) - pad; x <= m[0] + pad; x++)
+                for (int z = (int) Math.floor(m[2]) - pad; z <= m[2] + pad; z++) {
+                    int i = (z - p.z0) * p.w + x - p.x0;
+                    double d = (x - m[0]) * (x - m[0]) + (z - m[2]) * (z - m[2]);
+                    if (d < near[i]) {
+                        near[i] = d;
+                        high[i] = m[1];
+                    }
+                }
+        double edge = radius + 0.5;
+        for (int i = 0; i < near.length; i++) {
+            if (p.old[i] == Terrain.NONE || near[i] == Double.MAX_VALUE) continue;
+            double off = Math.sqrt(near[i]) - edge, h = Math.round(high[i]);
+            if (off > BANK) continue;
+            p.now[i] = off <= 0 ? h : Mth.clamp(p.old[i], h - Math.ceil(off), h + Math.ceil(off));
+            p.in[i] = true;
+        }
+        settle(v, out, p, false);
+        for (int i = 0; i < near.length; i++) {
+            double off = Math.sqrt(near[i]) - edge;
+            if (!p.in[i] || off > 0) continue;
+            int x = p.x(i), z = p.z(i), y = (int) p.now[i];
+            // Nobody walks quite along the edge of a path of earth: here and there the grass is still on it.
+            boolean worn = !palette.isEmpty() || radius == 0 || off < -1 || HeightMath.noise(x * 0.9, z * 0.9, 311) > 0.38;
+            if (y == p.old[i]) Terrain.clearGrowth(v, out, x, y, z);
+            if (worn) out.put(x, y, z, palette.isEmpty() ? Blocks.DIRT_PATH.defaultBlockState() : mixed(palette, x, y, z), false);
+        }
+    }
 
     private void river(View v, BlockMap out) {
         double length = Math.sqrt(a.distSqr(b)), width = Math.max(1, radius);

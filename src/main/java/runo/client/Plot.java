@@ -28,7 +28,7 @@ final class Plot {
     static final int W = 9, MOST = 7;
     /** Pixels to a block. */
     static final float SIZE = 8;
-    private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState(), DIRT = Blocks.DIRT.defaultBlockState(), ROCK = Blocks.STONE.defaultBlockState();
+    private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState(), DIRT = Blocks.DIRT.defaultBlockState(), ROCK = Blocks.STONE.defaultBlockState(), PATH = Blocks.DIRT_PATH.defaultBlockState();
 
     int[][] high = new int[W][W], want = new int[W][W];
     BlockState[][] skin = new BlockState[W][W], paint = new BlockState[W][W];
@@ -186,6 +186,20 @@ final class Plot {
             double d = Math.hypot(x - cx, z - cz) / (r + 1);
             want[x][z] = Mth.clamp(Math.max(want[x][z], from + (int) Math.round(by * (1 - d * d) + 0.5 * Math.sin(x * 2.3 + z * 1.7))), 1, MOST);
         });
+    }
+
+    /** A way over the land, through the columns that were passed: never more than a step from one to the next, and worn to earth. */
+    void trail(List<Integer> route, float r) {
+        float h = high[route.get(0) / W][route.get(0) % W];
+        for (int c : route) {
+            int cx = c / W, cz = c % W;
+            h += Mth.clamp(high[cx][cz] - h, -0.5f, 0.5f);
+            int to = Math.round(h);
+            around(cx, cz, r - 0.4f, (x, z) -> {
+                want[x][z] = Mth.clamp(to, 1, MOST);
+                paint[x][z] = PATH;
+            });
+        }
     }
 
     /** One of the shapes of the compass, as far as a land of columns can show it. */
@@ -400,7 +414,7 @@ final class Plot {
                 int h = high[x][z] + coming[x][z], w = want[x][z];
                 for (int y = w; y < high[x][z]; y++) Pen.box(g, Light.CUT, Light.fade(0xFF4030, 0.85f * k), x - 0.02f, y, z - 0.02f, x + 1.02f, y + 1.02f, z + 1.02f);
                 for (int y = h; y < w; y++) Pen.box(g, Light.FILL, Light.fade(0x5FB4FF, 0.8f * k), x + 0.03f, y + 0.03f, z + 0.03f, x + 0.97f, y + 0.97f, z + 0.97f);
-                if (w == high[x][z] && paint[x][z] != null && paint[x][z] != skin[x][z]) top(g, x, z, Light.FILL, Light.fade(Light.GREEN, 0.8f * k));
+                if (paint[x][z] != null && paint[x][z] != skin[x][z]) top(g, x, z, Light.FILL, Light.fade(Light.GREEN, 0.8f * k));
                 if (soak[x][z] && !wet[x][z]) top(g, x, z, Light.FILL, Light.fade(0x2F6FE0, 0.5f * k));
             }
         Pen.flush(g);

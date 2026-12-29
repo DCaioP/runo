@@ -45,6 +45,11 @@ final class Gesture {
     /** How thick the outside of each is; 0 is full, as floors are for most. */
     private static final int[] THICK = {1, 1, 0, 1, 0, 1, 1, 1, 1};
     @Nullable private static BlockPos tip;
+    /** The points the trail goes through so far; whether it is being drawn by hand, without letting go; and the middle of it, as it will be. */
+    static final List<BlockPos> path = new java.util.ArrayList<>();
+    private static boolean loose;
+    private static long pressedAt;
+    static List<Vec3> middle = List.of();
     /** The face that would move, or null: what it was worked out from, and when. */
     @Nullable static Side side;
     @Nullable private static Op sideOf;
@@ -101,6 +106,8 @@ final class Gesture {
         boxFace = null;
         start = tip = null;
         wheel = 0;
+        path.clear();
+        loose = false;
     }
 
     static int size(Page p) {
@@ -119,7 +126,7 @@ final class Gesture {
 
     /** Whether the tool is at work, one way or the other. */
     static boolean busy() {
-        return pressing || rubbing;
+        return pressing || rubbing || !path.isEmpty() && ClientBook.page() == Page.TRAIL;
     }
 
     /** Where the drawing is being taken back, or null. */
@@ -261,6 +268,7 @@ final class Gesture {
                 id++;
                 if (p == Page.MOUNTAIN) face = Direction.UP;
                 if (p == Page.COMPASS) tip = start = at.relative(face); // a shape stands on what was touched
+                if (p == Page.TRAIL) mark(at);
             }
         }
         if (p == Page.PLUMB || p == Page.PLATE || p == Page.LINK) {
@@ -279,6 +287,11 @@ final class Gesture {
         var p = ClientBook.page();
         if (p == null || mc.player == null) return false;
         if (rubbing || hitting) return true;
+        if (p == Page.TRAIL && !path.isEmpty()) {
+            hitting = true;
+            Motion.did(Motion.Act.HIT, -1);
+            return unmark();
+        }
         if (!mining && rub(p)) return true;
         if (p != Page.STAKE && !p.mixes() && p != Page.PLATE) {
             mining = true;
@@ -324,8 +337,8 @@ final class Gesture {
     }
 
     /** How wide the other button takes back. What is chosen for the compass is how thick its walls are, which says nothing of that. */
-    private static int rubber(Page p) {
-        return p == Page.COMPASS ? 2 : size(p);
+    static int rubber(Page p) {
+        return p == Page.COMPASS ? 2 : p == Page.TRAIL ? Math.max(2, size(p)) : size(p);
     }
 
     /** Where the brush is. The land rises and sinks as it comes back, so it goes along the plane the gesture began on, not over the land. */
@@ -507,6 +520,7 @@ final class Gesture {
         var p = ClientBook.page();
         if (!ClientBook.open() || mc.screen != null) {
             pressing = hitting = rubbing = mining = false;
+            if (!ClientBook.open()) settle();
             boxFace = null;
             box = null;
             side = null;
@@ -526,6 +540,7 @@ final class Gesture {
         if (pressing && !mc.options.keyUse.isDown()) release(p);
         if (pressing && start != null && p != null && p.pulls()) pull = along(grab, face);
         if (pressing && start != null && p == Page.COMPASS) point();
+        if (pressing && start != null && p == Page.TRAIL) sketch();
         if (p == Page.STAKE && pressing && start != null && aim != null) {
             var b = aim.getBlockPos();
             box = limit(BoundingBox.fromCorners(start, b), start);
@@ -576,6 +591,71 @@ final class Gesture {
         return far <= most ? to : new BlockPos(start.getX() + (int) (x * most / far), to.getY(), start.getZ() + (int) (z * most / far));
     }
 
+    // ---- the trail, point by point
+
+    private static double flat(BlockPos a, BlockPos b) {
+        return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
+    }
+
+    /** Whether a click here would end the trail: on its last point again. From far away that is a small thing to hit. */
+    static boolean closes() {
+        if (aim == null || path.size() < 2 || pressing && loose) return false;
+        var last = path.get(path.size() - 1);
+        return flat(aim.getBlockPos(), last) <= 1.5 + Math.sqrt(last.distToCenterSqr(Minecraft.getInstance().player.position())) / 30;
+    }
+
+    private static void mark(BlockPos at) {
+        pressedAt = ClientBook.ticks;
+        if (closes()) {
+            pave();
+            start = null;
+            return;
+        }
+        if (path.isEmpty() || flat(at, path.get(path.size() - 1)) > 1) {
+            path.add(at);
+            Chime.note(Math.min(9, path.size()), 0.6f);
+        }
+        if (path.size() < Op.MAX_PATH) return;
+        pave();
+        start = null;
+    }
+
+    /** The last point is taken back. False when there was none. */
+    static boolean unmark() {
+        if (ClientBook.page() != Page.TRAIL || path.isEmpty()) return false;
+        path.remove(path.size() - 1);
+        loose = false;
+        Chime.note(Math.min(9, path.size() + 1), 0.4f);
+        return true;
+    }
+
+    /** With the button held it is drawn by hand: the points follow the pointer. */
+    private static void sketch() {
+        if (aim == null || ClientBook.ticks - pressedAt < 5 || path.isEmpty()) return;
+        var at = aim.getBlockPos();
+        if (flat(at, path.get(path.size() - 1)) < 4) return;
+        loose = true;
+        if (path.size() >= Op.MAX_PATH - 1) for (int i = path.size() - 2; i > 0; i -= 2) path.remove(i); // a long one is told with fewer of them
+        path.add(at);
+        Motion.did(Motion.Act.STROKE);
+    }
+
+    /** What was marked becomes a drawing. */
+    static boolean pave() {
+        if (ClientBook.page() != Page.TRAIL || path.size() < 2) return false;
+        Net.toServer(new ToServer.Stroke(trail(null), ++id));
+        letGo = ClientBook.ticks;
+        path.clear();
+        loose = false;
+        return true;
+    }
+
+    private static Op trail(@Nullable BlockPos more) {
+        var all = new java.util.ArrayList<>(path);
+        if (more != null) all.add(more);
+        return new Op(Op.Type.TRAIL, all.get(0), all.get(all.size() - 1), Direction.UP, 0, size(Page.TRAIL), 0, false, null, ClientBook.book == null ? List.of() : ClientBook.book.palette(), false, all);
+    }
+
     /** Keeps a selection inside what the cover allows, growing from where it started. */
     private static BoundingBox limit(BoundingBox b, BlockPos from) {
         int s = ClientBook.side() - 1;
@@ -596,7 +676,7 @@ final class Gesture {
 
     /** Runes that paint while the button is held: level, smooth, moss, pebble. */
     private static void dab(@Nullable Page p) {
-        if (!pressing || start == null || p == null || p.op == null || p.dragsAlong() || p.pulls() || aim == null) return;
+        if (!pressing || start == null || p == null || p.op == null || p.dragsAlong() || p.pulls() || p == Page.TRAIL || aim == null) return;
         if (wait > 0) wait--;
         var at = aim.getBlockPos();
         boolean whole = p != Page.PEBBLE && inSelection(start); // the pebble works by hand in there too, and only stays inside
@@ -625,6 +705,10 @@ final class Gesture {
         pressing = false;
         Motion.did(Motion.Act.LET_GO);
         if (p == null || start == null) return;
+        if (p == Page.TRAIL && loose) {
+            if (aim != null && flat(aim.getBlockPos(), path.get(path.size() - 1)) > 1) path.add(aim.getBlockPos());
+            pave();
+        }
         if (p == Page.STAKE) {
             if (box != null) Net.toServer(new ToServer.Select(box));
             letGo = -1;
@@ -646,7 +730,10 @@ final class Gesture {
         Op now = null;
         if (p != null && p.op != null && !ClientBook.working() && !rubbing) {
             if (p.dragsAlong()) now = pressing && start != null && end() != null && !end().equals(start) ? make(p, start, end(), face) : null;
-            else if (p.pulls()) now = pressing && start != null && amount() > 0 ? make(p, start, start, face) : null;
+            else if (p == Page.TRAIL) {
+                var more = aim == null || path.isEmpty() || closes() || flat(aim.getBlockPos(), path.get(path.size() - 1)) <= 1 ? null : aim.getBlockPos();
+                now = path.size() + (more == null ? 0 : 1) < 2 ? null : trail(more);
+            } else if (p.pulls()) now = pressing && start != null && amount() > 0 ? make(p, start, start, face) : null;
             else if (aim != null && !(p == Page.MOSS && ClientBook.book.palette().isEmpty())) {
                 var at = aim.getBlockPos();
                 now = make(p, p == Page.PLAIN && pressing && start != null ? at.atY(start.getY()) : at, at, aim.getDirection());
@@ -658,7 +745,9 @@ final class Gesture {
         op = now;
         ghostMesh.touchAll(ghost);
         ghost.clear();
+        middle = List.of();
         if (now == null) return;
+        if (p == Page.TRAIL) middle = now.middle(view(now.a())).stream().map(m -> new Vec3(m[0] + 0.5, m[1] + 1.1, m[2] + 0.5)).toList();
         var level = Minecraft.getInstance().level;
         var got = now.apply(view(now.a()));
         var d = ClientBook.draftAt(now.a());

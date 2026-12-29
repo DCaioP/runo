@@ -486,7 +486,12 @@ final class LessonScene {
     }
 
     private static void other() {
-        to(108, 91);
+        other(1, 2);
+    }
+
+    /** One of the runes of the chapter, by its place under the land. */
+    private static void other(int i, int of) {
+        to(9 + i * 99.0 / (of - 1), 91);
         click(HIT);
         to(-60, 190);
     }
@@ -519,7 +524,9 @@ final class LessonScene {
         tried("wind", 4, () -> drag(USE, () -> over(6, 6), () -> over(5, 5), () -> rest(4), () -> over(4, 4), () -> rest(4), () -> over(3, 3), () -> rest(4)));
         open("path");
         tried("slope", 6, () -> drag(USE, () -> over(8, 4), () -> over(5, 4), () -> over(3, 4), () -> over(1, 4)));
-        other();
+        other(1, 3);
+        tried("trail", 1, () -> drag(USE, () -> over(0, 4), () -> over(2, 3), () -> over(4, 4), () -> over(6, 5), () -> over(8, 4)));
+        other(2, 3);
         tried("river", 12, () -> drag(USE, () -> over(0, 4), () -> over(4, 4), () -> over(8, 4)));
         open("pull");
         tried("sprout", 5, () -> drag(USE, () -> over(4, 4), () -> to(58, 50), () -> to(58, 40)));

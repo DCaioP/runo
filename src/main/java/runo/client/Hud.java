@@ -268,6 +268,8 @@ final class Hud {
             if (p == Page.RIVER) c = c.copy().append(Component.literal("  ")).append(Component.translatable("runo.hud.depth", Gesture.amount()));
         } else if (p == Page.COMPASS && Gesture.dragging() && Gesture.end() != null) c = measured();
         else if (p == Page.COMPASS) c = Component.translatable("runo.mode.compass." + Gesture.shape);
+        else if (p == Page.TRAIL && !Gesture.path.isEmpty()) c = Gesture.closes() ? Component.translatable("runo.hud.trail.end") : Component.translatable("runo.hud.trail", walked()).append(Component.literal("  "))
+                .append(Component.translatable("runo.hud.pull", number(Gesture.ghost.size())).withStyle(ChatFormatting.GRAY));
         else if (p == Page.RIVER) c = Component.translatable(Gesture.dry ? "runo.mode.river.dry" : "runo.mode.river.water");
         else if (p == Page.PEBBLE) c = Component.translatable("runo.mode.pebble." + Gesture.sculpt);
         else if (p == Page.WIND) c = Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST);
@@ -284,6 +286,13 @@ final class Hud {
             var pal = p == Page.COMPASS ? Gesture.stuff() : ClientBook.book.palette();
             for (int i = 0; i < pal.size(); i++) g.renderItem(new ItemStack(pal.get(i).getBlock()), w / 2 - pal.size() * 9 + i * 18, h / 2 + 24);
         }
+    }
+
+    /** Blocks from one end of the trail to the other, along it. */
+    private static int walked() {
+        double l = 0;
+        for (int i = 1; i < Gesture.middle.size(); i++) l += Gesture.middle.get(i).distanceTo(Gesture.middle.get(i - 1));
+        return (int) Math.round(l);
     }
 
     /** The size of the shape being drawn, and how many blocks it asks for; in red when the book cannot hold that many. */

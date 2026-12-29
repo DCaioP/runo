@@ -381,12 +381,19 @@ public final class Grimoire {
         return at.distSqr(p.blockPosition()) <= (double) r * r;
     }
 
+    /** A trail is begun in one place and ended in another, with whoever draws it on the way: it is its end that has to be near. */
+    private static boolean near(ServerPlayer p, Op op) {
+        if (op.type() != Op.Type.TRAIL) return near(p, op.a()) && near(p, op.b());
+        int far = Config.REACH.get() + 8 + Config.SIDE[2].get();
+        return near(p, op.b()) && op.a().closerThan(op.b(), far) && op.path().stream().allMatch(q -> q.closerThan(op.b(), far));
+    }
+
     // ---- drawing
 
     public static void stroke(ServerPlayer p, Op op, int gesture) {
         var d = BookStore.of(p);
         var page = d.current();
-        if (!ready(p, d, null) || page == null || page.op != op.type() || op.radius() > page.max && !op.whole() || !near(p, op.a()) || !near(p, op.b())) return;
+        if (!ready(p, d, null) || page == null || page.op != op.type() || op.radius() > page.max && !op.whole() || !near(p, op)) return;
         var sel = op.selection() == null ? null : selectionHere(p, d);
         // The selection and the palette are the server's own, never the ones sent.
         if (op.erase()) {
@@ -394,7 +401,7 @@ public final class Grimoire {
             return;
         }
         int radius = op.whole() ? (Config.SIDE[cover(find(p))].get() - 1) / 2 : op.radius(); // a whole face is as wide as the cover allows
-        op = new Op(op.type(), op.a(), op.b(), op.face(), op.amount(), radius, op.mode(), op.alt(), sel, d.palette, false);
+        op = new Op(op.type(), op.a(), op.b(), op.face(), op.amount(), radius, op.mode(), op.alt(), sel, d.palette, false, op.path());
         if (op.type() == Op.Type.MOSS && d.palette.isEmpty()) {
             say(p, Tone.BAD, "no_palette");
             return;
@@ -668,7 +675,7 @@ public final class Grimoire {
     /** Puts a block in the palette of the moss, or takes it out. */
     public static void pick(ServerPlayer p, BlockState seen) {
         var d = BookStore.of(p);
-        if (find(p).isEmpty() || !d.has(Page.MOSS) && !d.has(Page.COMPASS)) return;
+        if (find(p).isEmpty() || java.util.Arrays.stream(Page.values()).noneMatch(q -> q.mixes() && d.has(q))) return;
         var s = Cost.plain(Terrain.clean(seen));
         if (Cost.of(s).impossible() || Cost.of(s).free() || !Terrain.isGround(s) || s.hasBlockEntity()) {
             say(p, Tone.BAD, "bad_palette");
