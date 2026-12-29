@@ -19,6 +19,7 @@ import runo.core.BlockMap;
 import runo.core.Draft;
 import runo.core.Journal;
 import runo.core.Mix;
+import runo.core.Mold;
 import runo.core.Op;
 import runo.core.Plan;
 import runo.core.Rack;
@@ -51,6 +52,9 @@ public final class BookData {
     public final List<BlockState> palette = new ArrayList<>();
     /** What the seed sows. */
     public final List<BlockState> plants = new ArrayList<>();
+    /** How the ways of the trail are made, and which of them is in use: -1 for none, when it is made of the blocks that were picked. */
+    public final List<Mold> molds = new ArrayList<>(Mold.ready());
+    public int mold = -1;
     public final Draft[] drafts = new Draft[DRAFTS];
     private final Runnable dirty;
     /** The draft as it was when the gesture that goes on began. */
@@ -203,6 +207,18 @@ public final class BookData {
         return current() == Page.SEED ? plants : palette;
     }
 
+    /** Keeps a mold in that place, or after the last one; none takes away what is there. */
+    public void keep(int at, @Nullable Mold m) {
+        if (at < 0 || at > molds.size() || at == Mold.MOST || at == molds.size() && m == null) return;
+        if (m == null) {
+            molds.remove(at);
+            if (mold == at) mold = -1;
+            else if (mold > at) mold--;
+        } else if (at == molds.size()) molds.add(m);
+        else molds.set(at, m);
+        dirty.run();
+    }
+
     public boolean has(Page p) {
         for (int i = 0; i < PAGES; i++) if (Page.of(pages.getStackInSlot(i)) == p) return true;
         return false;
@@ -260,6 +276,10 @@ public final class BookData {
         var sown = new ListTag();
         plants.forEach(s -> sown.add(NbtUtils.writeBlockState(s)));
         t.put("plants", sown);
+        var cast = new ListTag();
+        molds.forEach(m -> cast.add(m.save()));
+        t.put("molds", cast);
+        t.putInt("mold", mold);
         for (int i = 0; i < DRAFTS; i++) if (drafts[i] != null && !drafts[i].isEmpty()) t.put("draft" + i, drafts[i].save());
         var more = new ListTag();
         spare.forEach(x -> more.add(x.save()));
@@ -289,6 +309,11 @@ public final class BookData {
         d.flipDim = t.getString("flipDim");
         for (Tag x : t.getList("palette", Tag.TAG_COMPOUND)) if (d.palette.size() < Mix.MOST) d.palette.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
         for (Tag x : t.getList("plants", Tag.TAG_COMPOUND)) if (d.plants.size() < Mix.MOST) d.plants.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
+        if (t.contains("molds")) { // a book from before there were any has those that every book begins with
+            d.molds.clear();
+            for (Tag x : t.getList("molds", Tag.TAG_COMPOUND)) if (d.molds.size() < Mold.MOST) d.molds.add(Mold.load(blocks, (CompoundTag) x));
+            d.mold = Math.min(t.getInt("mold"), d.molds.size() - 1);
+        }
         for (int i = 0; i < DRAFTS; i++) if (t.contains("draft" + i)) d.drafts[i] = Draft.load(blocks, t.getCompound("draft" + i));
         for (Tag x : t.getList("spare", Tag.TAG_COMPOUND)) {
             var draft = Draft.load(blocks, (CompoundTag) x);

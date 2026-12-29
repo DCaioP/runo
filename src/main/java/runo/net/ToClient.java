@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 import runo.compat.Networks;
 import runo.core.BlockMap;
+import runo.core.Mold;
 import runo.core.Op;
 
 import java.util.ArrayList;
@@ -113,6 +114,19 @@ public final class ToClient {
 
         static PlanPart read(FriendlyByteBuf b) {
             return new PlanPart(b.readBoolean(), b.readBoolean(), b.readBlockPos(), b.readBlockPos(), b.readBoolean(), b.readInt(), BlockMap.read(b));
+        }
+    }
+
+    /** The molds of the trail, and which is in use. Afterwards whoever changes them says so, and is not told. */
+    public record Molds(List<Mold> all, int used) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeCollection(all, (f, m) -> m.write(f));
+            b.writeVarInt(used);
+        }
+
+        static Molds read(FriendlyByteBuf b) {
+            return new Molds(b.readCollection(ArrayList::new, Mold::read), b.readVarInt());
         }
     }
 

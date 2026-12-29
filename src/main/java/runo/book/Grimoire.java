@@ -144,6 +144,7 @@ public final class Grimoire {
     public static void sendAll(ServerPlayer p, BookData d) {
         for (int i = 0; i < BookData.DRAFTS; i++) sendDraft(p, d, i);
         sendPlan(p, d);
+        Net.to(p, new ToClient.Molds(List.copyOf(d.molds), d.mold));
     }
 
     private static void sendBook(ServerPlayer p, BookData d, ItemStack book) {
@@ -190,6 +191,10 @@ public final class Grimoire {
         var parts = draft.map.split(BlockMap.PART);
         for (int i = 0; i < parts.size(); i++)
             Net.to(p, new ToClient.DraftPart(slot, draft.dim.location(), i == 0, parts.get(i), new long[0], i == 0 ? draft.sources.toLongArray() : new long[0]));
+    }
+
+    public static void keep(ServerPlayer p, int at, @Nullable Mold m) {
+        BookStore.of(p).keep(at, m);
     }
 
     private static void sendPlan(ServerPlayer p, BookData d) {
@@ -374,6 +379,10 @@ public final class Grimoire {
                 d.changed();
                 say(p, Tone.PLAIN, "unlinked");
             }
+            case MOLD -> {
+                d.mold = arg >= 0 && arg < d.molds.size() ? arg : -1;
+                d.changed();
+            }
         }
     }
 
@@ -408,7 +417,7 @@ public final class Grimoire {
         }
         int radius = op.whole() ? (Config.SIDE[cover(find(p))].get() - 1) / 2 : op.radius(); // a whole face is as wide as the cover allows
         var b = op.type() == Op.Type.TIDE ? op.a().east(Config.SIDE[cover(find(p))].get() - 1) : op.b(); // so is a lake
-        op = new Op(op.type(), op.a(), b, op.face(), op.amount(), radius, op.mode(), op.alt(), sel, op.type() == Op.Type.SEED ? d.plants : d.palette, false, op.path(), op.only());
+        op = new Op(op.type(), op.a(), b, op.face(), op.amount(), radius, op.mode(), op.alt(), sel, op.type() == Op.Type.SEED ? d.plants : d.palette, false, op.path(), op.only(), op.mold());
         if (op.type() == Op.Type.MOSS && d.palette.isEmpty()) {
             say(p, Tone.BAD, "no_palette");
             return;

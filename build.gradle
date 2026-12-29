@@ -25,13 +25,13 @@ minecraft {
     runs {
         configureEach {
             property 'forge.logging.console.level', 'info'
-            property 'forge.enabledGameTestNamespaces', mod_id
+            property 'forge.enabledGameTestNamespaces', findProperty('tests') ?: "${mod_id},${mod_id}_mold" // -Ptests=runo_mold: only those, in a folder of their own
             mods { "${mod_id}" { source sourceSets.main } }
         }
         client { workingDirectory project.file('run') }
         server { workingDirectory project.file('run-server'); jvmArgs '-Xmx1536M', '-XX:TieredStopAtLevel=1'; args '--nogui' }
         gameTestServer {
-            workingDirectory project.file('run-gametest')
+            workingDirectory project.file('run-gametest' + (findProperty('tests') ?: ''))
             jvmArgs '-Xmx2G', '-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC' // short lives: opening fast matters more than running fast
             mods {
                 "${mod_id}" { source sourceSets.main }
@@ -103,6 +103,9 @@ tasks.register('playtestJar', Jar) {
 }
 reobf { playtestJar {} }
 
+// The tests of the molds go under a name of their own, and use the same patch of land.
+tasks.named('processPlaytestResources').configure { from('src/playtest/resources/data/runo/structures') { into "data/${mod_id}_mold/structures" } }
+
 tasks.named('test', Test).configure { useJUnitPlatform() }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = false; reproducibleFileOrder = true }
@@ -110,7 +113,7 @@ tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = fal
 // A flat, empty world: it starts in seconds and nothing falls into the tests from outside.
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     doFirst {
-        def dir = project.file('run-gametest')
+        def dir = project.file('run-gametest' + (findProperty('tests') ?: ''))
         delete new File(dir, 'world')
         dir.mkdirs()
         new File(dir, 'server.properties').text = 'level-type=minecraft\\:flat\ngenerate-structures=false\nspawn-monsters=false\nspawn-animals=false\nview-distance=4\nsimulation-distance=4\nsync-chunk-writes=false\n'

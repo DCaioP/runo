@@ -165,6 +165,12 @@ final class Bench {
         Grimoire.stroke(player, new Op(Op.Type.TRAIL, points[0], points[points.length - 1], Direction.UP, Math.abs(bend), radius, way, bend < 0, data.selection, List.of(), false, List.of(points)), 0);
     }
 
+    /** The same, made by a mold. */
+    void trail(runo.core.Mold m, int way, int bend, int wider, BlockPos... points) {
+        page(Page.TRAIL);
+        Grimoire.stroke(player, new Op(Op.Type.TRAIL, points[0], points[points.length - 1], Direction.UP, Math.abs(bend), wider, way, bend < 0, data.selection, List.of(), false, List.of(points), null, m), 0);
+    }
+
     /** A rune that has several ways to work, around one place. */
     void way(Page p, int mode, BlockPos at, int radius) {
         page(p);

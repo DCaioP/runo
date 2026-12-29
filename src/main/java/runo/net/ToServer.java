@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import runo.book.Grimoire;
 import runo.core.BlockMap;
 import runo.core.Grove;
+import runo.core.Mold;
 import runo.core.Op;
 import runo.core.Row;
 
@@ -40,7 +41,9 @@ public final class ToServer {
         PALETTE_CLEAR,
         UNLINK,
         /** Do again what was undone. */
-        REDO
+        REDO,
+        /** The mold the trail is made by, or -1. */
+        MOLD
     }
 
     public record Act(Action action, int arg) implements Net.Packet {
@@ -211,6 +214,22 @@ public final class ToServer {
 
         void handle(ServerPlayer p) {
             Grimoire.weigh(p, block, by);
+        }
+    }
+
+    /** How a mold is now; none when it is thrown away. */
+    public record Keep(int at, @Nullable Mold mold) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeVarInt(at).writeNullable(mold, (f, m) -> m.write(f));
+        }
+
+        static Keep read(FriendlyByteBuf b) {
+            return new Keep(b.readVarInt(), b.readNullable(Mold::read));
+        }
+
+        void handle(ServerPlayer p) {
+            Grimoire.keep(p, at, mold);
         }
     }
 
