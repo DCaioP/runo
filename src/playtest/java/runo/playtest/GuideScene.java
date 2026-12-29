@@ -130,6 +130,8 @@ final class GuideScene {
         check("the rest of the game stays as it was in " + code, I18n.get("block.minecraft.stone").equals(stone), I18n.get("block.minecraft.stone"));
         var words = game(() -> all(code));
         check("every line of the contents fits in " + code, words.isEmpty(), words);
+        var alone = game(GuideScene::alone);
+        check("nothing is left alone on a leaf in " + code, alone.isEmpty(), alone);
         settle();
         shot("guide-2-" + code + "-00");
         for (int k = 1; k < leaves; k++) {
@@ -141,6 +143,25 @@ final class GuideScene {
         }
         while (page() > 0) wheel(1);
         rest(9);
+    }
+
+    /** Leaves with only a line or so on them, and small titles at the foot of one with what they are about on the next. */
+    private static java.util.List<String> alone() {
+        var bad = new java.util.ArrayList<String>();
+        var guide = LessonScene.field(MC.screen, "guide");
+        var leaves = (java.util.List<?>) LessonScene.field(guide, "leaves");
+        for (int i = 0; i < leaves.size(); i++) {
+            var rows = (java.util.List<?>) leaves.get(i);
+            if (rows.isEmpty()) continue;
+            var last = rows.get(rows.size() - 1);
+            var said = LessonScene.field(last, "text");
+            if (said == null) continue;
+            var s = new StringBuilder();
+            ((net.minecraft.util.FormattedCharSequence) said).accept((at, style, c) -> s.appendCodePoint(c) != null);
+            boolean title = LessonScene.field(last, "color").equals(LessonScene.field(guide, "RUST")) && LessonScene.field(last, "mark") == null && LessonScene.field(last, "go") == null;
+            if (rows.size() == 1 || title) bad.add(i + ": " + s);
+        }
+        return bad;
     }
 
     /** Lets the leaf fall, and touches the paper so that it does not wait for the pen. */

@@ -40,6 +40,8 @@ final class Reading {
     private final Font font = Minecraft.getInstance().font;
     private final List<List<Row>> leaves = new ArrayList<>();
     private int used;
+    /** How many lines of a small title are the last of the leaf, with nothing under them yet. */
+    private int titled;
     /** What is taken off the room between paragraphs. */
     private int tight;
     private boolean taught;
@@ -82,8 +84,23 @@ final class Reading {
     /** Goes on, on a new leaf. */
     Reading leaf() {
         leaves.add(new ArrayList<>());
-        used = 0;
+        used = titled = 0;
         return this;
+    }
+
+    /** There is no room left: goes on, on a new leaf, and a small title that would stay behind alone goes along. */
+    private void turn() {
+        int n = titled;
+        var was = leaves.isEmpty() ? List.<Row>of() : leaves.get(at());
+        leaf();
+        if (n == 0 || n >= was.size()) return;
+        var along = was.subList(was.size() - n, was.size());
+        for (var r : along) {
+            leaves.get(at()).add(r);
+            used += r.high;
+            if (r.place != null) places.put(r.place, at());
+        }
+        along.clear();
     }
 
     /**
@@ -184,9 +201,14 @@ final class Reading {
     }
 
     private void put(Row r) {
-        if (leaves.isEmpty() || used + Math.min(r.high, 10) > FULL || r.high > 20 && used + r.high > FULL + 6) leaf();
+        put(r, FULL);
+    }
+
+    private void put(Row r, int full) {
+        if (leaves.isEmpty() || used + Math.min(r.high, 10) > full || r.high > 20 && used + r.high > full + 6) turn();
         leaves.get(at()).add(r);
         used += r.high;
+        titled = 0;
     }
 
     private void lines(Component c, int color, int inset, int gap, @Nullable String before, boolean ruled, @Nullable Runnable go) {
@@ -196,10 +218,10 @@ final class Reading {
             // A title alone at the foot of a leaf belongs to the next one.
             if (ruled && used + 10 * all.size() + 24 > FULL) leaf();
             // Beside a lesson, what is said is not left half way.
-            if (taught && used + 10 * all.size() > FULL && 20 * all.size() < FULL) leaf();
+            if (taught && used + 10 * all.size() > FULL && 20 * all.size() < FULL) turn();
             for (int i = 0; i < all.size(); i++) {
                 boolean last = i == all.size() - 1;
-                put(new Row(last ? 10 + Math.max(0, gap - tight) : 10, color, inset, all.get(i), null, i == 0 ? before : null, List.of(), null, ruled && last, false, false, go, keyed, placed));
+                put(new Row(last ? 10 + Math.max(0, gap - tight) : 10, color, inset, all.get(i), null, i == 0 ? before : null, List.of(), null, ruled && last, false, false, go, keyed, placed), last && i > 0 ? FULL + 4 : FULL); // the last few words do not turn a leaf by themselves
                 if (begins && placed != null) places.put(placed, at());
                 begins = false;
             }
@@ -220,6 +242,7 @@ final class Reading {
         if (used > 0) used += 2;
         if (used + 30 > FULL) leaf();
         lines(c, RUST, 0, 2, null, false, null);
+        titled = font.split(c, WIDE).size();
         return this;
     }
 
