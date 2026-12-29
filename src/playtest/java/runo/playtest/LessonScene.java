@@ -117,17 +117,18 @@ final class LessonScene {
     }
 
     /** One of the chapters to look things up in, wherever it is in the contents. */
-    private static void open(String id) {
-        int n = 0;
+    static void open(String id) {
+        int n = 0, steps = 0;
         try (var in = MC.getResourceManager().open(runo.Runo.id("guide.json"))) {
             for (var e : com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonArray()) {
                 var c = e.getAsJsonObject();
-                if (c.get("first").getAsBoolean()) continue;
+                boolean first = c.get("first").getAsBoolean();
                 if (c.get("id").getAsString().equals(id)) {
-                    open(n, false);
+                    open(first ? steps : n, first);
                     return;
                 }
-                n++;
+                if (first) steps++;
+                else n++;
             }
         } catch (java.io.IOException x) {
             throw new java.io.UncheckedIOException(x);
