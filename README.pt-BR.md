@@ -190,8 +190,16 @@ constante (sem piscar) ficam na do cliente.
 ## Idiomas
 
 Inglês, português do Brasil, alemão, espanhol, francês, polonês, russo, japonês, chinês simplificado e coreano. Os dois primeiros foram escritos
-com cuidado e são a referência; os outros são traduções, e correção de quem fala a língua é muito bem-vinda
-(`src/main/resources/assets/runo/lang`). Um pacote de recursos que traga outro `lang/<código>.json` para o Runo faz o idioma aparecer no livro.
+com cuidado e são a referência; os outros são traduções, e correção de quem fala a língua é muito bem-vinda: basta
+[uma frase, sem Git](https://github.com/DCaioP/runo/issues/new?template=translation.yml). Um pacote de recursos que traga outro `lang/<código>.json` para o Runo faz o idioma aparecer no livro.
+
+## Participar
+
+Ideias, relatos de erro, traduções, desenhos, código: tudo é bem-vindo, em português ou inglês, e quase nada disso pede Java.
+
+- Uma pergunta, ou uma paisagem para mostrar: [Discussions](https://github.com/DCaioP/runo/discussions).
+- Algo quebrou, ou podia ser melhor: [abra uma issue](https://github.com/DCaioP/runo/issues/new/choose).
+- Quer mudar você mesmo: o [CONTRIBUTING.pt-BR.md](CONTRIBUTING.pt-BR.md) vai do primeiro comando ao pull request.
 
 ## Compilar
 

@@ -1,0 +1,27 @@
+name: An idea · Uma ideia
+description: Something Runo could do, or do better. · Algo que o Runo podia fazer, ou fazer melhor.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What do you want to do in the game, and what gets in the way today? · O que você quer fazer no jogo, e o que atrapalha hoje?
+    validations: { required: true }
+  - type: textarea
+    id: how
+    attributes:
+      label: How would it work? · Como seria?
+      description: Drawings and pictures are welcome. · Desenhos e imagens são bem-vindos.
+  - type: textarea
+    id: laws
+    attributes:
+      label: How does it live with the four laws? · Como convive com as quatro leis?
+      description: |
+        1. Blocks come from the stock and go back to it. 2. Every block costs energy. 3. What has an owner is not touched. 4. Every ingredient has a farm. Not sure? Leave it empty and we think together.
+        1. Os blocos saem do estoque e voltam para ele. 2. Todo bloco custa energia. 3. O que tem dono não se toca. 4. Todo ingrediente tem farm. Na dúvida, deixe em branco e pensamos juntos.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to make it? · Quer fazer você mesmo?
+      options:
+        - label: Yes, or part of it · Sim, ou uma parte

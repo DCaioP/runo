@@ -11,7 +11,7 @@ screen
 i=0; P=()
 for w in "$@"; do
     i=$((i + 1)); R=${DIR:-run-playtest}; [ $i -gt 1 ] && R=$R$i
-    settings "$R"; rm -rf "$R/playtest"
+    rm -rf "$R/playtest"
     ( sleep $(((i - 1) * 3)); seen nice -n 10 timeout ${T:-200} ./gradlew --offline --console=plain runPlaytest -x compileJava -x compilePlaytestJava -Pscenario=$w -PplayDir=$R $EXTRA > "$OUT/$R.log" 2>&1 ) &
     P+=($!)
 done

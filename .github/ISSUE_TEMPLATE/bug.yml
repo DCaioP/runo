@@ -1,0 +1,53 @@
+name: Something broke · Algo quebrou
+description: The game crashed, or Runo did what it should not. · O jogo fechou, ou o Runo fez o que não devia.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: English or Portuguese, as you like. · Em português ou inglês, como preferir.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what should have happened? · O que aconteceu, e o que devia ter acontecido?
+      description: A screenshot or a short video says a lot. · Uma imagem ou um vídeo curto diz muito.
+    validations: { required: true }
+  - type: textarea
+    id: how
+    attributes:
+      label: How to make it happen again · Como fazer acontecer de novo
+      placeholder: |
+        1. Open the book, pick the Rune of the Tide
+        2. ...
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version of Runo · Versão do Runo
+      description: It is in the name of the file. · Está no nome do arquivo.
+      placeholder: 1.0.0
+    validations: { required: true }
+  - type: input
+    id: forge
+    attributes:
+      label: Version of Forge · Versão do Forge
+      placeholder: 47.4.10
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where · Onde
+      options:
+        - Single player · Um jogador
+        - Server · Servidor
+        - Both · Os dois
+    validations: { required: true }
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods, or the modpack · Outros mods, ou o modpack
+      description: Shaders and resource packs too, if it is something you see. Does it still happen with only Runo? · Shader e pacote de recursos também, se for algo que se vê. Acontece só com o Runo?
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Drop `logs/latest.log` here, and the file from `crash-reports` if the game closed. Look first for anything you would not show, such as the address of a server. · Solte aqui o `logs/latest.log`, e o arquivo de `crash-reports` se o jogo fechou. Antes, veja se não há nada que você não mostraria, como o endereço de um servidor.

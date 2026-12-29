@@ -190,8 +190,16 @@ and a steady light option (no flashing) are in the client config.
 ## Languages
 
 English, Brazilian Portuguese, German, Spanish, French, Polish, Russian, Japanese, Simplified Chinese and Korean. The first two were written with
-care and are the reference; the others are translations, and corrections from people who speak them are very welcome
-(`src/main/resources/assets/runo/lang`). A resource pack that adds another `lang/<code>.json` to Runo makes it show up in the book.
+care and are the reference; the others are translations, and corrections from people who speak them are very welcome: it takes
+[a sentence and no Git](https://github.com/DCaioP/runo/issues/new?template=translation.yml). A resource pack that adds another `lang/<code>.json` to Runo makes it show up in the book.
+
+## Taking part
+
+Ideas, bug reports, translations, drawings, code: all welcome, in English or Portuguese, and most of it asks for no Java.
+
+- Something to ask, or a landscape to show: [Discussions](https://github.com/DCaioP/runo/discussions).
+- Something broke, or could be better: [open an issue](https://github.com/DCaioP/runo/issues/new/choose).
+- Want to change it yourself: [CONTRIBUTING.md](CONTRIBUTING.md) goes from the first command to the pull request.
 
 ## Building
 

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A question, or something to show · Uma pergunta, ou algo para mostrar
+    url: https://github.com/DCaioP/runo/discussions
+    about: Discussions is the place to ask for help and to show what you built. · É lá que se pede ajuda e se mostra o que construiu.
+  - name: Crashes a server, duplicates items, gets past a claim · Derruba servidor, duplica item, passa por terreno protegido
+    url: https://github.com/DCaioP/runo/security/advisories/new
+    about: In private, please, until it is fixed. · Em particular, por favor, até ser corrigido.
