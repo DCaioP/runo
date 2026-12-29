@@ -26,6 +26,7 @@ First release.
 - The Trail bends through every post that is set, or follows the eye while the button is held. The ground is made level from side to side and easy to walk, with banks that come to meet
   it. It is worn earth, or paved with the mix that was picked.
 - The Trail also goes over and through: as a bridge, on piers, arched or hanging, and as a tunnel that walls off the water it meets.
+- The Plumb measures distance and slope from where it was marked.
 - The Plain can only cut, or only fill.
 - A click of the Stake on a building or on a tree marks all of it.
 - A click that pulls nothing, with the Sprout, the Well or the Mountain, does the last measure again.

@@ -469,9 +469,18 @@ public final class Playtest {
         rest(8);
         shot("plumb-0");
         click(USE);
+        var from = WaysScene.kept("Gesture", "mark");
+        check("a click marks where to measure from", from instanceof BlockPos m && m.getY() == (int) WaysScene.kept("Gesture", "zero"), from);
         look(12, Land.height(12, -2), -2);
         rest(6);
         shot("plumb-1-zero");
+        look(24, Land.height(24, 4) + 1, 4);
+        rest(6);
+        shot("plumb-2-far");
+        look(2, Land.height(2, 4), 4);
+        rest(4);
+        click(USE);
+        check("and one more there takes it away", WaysScene.kept("Gesture", "mark") == null, WaysScene.kept("Gesture", "mark"));
     }
 
     private static void stake() {

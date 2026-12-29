@@ -54,7 +54,7 @@ w('key.runo.clear', 'Erase the draft', 'Apagar o rascunho')
 
 # ---- pages: name on the bar and what the buttons do
 P = {
-    'plumb': (('Reads the land, and holds a mirror up to it', 'Lê o terreno, e põe um espelho nele'), ('{use}: set the zero height   {mode}: mirror', '{use}: marcar a altura zero   {mode}: espelho')),
+    'plumb': (('Reads the land, and holds a mirror up to it', 'Lê o terreno, e põe um espelho nele'), ('{use}: measure from here   {mode}: mirror', '{use}: medir a partir daqui   {mode}: espelho')),
     'stake': (('Marks an area', 'Marca uma área'), ('{use} and drag: area   {use} on a building or a tree: all of it   {hit} on a face and drag: adjust   {sneak} + {hit}: remove', '{use} e arrastar: área   {use} numa construção ou árvore: ela toda   {hit} numa face e arrastar: ajustar   {sneak} + {hit}: tirar')),
     'plain': (('Levels the land at the height you point at', 'Nivela na altura do bloco apontado'), ('Hold {use}: level   {sneak} + wheel: brush size', 'Segurar {use}: nivelar   {sneak} + roda: tamanho')),
     'wind': (('Smooths the land', 'Suaviza o terreno'), ('Hold {use}: smooth   {sneak} + wheel: brush size', 'Segurar {use}: suavizar   {sneak} + roda: tamanho')),
@@ -168,6 +168,7 @@ w('runo.hud.strength', '%s: stronger, %s: softer', '%s: mais forte, %s: mais fra
 w('runo.hint.hand', '{use}: place   {hit}: break   {pick}: another block   1-9, wheel: back to the rune', '{use}: colocar   {hit}: quebrar   {pick}: outro bloco   1-9, roda: voltar à runa')
 w('runo.hud.close', '%s close', '%s fechar')
 w('runo.hud.height', 'height %s', 'altura %s')
+w('runo.hud.far', 'distance %s', 'distância %s')
 w('runo.hud.area', '%s × %s × %s', '%s × %s × %s')
 w('runo.hud.depth', 'depth %s', 'profundidade %s')
 w('runo.hud.gap', 'gap %s', 'espaço %s')
@@ -430,7 +431,7 @@ GUIDE = [
         t('Try it: press one, and its line lights up.', 'Experimente: aperte uma delas e a linha acende.')]),
     ('measure', 'plumb', None, 'Measure and mark', 'Medir e marcar', [
         r('plumb'),
-        t('The Plumb lights up the shape of the land and shows the height of where you aim. The {use} marks height zero.', 'O Prumo acende a forma do terreno e mostra a altura de onde você mira. O {use} marca a altura zero.'),
+        t('The Plumb lights up the shape of the land and shows the height of where you aim. The {use} marks where to measure from: then it tells how much higher, how far and how steep it is to where you aim. Click the mark again and it is gone.', 'O Prumo acende a forma do terreno e mostra a altura de onde você mira. O {use} marca de onde medir: aí ele diz quanto sobe, a que distância fica e com que inclinação. Clique de novo na marca e ela some.'),
         t('{mode} turns it into a mirror. Click the {use} on the ground and it stands there, along the way you look. From then on every rune draws on both sides, or in all four corners if you set two of them.', '{mode} faz dele um espelho. Clique o {use} no chão e ele fica ali, na direção em que você olha. Daí em diante toda runa desenha dos dois lados, ou nos quatro cantos se você puser dois.'),
         t('The other side keeps its own land and pays its own bill. Click the mirror again, or the {hit}, and it is gone.', 'O outro lado continua com o terreno dele e paga a própria conta. Clique de novo no espelho, ou o {hit}, e ele some.'),
         r('stake'),

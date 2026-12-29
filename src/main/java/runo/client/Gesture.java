@@ -159,7 +159,8 @@ final class Gesture {
     static int turn;
     /** Height that counts as zero for the Plumb: under the feet, until another one is marked. */
     static int zero;
-    private static boolean marked;
+    /** Where it was marked: distances are counted from there. */
+    @Nullable static BlockPos mark;
 
     /** The block pointed at, in the land as it is drawn. */
     @Nullable static BlockHitResult aim;
@@ -198,7 +199,7 @@ final class Gesture {
 
     static void forget() {
         settle();
-        marked = false;
+        mark = null;
         box = null;
         letGo = -1;
         dropGhost();
@@ -342,7 +343,7 @@ final class Gesture {
         var near = ClientBook.draftAt(mc.player.blockPosition());
         var view = new View(mc.level, near == null ? null : near.map);
         aim = trace(view, from, from.add(dir.scale(Config.REACH.get())), ClientBook.page() == Page.LINK);
-        if (!marked) zero = mc.player.getBlockY() - 1;
+        if (mark == null) zero = mc.player.getBlockY() - 1;
     }
 
     @Nullable
@@ -378,8 +379,8 @@ final class Gesture {
                 var f = folded();
                 if (f != null) stand(unfolds(f) ? null : f);
                 else {
+                    mark = at.equals(mark) ? null : at.immutable(); // once more on the same place, and it is gone
                     zero = at.getY();
-                    marked = true;
                 }
             }
             case PLATE -> {

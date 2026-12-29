@@ -682,6 +682,7 @@ final class WorldView {
         var c = new Vec3(at.getX() + 0.5, at.getY() + 1.04, at.getZ() + 0.5);
         Light.flat(c, 0.7f, (float) Light.time() * 0.5f, Light.RING, Light.fade(Light.PALE, 0.9f * shown));
         double y0 = Gesture.zero + 1.04;
+        if (Gesture.mark != null) far(new Vec3(Gesture.mark.getX() + 0.5, y0, Gesture.mark.getZ() + 0.5), new Vec3(c.x, y0, c.z), shown);
         if (Math.abs(y0 - c.y) < 0.5 || Math.abs(y0 - c.y) > 96) return;
         // The string of the plumb, from here to the zero height.
         var z = new Vec3(c.x, y0, c.z);
@@ -689,5 +690,16 @@ final class WorldView {
         Light.flat(z, 0.9f, 0, Light.RING, Light.fade(Light.GOLD, 0.8f * shown));
         double dir = Math.signum(c.y - y0);
         for (double y = y0 + dir; dir > 0 ? y < c.y : y > c.y; y += dir) Light.billboard(new Vec3(c.x, y, c.z), 0.1f, 0, Light.DOT, Light.fade(Light.PALE, 0.9f * shown));
+    }
+
+    /** The string along the ground, from the mark to under what is looked at: a knot at every tenth block, and a ring in the middle. */
+    private static void far(Vec3 from, Vec3 to, float shown) {
+        double l = from.distanceTo(to);
+        float beat = 0.75f + 0.25f * Light.pulse(2.4f, 0);
+        Light.flat(from, 0.55f, (float) Light.time() * -0.6f, Light.RING, Light.fade(Light.GOLD, beat * shown));
+        if (l < 1 || l > 384) return;
+        Light.line(from, to, 0.045f, Light.fade(Light.GOLD, 0.7f * shown));
+        for (int i = 10; i < l; i += 10) Light.billboard(from.lerp(to, i / l), 0.2f, 0, Light.DOT, Light.fade(Light.GOLD, 0.95f * shown));
+        if (l >= 4) Light.flat(from.lerp(to, 0.5), 0.4f, 0, Light.RING, Light.fade(Light.PALE, 0.9f * shown));
     }
 }

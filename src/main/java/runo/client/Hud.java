@@ -275,7 +275,13 @@ final class Hud {
             c = Component.translatable(Gesture.unfolds(f) ? "runo.hud.mirror.off" : f != null ? "runo.hud.mirror.set" : "runo.mode.plumb." + Gesture.fold);
         } else if (p == Page.PLUMB && aim != null) {
             int d = aim.getBlockPos().getY() - Gesture.zero;
-            c = Component.translatable("runo.hud.height", (d > 0 ? "+" : "") + d).append(Component.literal("  y " + aim.getBlockPos().getY()).withStyle(ChatFormatting.GRAY));
+            c = Component.translatable("runo.hud.height", (d > 0 ? "+" : "") + d).append(Component.literal("  "));
+            if (Gesture.mark != null && !Gesture.mark.equals(aim.getBlockPos())) {
+                double far = Math.hypot(aim.getBlockPos().getX() - Gesture.mark.getX(), aim.getBlockPos().getZ() - Gesture.mark.getZ());
+                c = c.copy().append(Component.translatable("runo.hud.far", Math.round(far)).withStyle(ChatFormatting.GOLD)).append("  ");
+                if (far > 0 && d != 0) c = c.copy().append(Component.literal(Math.round(Math.toDegrees(Math.atan2(Math.abs(d), far))) + "°  "));
+            }
+            c = c.copy().append(Component.literal("y " + aim.getBlockPos().getY()).withStyle(ChatFormatting.GRAY));
         } else if ((p == Page.SLOPE || p == Page.RIVER) && Gesture.dragging() && Gesture.start() != null && aim != null) {
             var d = aim.getBlockPos().subtract(Gesture.start());
             c = Component.literal((int) Math.round(Math.hypot(d.getX(), d.getZ())) + (d.getY() == 0 ? "" : "  " + (d.getY() > 0 ? "+" : "") + d.getY()));
