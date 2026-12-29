@@ -1610,12 +1610,13 @@ public final class WorkTests {
     @GameTest(template = T, timeoutTicks = 200, batch = "geode")
     public static void a_geode_may_have_a_golden_heart(GameTestHelper t) {
         var b = new Bench(t);
-        for (var p : BlockPos.betweenClosed(b.abs(0, 0, 0), b.abs(Bench.SIZE - 1, Bench.HIGH - 1, Bench.SIZE - 1))) b.level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
         var features = b.level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE);
         var gen = b.level.getChunkSource().getGenerator();
         var middle = b.abs(15, 9, 15);
-        for (int seed = 5; seed < 25 && count(b, Blocks.AMETHYST_CLUSTER) == 0; seed++) // now and then one has nothing that is fully grown: the world has a say in it
+        for (int seed = 5; seed < 25 && count(b, Blocks.AMETHYST_CLUSTER) == 0; seed++) { // now and then one has nothing that is fully grown: the world has a say in it
+            for (var p : BlockPos.betweenClosed(b.abs(0, 0, 0), b.abs(Bench.SIZE - 1, Bench.HIGH - 1, Bench.SIZE - 1))) b.level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
             features.getOrThrow(net.minecraft.data.worldgen.features.CaveFeatures.AMETHYST_GEODE).place(b.level, gen, net.minecraft.util.RandomSource.create(seed), middle);
+        }
         b.check(count(b, Blocks.BUDDING_AMETHYST) > 0, "a geode");
         var ours = features.get(runo.Runo.id("telurite_nest"));
         double usual = runo.Config.NEST_CHANCE.get();
