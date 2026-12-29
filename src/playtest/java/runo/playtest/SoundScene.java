@@ -36,7 +36,7 @@ final class SoundScene {
         if (!s.getLocation().getNamespace().equals(Runo.ID)) return;
         var h = new Heard(s.getLocation().getPath(), s instanceof TickableSoundInstance ? 1 : s.getPitch(), s.isRelative());
         HEARD.add(h);
-        TOLD.add(System.currentTimeMillis() + " " + h.name + " " + h.pitch);
+        TOLD.add(System.nanoTime() / 1000 + " " + h.name + " " + h.pitch); // in microseconds
     };
 
     /** How loud the game was before. */
@@ -79,6 +79,8 @@ final class SoundScene {
         var wrong = new ArrayList<String>();
         int n = game(() -> {
             int many = 0;
+            var turns = new java.util.HashMap<String, Integer>(); // each layer of each music, and how long the game believes it to be
+            for (var s : songs()) for (int i = 0; i < 3; i++) turns.put(layer(s, i), (int) field(s, "turn"));
             var res = MC.getResourceManager();
             for (var at : MC.getSoundManager().getAvailableSounds()) {
                 if (!at.getNamespace().equals(Runo.ID)) continue;
@@ -91,7 +93,8 @@ final class SoundScene {
                     try (var in = res.open(s.getPath()); var ogg = new OggAudioStream(in)) {
                         int ears = ogg.getFormat().getChannels(), bytes = ogg.readAll().remaining();
                         boolean placed = net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.containsKey(at) || at.getPath().equals("work.note");
-                        if (List.of("work.ground", "work.pulse", "work.glory").contains(at.getPath()) && bytes != 921_600 * 4) wrong.add(s.getLocation() + " does not turn round in time: " + bytes);
+                        var turn = turns.get(at.getPath());
+                        if (turn != null && bytes != turn * 48 * 4) wrong.add(s.getLocation() + " does not turn round in time: " + bytes);
                         if (placed && ears != 1 || at.getPath().endsWith("_wide") && ears != 2 || bytes < 20_000) wrong.add(s.getLocation() + " " + ears + " " + bytes);
                     } catch (Exception x) {
                         wrong.add(s.getLocation() + " " + x);
@@ -100,7 +103,7 @@ final class SoundScene {
             }
             return many;
         });
-        check("the game reads all " + n + " files, with the ears each needs", n > 90 && wrong.isEmpty(), wrong);
+        check("the game reads all " + n + " files, with the ears each needs", n > 107 && wrong.isEmpty(), wrong);
     }
 
     /** The button held for a long while: what is heard must not be the same thing over and over. */
@@ -151,13 +154,29 @@ final class SoundScene {
         rest(24);
     }
 
-    static void run() {
+    /** Everything as loud as it can be, but what is not of the mod; and from here on it is written down. */
+    private static void listen() {
         game(() -> {
             for (var s : SoundSource.values()) WAS.put(s, MC.options.getSoundSourceOptionInstance(s).get());
             for (var s : SoundSource.values()) MC.options.getSoundSourceOptionInstance(s).set(s == SoundSource.MUSIC || s == SoundSource.AMBIENT ? 0.0 : 1.0);
             MC.getSoundManager().stop();
+            MC.getSoundManager().removeListener(EAR); // a scene that broke before this one may have left it there
             MC.getSoundManager().addListener(EAR);
         });
+    }
+
+    /** As it was before, and what was heard goes to that file. */
+    private static void leave(String file) {
+        game(() -> { // a Callable, for the file may fail
+            MC.getSoundManager().removeListener(EAR);
+            WAS.forEach((s, v) -> MC.options.getSoundSourceOptionInstance(s).set(v));
+            java.nio.file.Files.write(OUT.resolve(file), TOLD);
+            return null;
+        });
+    }
+
+    static void run() {
+        listen();
         files();
         // The mountain in the place of the moss.
         var bar = BAR.clone();
@@ -266,45 +285,29 @@ final class SoundScene {
         int little = drawn();
         check("a small draft", little > 0 && little < 100, little);
         tap(code("key.runo.execute"));
-        hears("a small work begins", "work.start_wide");
+        check("a small work begins", until(40, () -> !orders().isEmpty()), names());
         finish(400);
         hears("and ends in a low voice", "work.done");
-        check("with no music, and not as a great one", pitches("work.ground").isEmpty() && pitches("work.finish_wide").isEmpty(), HEARD);
+        check("with no music, and not as a great one", played().isEmpty() && pitches("work.finish_wide").isEmpty(), HEARD);
         rest(50);
         tap(code("key.runo.undo"));
         finish(400);
         rest(50);
 
         // The work, a hill: a blow, the earth, a melody that climbs with it, and the name.
-        stand(-20, -24, 0.5, Land.height(0, 0) + 1, 0.5);
-        page(Page.MOUNTAIN);
-        rest(10);
-        down(sneak());
-        rest(2);
-        for (int i = 0; i < 5; i++) {
-            wheel(-1);
-            rest(3);
-        }
-        up(sneak());
-        rest(6);
-        button(USE, true);
-        rest(2);
-        look(0.5, Land.height(0, 0) + 9, 0.5, 12);
-        rest(4);
-        button(USE, false);
-        until(40, () -> drawn() > 60);
+        hill();
         shot("sounds-1-hill");
         rest(30);
         HEARD.clear();
         tap(code("key.runo.execute"));
-        hears("the order", "work.start_wide");
-        check("music follows it, in three layers", until(80, () -> music() == 3), music());
+        check("the order", until(40, () -> !orders().isEmpty()), names());
+        check("music follows it, in three layers", until(80, () -> layers() == 3), layers());
         until(400, () -> loud(2) > 0.9f);
         check("and has grown to its height before the end", loud(0) > 0.9f && loud(1) > 0.9f && loud(2) > 0.9f, loud(0) + " " + loud(1) + " " + loud(2));
         check("the work ends", finish(900), "still working");
         hears("the end", "work.finish_wide");
         rest(10);
-        check("the music gives way to it", music() == 0, music());
+        check("the music gives way to it", layers() == 0, layers());
         check("the end is heard once", pitches("work.finish_wide").size() == 1 && pitches("work.finish").isEmpty(), HEARD);
         check("the earth is heard from thirty blocks away", !pitches("work.land").isEmpty(), HEARD);
         notes = song();
@@ -424,12 +427,271 @@ final class SoundScene {
         tap(book);
         rest(12);
         check("the setting silences it", HEARD.isEmpty(), HEARD);
-        game(() -> { // a Callable, for the file may fail
-            runo.Config.SOUNDS.set(true);
-            MC.getSoundManager().removeListener(EAR);
-            WAS.forEach((s, v) -> MC.options.getSoundSourceOptionInstance(s).set(v));
-            java.nio.file.Files.write(OUT.resolve("heard.txt"), TOLD);
-            return null;
+        game(() -> runo.Config.SOUNDS.set(true));
+        leave("heard.txt");
+    }
+
+    /** Draws a hill in front of where it stands, five steps wider than the brush is at first. */
+    private static void hill() {
+        stand(-20, -24, 0.5, Land.height(0, 0) + 1, 0.5);
+        page(Page.MOUNTAIN);
+        rest(10);
+        if (!wide) {
+            down(sneak());
+            rest(2);
+            for (int i = 0; i < 5; i++) {
+                wheel(-1);
+                rest(3);
+            }
+            up(sneak());
+            rest(6);
+            wide = true;
+        }
+        button(USE, true);
+        rest(2);
+        look(0.5, Land.height(0, 0) + 9, 0.5, 12);
+        rest(4);
+        button(USE, false);
+        until(40, () -> drawn() > 60);
+    }
+
+    /** Whether the brush was already made wide. */
+    private static boolean wide;
+
+    // ---- the music, and how it changes
+
+    /** Works one after the other: each has another music, called by its own order, and a long one changes on the way. HEAR=file.wav keeps it, and music.txt says when each began. */
+    static void music() {
+        listen();
+        var bar = BAR.clone();
+        bar[7] = Page.MOUNTAIN;
+        fresh(bar);
+        rest(60);
+        check("with the book open the next one is already in memory, and no other", until(60, () -> kept().size() == 1), kept());
+        System.out.println("[playtest] music read at rest: " + kept());
+
+        // Six works, and between them each is undone, which is a work too.
+        var all = new ArrayList<String>();
+        for (int i = 0; i < 6; i++) {
+            earth();
+            hill();
+            rest(10);
+            int many = drawn();
+            HEARD.clear();
+            tap(code("key.runo.execute"));
+            check("work " + i + ": the order", until(40, () -> !orders().isEmpty()), names());
+            check("work " + i + ": three layers", until(80, () -> played().size() == 3), names());
+            var order = orders().get(0);
+            var song = song(played().get(0));
+            check("the order is played by who plays the music", order.equals(song.equals("march") ? "work.start_wide" : "work.start_" + song), order + " " + played());
+            check("the layers are of one music", played().stream().allMatch(l -> song(l).equals(song)), played());
+            all.add(song);
+            var most = new float[3];
+            long t = System.currentTimeMillis();
+            check("work " + i + " ends", until(1200, () -> {
+                for (int k = 0; k < 3; k++) most[k] = Math.max(most[k], loud(k));
+                return server(() -> Works.of(level().getServer()).byBook(me().getUUID()) == null);
+            }), "still working");
+            double sec = (System.currentTimeMillis() - t) / 1000.0;
+            check("and all of it was heard before that, " + many + " blocks in " + sec + " s of music", most[0] > 0.9f && most[1] > 0.9f && most[2] > (sec > 2 ? 0.8f : 0.3f), List.of(most[0], most[1], most[2]));
+            rest(50);
+            if (i % 2 == 0) {
+                HEARD.clear();
+                tap(code("key.runo.undo"));
+                if (until(80, () -> played().size() == 3)) all.add(song(played().get(0)));
+                finish(1200);
+                rest(50);
+            }
+        }
+        boolean twice = false;
+        for (int i = 1; i < all.size(); i++) twice |= all.get(i).equals(all.get(i - 1)) || i > 1 && all.get(i).equals(all.get(i - 2));
+        check("no work has the music of the last two", !twice && all.size() >= 8, all);
+        System.out.println("[playtest] the musics, in order: " + all);
+
+        // It lacks a block for a moment, and goes on: the same music, where it was.
+        server(() -> runo.Config.SPEED[1].set(8));
+        earth();
+        hill();
+        rest(10);
+        HEARD.clear();
+        tap(code("key.runo.execute"));
+        check("a slower work has music", until(80, () -> played().size() == 3), names());
+        var before = state();
+        until(200, () -> loud(1) > 0.9f);
+        empty();
+        check("without blocks it falls silent", until(400, () -> loud(0) == 0 && loud(1) == 0 && loud(2) == 0), loud(0) + " " + loud(1) + " " + loud(2));
+        earth();
+        check("with blocks it is back", until(60, () -> loud(0) > 0.9f), loud(0));
+        check("the same one, that went on meanwhile", state().equals(before) && played().size() == 3, before + " " + state() + " " + played());
+
+        // It lacks a block for longer: what is left is a drawing again. Ordered again soon, it is the same work, and has the same music.
+        var lost = song(played().get(0));
+        empty();
+        check("the work stops", until(200, () -> !pitches("work.fail_wide").isEmpty()), names());
+        rest(40);
+        check("and its music with it", layers() == 0 && drawn() > 0, layers() + " " + drawn());
+        shot("music-0-stopped");
+        earth();
+        rest(20);
+        HEARD.clear();
+        tap(code("key.runo.execute"));
+        check("ordered again, it has the same music", until(80, () -> played().size() == 3) && song(played().get(0)).equals(lost) && orders().get(0).endsWith(lost.equals("march") ? "start_wide" : lost), lost + " " + names());
+
+        // A long one: here after one turn instead of three or four, not to wait for a minute.
+        game(() -> put("turns", 1));
+        server(() -> runo.Config.SPEED[1].set(3)); // the longest music takes 21 s to turn, and none changes with less than 9 s to go
+        check("the passage is heard", until(700, () -> !pitches("work.turn").isEmpty()), names());
+        var was = song(played().get(0));
+        check("and then another music", until(60, () -> played().size() == 6), played());
+        var is = song(played().get(3));
+        check("it is another one", !is.equals(was), was + " " + is);
+        check("the first two layers are there at once", loud(0) > 0.9f && loud(1) > 0.9f, loud(0) + " " + loud(1));
+        rest(100);
+        check("the one that left is no longer in memory", kept().size() <= 2 && !kept().contains(was), kept() + " after " + was);
+        shot("music-1-another");
+        server(() -> runo.Config.SPEED[1].set(400));
+        check("the work ends", finish(1200), "still working");
+        rest(20);
+        check("the music gives way to the end", layers() == 0, layers());
+        check("only the next one stays in memory", until(100, () -> kept().size() == 1), kept());
+        System.out.println("[playtest] music read at the end: " + kept());
+
+        // How long it takes to read one, from nothing.
+        long ms = game(() -> {
+            var engine = MC.getSoundManager().soundEngine;
+            for (var k : List.copyOf(engine.soundBuffers.cache.keySet())) if (songOf(k.getPath()) != null) engine.soundBuffers.cache.remove(k);
+            long t = System.nanoTime();
+            var three = java.util.stream.IntStream.range(0, 3).mapToObj(i -> engine.soundBuffers.getCompleteBuffer(Runo.id("sounds/" + layer(songs()[2], i).replace('.', '/') + ".ogg"))).toList();
+            three.forEach(java.util.concurrent.CompletableFuture::join);
+            return (System.nanoTime() - t) / 1_000_000;
+        });
+        check("a music is read well within the 1.2 s of its order: " + ms + " ms", ms < 1000, ms);
+        rest(60);
+        server(() -> runo.Config.SPEED[1].set(runo.Config.SPEED[1].getDefault()));
+        leave("music.txt");
+    }
+
+    /** Each of the five musics in a work of some 25 s, from the order to the last note of the end, for whoever records it: HEAR=file.wav, and music.txt says when each began. */
+    static void concert() {
+        listen();
+        var bar = BAR.clone();
+        bar[7] = Page.MOUNTAIN;
+        for (var song : songs()) {
+            fresh(bar);
+            earth();
+            hill();
+            int many = drawn();
+            server(() -> runo.Config.SPEED[1].set(Math.max(1, many / 25)));
+            game(() -> put("next", song));
+            rest(60);
+            HEARD.clear();
+            tap(code("key.runo.execute"));
+            long t = System.currentTimeMillis();
+            check(song + " begins", until(80, () -> played().size() == 3 && song(played().get(0)).equalsIgnoreCase(song.toString())), played());
+            check(song + " ends", finish(900), "still working");
+            System.out.println("[playtest] " + song + ": " + many + " blocks in " + (System.currentTimeMillis() - t) / 1000.0 + " s");
+            rest(170);
+        }
+        server(() -> runo.Config.SPEED[1].set(runo.Config.SPEED[1].getDefault()));
+        leave("music.txt");
+    }
+
+    private static void empty() {
+        server(() -> {
+            for (int i = 0; i < 36; i++) if (blocks(i)) me().getInventory().setItem(i, ItemStack.EMPTY);
+        });
+    }
+
+    private static boolean blocks(int slot) {
+        return me().getInventory().getItem(slot).getItem() instanceof net.minecraft.world.item.BlockItem;
+    }
+
+    /** What a hill is made of, in the bag, and room for what comes back when it is undone. */
+    private static void earth() {
+        server(() -> {
+            var of = List.of(Items.DIRT, Items.GRASS_BLOCK, Items.DIRT, Items.STONE, Items.DIRT, Items.COBBLESTONE, Items.DIRT);
+            for (int i = 0, n = 0; i < 36; i++) if (blocks(i) || me().getInventory().getItem(i).isEmpty()) me().getInventory().setItem(i, n < 21 ? new ItemStack(of.get(n++ % 7), 64) : ItemStack.EMPTY);
+        });
+    }
+
+    /** The orders to work that were heard. */
+    private static List<String> orders() {
+        synchronized (HEARD) {
+            return HEARD.stream().map(Heard::name).filter(n -> n.startsWith("work.start")).toList();
+        }
+    }
+
+    /** The layers of music that began, one after the other. */
+    private static List<String> played() {
+        synchronized (HEARD) {
+            return HEARD.stream().map(Heard::name).filter(n -> n.matches("work\\..*(ground|pulse|glory)")).toList();
+        }
+    }
+
+    /** Which music that layer is of. */
+    private static String song(String layer) {
+        return layer.contains("_") ? layer.substring(5, layer.indexOf('_')) : "march";
+    }
+
+    /** The same for a file, or null when it is no music. */
+    private static String songOf(String path) {
+        var name = path.replace("sounds/", "").replace(".ogg", "").replace('/', '.');
+        return name.matches("work\\..*(ground|pulse|glory)") ? song(name) : null;
+    }
+
+    /** The musics that are in the memory of the game. */
+    private static java.util.Set<String> kept() {
+        return game(() -> {
+            var all = new java.util.TreeSet<String>();
+            for (var k : MC.getSoundManager().soundEngine.soundBuffers.cache.keySet()) if (songOf(k.getPath()) != null) all.add(songOf(k.getPath()));
+            return all;
+        });
+    }
+
+    private static Object[] songs() {
+        try {
+            return Class.forName("runo.client.Music$Song").getEnumConstants();
+        } catch (ClassNotFoundException x) {
+            throw new IllegalStateException(x);
+        }
+    }
+
+    private static Object field(Object of, String name) {
+        try {
+            var f = of.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(of);
+        } catch (ReflectiveOperationException x) {
+            throw new IllegalStateException(x);
+        }
+    }
+
+    private static String layer(Object song, int i) {
+        try {
+            var m = song.getClass().getDeclaredMethod("layer", int.class);
+            m.setAccessible(true);
+            return (String) m.invoke(song, i);
+        } catch (ReflectiveOperationException x) {
+            throw new IllegalStateException(x);
+        }
+    }
+
+    private static Object put(String name, Object value) throws ReflectiveOperationException {
+        var f = Class.forName("runo.client.Music").getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(null, value);
+        return null;
+    }
+
+    /** Which music plays now and since when. */
+    private static String state() {
+        return game(() -> {
+            var c = Class.forName("runo.client.Music");
+            var now = c.getDeclaredField("now");
+            var from = c.getDeclaredField("from");
+            now.setAccessible(true);
+            from.setAccessible(true);
+            return now.get(null) + " " + from.get(null);
         });
     }
 
@@ -439,7 +701,7 @@ final class SoundScene {
     }
 
     /** How many layers of the music there are. */
-    private static int music() {
+    private static int layers() {
         return (int) java.util.stream.IntStream.range(0, 3).filter(i -> loud(i) >= 0).count();
     }
 

@@ -159,7 +159,7 @@ final class Chime {
     static void finished() {
         ended = ClientBook.ticks;
         boolean small = Music.total() > 0 && Music.total() < Music.SMALL;
-        Music.end();
+        Music.finished();
         waiting = null;
         Paper.play(small ? DONE : ModRegistry.SOUND_FINISH.get(), 1, 1);
     }
@@ -258,11 +258,18 @@ final class Chime {
             }
             case "grimoire.copy" -> pitch = pitch < 0.9f ? bent(-5) : 1;
             case "work.start" -> {
-                if (pitch > 1.2f) name = "work.rewind";
-                else if (pitch < 0.85f) name = "work.deliver";
+                boolean work = mine && !s.isRelative(); // those of a lesson are around the head from the start
+                if (pitch > 1.2f) {
+                    name = "work.rewind";
+                    if (work) Music.rewind();
+                } else if (pitch < 0.85f) name = "work.deliver";
+                else if (work) return new Voice(Music.call(), s, volume, 1, true);
                 pitch = 1;
             }
-            case "work.fail" -> refused = 0;
+            case "work.fail" -> {
+                refused = 0;
+                if (mine) Music.stopped();
+            }
             case "work.finish" -> {
                 if (!s.isRelative() && ClientBook.ticks - ended < 20) return null;
             }

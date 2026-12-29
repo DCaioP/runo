@@ -13,7 +13,7 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
   - `block/`: Monólito, ninho e brotos de telurita, e o ninho que nasce em geodo (`NestFeature`). `net/`: mensagens. `compat/`: AE2, Curios e JEI, todos opcionais.
   - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`, `MoldScreen` (onde se pinta o molde); `Choosing` é a lista de blocos do desenho (`N`); `Reading` escreve as folhas, `Pen` as letras em
     runa, `Paper` a virada; `Lesson`/`Lessons`/`Field`/`Plot` são as aulas; `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen` são mão e ferramentas; `Pace` é o ritmo e a conta dele, nas duas telas; `Finale` é a luz
-    que percorre a obra quando ela acaba; `Chime` escolhe a voz e a nota de cada som, e `Music` toca a música da obra; `Plumes` é o que se vê do voo.
+    que percorre a obra quando ela acaba; `Chime` escolhe a voz e a nota de cada som, e `Music` sorteia e toca a música da obra (cinco, que se revezam); `Plumes` é o que se vê do voo.
 - `src/playtest/`: o robô que joga de verdade. `src/test/`: JUnit. As regras em servidor ficam nos GameTests.
 - `src/generated/`, texturas, sons, idiomas e modelos são **escritos por script**: `tools/lang.py`, `tools/data.py`, `tools/art.py`, `tools/logo.py`,
   `art/icones.py`. Altere o script e rode, não o arquivo gerado. As imagens animadas do README (`art/readme/`) saem de `tools/play/play.sh studio`
@@ -69,5 +69,9 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - Som: tom de ré; o que toca por cima da música fica em cinco notas (ré, mi, sol, lá, dó), que cabem em todos os acordes dela; o nome RUNO é lá-ré-mi-lá. Som posto no mundo tem de ter um canal só,
   e o jogo só o leva a 16 blocos se `attenuation_distance` não disser outra coisa. Som novo só do cliente não se registra: servidor antigo continua servindo.
   Som que se repete tem várias gravações, numeradas (`grimoire.draw_plain.3`), e quem escolhe é `Chime.another`, nunca uma das duas últimas.
+- Música da obra: cada uma são três camadas (`ground`, `pulse`, `glory`) com o mesmo número exato de amostras, e um toque de ordem próprio (`work.start_*`) que cai no primeiro compasso, 1,2 s depois do X.
+  A volta e o passo de cada uma estão em `Music.Song` e têm de bater com `tools/sound.py` (a cena `sounds` confere). Nada nela pode ficar meio tom abaixo das cinco notas: `fits` acusa ao gerar.
+  A maioria das obras acaba antes de 10 s: o que a distingue tem de estar no primeiro compasso do chão. Uma música lida ocupa uns 12 MB, e o jogo guardaria todas para sempre: `Music` lê só a próxima e solta a que saiu.
+  A cena `music` joga várias obras e uma longa; `concert` toca as cinco para gravar (`HEAR`).
 - A prévia certa não prova o traço certo: a Maré mostrava a água alta e, ao soltar, desenhava a de baixo. No teste, comparar o que foi desenhado com o que se via, e não com "mais de 300".
 - As folhas do guia mudam de lugar conforme o idioma e as aulas: achar trecho pelo nome do texto (`Reading.find`), nunca pelo número da folha.

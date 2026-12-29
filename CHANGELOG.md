@@ -55,7 +55,8 @@ First release.
   (`flight` in the server config) and nothing on the ground. However it ends, by closing the book or by running out of energy, one comes down slowly and lands unhurt. Whoever already
   flies by other means, such as a ring or an armour, is not charged and does not lose it.
 - Sounds and music of its own, played by an orchestra: while a work goes on there is music, in three layers that come in as the land grows, and each block
-  that settles plays along at the beat. Every rune has the voice of what it does, strokes that follow each other climb a scale, a hand that
+  that settles plays along at the beat. There are five musics, a march, a dance, a procession, a chase and a morning, each called by an order of its own, and no work has the one of the
+  last two; a long work goes from one to another. Every rune has the voice of what it does, strokes that follow each other climb a scale, a hand that
   goes on is a soft brush with a tune over it that changes instruments, no recording comes back at once, and the end of a work plays the
   four letters of the name. What happens to the player is heard around the head, the rest from where it is. `sounds` and `music` in the client config turn them off.
 - Drafts as holograms with a live bill that calls every block by its name, beside the view and in the book, and buildings saved as `.nbt`. The right button draws and the left one, over the drawing, takes it back with the same

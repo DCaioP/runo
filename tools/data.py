@@ -96,15 +96,14 @@ asset('particles/glyph', {'textures': [f'{T}glyph_{i}' for i in range(8)]})
 
 
 # The files and which there are come from tools/sound.py. A sound that has no line of its own for those who read instead of listening borrows one.
-SAID = {'grimoire.leaf_next': 'grimoire.page', 'grimoire.leaf_back': 'grimoire.page', 'grimoire.erase': 'grimoire.close', 'grimoire.mirror': 'grimoire.stake', 'work.rewind': 'work.start', 'work.deliver': 'work.start', 'work.done': 'work.finish',
+SAID = {'grimoire.leaf_next': 'grimoire.page', 'grimoire.leaf_back': 'grimoire.page', 'grimoire.erase': 'grimoire.close', 'grimoire.mirror': 'grimoire.stake', 'work.rewind': 'work.start', 'work.deliver': 'work.start', 'work.done': 'work.finish', **{f'work.start_{m}': 'work.start' for m in ('dance', 'procession', 'chase', 'morning')},
         **{f'grimoire.draw_{r}': 'grimoire.draw' for r in sound.RUNES}}
-SILENT = {'grimoire.aloft', 'grimoire.note', 'grimoire.write', 'grimoire.touch', 'grimoire.refuse', 'work.note', 'lesson.done', 'work.ground', 'work.pulse', 'work.glory', *(f'grimoire.brush_{r}' for r in sound.HELD), *(f'grimoire.tone_{w}' for w in sound.TONES)}
+SILENT = {'grimoire.aloft', 'grimoire.note', 'grimoire.write', 'grimoire.touch', 'grimoire.refuse', 'work.note', 'lesson.done', 'work.turn', *(m.replace('/', '.') for m in sound.MUSIC), *(f'grimoire.brush_{r}' for r in sound.HELD), *(f'grimoire.tone_{w}' for w in sound.TONES)}
 FAR = {'work.cut': 64, 'work.land': 64, 'work.note': 64, 'monolith.hum': 20, **{f'grimoire.tone_{w}': 64 for w in sound.TONES}}  # blocks away; 16 for the rest. Whoever draws a hill stands far from it
-EARLY = {'work.ground', 'work.pulse', 'work.glory'}  # read when the game starts, for the three have to begin at the same moment
 S = {}
 for path, (_, _, many, ears) in sound.ALL.items():
     k = path.replace('/', '.')
-    more = ({'attenuation_distance': FAR[k]} if k in FAR else {}) | ({'preload': True} if k in EARLY else {})
+    more = {'attenuation_distance': FAR[k]} if k in FAR else {}
     for end in ('', '_wide') if ears == sound.BOTH else ('',):
         files = [f'runo:{path}{n + 1 if many > 1 else ""}{end}' for n in range(many)]
         S[k + end] = ({} if k in SILENT else {'subtitle': 'subtitles.runo.' + SAID.get(k, k)}) | {'sounds': [{'name': f} | more if more else f for f in files]}

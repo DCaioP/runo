@@ -1786,26 +1786,106 @@
   },
   "work.ground": {
     "sounds": [
-      {
-        "name": "runo:work/ground",
-        "preload": true
-      }
+      "runo:work/ground"
     ]
   },
   "work.pulse": {
     "sounds": [
-      {
-        "name": "runo:work/pulse",
-        "preload": true
-      }
+      "runo:work/pulse"
     ]
   },
   "work.glory": {
     "sounds": [
-      {
-        "name": "runo:work/glory",
-        "preload": true
-      }
+      "runo:work/glory"
+    ]
+  },
+  "work.dance_ground": {
+    "sounds": [
+      "runo:work/dance_ground"
+    ]
+  },
+  "work.dance_pulse": {
+    "sounds": [
+      "runo:work/dance_pulse"
+    ]
+  },
+  "work.dance_glory": {
+    "sounds": [
+      "runo:work/dance_glory"
+    ]
+  },
+  "work.procession_ground": {
+    "sounds": [
+      "runo:work/procession_ground"
+    ]
+  },
+  "work.procession_pulse": {
+    "sounds": [
+      "runo:work/procession_pulse"
+    ]
+  },
+  "work.procession_glory": {
+    "sounds": [
+      "runo:work/procession_glory"
+    ]
+  },
+  "work.chase_ground": {
+    "sounds": [
+      "runo:work/chase_ground"
+    ]
+  },
+  "work.chase_pulse": {
+    "sounds": [
+      "runo:work/chase_pulse"
+    ]
+  },
+  "work.chase_glory": {
+    "sounds": [
+      "runo:work/chase_glory"
+    ]
+  },
+  "work.morning_ground": {
+    "sounds": [
+      "runo:work/morning_ground"
+    ]
+  },
+  "work.morning_pulse": {
+    "sounds": [
+      "runo:work/morning_pulse"
+    ]
+  },
+  "work.morning_glory": {
+    "sounds": [
+      "runo:work/morning_glory"
+    ]
+  },
+  "work.start_dance": {
+    "subtitle": "subtitles.runo.work.start",
+    "sounds": [
+      "runo:work/start_dance"
+    ]
+  },
+  "work.start_procession": {
+    "subtitle": "subtitles.runo.work.start",
+    "sounds": [
+      "runo:work/start_procession"
+    ]
+  },
+  "work.start_chase": {
+    "subtitle": "subtitles.runo.work.start",
+    "sounds": [
+      "runo:work/start_chase"
+    ]
+  },
+  "work.start_morning": {
+    "subtitle": "subtitles.runo.work.start",
+    "sounds": [
+      "runo:work/start_morning"
+    ]
+  },
+  "work.turn": {
+    "sounds": [
+      "runo:work/turn"
     ]
   },
   "monolith.hum": {
