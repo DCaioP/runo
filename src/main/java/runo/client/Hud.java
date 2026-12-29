@@ -264,8 +264,8 @@ final class Hud {
         var aim = Gesture.aim;
         if (p == Page.STAKE) {
             var b = Gesture.box != null ? Gesture.box : ClientBook.selection();
-            if (b == null) return;
-            c = Component.translatable("runo.hud.area", b.getXSpan(), b.getZSpan(), b.getYSpan());
+            if (b == null && (aim == null || !runo.core.Whole.is(Gesture.seen(aim.getBlockPos())))) return;
+            c = b == null ? Component.translatable("runo.hud.whole").withStyle(ChatFormatting.GRAY) : Component.translatable("runo.hud.area", b.getXSpan(), b.getZSpan(), b.getYSpan());
             int by = Gesture.stretched();
             if (by != 0) c = c.copy().append(Component.literal("  " + (by > 0 ? "+" : "") + by).withStyle(ChatFormatting.LIGHT_PURPLE));
         } else if (p == Page.TIDE) c = Gesture.tide == null ? null : tide(Gesture.tide);

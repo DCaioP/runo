@@ -987,6 +987,10 @@ final class Gesture {
         else if (p == Page.PLATE) {
             if (row != null) Net.toServer(new ToServer.Lay(row));
         } else if (p == Page.STAKE) {
+            if (box != null && box.getXSpan() * box.getYSpan() * box.getZSpan() == 1) { // a click: all of what was built there, and only that block when it is marked already
+                var all = runo.core.Whole.of(view(start), start, ClientBook.side());
+                if (all != null && !all.equals(ClientBook.selection())) box = all;
+            }
             if (box != null) Net.toServer(new ToServer.Select(box));
             letGo = -1;
         } else if (p.op != null && (p.dragsAlong() || p.pulls())) {

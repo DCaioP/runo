@@ -53,7 +53,7 @@ w('key.runo.clear', 'Erase the draft', 'Apagar o rascunho')
 # ---- pages: name on the bar and what the buttons do
 P = {
     'plumb': (('Reads the land, and holds a mirror up to it', 'Lê o terreno, e põe um espelho nele'), ('{use}: set the zero height   {mode}: mirror', '{use}: marcar a altura zero   {mode}: espelho')),
-    'stake': (('Marks an area', 'Marca uma área'), ('{use} and drag: area   {hit} on a face and drag: adjust   {sneak} + {hit}: remove', '{use} e arrastar: área   {hit} numa face e arrastar: ajustar   {sneak} + {hit}: tirar')),
+    'stake': (('Marks an area', 'Marca uma área'), ('{use} and drag: area   {use} on a building or a tree: all of it   {hit} on a face and drag: adjust   {sneak} + {hit}: remove', '{use} e arrastar: área   {use} numa construção ou árvore: ela toda   {hit} numa face e arrastar: ajustar   {sneak} + {hit}: tirar')),
     'plain': (('Levels the land at the height you point at', 'Nivela na altura do bloco apontado'), ('Hold {use}: level   {sneak} + wheel: brush size', 'Segurar {use}: nivelar   {sneak} + roda: tamanho')),
     'wind': (('Smooths the land', 'Suaviza o terreno'), ('Hold {use}: smooth   {sneak} + wheel: brush size', 'Segurar {use}: suavizar   {sneak} + roda: tamanho')),
     'slope': (('A ramp from one point to another', 'Rampa de um ponto a outro'), ('{use} and drag: from here to there   {sneak} + wheel: width', '{use} e arrastar: daqui até lá   {sneak} + roda: largura')),
@@ -168,6 +168,7 @@ w('runo.hud.area', '%s × %s × %s', '%s × %s × %s')
 w('runo.hud.depth', 'depth %s', 'profundidade %s')
 w('runo.hud.gap', 'gap %s', 'espaço %s')
 w('runo.hud.pull', '%s blocks', '%s blocos')
+w('runo.hud.whole', 'click: all of it', 'clique: marcar tudo')
 w('runo.hud.again', 'click: %s again', 'clique: %s de novo')
 w('runo.hud.mirror.set', 'mirror here', 'espelho aqui')
 w('runo.hud.mirror.off', 'take the mirror away', 'tirar o espelho')
@@ -430,6 +431,7 @@ GUIDE = [
         t('The other side keeps its own land and pays its own bill. Click the mirror again, or the {hit}, and it is gone.', 'O outro lado continua com o terreno dele e paga a própria conta. Clique de novo no espelho, ou o {hit}, e ele some.'),
         r('stake'),
         t('The Stake marks an area. Hold the {use} on one corner and let go on the other.', 'A Estaca marca uma área. Segure o {use} num canto e solte no outro.'),
+        t('Or just click on a building, or on a tree: the mark goes around all of it. The land it stands on stays out. Click again for that block alone.', 'Ou só clique numa construção, ou numa árvore: a marca abraça ela inteira. O chão embaixo fica de fora. Clique de novo para marcar só aquele bloco.'),
         t('Hold the {hit} on a face and drag to adjust it. {sneak} + {hit} takes the mark away.', 'Segure o {hit} numa face e arraste para ajustar. {sneak} + {hit} tira a marca.'),
         t('Start to draw inside the marked area, and the rune works on all of it at once.', 'Comece a desenhar dentro da área marcada e a runa trabalha nela inteira de uma vez.')]),
     ('level', 'rune_wind', None, 'Level and smooth', 'Nivelar e suavizar', [

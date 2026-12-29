@@ -516,6 +516,17 @@ public final class Playtest {
         click(HIT);
         up(sneak());
         check("sneaking and hitting removes it", until(10, () -> data().selection == null), data().selection);
+        // The house, with one click on its wall; and with one more, only that block.
+        stand(8, 6, 20.5, Land.height(20, 18) + 3.5, 15.5);
+        rest(4);
+        shot("stake-4-whole");
+        click(USE);
+        check("a click marks the whole house", until(20, () -> data().selection != null && data().selection.getXSpan() >= 6 && data().selection.getZSpan() >= 6 && data().selection.getXSpan() < 14 && data().selection.minY() >= Land.height(20, 18) - 1), data().selection);
+        rest(8);
+        shot("stake-5-house");
+        rest(12);
+        click(USE);
+        check("and one more, only that block", until(20, () -> data().selection != null && data().selection.getXSpan() == 1 && data().selection.getYSpan() == 1), data().selection);
     }
 
     private static void plain() {

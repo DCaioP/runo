@@ -1823,6 +1823,41 @@ public final class WorkTests {
         t.succeed();
     }
 
+    /** The stake goes around what was built, and around one tree of many. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void a_stake_knows_a_building(GameTestHelper t) {
+        var b = new Bench(t);
+        b.land((x, z) -> 8);
+        for (int x = 6; x <= 12; x++) for (int z = 6; z <= 11; z++) for (int y = 9; y <= 12; y++) if (x == 6 || x == 12 || z == 6 || z == 11 || y == 12) b.set(x, y, z, Blocks.OAK_PLANKS);
+        for (int x = 7; x <= 11; x++) b.set(x, 13, 8, Blocks.STONE_BRICK_SLAB);
+        b.set(5, 9, 5, Blocks.LANTERN); // it only touches the house by an edge
+        for (int[] at : new int[][]{{20, 20}, {23, 20}}) { // two trees with their leaves in each other
+            for (int y = 9; y <= 13; y++) b.set(at[0], y, at[1], Blocks.OAK_LOG);
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 12; y <= 14; y++) {
+                int far = Math.abs(x) + Math.abs(z) + Math.max(0, y - 13);
+                var p = b.abs(at[0] + x, y, at[1] + z);
+                var s = Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, Math.max(1, far));
+                var was = b.level.getBlockState(p);
+                if (was.isAir() || was.is(Blocks.OAK_LEAVES) && was.getValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE) > far) b.level.setBlock(p, s, 2 | 16);
+            }
+        }
+        var v = new View(b.level, null);
+        java.util.function.BiConsumer<BlockPos, int[]> is = (at, want) -> {
+            var got = Whole.of(v, at, 31);
+            var low = b.abs(want[0], want[1], want[2]);
+            var high = b.abs(want[3], want[4], want[5]);
+            b.check(got != null && got.equals(net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(low, high)), "around " + at.subtract(b.abs(0, 0, 0)) + ": " + got + ", and not " + low + " to " + high);
+        };
+        is.accept(b.abs(6, 10, 8), new int[]{5, 9, 5, 12, 13, 11});
+        is.accept(b.abs(5, 9, 5), new int[]{5, 9, 5, 12, 13, 11});
+        b.check(Whole.of(v, b.abs(15, 8, 15), 31) == null, "the land is nobody's work");
+        for (var at : List.of(b.abs(20, 10, 20), b.abs(18, 12, 20))) {
+            var tree = Whole.of(v, at, 31);
+            b.check(tree != null && tree.minX() == b.abs(18, 0, 0).getX() && tree.maxX() < b.abs(23, 0, 0).getX() && tree.minY() == b.abs(0, 9, 0).getY() && tree.maxY() == b.abs(0, 14, 0).getY(), "one tree of the two: " + tree);
+        }
+        b.done();
+    }
+
     /** A geode like any other, then the luck of the world on it. */
     @GameTest(template = T, timeoutTicks = 200, batch = "geode")
     public static void a_geode_may_have_a_golden_heart(GameTestHelper t) {
