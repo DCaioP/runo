@@ -52,6 +52,7 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - Geração de mundo: a cena `wild` roda sozinha, num mundo normal, e conta os ninhos em geodo. Mudança ali só vale para terreno novo.
 - Tela inclinada por pacote (Spatial GUI) muda onde o ponteiro está: no robô, mirar com `Hands.aim`, não com a conta.
 - Tecla que muda de sentido muda de nome (`key.runo.pages` virou `key.runo.screen`, que virou `key.runo.leaves`): o `options.txt` de quem já jogou guarda a antiga e venceria o novo padrão.
+- O servidor de GameTests que nem abre termina em `BUILD SUCCESSFUL`: `rules.sh` só aprova com "All N required tests passed". O mod de teste (`PlaytestMod`) carrega ali, então não pode tocar em classe de `client/`.
 - Num servidor de GameTests ninguém dá os tiques do livro: chamar `Grimoire.tick(b.player)`. E `tickCount` anda sozinho, então não serve de relógio no teste.
 - `ItemStackHandler.deserializeNBT` usa o tamanho que foi salvo, e `setSize` apaga tudo: para aumentar um inventário, trocar o `Size` do NBT antes de ler.
 - Agachar voando faz descer: no robô, depois de mexer no pincel com a tecla de agachar, chamar `hover` de novo.
