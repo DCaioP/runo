@@ -1465,6 +1465,55 @@ public final class WorkTests {
         });
     }
 
+    /** Out of a block, the work stops. With others in its place it goes on by itself, as the same work: one step back takes all of it, and gives back all that was paid. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_stopped_work_goes_on_with_other_blocks(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        b.give(Items.DIRT, 40);
+        b.give(Items.COBBLESTONE, 64); // the hill stands on some
+        b.give(Items.OAK_PLANKS, 640);
+        var before = b.snapshot();
+        b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 5, 4);
+        int asked = b.draftSize(), loose = b.data.drafts[0].map.loose.size();
+        b.check(loose > 20, "some are buried: " + loose);
+        var planks = Blocks.OAK_PLANKS.defaultBlockState();
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.check(b.draftSize() > 0 && b.draftSize() < asked, "it stops half way: " + b.draftSize() + " of " + asked);
+            b.same(b.has(Items.OAK_PLANKS), 640, "and takes nothing else without asking");
+            b.check(b.data.halt != null && b.data.halt.rest() == b.data.drafts[0], "it is remembered as a work that stopped");
+            b.same(b.data.halt.done(), (asked - b.draftSize()) * 100 / asked, "how far it was");
+            for (var from : b.drawing().values().stream().map(net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase::getBlock).distinct().toList()) {
+                Grimoire.swap(b.player, false, from, planks);
+                b.check(!b.busy(), "what is buried is still missing, so it waits");
+            }
+            b.act(Action.UNDO);
+            b.act(Action.REDO);
+            b.check(!b.busy() && b.data.halt != null, "a choice taken back and made again is no reason to give up");
+            Grimoire.swap(b.player, true, Blocks.AIR, planks);
+            b.check(b.busy(), "nothing is missing any more: it goes on by itself");
+            var job = runo.book.Works.of(b.level.getServer()).byBook(b.player.getUUID());
+            b.check(job.total == asked && job.placed > 0, "it is the same work: " + job.placed + " of " + job.total);
+            b.same(b.data.undo.size(), 0, "with nothing else to take back");
+            b.whenDone(() -> {
+                b.same(b.draftSize(), 0, "draft left: " + b.leftovers());
+                b.check(b.data.halt == null, "it is over");
+                b.check(b.at(20, 13, 20).is(Blocks.OAK_PLANKS), "the top is of planks: " + b.at(20, 13, 20));
+                b.same(b.data.undo.size(), 1, "one work to take back");
+                b.act(Action.UNDO);
+                b.whenDone(() -> {
+                    b.same(b.snapshot(), before, "the land as it was");
+                    b.same(b.has(Items.OAK_PLANKS), 640, "all the planks are back");
+                    b.same(b.has(Items.DIRT) + b.has(Items.COBBLESTONE), 104, "and all the earth and rock");
+                    b.same(b.litter(), 0, "nothing on the floor");
+                    b.done();
+                });
+            });
+        });
+    }
+
     /** With an empty bag, what goes back waits for what is still to be broken: the earth of the hollow is in the hill, under a coat of planks. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void undoing_waits_for_what_is_to_come(GameTestHelper t) {
@@ -1490,6 +1539,66 @@ public final class WorkTests {
                 b.same(off, 0, "holes that are left, of " + hollow + ", with " + b.has(Items.DIRT) + " of dirt in the bag");
                 b.done();
             });
+        });
+    }
+
+    /** It is also the same work when the key does it, with more of the block; but not when something else was drawn, or when what was done is taken back. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_stopped_work_is_forgotten_by_what_is_drawn(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        b.give(Items.DIRT, 40);
+        b.give(Items.COBBLESTONE, 64);
+        var before = b.snapshot();
+        b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 5, 4);
+        int asked = b.draftSize();
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.check(b.data.halt != null, "it stopped");
+            b.give(Items.DIRT, 20);
+            b.act(Action.EXECUTE);
+            b.whenDone(() -> {
+                b.check(b.data.halt != null && b.data.halt.job().total == asked, "and stopped again, as the same work");
+                b.same(b.data.undo.size(), 1, "one work to take back");
+                b.act(Action.UNDO);
+                b.check(b.data.halt == null, "it is being taken back: there is nothing to go on with");
+                b.whenDone(() -> {
+                    b.same(b.snapshot(), before, "the land as it was");
+                    b.same(b.has(Items.DIRT) + b.has(Items.COBBLESTONE), 124, "with all the earth and rock");
+                    b.act(Action.CLEAR);
+                    b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 5, 4);
+                    b.act(Action.EXECUTE);
+                    b.whenDone(() -> {
+                        b.check(b.data.halt != null, "stopped a third time");
+                        b.op(Page.WELL, b.abs(12, 8, 12), b.abs(12, 8, 12), Direction.UP, 2, 1);
+                        b.check(b.data.halt == null, "it is another drawing now");
+                        b.give(Items.OAK_PLANKS, 640);
+                        for (var from : b.drawing().values().stream().filter(s -> !s.isAir()).map(net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase::getBlock).distinct().toList()) Grimoire.swap(b.player, false, from, Blocks.OAK_PLANKS.defaultBlockState());
+                        Grimoire.swap(b.player, true, Blocks.AIR, Blocks.OAK_PLANKS.defaultBlockState());
+                        b.check(!b.busy(), "and it does not begin before it is told to");
+                        b.done();
+                    });
+                });
+            });
+        });
+    }
+
+    /** A work that waits for a block makes way for whoever asks for the list. One that is going on does not. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void the_list_of_blocks_stops_a_work_that_waits(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        b.give(Items.DIRT, 40);
+        b.op(Page.SPROUT, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 5, 4);
+        b.act(Action.EXECUTE);
+        b.act(Action.SCREEN, 1);
+        b.check(b.busy(), "it has everything for now, and goes on");
+        t.startSequence().thenWaitUntil(() -> b.check(b.busy() && runo.book.Works.of(b.level.getServer()).byBook(b.player.getUUID()).status == Job.Status.NO_MATERIAL, "not waiting yet")).thenExecute(() -> {
+            b.act(Action.SCREEN, 1);
+            b.check(!b.busy() && b.data.halt != null && b.draftSize() > 0, "what is left is a drawing at once: " + b.draftSize());
+            b.done();
         });
     }
 

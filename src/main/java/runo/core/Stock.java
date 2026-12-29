@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 
 import java.util.List;
+import java.util.function.ObjLongConsumer;
 
 /** Somewhere blocks come from and go to. Only plain items count: a named or enchanted stack is left alone. */
 public interface Stock {
@@ -18,6 +19,9 @@ public interface Stock {
     /** Stores the stack; returns how many did not fit. */
     int give(ItemStack stack, boolean simulate);
 
+    /** Tells every plain item there is and how many of it; one may be told more than once. */
+    void tell(ObjLongConsumer<Item> to);
+
     static boolean plain(ItemStack s, Item item) {
         return s.is(item) && !s.hasTag();
     }
@@ -28,6 +32,11 @@ public interface Stock {
             long n = 0;
             for (var s : player.getInventory().items) if (plain(s, item)) n += s.getCount();
             return n;
+        }
+
+        @Override
+        public void tell(ObjLongConsumer<Item> to) {
+            for (var s : player.getInventory().items) if (!s.isEmpty() && !s.hasTag()) to.accept(s.getItem(), s.getCount());
         }
 
         @Override
@@ -83,6 +92,14 @@ public interface Stock {
         }
 
         @Override
+        public void tell(ObjLongConsumer<Item> to) {
+            for (int i = 0; i < handler.getSlots(); i++) {
+                var s = handler.getStackInSlot(i);
+                if (!s.isEmpty() && !s.hasTag()) to.accept(s.getItem(), s.getCount());
+            }
+        }
+
+        @Override
         public int take(Item item, int n) {
             int left = n;
             for (int i = 0; i < handler.getSlots() && left > 0; i++)
@@ -109,6 +126,11 @@ public interface Stock {
             long n = 0;
             for (var p : parts) n += p.count(item);
             return n;
+        }
+
+        @Override
+        public void tell(ObjLongConsumer<Item> to) {
+            for (var p : parts) p.tell(to);
         }
 
         @Override

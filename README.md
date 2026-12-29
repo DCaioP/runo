@@ -41,8 +41,9 @@ and durability all count.
 <td width="96" align="center"><img src="art/readme/drafts.gif" width="60" alt=""></td>
 <td>
 
-**Two drafts at a time,** kept until you want them. Drawing within 128 blocks of a draft continues it. On the bill, in the book, any line can be
-changed for another block, and the drawing changes with it.
+**Two drafts at a time,** kept until you want them. Drawing within 128 blocks of a draft continues it. `N` opens the list of
+blocks of the drawing, what is missing first: any of them can be changed for another you have, and the drawing changes with it, even when the work
+has stopped half way.
 
 </td>
 </tr>
@@ -168,9 +169,9 @@ the guide still in it.
 </tr>
 </table>
 
-Default keys, all of them configurable: `G` opens and closes the book, `B` opens its screen, `V` goes to the other page bar, `X` does the work, `Z` undoes and
-`Ctrl+Shift+Z` redoes, `R` changes the mode (hold it to see them all), `C` erases the draft. The left button over a drawing takes that part of it back. The middle button puts the
-block you aim at in your hand, to place it yourself, from the bag or from the network; choosing a page brings the rune back.
+Default keys, all of them configurable: `G` opens and closes the book, `B` opens its screen, `N` opens the list of blocks of the drawing, `V` goes to the other page bar,
+`X` does the work, `Z` undoes and `Ctrl+Shift+Z` redoes, `R` changes the mode (hold it to see them all), `C` erases the draft. The left button over a drawing takes that part of it back.
+The middle button puts the block you aim at in your hand, to place it yourself, from the bag or from the network; choosing a page brings the rune back.
 
 ## The four laws
 

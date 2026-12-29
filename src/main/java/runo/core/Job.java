@@ -102,10 +102,21 @@ public final class Job {
     private int clock;
 
     public Job(UUID owner, String ownerName, @Nullable BlockPos monolith, Draft todo, boolean undo, Map<BlockState, Item> swaps) {
-        this(UUID.randomUUID(), owner, ownerName, monolith, todo, undo, swaps, todo.map.size());
+        this(UUID.randomUUID(), owner, ownerName, monolith, todo, undo, swaps, todo.map.size(), new Journal(todo.dim));
     }
 
-    private Job(UUID id, UUID owner, String ownerName, @Nullable BlockPos monolith, Draft todo, boolean undo, Map<BlockState, Item> swaps, int total) {
+    /** The same work, which had stopped, going on with what was left of it: what it did before counts, and is taken back together with the rest. */
+    public Job again(Draft rest) {
+        var j = new Job(UUID.randomUUID(), owner, ownerName, monolith, rest, false, Map.of(), total, journal);
+        j.cut = cut;
+        j.placed = placed;
+        j.moved = moved;
+        j.mountainPlaced = mountainPlaced;
+        j.skipped.putAll(skipped);
+        return j;
+    }
+
+    private Job(UUID id, UUID owner, String ownerName, @Nullable BlockPos monolith, Draft todo, boolean undo, Map<BlockState, Item> swaps, int total, Journal journal) {
         this.id = id;
         this.owner = owner;
         this.ownerName = ownerName;
@@ -114,7 +125,7 @@ public final class Job {
         this.undo = undo;
         this.swaps = swaps;
         this.total = Math.max(1, total);
-        this.journal = new Journal(todo.dim);
+        this.journal = journal;
         order();
     }
 
@@ -755,7 +766,7 @@ public final class Job {
             var id = ResourceLocation.tryParse(((CompoundTag) x).getString("i"));
             if (id != null) swaps.put(NbtUtils.readBlockState(blocks, ((CompoundTag) x).getCompound("s")), BuiltInRegistries.ITEM.get(id));
         }
-        var j = new Job(t.getUUID("id"), t.getUUID("owner"), t.getString("name"), t.contains("monolith") ? BlockPos.of(t.getLong("monolith")) : null, d, t.getBoolean("undo"), swaps, t.getInt("total"));
+        var j = new Job(t.getUUID("id"), t.getUUID("owner"), t.getString("name"), t.contains("monolith") ? BlockPos.of(t.getLong("monolith")) : null, d, t.getBoolean("undo"), swaps, t.getInt("total"), new Journal(d.dim));
         int[] n = t.getIntArray("count");
         if (n.length == 4) {
             j.cut = n[0];

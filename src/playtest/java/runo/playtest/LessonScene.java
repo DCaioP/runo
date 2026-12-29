@@ -363,6 +363,17 @@ final class LessonScene {
                     if (rows > (key.equals("page") ? 2 : 3)) no.add(rows + " rows: " + said.getString());
                 }
                 if (font.width(all.getOrDefault("runo.screen.guide.back")) > 50) no.add(all.getOrDefault("runo.screen.guide.back"));
+                // The panel in the corner and the list of blocks: how wide each may be before it has to be written too small, or is cut.
+                var most = new java.util.LinkedHashMap<String, Integer>(java.util.Map.of("runo.hud.blocks", 208, "runo.hud.missing", 208, "runo.hud.missing.kinds", 208, "runo.hud.halted", 156, "runo.hud.resume", 156,
+                        "runo.bill.loose", 160, "runo.screen.bill.change", 190, "runo.screen.bill.green", 190, "runo.screen.choose.any", 103));
+                most.forEach((key, wide) -> {
+                    var said = net.minecraft.network.chat.Component.translatable(key, key.contains("missing") || key.contains("halted") ? 100 : "N", 9);
+                    if (font.width(said) > wide) no.add(font.width(said) + " of " + wide + ": " + said.getString());
+                });
+                for (var store : List.of("chest", "network")) {
+                    var parts = all.getOrDefault("runo.screen.bill.bag") + " 999  " + all.getOrDefault("runo.screen.bill." + store) + " 999  " + all.getOrDefault("runo.screen.bill.cut") + " 999";
+                    if (font.width(parts) > 195) no.add(font.width(parts) + " of 195: " + parts);
+                }
                 return no;
             });
             check("what the lessons say has room in " + code, bad.isEmpty(), bad);

@@ -135,6 +135,7 @@ public final class Words {
             case "swap" -> key(o.keySwapOffhand);
             case "book" -> key(Keys.BOOK);
             case "pages" -> key(Keys.PAGES);
+            case "blocks" -> key(Keys.BLOCKS);
             case "bar" -> key(Keys.BAR);
             case "pick" -> key(o.keyPickItem);
             case "sprint" -> key(o.keySprint);

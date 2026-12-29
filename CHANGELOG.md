@@ -54,6 +54,8 @@ First release.
 - Drafts as holograms with a live bill that calls every block by its name, beside the view and in the book, and buildings saved as `.nbt`. The right button draws and the left one, over the drawing, takes it back with the same
   brush. `Z` or `Ctrl+Z` undoes and `Ctrl+Shift+Z` redoes, strokes and finished works alike.
 - The blocks that will be placed can be chosen: a click on a line of the bill opens the leaf where it is changed for another, and the drawing follows.
+- A key for that list (`N`): it opens on what is missing, with what you have enough of on offer first, counting the bag, the chest or network and the cut itself. The panel in the corner
+  begins with what is missing, too. A work that ran out of a block says of which, and goes on by itself, as the same work, once another is chosen in its place.
 - The Sprout and the Well move what the brush covers or, with the mode key, the whole face: everything flush with the block that was grabbed. What would move
   is lit, and so is the side of the Stake's area that is being aimed at, even through the ground.
 - The Monolith, and the Heart of the Mountain that improves it. It holds eight drafts and does one after the other, for works too big to be drawn at once.

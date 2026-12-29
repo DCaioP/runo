@@ -37,6 +37,8 @@ public final class ClientBook {
 
     @Nullable static ToClient.Book book;
     @Nullable static ToClient.Bills bills;
+    /** What there is to build with, while the book is open on the table. */
+    @Nullable static ToClient.Stores stores;
     static final Drawn[] drafts = {new Drawn(), new Drawn()};
     static final List<Said> said = new ArrayList<>();
 
@@ -76,6 +78,7 @@ public final class ClientBook {
             if (page() != before) Gesture.settle();
         } else if (m instanceof ToClient.DraftPart d) draft(d);
         else if (m instanceof ToClient.Bills b) bills = b;
+        else if (m instanceof ToClient.Stores s) stores = s;
         else if (m instanceof ToClient.PlanPart p) plan(p);
         else if (m instanceof ToClient.Holder h) Floating.receive(h);
         else if (m instanceof ToClient.Work w) Flight.receive(w);
@@ -142,6 +145,7 @@ public final class ClientBook {
         book = null;
         asked = -1;
         bills = null;
+        stores = null;
         said.clear();
         for (var d : drafts) {
             d.map.clear();

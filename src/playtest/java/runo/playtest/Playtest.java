@@ -295,6 +295,8 @@ public final class Playtest {
         m.put("sculpt", ShapeScene::sculpt);
         m.put("chip", ShapeScene::chip);
         m.put("choose", ShapeScene::choose);
+        m.put("blocks", BlocksScene::run);
+        m.put("blocks_words", BlocksScene::words);
         m.put("glass", ShapeScene::glass);
         m.put("strip", ShapeScene::strip);
         m.put("gale", ShapeScene::gale);

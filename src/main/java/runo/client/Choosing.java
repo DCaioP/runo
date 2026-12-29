@@ -30,10 +30,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** The leaf where a block is changed for another: those of one line of the bill, or what is in the palette of the moss. */
+/** The leaf where a block is changed for another: those of one line of the bill, or what is in the palette of the moss. What there is enough of comes first. */
 final class Choosing {
     static final int SEARCH = 51;
-    private static final int COLS = 6, ROWS = 7, STEP = 19, X = Reading.LEFT + 2, TOP = 67;
+    private static final int COLS = 6, ROWS = 7, STEP = 19, X = Reading.LEFT + 2, TOP = 67, SMALL = 14, FILLERS = 8;
     /** What is in so many names that it says nothing. */
     private static final Set<String> COMMON = Set.of("block", "of", "the");
 
@@ -49,11 +49,15 @@ final class Choosing {
     private Block from = Blocks.AIR;
     private Map<Block, Integer> there = Map.of();
     private long thereAt = -1;
+    private int thereIn = -1;
+    private boolean blank = true;
     private double gone = -1;
 
     private final List<Block> all = plants ? runo.core.Plants.all() : Choice.all();
     private final Map<Item, Integer> bag = new HashMap<>();
     private List<Block> found = List.of();
+    /** What else is there was not told yet when they were put in order. After that they stay where they are, under the hand that is about to take one. */
+    private boolean blind;
     @Nullable private String asked;
     private int scroll;
 
@@ -74,6 +78,11 @@ final class Choosing {
         return line.isEmpty() || Block.byItem(line.getItem()) != Blocks.AIR ? new Choosing(false, false, line.isEmpty(), line.getItem()) : null;
     }
 
+    /** The work went on, and there is nothing here to choose for as long as it does. */
+    boolean idle() {
+        return !palette && ClientBook.working();
+    }
+
     boolean isOf(ItemStack l) {
         return !palette && (loose ? l.isEmpty() : l.is(line));
     }
@@ -91,11 +100,12 @@ final class Choosing {
 
     /** The blocks of the drawing that are on that line, the most common first. */
     private void look() {
-        if (palette || thereAt == ClientBook.changedAt) return;
+        int slot = ClientBook.bills == null ? -1 : ClientBook.bills.slot();
+        if (palette || thereAt == ClientBook.changedAt && thereIn == slot) return;
         thereAt = ClientBook.changedAt;
+        thereIn = slot;
         var count = new HashMap<Block, Integer>();
         var lines = new HashMap<BlockState, Item>();
-        int slot = ClientBook.bills == null ? -1 : ClientBook.bills.slot();
         if (slot >= 0) {
             var map = ClientBook.drafts[slot].map;
             for (var e : map.cells.long2ObjectEntrySet()) {
@@ -108,6 +118,8 @@ final class Choosing {
         count.entrySet().stream().sorted(Map.Entry.<Block, Integer>comparingByValue().reversed()).forEach(e -> there.put(e.getKey(), e.getValue()));
         gone = !there.isEmpty() ? -1 : gone < 0 ? Light.time() : gone;
         if (!there.containsKey(from) && !there.isEmpty()) take(there.keySet().iterator().next());
+        else if (!there.isEmpty() && blank) asked = null; // now it is known how many it takes
+        blank = there.isEmpty();
     }
 
     private void take(Block b) {
@@ -122,16 +134,36 @@ final class Choosing {
         return w;
     }
 
-    /** First what is carried, then what goes by a similar name, and then everything else. */
+    /** How many of them can be had for this: carried, stored or about to be cut, and not needed by another line. */
+    private long spare(Block b) {
+        if (palette || ClientBook.stores == null) return bag.getOrDefault(b.asItem(), 0);
+        var on = Bill.line(b.defaultBlockState());
+        var s = ClientBook.stores.of(on);
+        if (s == null) return 0;
+        long n = on == line && !loose ? s.spare() + there.getOrDefault(from, 0) : s.spare(); // what is paid with the same is only moved about
+        return Math.max(0, !loose && on != line && Bill.isFiller(on) ? Math.min(n, ClientBook.stores.slack()) : n);
+    }
+
+    /** Whether one click on it would be enough. */
+    private boolean enough(Block b) {
+        return !palette && !there.isEmpty() && spare(b) >= there.getOrDefault(from, 0);
+    }
+
+    /** First what there is enough of, then what there is some of, what goes by a similar name, and then everything else. */
     private void search(String text) {
         text = text.trim().toLowerCase(Locale.ROOT);
-        if (text.equals(asked)) return;
+        if (text.equals(asked) && !(blind && ClientBook.stores != null)) return;
+        if (!text.equals(asked)) scroll = 0;
         asked = text;
-        scroll = 0;
+        blind = ClientBook.stores == null;
         found = search(all, b -> {
             var s = b.defaultBlockState();
             return palette ? plants ? runo.core.Plants.isPlant(s) : Terrain.isGround(s) : b != from && (loose || Choice.fits(s, from.defaultBlockState()));
         }, text, from, bag);
+        if (palette) return;
+        var much = new HashMap<Block, Long>();
+        for (var b : found) much.put(b, spare(b));
+        found.sort(Comparator.comparing((Block b) -> enough(b) ? 0 : much.get(b) == 0 || !loose && Bill.line(b.defaultBlockState()) == line ? 2 : 1).thenComparing(b -> -much.get(b)));
     }
 
     /** Those that go by that name, in the language of the game or as it calls them itself. {@code bag} is told what is carried. */
@@ -158,8 +190,9 @@ final class Choosing {
         search(box.getValue());
         int x0 = on.getGuiLeft() + X, y0 = on.getGuiTop();
         var font = Minecraft.getInstance().font;
-        on.head(g, palette ? tr(plants ? "screen.plants" : "screen.palette") : tr("screen.choose", loose ? Hud.called(ItemStack.EMPTY) : from.getName()), Reading.LEFT, 12, "paint.1", mx, my);
+        on.head(g, palette ? tr(plants ? "screen.plants" : "screen.palette") : loose ? tr("screen.choose.any") : tr("screen.choose", from.getName()), Reading.LEFT, 12, palette ? "paint.1" : "paint.13", mx, my);
         int i = 0;
+        if (loose) fillers(on, g, x0, y0 + 24, mx, my);
         if (palette) for (; i < Mix.KINDS; i++) {
             var pal = Mix.kinds(mix());
             place(g, x0 + i * STEP, y0 + 28, false);
@@ -167,12 +200,12 @@ final class Choosing {
             part(g, pal.get(i), x0 + i * STEP, y0 + 28);
             if (over(on, i, 28, mx, my)) on.tip(told(pal.get(i), true));
         }
-        else for (var e : there.entrySet()) {
+        else if (!loose) for (var e : there.entrySet()) {
             if (i == COLS) break;
             place(g, x0 + i * STEP, y0 + 28, e.getKey() == from);
-            Hud.item(g, loose ? ItemStack.EMPTY : new ItemStack(e.getKey()), x0 + i * STEP, y0 + 28);
+            Hud.item(g, new ItemStack(e.getKey()), x0 + i * STEP, y0 + 28);
             tiny(g, Hud.number(e.getValue()), x0 + i * STEP + 17, y0 + 41);
-            if (over(on, i, 28, mx, my)) on.tip(List.of(loose ? Hud.called(ItemStack.EMPTY) : e.getKey().getName(), Component.literal("× " + Words.number(e.getValue())).withStyle(net.minecraft.ChatFormatting.GRAY)));
+            if (over(on, i, 28, mx, my)) on.tip(List.of(e.getKey().getName(), Component.literal("× " + Words.number(e.getValue())).withStyle(net.minecraft.ChatFormatting.GRAY)));
             i++;
         }
         int rows = (found.size() + COLS - 1) / COLS;
@@ -180,14 +213,17 @@ final class Choosing {
         for (int n = scroll * COLS; n < Math.min(found.size(), (scroll + ROWS) * COLS); n++) {
             var b = found.get(n);
             int c = n % COLS, y = TOP + (n / COLS - scroll) * STEP;
-            boolean hot = over(on, c, y, mx, my), in = palette && mix().stream().anyMatch(s -> s.is(b));
+            boolean hot = over(on, c, y, mx, my), in = palette && mix().stream().anyMatch(s -> s.is(b)), all = enough(b);
             if (hot || in) place(g, x0 + c * STEP, y0 + y, true);
+            else if (all) place(g, x0 + c * STEP, y0 + y, 0x805C8A3A, 0x60C9E59A);
             g.renderItem(new ItemStack(b), x0 + c * STEP, y0 + y);
-            int own = bag.getOrDefault(b.asItem(), 0);
-            if (own > 0) tiny(g, Hud.number(own), x0 + c * STEP + 17, y0 + y + 13);
+            long own = spare(b);
+            if (own > 0) tiny(g, Hud.number(own), x0 + c * STEP + 17, y0 + y + 13, all ? 0xFFC8FF9A : 0xFFFFFFFF);
             if (!hot) continue;
             var tip = new ArrayList<Component>(List.of(b.getName()));
-            if (own > 0) tip.add(tr("screen.bill.bag").copy().append(": " + Words.number(own)).withStyle(net.minecraft.ChatFormatting.GRAY));
+            if (palette && own > 0) tip.add(tr("screen.bill.bag").copy().append(": " + Words.number(own)).withStyle(net.minecraft.ChatFormatting.GRAY));
+            else if (all) tip.add(tr("screen.choose.enough", Words.number(own)).copy().withStyle(net.minecraft.ChatFormatting.GREEN));
+            else if (!palette && !there.isEmpty()) tip.add(tr("screen.choose.some", Words.number(own), Words.number(there.getOrDefault(from, 0))).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
             on.tip(tip);
         }
         if (found.isEmpty()) g.drawString(font, tr("screen.choose.none"), x0, y0 + TOP + 4, Reading.FAINT, false);
@@ -198,17 +234,59 @@ final class Choosing {
         }
     }
 
+    /** What may lie where nobody sees it: all of it serves, and what there is of it comes first. The rest is only faint. */
+    private void fillers(BookScreen on, GuiGraphics g, int x0, int y0, int mx, int my) {
+        int i = 0;
+        for (var b : fillers()) {
+            if (i == 2 * FILLERS) break;
+            int x = x0 + i % FILLERS * SMALL, y = y0 + i / FILLERS * SMALL;
+            i++;
+            long own = ClientBook.stores == null || ClientBook.stores.of(b.asItem()) == null ? 0 : ClientBook.stores.of(b.asItem()).all();
+            if (own > 0) g.fill(x - 1, y - 1, x + 12, y + 12, 0x60C9E59A);
+            g.pose().pushPose();
+            g.pose().translate(x, y, 0);
+            g.pose().scale(0.7f, 0.7f, 0.7f);
+            g.renderItem(new ItemStack(b), 0, 0);
+            g.pose().popPose();
+            if (own == 0) {
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 150);
+                g.fill(x - 1, y - 1, x + 12, y + 12, 0xA0E9D8AE);
+                g.pose().popPose();
+            }
+            if (mx >= x - 1 && mx < x + 12 && my >= y - 1 && my < y + 12)
+                on.tip(List.of(b.getName(), tr(own > 0 ? "screen.choose.have" : "screen.choose.none_of", Words.number(own)).copy().withStyle(own > 0 ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.GRAY)));
+        }
+    }
+
+    /** All that serves where it is buried, what there is the most of first. */
+    static List<Block> fillers() {
+        var all = new ArrayList<Block>();
+        for (var b : Bill.fillers()) if (b.asItem() != Items.AIR) all.add(b);
+        var s = ClientBook.stores;
+        if (s != null) all.sort(Comparator.comparing(b -> s.of(b.asItem()) == null ? 0 : -s.of(b.asItem()).all()));
+        return all;
+    }
+
     static void place(GuiGraphics g, int x, int y, boolean on) {
-        g.fill(x - 1, y - 1, x + 17, y + 17, on ? 0xFFB5661A : 0x40704A2C);
-        g.fill(x, y, x + 16, y + 16, on ? 0xFFF6E2A8 : 0x30FFF3C4);
+        place(g, x, y, on ? 0xFFB5661A : 0x40704A2C, on ? 0xFFF6E2A8 : 0x30FFF3C4);
+    }
+
+    private static void place(GuiGraphics g, int x, int y, int edge, int inside) {
+        g.fill(x - 1, y - 1, x + 17, y + 17, edge);
+        g.fill(x, y, x + 16, y + 16, inside);
     }
 
     static void tiny(GuiGraphics g, String s, int right, int y) {
+        tiny(g, s, right, y, 0xFFFFFFFF);
+    }
+
+    private static void tiny(GuiGraphics g, String s, int right, int y, int color) {
         var f = Minecraft.getInstance().font;
         g.pose().pushPose();
         g.pose().translate(right - f.width(s) * 0.6f, y, 200);
         g.pose().scale(0.6f, 0.6f, 1);
-        g.drawString(f, s, 0, 0, 0xFFFFFFFF, true);
+        g.drawString(f, s, 0, 0, color, true);
         g.pose().popPose();
     }
 
@@ -271,7 +349,7 @@ final class Choosing {
                     Net.toServer(new ToServer.Pick(pal.get(c)));
                     return true;
                 }
-                if (c >= there.size()) return false;
+                if (loose || c >= there.size()) return false;
                 take(there.keySet().stream().skip(c).findFirst().orElse(from));
                 return true;
             }
@@ -299,6 +377,7 @@ final class Choosing {
         line = Bill.line(to);
         thereAt = -1;
         there = Map.of();
+        blank = true;
         gone = Light.time();
         from = b;
         asked = null;

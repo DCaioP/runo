@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
@@ -79,9 +80,9 @@ public final class ToClient {
         }
     }
 
-    /** The bill of one draft, and how the running job is doing when there is one. */
+    /** The bill of one draft, and how the running job is doing when there is one. {@code halted} is how much was done of a work that stopped there for want of a block, or -1. */
     public record Bills(int slot, int cuts, int fills, int moves, int blocked, long energy, long power, Networks.Reach link, List<Line> lines,
-                        int jobDone, int jobTotal, int jobStatus) implements Net.Packet {
+                        int jobDone, int jobTotal, int jobStatus, int halted) implements Net.Packet {
         /** Whether what is tied to the book counts here. */
         public boolean network() {
             return link == Networks.Reach.NETWORK || link == Networks.Reach.CHEST;
@@ -91,16 +92,38 @@ public final class ToClient {
         public void write(FriendlyByteBuf b) {
             b.writeVarInt(slot + 1).writeVarInt(cuts).writeVarInt(fills).writeVarInt(moves).writeVarInt(blocked).writeVarLong(energy).writeVarLong(power).writeEnum(link);
             b.writeCollection(lines, (f, l) -> l.write(f));
-            b.writeVarInt(jobDone).writeVarInt(jobTotal).writeVarInt(jobStatus);
+            b.writeVarInt(jobDone).writeVarInt(jobTotal).writeVarInt(jobStatus).writeVarInt(halted + 1);
         }
 
         static Bills read(FriendlyByteBuf b) {
             return new Bills(b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarLong(), b.readVarLong(), b.readEnum(Networks.Reach.class),
-                    b.readList(Line::read), b.readVarInt(), b.readVarInt(), b.readVarInt());
+                    b.readList(Line::read), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt() - 1);
         }
 
         public boolean payable() {
             return energy <= power && lines.stream().allMatch(l -> l.missing() == 0);
+        }
+    }
+
+    /** Something to build with: how much of it there is, and how much the drawing leaves over, below zero when it is not even enough for that. {@code item} is a line of the bill. */
+    public record Some(Item item, long all, long spare) {}
+
+    /** All there is to build with, for the open book; and how much earth and rock is left over once what is buried has what it needs. */
+    public record Stores(long slack, List<Some> all) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeVarLong(slack);
+            b.writeCollection(all, (f, s) -> f.writeVarInt(Item.getId(s.item)).writeVarLong(s.all).writeVarLong(s.spare));
+        }
+
+        static Stores read(FriendlyByteBuf b) {
+            return new Stores(b.readVarLong(), b.readList(f -> new Some(Item.byId(f.readVarInt()), f.readVarLong(), f.readVarLong())));
+        }
+
+        @Nullable
+        public Some of(Item line) {
+            for (var s : all) if (s.item == line) return s;
+            return null;
         }
     }
 

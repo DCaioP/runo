@@ -78,7 +78,10 @@ public final class Grimoire {
         }
         var d = BookStore.of(p);
         sendAll(p, d);
+        d.stores = null;
+        sendBill(p, d, mine); // the leaf with the list opens on what is missing
         NetworkHooks.openScreen(p, new net.minecraft.world.SimpleMenuProvider((id, inv, who) -> new BookMenu(id, inv, d), Component.translatable("runo.screen.title")));
+        d.billNow = true;
     }
 
     // ---- each tick
@@ -260,20 +263,58 @@ public final class Grimoire {
         var job = Works.of(p.server).byBook(p.getUUID());
         int done = job == null ? 0 : Math.max(0, job.total - job.remaining()), total = job == null ? 0 : job.total, status = job == null ? 0 : job.status.ordinal();
         var power = new BookPower(p, d, book).stored();
-        if (slot < 0) {
-            Net.to(p, new ToClient.Bills(-1, 0, 0, 0, 0, 0, power, reach(p, d), List.of(), done, total, status));
+        var net = network(p, d);
+        // A work that waits says what it waits for: that is in what is left of it, and not in a drawing beside it.
+        boolean waits = job != null && job.status == Job.Status.NO_MATERIAL;
+        if (waits) slot = -1;
+        var b = waits ? count(p, d, job.todo, job.remaining()) : slot < 0 ? null : count(p, d, d.drafts[slot], d.drafts[slot].version);
+        if (p.containerMenu instanceof BookMenu) sendStores(p, d, b, net);
+        if (b == null) {
+            Net.to(p, new ToClient.Bills(-1, 0, 0, 0, 0, 0, power, reach(p, d), List.of(), done, total, status, -1));
             return;
         }
-        var draft = d.drafts[slot];
-        if (d.bill == null || d.billOf != draft || d.billVersion != draft.version || p.tickCount - d.billAt > 200) {
+        var lines = lines(p, d, b, net);
+        int halted = d.halt != null && slot >= 0 && d.halt.rest() == d.drafts[slot] ? d.halt.done() : -1;
+        Net.to(p, new ToClient.Bills(slot, b.cuts, b.fills, b.moves, b.blocked, b.energy, power, reach(p, d), lines.size() > 64 ? lines.subList(0, 64) : lines, done, total, status, halted));
+    }
+
+    /** The bill of that draft, worked out again only when there is something new in it, or after a while. */
+    private static Bill count(ServerPlayer p, BookData d, Draft draft, int version) {
+        if (d.bill == null || d.billOf != draft || d.billVersion != version || p.tickCount - d.billAt > 200) {
             d.bill = Bill.of(p.serverLevel(), draft, d.rack(), p);
             d.billOf = draft;
-            d.billVersion = draft.version;
+            d.billVersion = version;
             d.billAt = p.tickCount;
         }
-        var b = d.bill;
+        return d.bill;
+    }
+
+    /** What the open book is told there is to build with, in the bag, in what is tied to it and in what is about to be cut. Only when that changed. */
+    private static void sendStores(ServerPlayer p, BookData d, @Nullable Bill b, @Nullable Stock net) {
+        var have = new HashMap<net.minecraft.world.item.Item, Long>();
+        new Stock.OfPlayer(p).tell((i, n) -> have.merge(i, n, Long::sum));
+        if (net != null) net.tell((i, n) -> have.merge(i, n, Long::sum));
+        if (b != null) for (var e : b.yield.object2IntEntrySet()) have.merge(e.getKey(), (long) e.getIntValue(), Long::sum);
+        long slack = Long.MAX_VALUE;
+        if (b != null && b.loose > 0) {
+            slack = -b.loose;
+            for (var f : Bill.fillers()) slack += Math.max(0, have.getOrDefault(f.asItem(), 0L) - b.need.getOrDefault(f.asItem(), 0));
+        }
+        var all = new ArrayList<ToClient.Some>();
+        for (var i : Choice.lines()) {
+            var twin = Cost.alsoPays(i);
+            long n = have.getOrDefault(i, 0L) + (twin == Items.AIR ? 0 : have.getOrDefault(twin, 0L));
+            if (n > 0) all.add(new ToClient.Some(i, n, n - (b == null ? 0 : b.need.getOrDefault(i, 0))));
+        }
+        var told = new ToClient.Stores(Math.max(0, slack), all);
+        if (told.equals(d.stores)) return;
+        d.stores = told;
+        Net.to(p, told);
+    }
+
+    /** What a bill asks for against what there is to pay it with; what is missing comes first. */
+    private static List<ToClient.Line> lines(ServerPlayer p, BookData d, Bill b, @Nullable Stock net) {
         var bag = new Stock.OfPlayer(p);
-        var net = network(p, d);
         var lines = new ArrayList<ToClient.Line>();
         var yield = new HashMap<net.minecraft.world.item.Item, Integer>();
         b.yield.forEach(yield::put);
@@ -307,7 +348,7 @@ public final class Grimoire {
             lines.add(new ToClient.Line(ItemStack.EMPTY, b.loose, Math.min(b.loose, fromCut), inBag, inNet, false));
         }
         lines.sort((x, y) -> x.missing() != y.missing() ? Long.compare(y.missing(), x.missing()) : Integer.compare(y.need(), x.need()));
-        Net.to(p, new ToClient.Bills(slot, b.cuts, b.fills, b.moves, b.blocked, b.energy, power, reach(p, d), lines.size() > 64 ? lines.subList(0, 64) : lines, done, total, status));
+        return lines;
     }
 
     /** Shows everybody around what a player is doing with the tool in their hand. */
@@ -342,7 +383,13 @@ public final class Grimoire {
                 setOpen(p, d, false);
                 d.stamp++;
             }
-            case SCREEN -> openPages(p, book);
+            case SCREEN -> {
+                var works = Works.of(p.server);
+                var job = works.byBook(p.getUUID());
+                // Asked for the list of blocks: a work that waits for one makes way at once, for only a draft can be changed.
+                if (arg == 1 && job != null && job.status == Job.Status.NO_MATERIAL) works.stop(p.server, job, false);
+                openPages(p, book);
+            }
             case PAGE -> {
                 if (arg < 0 || arg >= BookData.PAGES || arg == d.page && !d.bare) return;
                 d.page = arg;
@@ -518,6 +565,7 @@ public final class Grimoire {
         draft.mountain += raised;
         if (moves != null) moves.forEach(draft::addMove);
         draft.version++;
+        if (d.halt != null && d.halt.rest() == draft) d.halt = null;
         if (last != null) { // still the same gesture: what was there before it began is what counts
             d.undo.pop();
             var first = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(last.added());
@@ -548,6 +596,7 @@ public final class Grimoire {
         var draft = d.drafts[slot];
         if (draft == null || draft.isEmpty()) return;
         d.drafts[slot] = null;
+        if (d.halt != null && d.halt.rest() == draft) d.halt = null;
         d.undo.removeIf(u -> u instanceof BookData.Stroke s && s.draft() == draft);
         d.redo.removeIf(u -> u instanceof BookData.Stroke s && s.draft() == draft);
         d.changed();
@@ -730,7 +779,7 @@ public final class Grimoire {
         if (Mix.parts(list, of) != had) d.changed();
     }
 
-    /** One block for another in the whole drawing around the player. A step like any other, so it can be undone. */
+    /** One block for another in the whole drawing around the player. A step like any other, so it can be undone. A work that had stopped for want of it goes on by itself. */
     public static void swap(ServerPlayer p, boolean loose, net.minecraft.world.level.block.Block from, BlockState to) {
         var d = BookStore.of(p);
         if (find(p).isEmpty()) return;
@@ -744,7 +793,12 @@ public final class Grimoire {
             if (was.isAir() || any != loose || !loose && was.getBlock() != from || draft.isPinned(e.getLongKey()) || !Choice.fits(to, was)) continue;
             got.put(e.getLongKey(), Choice.dress(to, was), false);
         }
-        if (!got.isEmpty() && merge(p, d, draft, got, null, null, 0)) say(p, Tone.GOOD, "swapped", got.size(), to.getBlock().getName());
+        var halt = d.halt != null && d.halt.rest() == draft ? d.halt : null;
+        if (got.isEmpty() || !merge(p, d, draft, got, null, null, 0)) return;
+        say(p, Tone.GOOD, "swapped", got.size(), to.getBlock().getName());
+        d.halt = halt;
+        if (halt == null || Works.busy(p)) return;
+        if (lines(p, d, count(p, d, draft, draft.version), network(p, d)).stream().allMatch(l -> l.missing() == 0)) start(p, d, slot);
     }
 
     /** Draws the remembered building, once or many times. */
@@ -847,17 +901,24 @@ public final class Grimoire {
             say(p, Tone.BAD, "no_draft");
             return;
         }
+        start(p, d, slot);
+    }
+
+    /** The book sets to work on a draft; when that is what was left of a work that had stopped, it goes on with that one, and one step back takes all of it. */
+    private static void start(ServerPlayer p, BookData d, int slot) {
+        var halt = d.halt != null && d.halt.rest() == d.drafts[slot] ? d.halt : null;
         var draft = takeDraft(p, d, slot);
-        var job = new Job(p.getUUID(), p.getGameProfile().getName(), null, draft, false, java.util.Map.of());
-        works.start(job);
+        if (halt != null) d.undo.removeIf(u -> u instanceof BookData.Work w && w.journal() == halt.job().journal);
+        Works.of(p.server).start(halt != null ? halt.job().again(draft) : new Job(p.getUUID(), p.getGameProfile().getName(), null, draft, false, java.util.Map.of()));
         d.stamp++;
-        say(p, Tone.GOOD, "started");
+        say(p, Tone.GOOD, halt != null ? "goes_on" : "started");
         sound(p, ModRegistry.SOUND_START, 1, 1);
     }
 
     private static Draft takeDraft(ServerPlayer p, BookData d, int slot) {
         var draft = d.drafts[slot];
         d.drafts[slot] = null;
+        d.halt = null;
         d.undo.removeIf(u -> u instanceof BookData.Stroke s && s.draft() == draft);
         d.fresh();
         d.changed();
@@ -974,6 +1035,7 @@ public final class Grimoire {
             if (slot < 0) d.spare.add(rest);
             else {
                 d.drafts[slot] = rest;
+                if (job.monolith == null && job.status == Job.Status.NO_MATERIAL) d.halt = new BookData.Halt(job, rest);
                 if (p != null) sendDraft(p, d, slot);
             }
         }
@@ -1031,6 +1093,7 @@ public final class Grimoire {
                 say(p, Tone.PLAIN, back ? "nothing_to_undo" : "nothing_to_redo");
                 return;
             }
+            d.halt = null;
             // Going back is a favour of the land; going forward again is a work like any other, and is paid as one.
             var job = new Job(p.getUUID(), p.getGameProfile().getName(), null, land, back, w.journal().gave);
             if (back) d.returning = job.id;

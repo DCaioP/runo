@@ -112,6 +112,11 @@ public final class Ae2 {
         }
 
         @Override
+        public void tell(java.util.function.ObjLongConsumer<Item> to) {
+            for (var e : grid.getStorageService().getCachedInventory()) if (e.getKey() instanceof AEItemKey k && !k.hasTag()) to.accept(k.getItem(), e.getLongValue());
+        }
+
+        @Override
         public int take(Item item, int n) {
             return (int) StorageHelper.poweredExtraction(grid.getEnergyService(), grid.getStorageService().getInventory(), AEItemKey.of(item), n, source);
         }

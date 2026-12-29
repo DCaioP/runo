@@ -201,6 +201,9 @@
    },
    {
     "t": "runo.guide.work.5"
+   },
+   {
+    "t": "runo.guide.work.6"
    }
   ]
  },
@@ -218,6 +221,7 @@
      "bar",
      "book",
      "pages",
+     "blocks",
      "pick",
      "sneakbook",
      "execute",
@@ -473,6 +477,9 @@
    },
    {
     "t": "runo.guide.paint.13"
+   },
+   {
+    "t": "runo.guide.paint.14"
    }
   ]
  },

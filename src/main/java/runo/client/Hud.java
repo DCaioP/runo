@@ -19,6 +19,7 @@ import runo.Runo;
 import runo.book.BookData;
 import runo.book.Page;
 import runo.core.Job;
+import runo.net.ToClient;
 import runo.registry.ModRegistry;
 
 import java.util.ArrayList;
@@ -390,42 +391,49 @@ final class Hud {
         var b = ClientBook.bills;
         billTop = h * 11 / 20;
         if (b == null || b.slot() < 0 && b.jobTotal() == 0) return;
-        int pw = 108, x = w - pw - 6;
+        var missing = b.lines().stream().filter(l -> l.missing() > 0).toList();
+        var list = Component.translatable("runo.hud.blocks", key(Keys.BLOCKS));
         if (b.jobTotal() > 0) {
-            float k = (float) b.jobDone() / b.jobTotal();
-            var halt = Component.translatable("runo.hud.stop", key(Keys.EXECUTE));
             var st = Job.Status.values()[Mth.clamp(b.jobStatus(), 0, Job.Status.values().length - 1)];
-            var says = st == Job.Status.WORKING ? Component.translatable("runo.hud.working", (int) (k * 100)) : Component.translatable("runo.status." + st.name().toLowerCase(Locale.ROOT));
-            var of = " / " + number(b.jobTotal());
-            pw = Math.max(pw, 12 + Math.max(f.width(says), f.width(number(b.jobTotal()) + of) + 10 + f.width(halt))); // as wide as at the end, not to grow on the way
-            x = w - pw - 6;
-            int y = billTop = h * 11 / 20 - 38;
-            panel(g, x, y, pw, 38);
-            g.drawString(f, halt, x + pw - 6 - f.width(halt), y + 26, 0xFFC94A, false);
-            g.drawString(f, says, x + 6, y + 6, st == Job.Status.WORKING ? 0xFFE6A0 : 0xFF9A80, false);
-            meter(g, x + 6, y + 18, pw - 12, k, 0xFFFFC94A);
-            g.drawString(f, number(b.jobDone()) + of, x + 6, y + 26, 0xCDB688, false);
+            var says = st == Job.Status.WORKING ? Component.translatable("runo.hud.working", (int) (100f * b.jobDone() / b.jobTotal())) : Component.translatable("runo.status." + st.name().toLowerCase(Locale.ROOT));
+            boolean waits = st == Job.Status.NO_MATERIAL && !missing.isEmpty();
+            going(g, f, w, h, says, st != Job.Status.WORKING, (float) b.jobDone() / b.jobTotal(), number(b.jobDone()) + " / " + number(b.jobTotal()), number(b.jobTotal()) + " / " + number(b.jobTotal()),
+                    Component.translatable("runo.hud.stop", key(Keys.EXECUTE)), waits ? missing : List.of(), list);
             return;
         }
-        var missing = b.lines().stream().filter(l -> l.missing() > 0).toList();
+        if (b.halted() >= 0) { // it was a work until now: what matters is what it lacks, and how it goes on
+            going(g, f, w, h, Component.translatable("runo.hud.halted", b.halted()), true, b.halted() / 100f, "", "", Component.translatable("runo.hud.resume", key(Keys.EXECUTE)), missing, list);
+            return;
+        }
         // As wide as the names ask for, and with no more of them than there is room for above the bar.
-        int rows = Math.min(Mth.clamp((h - 140) / ROW, 1, 5), missing.size());
-        for (int i = 0; i < rows; i++) pw = Math.max(pw, f.width(called(missing.get(i).item())) + 31);
-        x = w - (pw = Math.min(pw, Mth.clamp(w / 4 + 8, 108, 168))) - 6;
+        int rows = Math.min(Mth.clamp((h - 150) / ROW, 1, 5), missing.size()), more = missing.size() - rows;
+        var lacks = lacks(missing);
         var go = Component.translatable("runo.hud.execute", key(Keys.EXECUTE));
         var drop = Component.translatable("runo.hud.clear", key(Keys.CLEAR));
-        boolean oneRow = f.width(go) + f.width(drop) + 18 <= pw;
-        int ph = 50 + (b.moves() > 0 ? 10 : 0) + (rows == 0 ? 10 : rows * ROW + (missing.size() > rows ? 9 : 0)) + (oneRow ? 14 : 24), y = Math.max(4, h * 11 / 20 - ph);
+        var few = Component.translatable("runo.hud.blocks.few", key(Keys.BLOCKS));
+        var cuts = Component.translatable("runo.bill.cuts", number(b.cuts()));
+        var fills = Component.translatable("runo.bill.fills", number(b.fills()));
+        int pw = rows == 0 ? 108 : wide(f, w, missing, rows, list, lacks), x = w - pw - 6;
+        boolean oneRow = f.width(go) + f.width(drop) + 18 <= pw, side = f.width(cuts) + f.width(fills) + 38 <= pw;
+        int ph = 28 + (side ? 11 : 22) + (b.moves() > 0 ? 10 : 0) + (rows == 0 ? 10 : 31 + rows * ROW + (more > 0 ? 9 : 0)) + (oneRow ? 14 : 24), y = Math.max(4, h * 11 / 20 - ph);
         billTop = y;
         panel(g, x, y, pw, ph);
         g.drawString(f, go, x + 6, y + ph - (oneRow ? 12 : 22), 0xFFC94A, false);
         g.drawString(f, drop, oneRow ? x + pw - 6 - f.width(drop) : x + 6, y + ph - 12, 0xB89A5A, false);
         int cy = y + 6;
+        if (rows > 0) { // the first thing to be seen is what is not there, and what can be done about it
+            fit(g, f, lacks, x + 6, cy, pw - 12, 1, 0xFF9A80);
+            cy = missing(g, f, missing, rows, x, cy + 12, pw);
+            fit(g, f, list, x + 6, cy, pw - 12, 1, 0xFFC94A);
+            g.fill(x + 6, cy + 11, x + pw - 6, cy + 12, 0x40B89A5A);
+            cy += 16;
+        }
         square(g, x + 6, cy, 0xFFFF4B3A);
-        g.drawString(f, Component.translatable("runo.bill.cuts", number(b.cuts())), x + 16, cy, 0xEFE0BD, false);
-        cy += 11;
-        square(g, x + 6, cy, 0xFF6FC3FF);
-        g.drawString(f, Component.translatable("runo.bill.fills", number(b.fills())), x + 16, cy, 0xEFE0BD, false);
+        g.drawString(f, cuts, x + 16, cy, 0xEFE0BD, false);
+        if (!side) cy += 11;
+        int fx = side ? x + pw - 6 - f.width(fills) : x + 16;
+        square(g, fx - 10, cy, 0xFF6FC3FF);
+        g.drawString(f, fills, fx, cy, 0xEFE0BD, false);
         cy += 11;
         if (b.moves() > 0) {
             square(g, x + 6, cy, 0xFFB893DC);
@@ -437,19 +445,60 @@ final class Hud {
         g.drawString(f, number(b.energy()) + " FE", x + 6, cy + 8, poor ? 0xFF9A80 : 0xCDB688, false);
         var have = number(b.power());
         g.drawString(f, have, x + pw - 6 - f.width(have), cy + 8, poor ? 0xFF9A80 : 0x9A8A6A, false);
+        if (rows > 0) return;
         cy += 19;
-        if (rows == 0) {
-            g.drawString(f, Component.translatable("runo.bill.ok"), x + 6, cy, 0x9BE07A, false);
+        var ok = Component.translatable("runo.bill.ok");
+        g.drawString(f, ok, x + 6, cy, 0x9BE07A, false);
+        if (!b.lines().isEmpty()) fit(g, f, few, x + pw - 6 - Math.min(f.width(few), pw - 20 - f.width(ok)), cy, pw - 20 - f.width(ok), 1, 0xB89A5A);
+    }
+
+    /** A work under way, or one that had to stop: how far it is, what it lacks, and what its key does now. */
+    private static void going(GuiGraphics g, Font f, int w, int h, Component says, boolean bad, float k, String at, String end, Component act, List<ToClient.Line> missing, Component list) {
+        int rows = Math.min(Mth.clamp((h - 150) / ROW, 1, 3), missing.size());
+        int pw = Math.max(rows == 0 ? 108 : wide(f, w, missing, rows, list, says), 12 + Math.max(f.width(says), f.width(end) + 10 + f.width(act))), x = w - pw - 6; // as wide as at the end, not to grow on the way
+        int ph = 38 + (rows == 0 ? 0 : 16 + rows * ROW + (missing.size() > rows ? 9 : 0)), y = billTop = Math.max(4, h * 11 / 20 - ph);
+        panel(g, x, y, pw, ph);
+        g.drawString(f, says, x + 6, y + 6, bad ? 0xFF9A80 : 0xFFE6A0, false);
+        meter(g, x + 6, y + 18, pw - 12, k, 0xFFFFC94A);
+        if (rows > 0) {
+            int cy = missing(g, f, missing, rows, x, y + 27, pw);
+            fit(g, f, list, x + 6, cy, pw - 12, 1, 0xFFC94A);
+        }
+        g.drawString(f, act, at.isEmpty() ? x + 6 : x + pw - 6 - f.width(act), y + ph - 12, 0xFFC94A, false);
+        if (!at.isEmpty()) {
+            g.drawString(f, at, x + 6, y + ph - 12, 0xCDB688, false);
             return;
         }
+        var drop = Component.translatable("runo.hud.clear", key(Keys.CLEAR));
+        if (f.width(act) + f.width(drop) + 18 <= pw) g.drawString(f, drop, x + pw - 6 - f.width(drop), y + ph - 12, 0xB89A5A, false);
+    }
+
+    /** As wide as the names of the blocks ask for, up to a quarter of the screen. */
+    private static int wide(Font f, int w, List<ToClient.Line> missing, int rows, Component... more) {
+        int pw = 108;
+        for (int i = 0; i < rows; i++) pw = Math.max(pw, f.width(called(missing.get(i).item())) + 31);
+        for (var c : more) pw = Math.max(pw, f.width(c) + 12);
+        return Math.min(pw, Mth.clamp(w / 4 + 8, 108, 168));
+    }
+
+    /** How many blocks are missing, and of how many kinds when it is not only one. */
+    private static Component lacks(List<ToClient.Line> missing) {
+        var n = number(missing.stream().mapToLong(ToClient.Line::missing).sum());
+        return missing.size() == 1 ? Component.translatable("runo.hud.missing", n) : Component.translatable("runo.hud.missing.kinds", n, missing.size());
+    }
+
+    /** The first of what is missing, one under the other. Returns where they end. */
+    private static int missing(GuiGraphics g, Font f, List<ToClient.Line> missing, int rows, int x, int y, int pw) {
         for (int i = 0; i < rows; i++) {
             var l = missing.get(i);
-            item(g, l.item(), x + 5, cy + 1);
-            fit(g, f, called(l.item()), x + 25, cy, pw - 31, 1, 0xEFE0BD);
-            g.drawString(f, Component.translatable("runo.bill.missing", number(l.missing())), x + 25, cy + 10, l.craftable() ? 0xFFE6A0 : 0xFF9A80, false);
-            cy += ROW;
+            item(g, l.item(), x + 5, y + 1);
+            fit(g, f, called(l.item()), x + 25, y, pw - 31, 1, 0xEFE0BD);
+            g.drawString(f, Component.translatable("runo.bill.missing", number(l.missing())), x + 25, y + 10, l.craftable() ? 0xFFE6A0 : 0xFF9A80, false);
+            y += ROW;
         }
-        if (missing.size() > rows) g.drawString(f, "+" + (missing.size() - rows), x + 6, cy, 0xCDB688, false);
+        if (missing.size() <= rows) return y + 3;
+        g.drawString(f, "+" + (missing.size() - rows), x + 6, y, 0xCDB688, false);
+        return y + 12;
     }
 
     /** The name of what a line of the bill asks for: many blocks look the same when they are this small. */

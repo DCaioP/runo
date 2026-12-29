@@ -17,6 +17,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import runo.core.BlockMap;
 import runo.core.Draft;
+import runo.core.Job;
 import runo.core.Journal;
 import runo.core.Mix;
 import runo.core.Mold;
@@ -145,6 +146,10 @@ public final class BookData {
     public final ArrayDeque<Object> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
     /** The work that is taking a finished one back, while nothing new was drawn. */
     @Nullable public UUID returning;
+    /** Until its draft is changed by anything but the choice of another block. */
+    @Nullable public Halt halt;
+    /** What there is to build with, as the open book was told. */
+    @Nullable public Object stores;
 
     /** One stroke, kept so it can be taken back. A null state means the cell was not part of the draft. */
     public record Stroke(Draft draft, BlockMap had, long[] added, java.util.Map<Long, Draft.Move> moves, int mountain, int gesture) {
@@ -180,6 +185,14 @@ public final class BookData {
     }
 
     public record Work(Journal journal) {}
+
+    /** A work that stopped for want of a block, and what was left of it, which is a draft again. With another block there it goes on, and is still the same work. */
+    public record Halt(Job job, Draft rest) {
+        /** How much of it is done, from 0 to 100. */
+        public int done() {
+            return Math.max(0, job.total - rest.map.size()) * 100 / job.total;
+        }
+    }
 
     public BookData(UUID owner, Runnable dirty) {
         this.owner = owner;

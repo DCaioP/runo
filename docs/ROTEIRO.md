@@ -84,8 +84,15 @@ terra. Quatro modos: garoa, chuva, tempestade e deslizamento, que faz um paredã
 **Encher e secar:** a Runa da Maré tem uma regra só: a água vem até a altura apontada. Num buraco ela sobe e para no ponto mais baixo da borda, nunca transborda, e uma luz marca onde escaparia;
 num lago ela desce até ali. A prévia aparece antes do clique. O balde é só emprestado (um basta), e cada bloco de água custa a energia de um bloco posto. Lago sem fim (mar, rio) é cercado antes de secar;
 o que foi construído dentro da água fica, e fica seco.
-**Escolher os blocos:** na conta da folha Rascunhos, clicar numa linha abre a folha de escolha; o desenho todo troca aquele bloco pelo escolhido e a conta muda junto.
-O que fica enterrado aceita qualquer enchimento, mas nunca gasta o que falta para as partes que exigem aquele bloco.
+**Escolher os blocos:** `N`, com o livro aberto no mundo, abre a lista de blocos do desenho, já na primeira linha que falta; `N` ou Esc volta na hora. O painel do canto diz primeiro o que
+falta, e a tecla. Clicar numa linha abre a folha de escolha; o desenho todo troca aquele bloco pelo escolhido e a conta muda junto. Vem primeiro, em verde, o que a pessoa tem em quantidade
+bastante, somando mochila, baú ou rede e o próprio corte, e descontando o que as outras linhas vão gastar.
+O que fica enterrado aceita qualquer enchimento, mas nunca gasta o que falta para as partes que exigem aquele bloco. A folha mostra quais servem e quais a pessoa tem.
+
+**Obra que para por falta de bloco:** depois de uns 2 segundos sem o bloco, o que falta volta a ser desenho e o painel diz até onde foi e o que falta. Trocado o bloco, quando não falta mais
+nada ela segue sozinha; com `X`, segue do mesmo jeito. É a mesma obra: um desfazer só leva tudo embora e devolve tudo o que foi pago. Desenhar mais, apagar ou desfazer encerra essa espera.
+Vale só para a obra do livro: a do Monólito espera no lugar, sem prazo. Ao desfazer, o que volta ao
+lugar espera pelo que ainda vai ser quebrado; só fica de fora o bloco que não está em lugar nenhum.
 
 **No máximo 2 rascunhos por pessoa.** Distância separa: a menos de 128 blocos (mesma dimensão) é o mesmo; mais longe abre o segundo; num terceiro
 lugar o livro pergunta qual largar. Rascunho que volta de um Monólito e não acha vaga espera por uma, guardado.

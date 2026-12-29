@@ -45,6 +45,7 @@ w('runo.tip.hourglass.most', 'Up to %s in the grimoire, beside the tools, or in 
 w('key.categories.runo', 'Runo', 'Runo')
 w('key.runo.book', 'Open or close the grimoire (sneak: put away)', 'Abrir ou fechar o grimório (agachando: guardar)')
 w('key.runo.leaves', 'Grimoire screen, while the book is open', 'Tela do grimório, com o livro aberto')
+w('key.runo.blocks', 'Blocks of the drawing: see and change', 'Blocos do desenho: ver e trocar')
 w('key.runo.bar', 'Other page bar', 'Outra barra de páginas')
 w('key.runo.execute', 'Do the work, or stop it', 'Executar a obra, ou parar')
 w('key.runo.undo', 'Undo', 'Desfazer')
@@ -147,6 +148,12 @@ w('runo.hud.empty_page', 'Empty page', 'Página vazia')
 w('runo.hud.no_pages', 'The book has no pages yet. Press %s to put runes in it', 'O livro ainda não tem páginas. Aperte %s para pôr runas nele')
 w('runo.hud.execute', '%s work', '%s executar')
 w('runo.hud.stop', '%s stop', '%s parar')
+w('runo.hud.resume', '%s go on', '%s continuar')
+w('runo.hud.halted', 'Stopped at %s%%', 'Obra parada em %s%%')
+w('runo.hud.missing', 'Blocks missing: %s', 'Blocos faltando: %s')
+w('runo.hud.missing.kinds', 'Blocks missing: %s, of %s kinds', 'Blocos faltando: %s, de %s tipos')
+w('runo.hud.blocks', '%s see and change the blocks', '%s ver e trocar os blocos')
+w('runo.hud.blocks.few', '%s blocks', '%s blocos')
 w('runo.hud.undo', '%s undo', '%s desfazer')
 w('runo.hud.redo', '%s redo', '%s refazer')
 w('runo.hud.rub', '%s on the drawing: take back', '%s no desenho: subtrair')
@@ -184,7 +191,8 @@ w('runo.hud.tide.none', 'nothing holds water here', 'nada segura a água aqui')
 w('runo.hud.tide.same', 'the water is already there', 'a água já está aí')
 w('runo.hud.tide.gate', 'full to the brim', 'cheio até a borda')
 w('runo.hud.working', 'Working: %s%%', 'Trabalhando: %s%%')
-w('runo.bill.loose', 'Any earth or rock, buried', 'Qualquer terra ou pedra, enterrada')
+w('runo.bill.loose', 'Any earth or rock', 'Qualquer terra ou pedra')
+w('runo.bill.loose.why', 'It stays buried: any of these will do', 'Fica enterrado: qualquer um destes serve')
 w('runo.bill.cuts', '%s cut', '%s saem')
 w('runo.bill.fills', '%s placed', '%s entram')
 w('runo.bill.moves', '%s moved', '%s mudam')
@@ -215,7 +223,7 @@ SAY = {
     'bad_plant': ('That is not something to be sown', 'Isso não é coisa de semear'),
     'bad_palette': ('This block cannot be used to paint', 'Esse bloco não serve para pintar'),
     'picked': ('Chosen: %s', 'Escolhido: %s'), 'unpicked': ('No longer painting with %s', 'Não pinta mais com %s'),
-    'swapped': ('%s blocks are now %s', '%s blocos agora são %s'),
+    'swapped': ('%s blocks are now %s', '%s blocos agora são %s'), 'goes_on': ('With that, the work goes on', 'Com isso, a obra continua'),
     'bad_link': ('Point at a chest, or at any block of a network', 'Aponte um baú ou qualquer bloco de uma rede'),
     'linked_far': ('Tied, but no wireless access point of that network reaches here', 'Ligado, mas nenhum ponto de acesso sem fio dessa rede alcança aqui'),
     'linked_page': ('The book knows the network. To use it, put the Link on a page bar', 'O livro já conhece a rede. Para usar, ponha o Elo numa barra de páginas'),
@@ -275,10 +283,12 @@ for k, en, pt in [
     ('link.none', '1. Put the Link on a page bar, like a rune', '1. Ponha o Elo numa barra de páginas, como uma runa'), ('link.how', '2. With it in hand, {use} on a chest or a network', '2. Com ele na mão, {use} num baú ou numa rede'),
     ('link.page', 'Put the Link back on a page bar', 'Ponha o Elo de volta numa barra de páginas'),
     ('link.chest', 'A chest', 'Um baú'), ('link.network', 'A network, in reach', 'Uma rede, ao alcance'), ('link.far', 'Out of reach from here', 'Fora de alcance daqui'), ('link.at', 'Tied to %s, %s, %s', 'Ligado em %s, %s, %s'), ('link.undo', 'Untie', 'Desligar'),
-    ('draft.none', 'No draft around here. Open the book, pick a rune and draw', 'Nenhum rascunho por perto. Abra o livro, escolha uma runa e desenhe'), ('draft.slot', 'Draft %s', 'Rascunho %s'), ('draft.empty', 'free', 'livre'), ('draft.here', 'here', 'aqui'),
+    ('draft.none', 'No draft around here. Open the book, pick a rune and draw', 'Nenhum rascunho por perto. Abra o livro, escolha uma runa e desenhe'), ('draft.busy', 'The work is going on. To change blocks, stop it first: what is left becomes a drawing again', 'A obra está andando. Para trocar blocos, pare ela antes: o que falta volta a ser desenho'), ('draft.slot', 'Draft %s', 'Rascunho %s'), ('draft.empty', 'free', 'livre'), ('draft.here', 'here', 'aqui'),
     ('draft.away', '%s blocks away', 'a %s blocos'), ('draft.elsewhere', 'in another dimension', 'em outra dimensão'), ('execute', 'Do the work', 'Executar'), ('stop', 'Stop', 'Parar'), ('order', 'Craft what is missing', 'Fabricar o que falta'), ('erase', 'Erase', 'Apagar'), ('undo', 'Undo', 'Desfazer'), ('redo', 'Redo', 'Refazer'),
-    ('bill.head', 'Need', 'Precisa'), ('bill.cut', 'From the cut', 'Do corte'), ('bill.bag', 'Bag', 'Mochila'), ('bill.network', 'Network', 'Rede'), ('energy', 'Energy', 'Energia'),
-    ('bill.change', 'Click a block to change it', 'Clique num bloco para trocar'), ('choose', 'Change %s', 'Trocar %s'), ('choose.search', 'Search', 'Buscar'), ('choose.none', 'Nothing by that name', 'Nada com esse nome'), ('choose.back', '‹ Back', '‹ Voltar'),
+    ('bill.head', 'Need', 'Precisa'), ('bill.cut', 'Cut', 'Do corte'), ('bill.bag', 'Bag', 'Mochila'), ('bill.network', 'Network', 'Rede'), ('bill.chest', 'Chest', 'Baú'), ('energy', 'Energy', 'Energia'),
+    ('bill.change', 'Click a block to change it', 'Clique num bloco para trocar'), ('bill.green', 'Green: there is enough of it', 'Em verde: tem o bastante'),
+    ('choose.any', 'Any of these will do', 'Qualquer um serve'), ('choose.enough', '%s to spare: enough', 'Sobram %s: dá para tudo'), ('choose.some', 'You have %s of the %s it takes', 'Você tem %s dos %s que precisa'), ('choose.have', 'You have %s', 'Você tem %s'), ('choose.none_of', 'You have none', 'Você não tem'),
+    ('choose', 'Change %s', 'Trocar %s'), ('choose.search', 'Search', 'Buscar'), ('choose.none', 'Nothing by that name', 'Nada com esse nome'), ('choose.back', '‹ Back', '‹ Voltar'),
     ('palette', 'Blocks of the mix', 'Blocos da mistura'), ('plants', 'What to sow', 'O que semear'), ('palette.add', 'Click to choose', 'Clique para escolher'), ('palette.off', 'Click to take it out', 'Clique para tirar'), ('palette.more', 'Wheel: more or less of it', 'Roda: mais ou menos dele'),
     ('glass', 'Telurite Hourglass: up to %s, and each one makes the work %s%% faster', 'Ampulheta de Telurita: até %s, e cada uma deixa a obra %s%% mais rápida'), ('speed', '%s blocks/s', '%s blocos/s'),
     ('plans.save', 'Save this plan', 'Salvar esta planta'), ('plans.none', 'No plan remembered', 'Nenhuma planta guardada'), ('plans.size', '%s × %s × %s, %s blocks', '%s × %s × %s, %s blocos'), ('plans.files', 'Schematics folder', 'Pasta schematics'), ('plans.nofiles', 'No files yet', 'Nenhum arquivo ainda'),
@@ -435,15 +445,16 @@ GUIDE = [
         t('Made a mistake? {undo} takes back the last stroke, {redo} brings it again and {clear} erases the whole draft. All of it is free.', 'Errou? {undo} desfaz o último traço, {redo} refaz e {clear} apaga o rascunho inteiro. Tudo de graça.')]),
     ('work', 'minecraft:iron_shovel', 'first_work', 'Do the work', 'Executar a obra', [
         s('Read the bill in the corner of the screen: how much is cut, how much is placed, the energy, and what is missing.', 'Leia a conta no canto da tela: quanto sai, quanto entra, a energia e o que falta.'),
-        s('Get what is missing and keep it in your inventory.', 'Junte o que falta e deixe no inventário.'),
+        s('Get what is missing and keep it in your inventory, or press {blocks} and use another block in its place.', 'Junte o que falta e deixe no inventário, ou aperte {blocks} e use outro bloco no lugar.'),
         s('Press {execute}. The book works by itself, block by block. {execute} again stops it.', 'Aperte {execute}. O livro trabalha sozinho, bloco por bloco. {execute} de novo para.'),
         t('What is cut goes to your inventory, and is used to fill where it is needed.', 'O que é cortado vai para o seu inventário e já é usado para preencher onde falta.'),
         t('Stay around. If you go too far, the work stops and the rest stays saved in the draft.', 'Fique por perto. Se você for longe demais, a obra para e o resto fica salvo no rascunho.'),
-        t('Did not like it? {undo} puts the land back as it was. The blocks come back, the energy does not. {redo} does it again, and is paid again.', 'Não gostou? {undo} devolve a terra como era. Os blocos voltam, a energia não. {redo} faz de novo, e paga de novo.')]),
+        t('Did not like it? {undo} puts the land back as it was. The blocks come back, the energy does not. {redo} does it again, and is paid again.', 'Não gostou? {undo} devolve a terra como era. Os blocos voltam, a energia não. {redo} faz de novo, e paga de novo.'),
+        t('If a block runs out, the work stops, and the corner of the screen says which. Press {blocks} and choose another: it goes on by itself, as the same work.', 'Se um bloco acabar, a obra para, e o canto da tela diz qual. Aperte {blocks} e escolha outro: ela continua sozinha, como a mesma obra.')]),
     # ---- from here on, to look up
     ('keys', 'minecraft:lever', None, 'Keys', 'Teclas', [
         ('k', [('use', 'draw with the tool', 'desenhar com a ferramenta'), ('hit', 'take back, choose or copy', 'subtrair, escolher ou copiar'), ('sneakwheel', 'size of the brush', 'tamanho do pincel'), ('numbers', 'choose the page', 'escolher a página'), ('bar', 'the other page bar', 'a outra barra de páginas'),
-               ('book', 'open or close the book', 'abrir ou fechar o livro'), ('pages', 'this screen', 'esta tela'), ('pick', 'block to put by hand', 'bloco para colocar à mão'), ('sneakbook', 'put the book away', 'guardar o livro'), ('execute', 'do the work, or stop', 'executar a obra, ou parar'),
+               ('book', 'open or close the book', 'abrir ou fechar o livro'), ('pages', 'this screen', 'esta tela'), ('blocks', 'blocks of the drawing', 'blocos do desenho'), ('pick', 'block to put by hand', 'bloco para colocar à mão'), ('sneakbook', 'put the book away', 'guardar o livro'), ('execute', 'do the work, or stop', 'executar a obra, ou parar'),
                ('undo', 'undo', 'desfazer'), ('redo', 'redo', 'refazer'), ('clear', 'erase the draft', 'apagar o rascunho'), ('mode', 'mode of the rune; hold it to see all', 'modo da runa; segure para ver todos')]),
         t('You can change them in Options, Controls, Runo.', 'Dá para trocar em Opções, Controles, Runo.'),
         t('Try it: press one, and its line lights up.', 'Experimente: aperte uma delas e a linha acende.')]),
@@ -517,7 +528,8 @@ GUIDE = [
         t('Press the {hit} on a plant to choose it, or {sneak} + {mode} for a list. Saplings keep their distance, so each has room to become a tree. {mode} changes how much is sown.', 'Aperte o {hit} numa planta para escolhê-la, ou {sneak} + {mode} para uma lista. As mudas guardam distância, para cada uma ter espaço de virar árvore. {mode} muda o quanto se semeia.'),
         t('The last two ways of {mode} let out a blade: one cuts what grows, the other whole trees as well. All that falls is yours. Crops, and logs with no leaves, stay where they are.', 'Os dois últimos modos do {mode} soltam uma lâmina: um corta o que cresce, o outro também a árvore inteira. Tudo que cai é seu. Lavoura e tronco sem folha ficam onde estão.'),
         h('Change what will be placed', 'Trocar o que vai entrar'),
-        t('In Drafts, click a block of the bill and choose another. The whole drawing changes, and {undo} brings it back.', 'Em Rascunhos, clique num bloco da conta e escolha outro. O desenho inteiro muda, e {undo} volta atrás.')]),
+        t('{blocks} opens the list of blocks of the drawing, with what is missing first. Click one and choose another. The whole drawing changes, and {undo} brings it back.', '{blocks} abre a lista de blocos do desenho, com o que falta primeiro. Clique num deles e escolha outro. O desenho inteiro muda, e {undo} volta atrás.'),
+        t('In green is what you have enough of, in the bag, in your base or from the cut itself. What stays buried takes any earth or rock.', 'Em verde fica o que você tem de sobra, na mochila, na base ou no próprio corte. O que fica enterrado aceita qualquer terra ou pedra.')]),
     ('mountain', 'rune_mountain', None, 'Mountains and rain', 'Montanhas e chuva', [
         r('rune_mountain'),
         t('Hold the {use} on the ground and look up: a hill rises, with slopes worn by the rain.', 'Segure o {use} no chão e olhe para cima: nasce um morro, com encostas gastas pela chuva.'),

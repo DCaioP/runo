@@ -27,10 +27,10 @@ final class Keys {
 
     static final KeyMapping BOOK = new KeyMapping("key.runo.book", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, GROUP),
             // Not "pages" nor "screen", its names when it had no key and when it had the middle button: what was saved then would win over this.
-            PAGES = reading("leaves", GLFW.GLFW_KEY_B),
+            PAGES = reading("leaves", GLFW.GLFW_KEY_B), BLOCKS = reading("blocks", GLFW.GLFW_KEY_N),
             EXECUTE = reading("execute", GLFW.GLFW_KEY_X), UNDO = reading("undo", GLFW.GLFW_KEY_Z), REDO = reading("redo", InputConstants.UNKNOWN.getValue()), MODE = reading("mode", GLFW.GLFW_KEY_R), CLEAR = reading("clear", GLFW.GLFW_KEY_C), BAR = reading("bar", GLFW.GLFW_KEY_V);
-    static final KeyMapping[] ALL = {BOOK, PAGES, BAR, EXECUTE, UNDO, REDO, MODE, CLEAR};
-    private static final KeyMapping[] OWN = {PAGES, BAR, EXECUTE, UNDO, REDO, MODE, CLEAR};
+    static final KeyMapping[] ALL = {BOOK, PAGES, BLOCKS, BAR, EXECUTE, UNDO, REDO, MODE, CLEAR};
+    private static final KeyMapping[] OWN = {PAGES, BLOCKS, BAR, EXECUTE, UNDO, REDO, MODE, CLEAR};
 
     /** The key of the book has not been let go since it was used. */
     private static boolean held;
@@ -108,6 +108,7 @@ final class Keys {
         if (press && !held) ClientBook.act(mc.player.isShiftKeyDown() ? Action.RECALL : Action.TOGGLE);
         held = BOOK.isDown();
         while (PAGES.consumeClick()) ClientBook.act(Action.SCREEN);
+        while (BLOCKS.consumeClick()) BookScreen.blocks();
         while (BAR.consumeClick()) ClientBook.swapBar();
         while (EXECUTE.consumeClick()) {
             if (Gesture.pave()) continue; // first it is drawn, and seen
