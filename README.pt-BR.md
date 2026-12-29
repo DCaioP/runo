@@ -41,7 +41,8 @@ Fortuna, Toque Suave e durabilidade.
 <td width="96" align="center"><img src="art/readme/drafts.gif" width="60" alt=""></td>
 <td>
 
-**Dois rascunhos ao mesmo tempo,** guardados até você querer. Desenhar a menos de 128 blocos de um rascunho continua ele.
+**Dois rascunhos ao mesmo tempo,** guardados até você querer. Desenhar a menos de 128 blocos de um rascunho continua ele. Na conta,
+dentro do livro, qualquer linha pode ser trocada por outro bloco, e o desenho muda junto.
 
 </td>
 </tr>
@@ -102,11 +103,12 @@ com magia e conhece as suas teclas e as receitas do seu mundo.
 | <img src="art/readme/plumb.gif" width="64" alt=""> | **Prumo** | acende curvas de nível no chão e lê alturas | <img src="art/readme/does-plumb.gif" width="100" alt=""> |
 | <img src="art/readme/stake.gif" width="64" alt=""> | **Estaca** | marca uma área, face por face | <img src="art/readme/does-stake.gif" width="100" alt=""> |
 | <img src="art/readme/plain.gif" width="64" alt=""> | **Runa da Planície** | nivela | <img src="art/readme/does-plain.gif" width="100" alt=""> |
-| <img src="art/readme/wind.gif" width="64" alt=""> | **Runa do Vento** | suaviza | <img src="art/readme/does-wind.gif" width="100" alt=""> |
+| <img src="art/readme/wind.gif" width="64" alt=""> | **Runa do Vento** | suaviza, da brisa à ventania: na força máxima, um morro pequeno fica quase plano | <img src="art/readme/does-wind.gif" width="100" alt=""> |
 | <img src="art/readme/slope.gif" width="64" alt=""> | **Runa da Ladeira** | faz uma rampa entre dois pontos | <img src="art/readme/does-slope.gif" width="100" alt=""> |
 | <img src="art/readme/sprout.gif" width="64" alt=""> | **Runa do Broto** | puxa o chão e as paredes para fora | <img src="art/readme/does-sprout.gif" width="100" alt=""> |
 | <img src="art/readme/well.gif" width="64" alt=""> | **Runa do Poço** | empurra o chão e as paredes para dentro | <img src="art/readme/does-well.gif" width="100" alt=""> |
 | <img src="art/readme/moss.gif" width="64" alt=""> | **Runa do Musgo** | repinta uma superfície com uma mistura de blocos | <img src="art/readme/does-moss.gif" width="100" alt=""> |
+| <img src="art/readme/pebble.gif" width="64" alt=""> | **Runa do Seixo** | o pincel de lapidar: pole, tira ou põe, de qualquer lado, e também no que está só desenhado | <img src="art/readme/does-pebble.gif" width="100" alt=""> |
 | <img src="art/readme/river.gif" width="64" alt=""> | **Runa do Rio** | cava o leito de um rio, com ou sem água | <img src="art/readme/does-river.gif" width="100" alt=""> |
 | <img src="art/readme/mountain.gif" width="64" alt=""> | **Runa da Montanha** | ergue uma montanha com cristas | <img src="art/readme/does-mountain.gif" width="100" alt=""> |
 | <img src="art/readme/plate.gif" width="64" alt=""> | **Placa de Memória** | copia, gira, espelha e cola uma construção, ou muda ela de lugar | <img src="art/readme/does-plate.gif" width="100" alt=""> |
@@ -118,6 +120,14 @@ com magia e conhece as suas teclas e as receitas do seu mundo.
 <td>
 
 Para obra grande existe o **Monólito**: entregue um rascunho e ele trabalha sozinho, com a energia dele e os baús ou a rede que estiverem do lado, ou com a rede a que o Elo o ligou. Ele guarda oito rascunhos e faz um depois do outro, então uma montanha inteira vai em pedaços.
+
+</td>
+</tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/hourglass.gif" width="60" alt=""></td>
+<td>
+
+Com pressa? Cada **Ampulheta de Telurita** acelera a obra em metade. Cabem até quatro no livro, e mais quatro num Monólito.
 
 </td>
 </tr>
@@ -153,8 +163,9 @@ dentro.
 </tr>
 </table>
 
-Teclas de fábrica, todas configuráveis: `G` abre e fecha o livro, o botão do meio abre a tela dele, `V` passa para a outra barra de páginas, `X` executa, `Z` desfaz e
-`Ctrl+Shift+Z` refaz, `R` muda o modo, `C` apaga o rascunho. O botão esquerdo em cima do desenho subtrai aquela parte.
+Teclas de fábrica, todas configuráveis: `G` abre e fecha o livro, `B` abre a tela dele, `V` passa para a outra barra de páginas, `X` executa, `Z` desfaz e
+`Ctrl+Shift+Z` refaz, `R` muda o modo, `C` apaga o rascunho. O botão esquerdo em cima do desenho subtrai aquela parte. O botão do meio põe na sua
+mão o bloco da mira, para você colocar, da mochila ou da rede; escolher uma página traz a runa de volta.
 
 ## As quatro leis
 

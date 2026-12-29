@@ -41,7 +41,8 @@ and durability all count.
 <td width="96" align="center"><img src="art/readme/drafts.gif" width="60" alt=""></td>
 <td>
 
-**Two drafts at a time,** kept until you want them. Drawing within 128 blocks of a draft continues it.
+**Two drafts at a time,** kept until you want them. Drawing within 128 blocks of a draft continues it. On the bill, in the book, any line can be
+changed for another block, and the drawing changes with it.
 
 </td>
 </tr>
@@ -102,11 +103,12 @@ runes, turns its pages with magic, and knows your own keys and the recipes of yo
 | <img src="art/readme/plumb.gif" width="64" alt=""> | **Plumb** | lights contour lines on the ground and reads heights | <img src="art/readme/does-plumb.gif" width="100" alt=""> |
 | <img src="art/readme/stake.gif" width="64" alt=""> | **Stake** | marks an area, face by face | <img src="art/readme/does-stake.gif" width="100" alt=""> |
 | <img src="art/readme/plain.gif" width="64" alt=""> | **Rune of the Plain** | levels | <img src="art/readme/does-plain.gif" width="100" alt=""> |
-| <img src="art/readme/wind.gif" width="64" alt=""> | **Rune of the Wind** | smooths | <img src="art/readme/does-wind.gif" width="100" alt=""> |
+| <img src="art/readme/wind.gif" width="64" alt=""> | **Rune of the Wind** | smooths, from a breeze to a gale: at full strength a small hill comes out nearly flat | <img src="art/readme/does-wind.gif" width="100" alt=""> |
 | <img src="art/readme/slope.gif" width="64" alt=""> | **Rune of the Slope** | makes a ramp between two points | <img src="art/readme/does-slope.gif" width="100" alt=""> |
 | <img src="art/readme/sprout.gif" width="64" alt=""> | **Rune of the Sprout** | pulls ground and walls out | <img src="art/readme/does-sprout.gif" width="100" alt=""> |
 | <img src="art/readme/well.gif" width="64" alt=""> | **Rune of the Well** | pushes ground and walls in | <img src="art/readme/does-well.gif" width="100" alt=""> |
 | <img src="art/readme/moss.gif" width="64" alt=""> | **Rune of the Moss** | repaints a surface with a mix of blocks | <img src="art/readme/does-moss.gif" width="100" alt=""> |
+| <img src="art/readme/pebble.gif" width="64" alt=""> | **Rune of the Pebble** | the brush to sculpt with: polishes, carves or adds, on any side, and on what is only drawn too | <img src="art/readme/does-pebble.gif" width="100" alt=""> |
 | <img src="art/readme/river.gif" width="64" alt=""> | **Rune of the River** | carves a riverbed, with or without water | <img src="art/readme/does-river.gif" width="100" alt=""> |
 | <img src="art/readme/mountain.gif" width="64" alt=""> | **Rune of the Mountain** | raises a mountain with ridges | <img src="art/readme/does-mountain.gif" width="100" alt=""> |
 | <img src="art/readme/plate.gif" width="64" alt=""> | **Memory Plate** | copies, turns, mirrors and pastes a building, or moves it to another place | <img src="art/readme/does-plate.gif" width="100" alt=""> |
@@ -118,6 +120,14 @@ runes, turns its pages with magic, and knows your own keys and the recipes of yo
 <td>
 
 For the big jobs there is the **Monolith**: hand it a draft and it works alone, from its own power and the chests or network next to it, or from the network it was tied to with the Link. It holds eight drafts and does one after the other, so a whole mountain goes in pieces.
+
+</td>
+</tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/hourglass.gif" width="60" alt=""></td>
+<td>
+
+In a hurry? Each **Telurite Hourglass** makes the work half as fast again. Up to four go in the book, and four more in a Monolith.
 
 </td>
 </tr>
@@ -153,8 +163,9 @@ the guide still in it.
 </tr>
 </table>
 
-Default keys, all of them configurable: `G` opens and closes the book, the middle button opens its screen, `V` goes to the other page bar, `X` does the work, `Z` undoes and
-`Ctrl+Shift+Z` redoes, `R` changes the mode, `C` erases the draft. The left button over a drawing takes that part of it back.
+Default keys, all of them configurable: `G` opens and closes the book, `B` opens its screen, `V` goes to the other page bar, `X` does the work, `Z` undoes and
+`Ctrl+Shift+Z` redoes, `R` changes the mode, `C` erases the draft. The left button over a drawing takes that part of it back. The middle button puts the
+block you aim at in your hand, to place it yourself, from the bag or from the network; choosing a page brings the rune back.
 
 ## The four laws
 
