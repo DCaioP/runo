@@ -392,14 +392,18 @@ final class Hud {
         int pw = 108, x = w - pw - 6;
         if (b.jobTotal() > 0) {
             float k = (float) b.jobDone() / b.jobTotal();
+            var halt = Component.translatable("runo.hud.stop", key(Keys.EXECUTE));
+            var st = Job.Status.values()[Mth.clamp(b.jobStatus(), 0, Job.Status.values().length - 1)];
+            var says = st == Job.Status.WORKING ? Component.translatable("runo.hud.working", (int) (k * 100)) : Component.translatable("runo.status." + st.name().toLowerCase(Locale.ROOT));
+            var of = " / " + number(b.jobTotal());
+            pw = Math.max(pw, 12 + Math.max(f.width(says), f.width(number(b.jobTotal()) + of) + 10 + f.width(halt))); // as wide as at the end, not to grow on the way
+            x = w - pw - 6;
             int y = billTop = h * 11 / 20 - 38;
             panel(g, x, y, pw, 38);
-            var halt = Component.translatable("runo.hud.stop", key(Keys.EXECUTE));
             g.drawString(f, halt, x + pw - 6 - f.width(halt), y + 26, 0xFFC94A, false);
-            var st = Job.Status.values()[Mth.clamp(b.jobStatus(), 0, Job.Status.values().length - 1)];
-            g.drawString(f, st == Job.Status.WORKING ? Component.translatable("runo.hud.working", (int) (k * 100)) : Component.translatable("runo.status." + st.name().toLowerCase(Locale.ROOT)), x + 6, y + 6, st == Job.Status.WORKING ? 0xFFE6A0 : 0xFF9A80, false);
+            g.drawString(f, says, x + 6, y + 6, st == Job.Status.WORKING ? 0xFFE6A0 : 0xFF9A80, false);
             meter(g, x + 6, y + 18, pw - 12, k, 0xFFFFC94A);
-            g.drawString(f, number(b.jobDone()) + " / " + number(b.jobTotal()), x + 6, y + 26, 0xCDB688, false);
+            g.drawString(f, number(b.jobDone()) + of, x + 6, y + 26, 0xCDB688, false);
             return;
         }
         var missing = b.lines().stream().filter(l -> l.missing() > 0).toList();

@@ -288,6 +288,7 @@ public final class Playtest {
         m.put("wind", Playtest::wind);
         m.put("slope", Playtest::slope);
         m.put("sprout", Playtest::sprout);
+        m.put("stuck", Playtest::stuck);
         m.put("well", Playtest::well);
         m.put("moss", Playtest::moss);
         m.put("names", Playtest::names);
@@ -629,6 +630,53 @@ public final class Playtest {
         rest(10);
         check("the ramp is drawn", drawn() > 20, drawn());
         shot("slope-1-drawn");
+    }
+
+    /** A work that runs out of blocks, and one with nowhere to put what it digs up: what the panel and the message say of it. */
+    private static void stuck() {
+        fresh(BAR);
+        server(() -> {
+            for (int i = 1; i < 36; i++) me().getInventory().setItem(i, new ItemStack(i < 3 ? Items.DIRT : Items.AIR, 64));
+        });
+        stand(-10, -14, -7.5, Land.height(-8, -9) + 1, -8.5);
+        page(Page.SPROUT);
+        button(USE, true);
+        rest(2);
+        look(-7.5, Land.height(-8, -9) + 12, -8.5, 12);
+        button(USE, false);
+        rest(12);
+        halted("blocks", runo.core.Job.Status.NO_MATERIAL);
+        fresh(BAR);
+        server(() -> {
+            for (int i = 1; i < 36; i++) me().getInventory().setItem(i, new ItemStack(Items.OAK_PLANKS, 64));
+        });
+        stand(-10, -14, -7.5, Land.height(-8, -9) + 1, -8.5);
+        page(Page.WELL);
+        button(USE, true);
+        rest(2);
+        look(-7.5, Land.height(-8, -9) - 6, -8.5, 12);
+        button(USE, false);
+        rest(12);
+        halted("room", runo.core.Job.Status.NO_ROOM);
+        game(() -> runo.client.Words.choose("pt_br"));
+    }
+
+    private static void halted(String name, runo.core.Job.Status why) {
+        var asked = server(() -> java.util.Set.copyOf(data().bill.need.keySet()));
+        tap(code("key.runo.execute"));
+        var last = new net.minecraft.world.item.Item[1];
+        check("it stops: " + name, until(400, () -> server(() -> {
+            var j = Works.of(level().getServer()).byBook(me().getUUID());
+            if (j != null) last[0] = j.missing;
+            return j != null && j.status == why;
+        })), "it did not");
+        rest(8); // for the panel to hear of it
+        for (var tongue : List.of("pt_br", "en_us", "fr_fr")) {
+            game(() -> runo.client.Words.choose(tongue));
+            rest(1);
+            shot("stuck-" + name + "-" + tongue);
+        }
+        if (why == runo.core.Job.Status.NO_MATERIAL) check("the message names what the bill asks for", asked.contains(last[0]), last[0] + " is not in " + asked);
     }
 
     private static void sprout() {

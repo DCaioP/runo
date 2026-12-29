@@ -94,7 +94,7 @@ public final class Bill {
     }
 
     /** Grass is billed as dirt: that is what a survival stock holds, and grass grows back. */
-    private static Item payer(BlockState want, Cost.Price price) {
+    static Item payer(BlockState want, Cost.Price price) {
         var sub = Cost.substitute(want);
         return sub.isEmpty() ? price.item().getItem() : sub.getItem();
     }

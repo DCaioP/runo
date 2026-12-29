@@ -426,7 +426,7 @@ public final class Job {
                 drop(p, Skip.NO_ITEM);
                 return true;
             }
-            missing = price.item().getItem();
+            missing = Bill.payer(want, price);
             return stop(Status.NO_MATERIAL);
         }
         boolean pays = !found.item.isEmpty() && !Cost.isBorrowed(found.item);
