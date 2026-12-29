@@ -967,6 +967,26 @@ public final class WorkTests {
         });
     }
 
+    /** Two places left in the bag, and four times as much to cut: what is put makes room for the rest. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_full_bag_goes_on_by_putting(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> x < 20 ? 14 : 8);
+        for (int i = 1; i < 33; i++) b.player.getInventory().setItem(i, new ItemStack(Items.STICK, 64));
+        b.give(Items.GRASS_BLOCK, 64); // grass for dirt: one more thing that comes out, and nothing gone
+        b.select(10, 4, 10, 29, 20, 29);
+        b.op(Page.PLAIN, b.abs(20, 11, 20), b.abs(20, 11, 20), Direction.UP, 0, 3);
+        int all = b.draftSize();
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.check(all >= 1100, "as much to cut as to put: " + all);
+            b.check(b.draftSize() == 0, "nothing is left to do: " + b.draftSize() + " of " + all + ", " + b.leftovers());
+            b.check(b.top(12, 12) == 11 && b.top(28, 28) == 11, "level: " + b.top(12, 12) + ", " + b.top(28, 28));
+            b.done();
+        });
+    }
+
     /** With nothing in the bag: the bill says it is all there, and so it has to be. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void dirt_turns_to_grass_with_what_it_is(GameTestHelper t) {

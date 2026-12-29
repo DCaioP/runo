@@ -190,16 +190,18 @@ public final class Job {
                 else if (fillAt >= fills.length || moving) break;
             }
             var cutStatus = status;
+            boolean put = false;
             if (!moving && fillAt < fills.length && budget >= 1) {
                 any = true;
                 status = Status.WORKING;
                 long p = fills[fillAt];
                 var want = todo.map.loose.contains(p) ? null : todo.map.get(p);
-                if (stepFill(w, t, p)) fillAt++;
-                else if (status == Status.NO_MATERIAL && (cutAt < cuts.length && cutStatus == Status.WORKING || swap(w))) status = Status.WORKING; // what is cut next may be what is missing
+                if (put = stepFill(w, t, p)) fillAt++;
+                else if (status == Status.NO_MATERIAL && (cutAt < cuts.length && cutStatus == Status.WORKING || swap(w, false))) status = Status.WORKING; // what is cut next may be what is missing
+                else if (put = status == Status.NO_ROOM && swap(w, true)) status = Status.WORKING;
                 if (want != null && todo.map.get(p) == null) exact.addTo(Bill.line(want), -Cost.of(want).item().getCount());
             }
-            if (cutStatus != Status.WORKING) status = cutStatus;
+            if (cutStatus != Status.WORKING && !(put && cutStatus == Status.NO_ROOM)) status = cutStatus; // what is put makes room for what is cut
             if (!any) break;
         }
         if (moving && cutAt >= cuts.length && status == Status.WORKING) stepMove(w, t);
@@ -427,14 +429,21 @@ public final class Job {
             missing = price.item().getItem();
             return stop(Status.NO_MATERIAL);
         }
+        boolean pays = !found.item.isEmpty() && !Cost.isBorrowed(found.item);
+        // With a full bag, what goes out makes room for what is broken; unless that is what pays.
+        boolean first = !open && pays && w.stock().count(found.item.getItem()) >= found.item.getCount() && takeAll(w, found.item);
         if (!open) {
-            if (!breakBlock(w, t, pos, there, 0)) return status == Status.WORKING;
+            if (!breakBlock(w, t, pos, there, 0)) {
+                if (first) w.stock().give(found.item, false);
+                return status == Status.WORKING;
+            }
         } else if (!journal.before.cells.containsKey(p)) journal.before.put(p, there, false);
-        if (!pay(w, cost)) return stop(Status.NO_ENERGY);
-        if (!found.item.isEmpty() && !Cost.isBorrowed(found.item)) {
-            int got = w.stock().take(found.item.getItem(), found.item.getCount());
-            if (got < found.item.getCount()) { // the stock changed under our feet: give back the half that came
-                if (got > 0) w.stock().give(found.item.copyWithCount(got), false);
+        if (!pay(w, cost)) {
+            if (first) w.stock().give(found.item, false);
+            return stop(Status.NO_ENERGY);
+        }
+        if (pays && !first) {
+            if (!takeAll(w, found.item)) {
                 missing = found.item.getItem();
                 return stop(Status.NO_MATERIAL);
             }
@@ -447,17 +456,30 @@ public final class Job {
         return true;
     }
 
+    /** All of it or nothing: when the stock changed under our feet, the half that came goes back. */
+    private static boolean takeAll(Worker w, ItemStack what) {
+        int got = w.stock().take(what.getItem(), what.getCount());
+        if (got >= what.getCount()) return true;
+        if (got > 0) w.stock().give(what.copyWithCount(got), false);
+        return false;
+    }
+
     private static final int AHEAD = 4096;
 
-    /** Something is missing: a block further on that takes the place of another, and can be paid for, goes first, for what comes out of there may be just that. */
-    private boolean swap(Worker w) {
+    /**
+     * Something is missing: a block further on that takes the place of another, and can be paid for, goes first, for what comes out of there may be just that.
+     * Or, {@code open}, there is no room for what comes out: one that goes into an empty place is first, and leaves some.
+     */
+    private boolean swap(Worker w, boolean open) {
+        var front = todo.map.get(fills[fillAt]);
         for (int i = fillAt + 1; i < Math.min(fills.length, fillAt + AHEAD); i++) {
             long p = fills[i];
             var pos = BlockPos.of(p);
             var want = todo.map.get(p);
             if (want == null || !w.level().isLoaded(pos)) continue;
             var there = w.level().getBlockState(pos);
-            if (Terrain.isOpen(there) || there == want || Terrain.isOwned(w.level(), pos, there)) continue;
+            if (Terrain.isOpen(there) != open || there == want || Terrain.isOwned(w.level(), pos, there)) continue;
+            if (open && (front != null && turn(want) > turn(front) || want.getBlock() instanceof FallingBlock && FallingBlock.isFree(w.level().getBlockState(pos.below())) || !want.canSurvive(w.level(), pos))) continue;
             var price = Cost.of(want);
             if (price.free() || price.impossible() || find(w.stock(), want, price, todo.map.loose.contains(p)) == null) continue;
             fills[i] = fills[fillAt];
