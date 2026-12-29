@@ -22,7 +22,7 @@ final class Modes {
     /** The pictures of tools/art.py, in the same order: it checks. */
     private static final List<String> PICTURES = List.of("brush", "whole", "water", "dry", "wind1", "wind2", "wind3", "wind4", "wind5", "polish", "carve", "grow", "turn0", "turn1", "turn2", "turn3",
             "line", "wall", "floor", "box", "disc", "tower", "dome", "sphere", "cone", "ground", "bridge", "tunnel", "sow0", "sow1", "sow2", "mow", "fell", "rain0", "rain1", "rain2", "slide", "measure", "mirror", "quarters", "mix", "bands", "cliffs", "only",
-            "level", "step2", "step3", "step4", "step6", "peak", "range", "mesa", "dune", "crater", "chip", "grove0", "grove1", "grove2", "ramp", "steps", "pave", "treads");
+            "level", "step2", "step3", "step4", "step6", "peak", "range", "mesa", "dune", "crater", "chip", "grove0", "grove1", "grove2", "ramp", "steps", "pave", "treads", "shave", "fill");
     /** Milliseconds the key is down before the fan opens, and those it has to be open to have been seen. Not ticks: a game that lags runs many at once, and a tap would last as long as a hold. */
     private static final int HOLD = 240, SEEN = 160;
     private static final int WIDE = 24;
@@ -52,6 +52,8 @@ final class Modes {
             }
             case PLAIN -> {
                 l.add(new Mode("level", Component.translatable("runo.mode.plain.0")));
+                l.add(new Mode("shave", Component.translatable("runo.mode.plain.2")));
+                l.add(new Mode("fill", Component.translatable("runo.mode.plain.3")));
                 for (int n : Gesture.STEPS) l.add(new Mode("step" + n, Component.translatable("runo.mode.plain.1", n)));
             }
             case MOSS -> {

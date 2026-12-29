@@ -433,7 +433,7 @@
   "runo.guide.measure.6": "Oder klicke einfach auf ein Bauwerk oder einen Baum: Die Markierung umfasst alles davon. Der Boden darunter bleibt draußen. Noch ein Klick markiert nur diesen Block.",
   "runo.guide.level": "Ebnen und glätten",
   "runo.guide.level.1": "Rune der Ebene: {use} halten und darüberstreichen. Alles geht auf die Höhe des ersten Blocks.",
-  "runo.guide.level.4": "Rune des Windes: {use} über Stufen und Kanten halten. Je länger, desto glatter.",
+  "runo.guide.level.5": "Rune des Windes: {use} über Stufen und Kanten halten. Je länger, desto glatter.",
   "runo.guide.path": "Wege und Wasser",
   "runo.guide.path.1": "Rune des Hangs: {use} am Anfang der Rampe halten und am Ende loslassen. Sie verbindet beide Höhen.",
   "runo.guide.path.13": "Rune der Gezeiten: Ziele auf den Hang einer Mulde und klicke {use}. Das Wasser steigt bis zu dieser Höhe und liegt still. Halte und schau nach oben, um es weiter zu heben. Ein Eimer Wasser im Beutel genügt.",
@@ -597,6 +597,8 @@
   "runo.mode.plumb.2": "vier Ecken",
   "runo.mode.plain.0": "eine Ebene",
   "runo.mode.plain.1": "Stufen von %s",
+  "runo.mode.plain.2": "nur abtragen",
+  "runo.mode.plain.3": "nur auffüllen",
   "runo.hud.sculpt": "%s: glätten, ab-, auftragen oder aufrauen",
   "runo.hud.choose": "%s: aus einer Liste wählen",
   "runo.hud.no_tools": "Keine Werkzeuge im Buch",
@@ -673,6 +675,7 @@
   "runo.mode.grove.2": "lichter Hain",
   "runo.say.none_of": "Du hast kein %s",
   "runo.guide.rune.8": "Um einen Block von Hand zu setzen, ziel auf einen gleichen und drück {pick}: Er kommt in deine Hand, aus dem Inventar oder aus dem Lager. Die Seite bringt die Rune zurück.",
-  "runo.guide.level.5": "{mode} macht ihn stärker, {sneak} + {mode} schwächer. Mit voller Stärke wird ein kleiner Hügel fast flach.",
-  "runo.guide.level.2": "{mode} macht daraus Terrassen wie beim Reisanbau: Der Hügel bekommt Stufen von 2, 3, 4 oder 6 Blöcken, gezählt vom ersten, den du berührst. Das Moos nach Neigung legt danach Stein an ihre Wände."
+  "runo.guide.level.6": "{mode} macht ihn stärker, {sneak} + {mode} schwächer. Mit voller Stärke wird ein kleiner Hügel fast flach.",
+  "runo.guide.level.2": "{mode} macht daraus Terrassen wie beim Reisanbau: Der Hügel bekommt Stufen von 2, 3, 4 oder 6 Blöcken, gezählt vom ersten, den du berührst. Das Moos nach Neigung legt danach Stein an ihre Wände.",
+  "runo.guide.level.3": "Zwei weitere Arten halten sich an eine Seite: Nur abtragen nimmt die Buckel weg und lässt die Mulden, nur auffüllen macht es umgekehrt."
 }

@@ -59,7 +59,7 @@ final class Gesture {
     /** How much is sown. */
     static int sown = Op.EVEN;
     static int rain = Op.SHOWER;
-    /** Whether the plain makes one level of it, or steps, and of how many blocks each. */
+    /** Whether the plain makes one level of it, only takes away, only fills, or makes steps, and of how many blocks each. */
     static int plain;
     static final int[] STEPS = {2, 3, 4, 6};
     /** What the mountain is, and the way that was ahead when it was begun: it does not turn with the head while it is pulled up. */
@@ -262,13 +262,18 @@ final class Gesture {
         var p = ClientBook.page();
         if (p == Page.RIVER) return Mth.clamp(3 + wheel, 1, 12);
         if (p == Page.WIND) return wind;
-        if (p == Page.PLAIN) return plain == 0 ? 0 : STEPS[plain - 1];
+        if (p == Page.PLAIN) return step(plain);
         if (p == Page.PEBBLE) return sculpt;
         if (p == Page.RAIN) return rain;
         if (p == Page.COMPASS) return Math.abs(tall());
         if (p == Page.TRAIL) return Math.abs(arch());
         if (p == null || !p.pulls() || p == Page.TIDE && !pressing) return 0;
         return Mth.clamp((int) Math.round(p == Page.WELL ? -pull : pull) + wheel, 0, Op.MAX_AMOUNT);
+    }
+
+    /** How high the steps of the plain are in that way of it, or 0 when it makes none. */
+    static int step(int way) {
+        return way < 3 ? 0 : STEPS[Math.min(way - 3, STEPS.length - 1)];
     }
 
     /** What a click that pulls nothing would do: the measure of the last time, or 0. */
@@ -970,7 +975,7 @@ final class Gesture {
         if (p == Page.MOUNTAIN) b = ahead(a);
         boolean high = p == Page.MOSS && moss == Op.BY_HEIGHT;
         if (high) b = a.atY(range[0]);
-        return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN && plain > 0 ? Op.TERRACES : p == Page.MOUNTAIN ? heap : p == Page.SLOPE ? ramp : 0,
+        return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN ? List.of(Op.LEVEL, Op.SHAVE, Op.FILL, Op.TERRACES).get(Math.min(plain, 3)) : p == Page.MOUNTAIN ? heap : p == Page.SLOPE ? ramp : 0,
                 p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null);
     }
 

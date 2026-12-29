@@ -536,6 +536,12 @@ final class LessonScene {
 
         open("level");
         tried("plain", 12, () -> drag(USE, () -> over(6, 7), () -> over(5, 6), () -> over(4, 5), () -> over(3, 4), () -> over(4, 3), () -> over(6, 3)));
+        tap(GLFW.GLFW_KEY_R);
+        rest(2);
+        tried("shave", 4, () -> drag(USE, () -> over(6, 7), () -> over(5, 6), () -> over(4, 5), () -> over(3, 4), () -> over(4, 3), () -> over(6, 3)));
+        tap(GLFW.GLFW_KEY_R);
+        rest(2);
+        tried("fill", 4, () -> drag(USE, () -> over(4, 4), () -> over(5, 6), () -> over(6, 6), () -> over(6, 4), () -> over(6, 2)));
         for (int i = 0; i < 4; i++) {
             tap(GLFW.GLFW_KEY_R);
             rest(2);

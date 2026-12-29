@@ -50,7 +50,7 @@ final class Tools {
     /** What the free parts hang from and swing with. */
     private final Spring swingX = new Spring(), swingZ = new Spring();
     /** The part that gives its tool its character: cord let out, legs apart, petals open, bristles bent, plate turned. */
-    private final Spring part = new Spring(), second = new Spring(), third = new Spring();
+    private final Spring part = new Spring(), second = new Spring(), third = new Spring(), fourth = new Spring();
     /** Degrees something has gone round, and how fast it is going. */
     private float spin, speed;
     /** 0 to 1: the button is down; and how much has been pulled, raised or dug. */
@@ -239,8 +239,9 @@ final class Tools {
             }
             case PLAIN -> {
                 part.to(Mth.clamp(-swingZ.x * 0.05f, -1.6f, 1.6f), 9, 0.3f, dt); // the bubble
-                second.to(turn == 0 ? 0.6f : 0.4f + 0.3f * Gesture.STEPS[Mth.clamp(turn, 1, Gesture.STEPS.length) - 1], 11, 0.45f, dt); // how high its steps are
-                third.to(turn == 0 ? 0 : 1, 10, 0.6f, dt); // and how far they have come out
+                second.to(turn < 3 ? 0.6f : 0.4f + 0.3f * Gesture.step(turn), 11, 0.45f, dt); // how high its steps are
+                third.to(turn < 3 ? 0 : 1, 10, 0.6f, dt); // and how far they have come out
+                fourth.to(turn == 1 ? -1 : turn == 2 ? 1 : 0, 10, 0.5f, dt); // a blade before it, or a load of earth on it
             }
             case SLOPE -> {
                 part.to(hold > 0.3f ? steep : 24 + 7 * idle + 30 * go, 11, 0.42f, dt);
@@ -438,6 +439,19 @@ final class Tools {
             k.box(PLANK, x, y - 0.8, -w, x + 3.1, y, w).box(IRON, x - 0.1, y - 1.2, -w - 0.2, x + 3.1, y - 0.8, w + 0.2).box(COPPER, x - 0.35, y - 1, -w - 0.1, x + 0.15, y + 0.14, w + 0.1);
             k.box(IRON, x + 2.5, y - 0.1, -w + 0.4, x + 2.9, y + second.x - 0.5, w - 0.4);
             for (int j = -1; j <= 1; j += 2) k.box(TELURITE, x - 0.45, y - 0.1, j * 2.1 - 0.3, x + 0.25, y + 0.3, j * 2.1 + 0.3);
+        }
+        if (fourth.x < -0.03f) { // the blade that shaves, let down before the board
+            float out = Math.min(1.15f, -fourth.x);
+            for (int i = -1; i <= 1; i += 2) k.box(COPPER, i * 5.4 - 0.4, -4, -3.2 - 1.6 * out, i * 5.4 + 0.4, -3.3, -2.6).box(TELURITE, i * 5.4 - 0.3, -3.4, -3 - 1.6 * out, i * 5.4 + 0.3, -3, -2.4 - 1.6 * out);
+            k.push().move(0, -3.6, -3.1 - 1.6 * out).turnX(-34 * out).box(IRON, -6.9, -1.9, -0.2, 6.9, 0.3, 0.2).box(SNOW, -6.9, -2.15, -0.12, 6.9, -1.9, 0.12).pop();
+        }
+        if (fourth.x > 0.03f) { // the earth it carries along
+            float up = Math.min(1.15f, fourth.x);
+            for (int i = 0; i < 5; i++) {
+                double x = -5.2 + i * 2.6, h = (1.1 + 0.8 * Math.sin(i * 2.3 + 1)) * up;
+                k.box(i % 2 == 0 ? EARTH : GRASS, x - 1.25, -3.8, -3 - 2.3 * up, x + 1.25, -3.8 + h, -3.02);
+            }
+            k.box(IRON, -7.1, -4.3, -3.3 - 2.3 * up, 7.1, -3.8, -3.2);
         }
         // The level: its bubble goes where the hand comes from.
         k.box(IRON, -2.9, -3, 1.3, -2.3, -2, 2.6).box(IRON, 2.3, -3, 1.3, 2.9, -2, 2.6).box(IRON, -2.4, -3, 1.4, 2.4, -2.75, 2.5);

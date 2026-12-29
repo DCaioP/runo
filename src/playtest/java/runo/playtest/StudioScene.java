@@ -405,7 +405,7 @@ final class StudioScene {
             if (p == Page.PLATE && u >= 0.8f) set(tool, "turn", 4); // and all over the land
             if (p == Page.SLOPE) set(tool, "turn", u > 0.4f && u < 0.9f ? 1 : 0); // its steps
             if (p == Page.TRAIL) set(tool, "turn", u > 0.4f && u < 0.9f ? 3 : 0);
-            if (p == Page.PLAIN) set(tool, "turn", u < 0.45f ? 0 : u < 0.72f ? 2 : 4); // the steps under its board
+            if (p == Page.PLAIN) set(tool, "turn", u < 0.24f ? 0 : u < 0.42f ? 1 : u < 0.6f ? 2 : u < 0.78f ? 4 : 6); // a blade, a load of earth, and the steps under its board
             if (p == Page.MOUNTAIN) set(tool, "turn", (int) (u * 5) % 5); // what it calls
             if (p == Page.PEBBLE) set(tool, "pulled", u < 0.3f ? 0 : u < 0.5f ? 1 : u < 0.7f ? 2 : 3); // each of its ways
             if (p == Page.MOSS) set(tool, "turn", u < 0.25f ? 0 : u < 0.5f ? 1 : u < 0.75f ? 2 : 3); // each of its ways

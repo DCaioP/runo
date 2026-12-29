@@ -36,8 +36,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                  @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path, @Nullable BlockState only) {
     public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL, SEED, RAIN, TIDE }
 
-    /** What the plain does: brings all to one height, or to the nearest of many, so many blocks apart. */
-    public static final int LEVEL = 0, TERRACES = 1;
+    /** What the plain does: brings all to one height, or to the nearest of many, so many blocks apart; or to one height, but only what is over it, or only what is under it. */
+    public static final int LEVEL = 0, TERRACES = 1, SHAVE = 2, FILL = 3;
     /** What the mountain is: a hill worn by the rain, a range that goes from left to right, a table, a dune the wind made, or a rim around a bowl. */
     public static final int PEAK = 0, RANGE = 1, MESA = 2, DUNE = 3, CRATER = 4;
     /** Ways of the trail: on the ground, over what is between its ends, or through it. */
@@ -266,7 +266,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             if (p.old[i] == Terrain.NONE || x < r.minX() || x > r.maxX() || z < r.minZ() || z > r.maxZ()) continue;
             switch (type) {
                 case PLAIN -> {
-                    if (!sel && !inBrush(x, z)) continue;
+                    if (!sel && !inBrush(x, z) || mode == SHAVE && p.old[i] <= a.getY() || mode == FILL && p.old[i] >= a.getY()) continue;
                     p.now[i] = mode == TERRACES ? a.getY() + step(p, i, a.getY(), Math.max(1, amount)) : a.getY();
                 }
                 case WIND -> {

@@ -138,7 +138,12 @@ final class Plot {
     }
 
     void level(int cx, int cz, float r, int to) {
-        around(cx, cz, r, (x, z) -> want[x][z] = to);
+        level(cx, cz, r, to, 0);
+    }
+
+    /** All of it, or only what is over that height, or only what is under it. */
+    void level(int cx, int cz, float r, int to, int way) {
+        around(cx, cz, r, (x, z) -> want[x][z] = way == 1 ? Math.min(want[x][z], to) : way == 2 ? Math.max(want[x][z], to) : to);
     }
 
     /** The same in steps, up and down from that height. */

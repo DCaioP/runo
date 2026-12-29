@@ -284,13 +284,16 @@
     "t": "runo.guide.level.2"
    },
    {
+    "t": "runo.guide.level.3"
+   },
+   {
     "r": "rune_wind"
    },
    {
-    "t": "runo.guide.level.4"
+    "t": "runo.guide.level.5"
    },
    {
-    "t": "runo.guide.level.5"
+    "t": "runo.guide.level.6"
    }
   ]
  },

@@ -1990,6 +1990,31 @@ public final class WorkTests {
         });
     }
 
+    /** The plain that only cuts leaves the hollows, the one that only fills leaves the bumps, and one after the other they are the plain. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void a_plain_may_only_cut_or_only_fill(GameTestHelper t) {
+        var b = new Bench(t);
+        b.land((x, z) -> 12 + 5 * Math.sin(x * 0.4));
+        b.select(8, 4, 8, 32, 24, 32);
+        b.page(Page.PLAIN);
+        var at = b.abs(20, 12, 20);
+        Grimoire.stroke(b.player, new Op(Op.Type.PLAIN, at, at, Direction.UP, 0, 3, Op.SHAVE, false, b.data.selection, java.util.List.of(), false), 0);
+        var cut = b.drawing();
+        b.check(cut.size() > 100 && cut.entrySet().stream().noneMatch(e -> !e.getValue().isAir() && b.level.getBlockState(BlockPos.of(e.getKey())).isAir()), "it only takes away: " + cut.size());
+        b.check(cut.keySet().stream().allMatch(k -> BlockPos.getY(k) >= at.getY()), "and nothing under the level");
+        b.act(runo.net.ToServer.Action.CLEAR);
+        Grimoire.stroke(b.player, new Op(Op.Type.PLAIN, at, at, Direction.UP, 0, 3, Op.FILL, false, b.data.selection, java.util.List.of(), false), 1);
+        var fill = b.drawing();
+        b.check(fill.size() > 100 && fill.values().stream().noneMatch(s -> s.isAir()), "it only puts: " + fill.size());
+        Grimoire.stroke(b.player, new Op(Op.Type.PLAIN, at, at, Direction.UP, 0, 3, Op.SHAVE, false, b.data.selection, java.util.List.of(), false), 2);
+        var both = b.drawing();
+        for (int x = 8; x <= 32; x++) for (int z = 8; z <= 32; z++) for (int y = 11; y <= 18; y++) {
+            var s = both.get(b.abs(x, y, z).asLong());
+            b.check((s == null ? b.at(x, y, z) : s).isAir() == y > 12, "level at " + x + ", " + y + ", " + z);
+        }
+        b.done();
+    }
+
     /** The plain in steps: every column to the nearest one, counted from the block that was touched, and a second time over nothing changes. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void terraces_go_in_steps(GameTestHelper t) {

@@ -379,8 +379,8 @@ final class Field extends Lesson {
         if (p.pulls() || p.dragsAlong() || p == Page.TRAIL) land.forget();
         switch (p) {
             case PLAIN -> {
-                if (way == 0) land.level(x1, z1, size, level);
-                else land.terrace(x1, z1, size, level, Gesture.STEPS[way - 1]);
+                if (way < 3) land.level(x1, z1, size, level, way);
+                else land.terrace(x1, z1, size, level, Gesture.step(way));
             }
             case WIND -> {
                 if (Light.time() - smoothed > (way == 0 ? 0.4 : 0.13)) {

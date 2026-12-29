@@ -433,7 +433,7 @@
   "runo.guide.measure.6": "Albo po prostu kliknij budowlę lub drzewo: znak obejmie całość. Ziemia pod spodem zostaje poza nim. Kliknij jeszcze raz, by zaznaczyć tylko ten blok.",
   "runo.guide.level": "Równanie i gładzenie",
   "runo.guide.level.1": "Runa równiny: trzymaj {use} i przesuwaj. Wszystko przyjmie wysokość pierwszego bloku.",
-  "runo.guide.level.4": "Runa wiatru: trzymaj {use} nad stopniami i kantami. Im dłużej, tym gładziej.",
+  "runo.guide.level.5": "Runa wiatru: trzymaj {use} nad stopniami i kantami. Im dłużej, tym gładziej.",
   "runo.guide.path": "Drogi i woda",
   "runo.guide.path.1": "Runa zbocza: przytrzymaj {use} na początku rampy i puść na końcu. Połączy obie wysokości.",
   "runo.guide.path.13": "Runa pływu: wyceluj w zbocze zagłębienia i kliknij {use}. Woda podniesie się do tej wysokości i stanie spokojnie. Przytrzymaj i patrz w górę, by podnieść ją wyżej. Wystarczy jedno wiadro wody w torbie.",
@@ -597,6 +597,8 @@
   "runo.mode.plumb.2": "cztery rogi",
   "runo.mode.plain.0": "jeden poziom",
   "runo.mode.plain.1": "stopnie po %s",
+  "runo.mode.plain.2": "tylko ścinanie",
+  "runo.mode.plain.3": "tylko zasypywanie",
   "runo.hud.sculpt": "%s: szlifuj, ścinaj, dodawaj lub łup",
   "runo.hud.choose": "%s: wybierz z listy",
   "runo.hud.no_tools": "Brak narzędzi w księdze",
@@ -673,6 +675,7 @@
   "runo.mode.grove.2": "rzadki gaj",
   "runo.say.none_of": "Nie masz: %s",
   "runo.guide.rune.8": "Aby położyć blok ręką, wyceluj w taki sam i naciśnij {pick}: trafi do ręki, z ekwipunku albo z bazy. Strona przywraca runę.",
-  "runo.guide.level.5": "{mode} wzmacnia, {sneak} + {mode} osłabia. Przy pełnej sile małe wzgórze robi się prawie płaskie.",
-  "runo.guide.level.2": "{mode} zmienia ją w tarasy, takie jak pod ryż: wzgórze układa się w stopnie po 2, 3, 4 lub 6 bloków, licząc od pierwszego dotkniętego. Mech według nachylenia położy potem kamień na ich ścianach."
+  "runo.guide.level.6": "{mode} wzmacnia, {sneak} + {mode} osłabia. Przy pełnej sile małe wzgórze robi się prawie płaskie.",
+  "runo.guide.level.2": "{mode} zmienia ją w tarasy, takie jak pod ryż: wzgórze układa się w stopnie po 2, 3, 4 lub 6 bloków, licząc od pierwszego dotkniętego. Mech według nachylenia położy potem kamień na ich ścianach.",
+  "runo.guide.level.3": "Dwa inne tryby trzymają się jednej strony: tylko ścinanie zdejmuje garby i zostawia dołki, tylko zasypywanie robi odwrotnie."
 }

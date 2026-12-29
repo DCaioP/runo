@@ -57,22 +57,22 @@ final class TerraceScene {
         wheel(5);
         up(sneak());
         hover(4, g + 22, -20, 4, g + 7, 6);
-        for (int i = 1; i <= 4; i++) {
+        for (int i = 1; i <= 6; i++) {
             tap(code("key.runo.mode"));
             rest(12);
-            check("a tap goes on to steps, " + i, (int) kept("Gesture", "plain") == i, kept("Gesture", "plain"));
+            check("a tap goes on, " + i, (int) kept("Gesture", "plain") == i, kept("Gesture", "plain"));
             shot("terrace-1-way-" + i);
         }
-        for (int i = 0; i < 3; i++) tap(code("key.runo.mode")); // round to the steps of 3
+        for (int i = 0; i < 5; i++) tap(code("key.runo.mode")); // round to the steps of 4
         tap(code("key.runo.mode"));
         rest(6);
-        check("and round again", (int) kept("Gesture", "plain") == 3, kept("Gesture", "plain"));
+        check("and round again", (int) kept("Gesture", "plain") == 5, kept("Gesture", "plain"));
         down(sneak());
         rest(3);
         tap(code("key.runo.mode"));
         rest(3);
         up(sneak());
-        check("with sneak it goes back", (int) kept("Gesture", "plain") == 2, kept("Gesture", "plain"));
+        check("with sneak it goes back", (int) kept("Gesture", "plain") == 4, kept("Gesture", "plain"));
         hover(4, g + 22, -20, 4, g + 7, 4);
         int from = aim().getY();
         button(USE, true);
