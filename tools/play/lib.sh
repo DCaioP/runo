@@ -32,10 +32,3 @@ compile() {
     gradle -q compilePlaytestJava processResources processPlaytestResources 2>&1 | grep -E "error|FAILED" -A3 | head -30 | tee "$OUT/compile.log"
     [ ! -s "$OUT/compile.log" ]
 }
-
-# A new folder has no settings yet, and the game would stop at its welcome screen or pause when nobody looks.
-settings() {
-    mkdir -p "$1"; [ -f "$1/options.txt" ] && return
-    printf '%s\n' version:3465 lang:en_us guiScale:3 fov:0.0 gamma:0.5 autoJump:false renderDistance:8 simulationDistance:5 maxFps:60 graphicsMode:1 \
-        enableVsync:false pauseOnLostFocus:false onboardAccessibility:false tutorialStep:none skipMultiplayerWarning:true joinedFirstServer:true narrator:0 > "$1/options.txt"
-}

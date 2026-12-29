@@ -13,7 +13,6 @@ sleep 300 > "$OUT/server.in" & H=$!
 nice -n 10 timeout 280 ./gradlew --offline --console=plain runServer < "$OUT/server.in" > "$OUT/server.log" 2>&1 & V=$!
 until grep -qa "Done (" "$OUT/server.log"; do kill -0 $V 2>/dev/null || { echo "the server did not open"; tail -5 "$OUT/server.log"; kill $H; exit 1; }; sleep 0.5; done
 one() {
-    settings run-$1
     seen nice -n 10 timeout 150 ./gradlew --offline --console=plain runPlaytest -x compileJava -x compilePlaytestJava -Pscenario=$1 -PplayDir=run-$1 -Pjoin=127.0.0.1:25599 -Pas=$2 > "$OUT/$1.log" 2>&1
 }
 one watcher Watcher & W=$!

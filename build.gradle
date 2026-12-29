@@ -116,3 +116,14 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
         new File(dir, 'server.properties').text = 'level-type=minecraft\\:flat\ngenerate-structures=false\nspawn-monsters=false\nspawn-animals=false\nview-distance=4\nsimulation-distance=4\nsync-chunk-writes=false\n'
     }
 }
+
+// A new folder has no settings yet, and the game would stop at its welcome screen, where the robot never begins, or pause when nobody looks.
+tasks.matching { it.name == 'runPlaytest' }.configureEach {
+    doFirst {
+        def options = new File(project.file(findProperty('playDir') ?: 'run-playtest'), 'options.txt')
+        if (options.exists()) return
+        options.parentFile.mkdirs()
+        options.text = ['version:3465', 'lang:en_us', 'guiScale:3', 'fov:0.0', 'gamma:0.5', 'autoJump:false', 'renderDistance:8', 'simulationDistance:5', 'maxFps:60', 'graphicsMode:1',
+                        'enableVsync:false', 'pauseOnLostFocus:false', 'onboardAccessibility:false', 'tutorialStep:none', 'skipMultiplayerWarning:true', 'joinedFirstServer:true', 'narrator:0'].join('\n') + '\n'
+    }
+}
