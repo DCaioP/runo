@@ -87,7 +87,7 @@ final class Field extends Lesson {
 
     /** The runes that have more than one way to work here; the rest of them have theirs told in words. */
     private boolean ways() {
-        return page() == Page.PLUMB || page() == Page.PLAIN || page() == Page.MOUNTAIN || page() == Page.MOSS || page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN || page() == Page.PLATE;
+        return page() == Page.PLUMB || page() == Page.PLAIN || page() == Page.MOUNTAIN || page() == Page.MOSS || page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN || page() == Page.PLATE || page() == Page.SLOPE;
     }
 
     private Page page() {
@@ -148,7 +148,7 @@ final class Field extends Lesson {
 
     @Override
     String words() {
-        return "runo.hint." + (cuts() ? "reap" : page() == Page.PLUMB && way > 0 ? "mirrored" : page() == Page.PLATE && sows() ? "grove" : page().name().toLowerCase(Locale.ROOT));
+        return "runo.hint." + (cuts() ? "reap" : page() == Page.PLUMB && way > 0 ? "mirrored" : page() == Page.PLATE && sows() ? "grove" : page() == Page.SLOPE && way == Op.STEPS ? "steps" : page().name().toLowerCase(Locale.ROOT));
     }
 
     private boolean cuts() {
@@ -402,7 +402,10 @@ final class Field extends Lesson {
                     land.rain(x1, z1, size, way);
                 }
             }
-            case SLOPE -> land.ramp(x0, z0, x1, z1, size);
+            case SLOPE -> {
+                if (way == Op.STEPS) land.steps(x0, z0, x1, z1, size);
+                else land.ramp(x0, z0, x1, z1, size);
+            }
             case TRAIL -> {
                 if (route.isEmpty() || route.get(route.size() - 1) != aim) route.add(aim);
                 if (route.size() > 1) land.trail(route, size);
@@ -543,7 +546,10 @@ final class Field extends Lesson {
         }
         if (set) {
             var h = Modes.of(page()).get(way).name();
-            g.drawString(font, h, WIDE / 2 - font.width(h) / 2, 1, Reading.RUST, false);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 130); // over the land, which may reach up to it
+            g.drawString(font, h, page() == Page.SLOPE ? WIDE - font.width(h) : WIDE / 2 - font.width(h) / 2, 1, Reading.RUST, false);
+            g.pose().popPose();
         }
         if (page() == Page.STAKE && box != null) {
             var h = Component.translatable("runo.hud.area", box[2] - box[0] + 1, box[4], box[3] - box[1] + 1);

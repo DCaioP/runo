@@ -41,7 +41,9 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     /** What the mountain is: a hill worn by the rain, a range that goes from left to right, a table, a dune the wind made, or a rim around a bowl. */
     public static final int PEAK = 0, RANGE = 1, MESA = 2, DUNE = 3, CRATER = 4;
     /** Ways of the trail: on the ground, over what is between its ends, or through it. */
-    public static final int GROUND = 0, BRIDGE = 1, TUNNEL = 2;
+    public static final int GROUND = 0, BRIDGE = 1, TUNNEL = 2, STEPPED_GROUND = 3, STEPPED_BRIDGE = 4;
+    /** A ramp of the land, or one that is paved in half steps. */
+    public static final int RAMP = 0, STEPS = 1;
     /** What the seed does: sow, so much of it; or take what grows, alone or with the trees. */
     public static final int THIN = 0, EVEN = 1, THICK = 2, MOW = 3, FELL = 4;
     /** How hard it rains; or, instead of rain, a landslide. */
@@ -285,7 +287,46 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             }
             p.in[i] = true;
         }
+        var of = type == Type.SLOPE && mode == STEPS ? stepped(v) : null;
+        if (of != null) {
+            tread(v, out, p, p.now.clone(), p.in, of);
+            return;
+        }
         settle(v, out, p, type == Type.MOUNTAIN && mode != DUNE);
+    }
+
+    /** The material of what goes in half steps: of what was chosen all that has slabs, or cobblestone if nothing was. Null when it cannot. */
+    @Nullable
+    public List<Steps> stepped(View v) {
+        var of = stuff(v).stream().map(Steps::of).filter(java.util.Objects::nonNull).toList();
+        return !of.isEmpty() ? of : palette.isEmpty() ? List.of(Steps.of(Blocks.COBBLESTONE.defaultBlockState())) : null;
+    }
+
+    /** Brings the land to those heights and paves it: whole blocks, slabs where it is half a block higher, and stairs where a slab is not enough. */
+    private static void tread(View v, BlockMap out, Patch p, double[] high, boolean[] on, List<Steps> of) {
+        var f = new Steps.Floor(high, on, p.w);
+        for (int i = 0; i < high.length; i++) if (on[i]) p.now[i] = f.ground(i);
+        settle(v, out, p, false);
+        for (int i = 0; i < high.length; i++) {
+            if (!on[i] || p.old[i] == Terrain.NONE) continue;
+            int x = p.x(i), z = p.z(i), y = f.at[i], low = f.ground(i);
+            if (low < v.minY() || y > v.maxY()) continue;
+            if (low == p.old[i]) Terrain.clearGrowth(v, out, x, low, z);
+            if (low < y) { // nobody sees what is under it: earth will do, but it has to be a whole block
+                var g = v.get(x, low, z);
+                long k = BlockPos.asLong(x, low, z);
+                if (Terrain.isGround(g) && Block.isShapeFullBlock(g.getCollisionShape(v.level, BlockPos.of(k)))) out.remove(k);
+                else if (out.get(k) == null) out.put(k, mixed(of, x, low, z).whole(), false);
+                else out.put(k, Terrain.under(out.get(k)), false);
+            }
+            for (int r = f.before[i] + 1; r < y; r++) out.put(x, r, z, mixed(of, x, r, z).whole(), false);
+            piece(out, of, f, i, x, y, z);
+        }
+    }
+
+    private static void piece(BlockMap out, List<Steps> of, Steps.Floor f, int i, int x, int y, int z) {
+        var s = mixed(of, x, y, z);
+        out.put(x, y, z, f.half[i] ? s.slab() : f.rise[i] != null ? s.rising(f.rise[i]) : s.whole(), false);
     }
 
     /** What the mountain adds at a place, counted from its middle. */
@@ -581,7 +622,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     }
 
     /** Which of the blocks of a mix goes there: always the same one for the same place, and the same ones close together. */
-    private static BlockState mixed(List<BlockState> of, int x, int y, int z) {
+    private static <S> S mixed(List<S> of, int x, int y, int z) {
         return of.get((int) (HeightMath.noise(x * 0.71 + y * 0.37, z * 0.71 - y * 0.29, 977) * 7919) % of.size());
     }
 
@@ -666,8 +707,9 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     /** What a shape is made of: the blocks that were chosen, or else the one it was begun on. */
     public List<BlockState> stuff(View v) {
         if (!palette.isEmpty()) return palette;
-        if (type == Type.TRAIL && v.get(a).is(Terrain.NATURAL)) return List.of(Blocks.COBBLESTONE.defaultBlockState()); // nobody would cross on loose earth
-        var s = type == Type.TRAIL ? Cost.plain(v.get(a)) : Terrain.under(Cost.plain(Terrain.clean(v.get(a.relative(face.getOpposite())))));
+        boolean road = type == Type.TRAIL || type == Type.SLOPE;
+        if (road && v.get(a).is(Terrain.NATURAL)) return List.of(Blocks.COBBLESTONE.defaultBlockState()); // nobody would cross on loose earth
+        var s = road ? Cost.plain(v.get(a)) : Terrain.under(Cost.plain(Terrain.clean(v.get(a.relative(face.getOpposite())))));
         return List.of(Terrain.isGround(s) && !s.hasBlockEntity() && !Cost.of(s).impossible() && !Cost.of(s).free() ? s : Blocks.COBBLESTONE.defaultBlockState());
     }
 
@@ -830,14 +872,19 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         return Mth.clamp((int) ((length - Math.abs(rise)) / 4), 0, MAX_AMOUNT);
     }
 
+    /** What it is, whether it goes in half steps or not. */
+    public static int span(int mode) {
+        return mode == STEPPED_BRIDGE ? BRIDGE : mode == STEPPED_GROUND ? GROUND : mode;
+    }
+
     /** The middle of the trail, {@code {x, height of the ground, z}} at each step. */
     public List<double[]> middle(View v) {
         var points = new ArrayList<double[]>();
         for (var p : path.size() > 1 ? path : List.of(a, b)) points.add(new double[]{p.getX(), p.getZ()});
         var line = Curve.through(points);
-        if (mode != GROUND) { // only its ends rest on something: from one to the other it goes straight, or in an arch
+        if (span(mode) != GROUND) { // only its ends rest on something: from one to the other it goes straight, or in an arch
             var out = new ArrayList<double[]>();
-            double all = Curve.length(line), gone = 0, arch = mode == BRIDGE ? Math.min(amount, bend(all, b.getY() - a.getY())) * (alt ? -4 : 4) : 0;
+            double all = Curve.length(line), gone = 0, arch = span(mode) == BRIDGE ? Math.min(amount, bend(all, b.getY() - a.getY())) * (alt ? -4 : 4) : 0;
             for (int i = 0; i < line.size(); i++) {
                 if (i > 0) gone += Curve.far(line.get(i - 1), line.get(i));
                 double u = all == 0 ? 0 : gone / all;
@@ -890,7 +937,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                 }
         }
         double edge = radius + 0.5;
-        if (mode == BRIDGE) {
+        if (span(mode) == BRIDGE) {
             bridge(v, out, p, mid, near, high, at);
             return;
         }
@@ -898,12 +945,19 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             tunnel(v, out, p, near, high);
             return;
         }
+        var steps = mode == STEPPED_GROUND ? stepped(v) : null;
+        var on = new boolean[near.length];
         for (int i = 0; i < near.length; i++) {
             if (p.old[i] == Terrain.NONE || near[i] == Double.MAX_VALUE) continue;
-            double off = Math.sqrt(near[i]) - edge, h = Math.round(high[i]);
+            double off = Math.sqrt(near[i]) - edge, h = steps != null ? Math.floor(high[i] + 0.25) : Math.round(high[i]);
+            on[i] = off <= 0;
             if (off > BANK) continue;
             p.now[i] = off <= 0 ? h : Mth.clamp(p.old[i], h - Math.ceil(off), h + Math.ceil(off));
             p.in[i] = true;
+        }
+        if (steps != null) {
+            tread(v, out, p, high, on, steps);
+            return;
         }
         settle(v, out, p, false);
         for (int i = 0; i < near.length; i++) {
@@ -931,15 +985,29 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         double edge = radius + 0.5, all = 0;
         for (int k = 1; k < mid.size(); k++) all += Math.hypot(mid.get(k)[0] - mid.get(k - 1)[0], mid.get(k)[2] - mid.get(k - 1)[2]);
         int arch = Math.min(amount, bend(all, b.getY() - a.getY()));
+        var steps = mode == STEPPED_BRIDGE ? stepped(v) : null;
+        var on = new boolean[near.length];
+        for (int i = 0; i < on.length; i++) on[i] = Math.sqrt(near[i]) <= edge;
+        var f = steps == null ? null : new Steps.Floor(high, on, p.w);
+        if (f != null) of = steps.stream().map(Steps::whole).toList();
         for (int i = 0; i < near.length; i++) {
-            if (Math.sqrt(near[i]) > edge) continue;
-            int x = p.x(i), z = p.z(i), h = (int) Math.round(high[i]);
+            if (!on[i]) continue;
+            int x = p.x(i), z = p.z(i), h = f == null ? (int) Math.round(high[i]) : f.at[i];
             for (int y = h + 1; y <= h + ROOM; y++) Terrain.clear(v, out, x, y, z, false);
         }
         for (int i = 0; i < near.length; i++) {
-            if (Math.sqrt(near[i]) > edge) continue;
-            int h = (int) Math.round(high[i]), under = alt ? 0 : (int) Math.round(0.7 * arch * (1 - 4 * at[i] * (1 - at[i]))); // an arch is thicker where it rests
-            for (int y = h - under; y <= h; y++) lay(v, out, of, p.x(i), y, p.z(i));
+            if (!on[i]) continue;
+            int h = f == null ? (int) Math.round(high[i]) : f.ground(i), under = alt ? 0 : (int) Math.round(0.7 * arch * (1 - 4 * at[i] * (1 - at[i]))); // an arch is thicker where it rests
+            if (f == null || h == f.at[i]) {
+                for (int y = h - under; y <= h; y++) lay(v, out, of, p.x(i), y, p.z(i));
+                continue;
+            }
+            int x = p.x(i), z = p.z(i);
+            for (int y = h - under; y < h; y++) lay(v, out, of, x, y, z);
+            if (h >= v.minY() && h < v.maxY() && v.loaded(x, z)) {
+                if (!Terrain.isGround(v.get(x, h, z))) out.put(x, h, z, under > 0 || !f.half[i] ? mixed(of, x, h, z) : mixed(steps, x, h, z).hung(), false);
+                piece(out, steps, f, i, x, h + 1, z);
+            }
         }
         if (arch > 0) return;
         int spans = (int) Math.round(all / SPAN);

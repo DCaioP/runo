@@ -9,7 +9,7 @@ import static runo.playtest.Playtest.*;
 
 /** The fan of ways that the mode key opens. */
 final class WaysScene {
-    private static final Page[] BAR = {Page.PEBBLE, Page.WIND, Page.SPROUT, Page.RIVER, Page.PLATE, Page.MOSS, Page.PLAIN, Page.TRAIL, Page.SEED, Page.RAIN, Page.SLOPE, Page.MOUNTAIN};
+    private static final Page[] BAR = {Page.PEBBLE, Page.WIND, Page.SPROUT, Page.RIVER, Page.PLATE, Page.MOSS, Page.PLAIN, Page.TRAIL, Page.SEED, Page.RAIN, Page.STAKE, Page.MOUNTAIN};
 
     private WaysScene() {}
 
@@ -100,7 +100,7 @@ final class WaysScene {
             rest(3);
         }
         // Pages with one way only have none to open.
-        page(Page.SLOPE);
+        page(Page.STAKE);
         rest(6);
         down(mode);
         rest(12);

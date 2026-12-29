@@ -54,6 +54,8 @@ final class Gesture {
     private static boolean loose;
     /** How the trail goes on: on the ground, as a bridge or as a tunnel. */
     static int way;
+    /** Whether the ramp goes in half steps. */
+    static int ramp;
     /** How much is sown. */
     static int sown = Op.EVEN;
     static int rain = Op.SHOWER;
@@ -96,7 +98,7 @@ final class Gesture {
 
     /** The way the tool in the hand is in, for the ones that show it. */
     static int posture() {
-        return ClientBook.page() == Page.PLUMB ? fold : ClientBook.page() == Page.MOSS ? moss : ClientBook.page() == Page.PLAIN ? plain : ClientBook.page() == Page.MOUNTAIN ? heap : ClientBook.page() == Page.PLATE && grove > 0 ? 3 + grove : turn;
+        return ClientBook.page() == Page.PLUMB ? fold : ClientBook.page() == Page.MOSS ? moss : ClientBook.page() == Page.PLAIN ? plain : ClientBook.page() == Page.MOUNTAIN ? heap : ClientBook.page() == Page.PLATE && grove > 0 ? 3 + grove : ClientBook.page() == Page.SLOPE ? ramp : ClientBook.page() == Page.TRAIL ? way : turn;
     }
 
     /** What the Plumb is: a plumb, a mirror, or two of them. */
@@ -269,6 +271,10 @@ final class Gesture {
     /** What the shape is made of, or would be if it began here. */
     static List<BlockState> stuff() {
         if (ClientBook.page() == Page.TRAIL) return ClientBook.book == null ? List.of() : way == Op.GROUND || path.isEmpty() ? ClientBook.book.palette() : trail(null).stuff(view(path.get(0)));
+        if (ClientBook.page() == Page.SLOPE) {
+            var at = start != null ? start : aim == null ? null : aim.getBlockPos();
+            return at == null || ClientBook.book == null ? List.of() : make(Page.SLOPE, at, at, Direction.UP).stuff(view(at));
+        }
         var from = start != null ? start : aim == null ? null : aim.getBlockPos().relative(aim.getDirection());
         if (from == null || ClientBook.book == null) return List.of();
         return new Op(Op.Type.COMPASS, from, from, start != null ? face : aim.getDirection(), 0, 0, false, null, ClientBook.book.palette()).stuff(view(from));
@@ -423,7 +429,7 @@ final class Gesture {
             return true;
         }
         if (!mining && rub(p)) return true;
-        if (p != Page.STAKE && !p.mixes() && p != Page.PLATE) {
+        if (p != Page.STAKE && !mixes(p) && p != Page.PLATE) {
             mining = true;
             return false;
         }
@@ -433,7 +439,7 @@ final class Gesture {
         if (p == Page.STAKE) {
             if (sneak) Net.toServer(new ToServer.Select(null));
             else grabFace();
-        } else if (p.mixes()) {
+        } else if (mixes(p)) {
             if (sneak) ClientBook.act(ToServer.Action.PALETTE_CLEAR);
             else {
                 var at = p == Page.SEED ? plant() : aim == null ? null : aim.getBlockPos();
@@ -441,6 +447,11 @@ final class Gesture {
             }
         } else Net.toServer(new ToServer.Point(sneak ? ToServer.Use.TAKE : ToServer.Use.COPY, mc.player.blockPosition(), Direction.UP, 0));
         return true;
+    }
+
+    /** Whether the other button picks blocks now: a ramp of earth needs none, and one in half steps does. */
+    static boolean mixes(Page p) {
+        return p.mixes() || p == Page.SLOPE && ramp == Op.STEPS;
     }
 
     /** The plant pointed at, which the pointer of the other tools goes through; or else whatever is there. */
@@ -460,7 +471,7 @@ final class Gesture {
         if (p.op == null || aim == null || pressing || mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) return false;
         var at = aim.getBlockPos();
         var d = ClientBook.draftAt(at);
-        if (d == null || p.mixes() && !d.map.cells.containsKey((p == Page.SEED ? at.above() : at).asLong())) return false; // beside the paint, the button picks a block
+        if (d == null || mixes(p) && !d.map.cells.containsKey((p == Page.SEED ? at.above() : at).asLong())) return false; // beside the paint, the button picks a block
         boolean wall = (p == Page.SPROUT || p == Page.WELL) && aim.getDirection().getAxis() != Direction.Axis.Y && !view(at).get(at).is(Terrain.NATURAL);
         rubFace = wall ? aim.getDirection() : Direction.UP;
         rubFrom = aim.getLocation();
@@ -486,7 +497,7 @@ final class Gesture {
     /** Where the brush is. The land rises and sinks as it comes back, so it goes along the plane the gesture began on, not over the land. */
     @Nullable
     private static BlockPos under(Page p) {
-        if (p.mixes() || p == Page.PEBBLE) {
+        if (mixes(p) || p == Page.PEBBLE) {
             if (aim == null) return null;
             var at = aim.getBlockPos();
             var d = p == Page.PEBBLE && size(p) == 0 ? ClientBook.draftAt(at) : null;
@@ -526,7 +537,7 @@ final class Gesture {
             ClientBook.turnTo(ClientBook.book.page());
             return true;
         }
-        if (p == Page.TRAIL && way == Op.BRIDGE && !path.isEmpty() && !sneak) {
+        if (p == Page.TRAIL && Op.span(way) == Op.BRIDGE && !path.isEmpty() && !sneak) {
             int most = most();
             wheel = Mth.clamp(arch() + by, -most, most);
         } else if (pressing && p != null && (p.pulls() || p == Page.RIVER || p == Page.COMPASS)) wheel += by;
@@ -831,7 +842,7 @@ final class Gesture {
     /** How far the middle of the bridge is from straight, and how far it can be: below zero it hangs. */
     static int arch() {
         int most = most();
-        return way == Op.BRIDGE ? Mth.clamp(wheel, -most, most) : 0;
+        return Op.span(way) == Op.BRIDGE ? Mth.clamp(wheel, -most, most) : 0;
     }
 
     private static int most() {
@@ -947,7 +958,7 @@ final class Gesture {
         if (p == Page.MOUNTAIN) b = ahead(a);
         boolean high = p == Page.MOSS && moss == Op.BY_HEIGHT;
         if (high) b = a.atY(range[0]);
-        return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN && plain > 0 ? Op.TERRACES : p == Page.MOUNTAIN ? heap : 0,
+        return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN && plain > 0 ? Op.TERRACES : p == Page.MOUNTAIN ? heap : p == Page.SLOPE ? ramp : 0,
                 p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null);
     }
 

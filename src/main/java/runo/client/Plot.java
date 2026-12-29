@@ -305,6 +305,26 @@ final class Plot {
         return new float[]{t, (float) Math.hypot(x - x0 - dx * t, z - z0 - dz * t)};
     }
 
+    /** The same, paved: a slab where it is half a block higher, and stairs where that is not enough. */
+    void steps(int x0, int z0, int x1, int z1, float r) {
+        int a = high[x0][z0], b = high[x1][z1];
+        var h = new double[W * W];
+        var on = new boolean[W * W];
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) {
+                var t = along(x0, z0, x1, z1, x, z);
+                h[z * W + x] = Mth.lerp(t[0], a, b);
+                on[z * W + x] = t[1] <= r + 0.4f;
+            }
+        var of = runo.core.Steps.of(Blocks.COBBLESTONE.defaultBlockState());
+        new runo.core.Steps.Floor(h, on, W).each((i, ground, piece) -> {
+            int x = i % W, z = i / W;
+            want[x][z] = Mth.clamp(ground, 1, MOST);
+            if (piece.isAir()) paint[x][z] = of.whole();
+            else sow[x][z] = piece;
+        }, of);
+    }
+
     void ramp(int x0, int z0, int x1, int z1, float r) {
         int a = high[x0][z0], b = high[x1][z1];
         for (int x = 0; x < W; x++)

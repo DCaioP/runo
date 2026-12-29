@@ -366,7 +366,7 @@ final class StudioScene {
             case STAKE -> new float[]{12, 20, -18, 40, 0.078f};
             case PLAIN -> new float[]{32, 24, -8, 42, 0.076f};
             case WIND -> new float[]{8, 12, -22, 34, 0.070f};
-            case SLOPE -> new float[]{8, 8, -10, 26, 0.080f};
+            case SLOPE -> new float[]{8, 8, -10, 26, 0.072f};
             case SPROUT -> new float[]{16, 0, -14, 46, 0.092f};
             case WELL -> new float[]{16, 112, 0, 30, 0.088f};
             case MOSS -> new float[]{10, 14, -24, 36, 0.086f};
@@ -403,6 +403,8 @@ final class StudioScene {
             set(tool, "dry", p == Page.RIVER && u > 0.5f && u < 0.86f || p == Page.TIDE && u > 0.5f && u < 0.72f || p == Page.PLUMB && u > 0.42f && u < 0.86f);
             if (p == Page.PLATE) set(tool, "pulled", u < 0.46f ? 1 : u < 0.78f ? Math.min(4, 2 + (int) ((u - 0.46f) / 0.07f)) : 1); // the others of the row
             if (p == Page.PLATE && u >= 0.8f) set(tool, "turn", 4); // and all over the land
+            if (p == Page.SLOPE) set(tool, "turn", u > 0.4f && u < 0.9f ? 1 : 0); // its steps
+            if (p == Page.TRAIL) set(tool, "turn", u > 0.4f && u < 0.9f ? 3 : 0);
             if (p == Page.PLAIN) set(tool, "turn", u < 0.45f ? 0 : u < 0.72f ? 2 : 4); // the steps under its board
             if (p == Page.MOUNTAIN) set(tool, "turn", (int) (u * 5) % 5); // what it calls
             if (p == Page.PEBBLE) set(tool, "pulled", u < 0.3f ? 0 : u < 0.5f ? 1 : u < 0.7f ? 2 : 3); // each of its ways

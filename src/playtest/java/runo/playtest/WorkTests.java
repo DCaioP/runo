@@ -14,6 +14,8 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.level.BlockGetter;
+import java.util.List;
 import runo.Config;
 import runo.book.*;
 import runo.core.*;
@@ -986,6 +988,70 @@ public final class WorkTests {
             b.check(piers >= 2, "the straight one stands on piers, down to the bed: " + piers);
             for (int x = 14; x <= 26; x++) for (int i = 1; i < 3; i++) b.check(b.at(x, 5, row[i]).isAir(), "the others do not");
             b.same(b.matter(), before, "earth in the world");
+            b.same(b.litter(), 0, "blocks on the floor");
+            b.done();
+        });
+    }
+
+    /** Where a foot comes to rest on the topmost thing of a column near a height: coming from below, and going on. */
+    private static double[] tread(BlockGetter w, BlockPos at, Direction to) {
+        for (int y = 2; y >= -2; y--) {
+            var p = at.above(y);
+            var s = w.getBlockState(p).getCollisionShape(w, p);
+            if (s.isEmpty() || !w.getBlockState(p.above()).getCollisionShape(w, p.above()).isEmpty()) continue;
+            double in = 0, out = 0;
+            for (var b : s.toAabbs()) {
+                double u0 = to.getAxis() == Direction.Axis.X ? b.minX : b.minZ, u1 = to.getAxis() == Direction.Axis.X ? b.maxX : b.maxZ;
+                if (to.getAxisDirection() == Direction.AxisDirection.NEGATIVE) {
+                    double u = u0;
+                    u0 = 1 - u1;
+                    u1 = 1 - u;
+                }
+                if (u0 < 0.25) in = Math.max(in, b.maxY);
+                if (u1 > 0.75) out = Math.max(out, b.maxY);
+            }
+            return new double[]{p.getY() + in, p.getY() + out};
+        }
+        return null;
+    }
+
+    /** Ramp, path and bridge in half steps: from one end to the other nobody has to jump. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void half_steps_need_no_jump(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> x < 24 ? 6 : 12);
+        var slope = new BlockPos[][]{{b.abs(8, 6, 4), b.abs(24, 12, 4)}, {b.abs(18, 6, 12), b.abs(24, 12, 12)}};
+        b.page(Page.SLOPE);
+        for (var s : slope) Grimoire.stroke(b.player, new Op(Op.Type.SLOPE, s[0], s[1], Direction.UP, 0, 1, Op.STEPS, false, null, List.of(), false), 0);
+        b.trail(Op.STEPPED_GROUND, 0, 1, b.abs(6, 6, 21), b.abs(33, 12, 21));
+        b.trail(Op.STEPPED_BRIDGE, 3, 1, b.abs(3, 6, 33), b.abs(21, 6, 33));
+        int slabs = 0, stairs = 0, whole = 0;
+        for (var s : b.drawing().values()) {
+            if (s.is(Blocks.COBBLESTONE_SLAB)) slabs++;
+            else if (s.is(Blocks.COBBLESTONE_STAIRS)) {
+                stairs++;
+                b.same(s.getValue(net.minecraft.world.level.block.StairBlock.FACING), Direction.EAST, "stairs rise the way the ramp does");
+            } else if (s.is(Blocks.COBBLESTONE)) whole++;
+        }
+        b.check(slabs > 30 && stairs >= 12 && whole > 30, slabs + " slabs, " + stairs + " stairs, " + whole + " whole");
+        b.give(Items.COBBLESTONE, 1000);
+        b.give(Items.COBBLESTONE_SLAB, 400);
+        b.give(Items.COBBLESTONE_STAIRS, 128);
+        b.give(Items.DIRT, 128);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            int[][] walks = {{8, 24, 4, 6, 12}, {18, 24, 12, 6, 12}, {6, 33, 21, 6, 12}, {3, 21, 33, 6, 6}};
+            for (var w : walks) {
+                double foot = b.abs(0, w[3], 0).getY() + 1;
+                for (int x = w[0]; x <= w[1]; x++) {
+                    var on = tread(b.level, new BlockPos(b.abs(x, 0, w[2]).getX(), (int) Math.floor(foot - 0.01), b.abs(x, 0, w[2]).getZ()), Direction.EAST);
+                    b.check(on != null && Math.abs(on[0] - foot) <= 0.5 && on[1] - on[0] <= 0.5, "row " + w[2] + ", a jump at " + x + ": from " + foot + " to " + java.util.Arrays.toString(on));
+                    foot = on[1];
+                }
+                b.same(foot, b.abs(0, w[4], 0).getY() + 1.0, "row " + w[2] + " ends where it should");
+            }
             b.same(b.litter(), 0, "blocks on the floor");
             b.done();
         });

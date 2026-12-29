@@ -405,6 +405,10 @@ MODES = {
     'crater': {(x, y, z): 'r' if h == 1 and r < 1.5 else 's' if y > 1 else 'g' if y == h - 1 else 'e' for x in range(7) for z in range(7) for r in [math.hypot(x - 3, z - 3)] for h in [1 if r < 1.5 else 3 if r < 2.9 else 2 if r < 3.7 else 1] for y in range(h)},
     'chip': {(x, y, z): 's' for x in range(1, 6) for z in range(1, 6) for h in [(5, 3, 6, 4, 2, 5, 2, 4, 6, 3, 3, 5, 3, 1, 4, 6, 4, 2, 3, 1, 4, 2, 3, 1, 2)[(x - 1) * 5 + z - 1]] for y in range(h)},
     **{f'grove{i}': {**heights(lambda x, z: 1), **{(x + a, y, z + b): 'o' if y == 1 else 'v' for x, z in at for a in (0, 1) for b in (0, 1) for y in (1, 2, 3) if y > 1 or a + b == 0}} for i, at in enumerate((((0, 0), (0, 3), (3, 1), (2, 5), (5, 4), (5, 0)), ((0, 1), (3, 4), (5, 0)), ((0, 4), (5, 1))))},
+    'ramp': heights(lambda x, z: 1 + (3 - x) * .9),
+    'steps': {(x, y, z): 's' if 0 < z < 6 else 'g' if y == h - 1 else 'e' for x in range(7) for z in range(7) for h in [1 + (6 - x) // 2 * 2 - (z in (0, 6) and x < 5)] for y in range(h)},
+    'pave': {**heights(lambda x, z: 2), **{(x, y, z): 's' if (x + z) % 2 else 't' for x in range(7) for z in (2, 3, 4) for y in range(1, 2 + (x < 5) + (x < 2))}},
+    'treads': {**{(x, 1 + x // 2 if x < 4 else 1 + (6 - x) // 2, z): 's' if x % 2 else 't' for x in range(7) for z in (2, 3, 4)}, **{(x, 0, z): 'w' for x in range(1, 6) for z in range(7)}, **{(x, 0, z): 'g' for x in (0, 6) for z in range(7)}},
 }
 known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
 assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'

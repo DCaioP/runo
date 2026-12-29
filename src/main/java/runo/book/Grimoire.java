@@ -623,7 +623,7 @@ public final class Grimoire {
             }
             case PASTE -> lay(p, new Row(pos, pos, Direction.UP, arg & 3, (arg & 4) != 0, 0, true));
             case PICK -> {
-                if (!ready(p, d, null) || d.current() == null || !d.current().mixes()) return;
+                if (!ready(p, d, null) || d.current() == null || !d.current().picks()) return;
                 pick(p, new View(p.level(), drawnHere(p, d, pos)).get(pos.getX(), pos.getY(), pos.getZ()));
             }
             case LINK -> {
@@ -696,7 +696,7 @@ public final class Grimoire {
     /** Puts a block in the palette of the moss, or a plant among those of the seed; or takes it out. */
     public static void pick(ServerPlayer p, BlockState seen) {
         var d = BookStore.of(p);
-        if (find(p).isEmpty() || java.util.Arrays.stream(Page.values()).noneMatch(q -> q.mixes() && d.has(q))) return;
+        if (find(p).isEmpty() || java.util.Arrays.stream(Page.values()).noneMatch(q -> q.picks() && d.has(q))) return;
         boolean plant = Plants.isPlant(seen) && d.has(Page.SEED);
         var s = plant ? Plants.young(seen) : Cost.plain(Terrain.clean(seen));
         var list = plant ? d.plants : d.palette;

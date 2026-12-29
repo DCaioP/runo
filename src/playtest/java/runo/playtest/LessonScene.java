@@ -545,6 +545,12 @@ final class LessonScene {
         tried("wind", 4, () -> drag(USE, () -> over(6, 6), () -> over(5, 5), () -> rest(4), () -> over(4, 4), () -> rest(4), () -> over(3, 3), () -> rest(4)));
         open("path");
         tried("slope", 6, () -> drag(USE, () -> over(8, 4), () -> over(5, 4), () -> over(3, 4), () -> over(1, 4)));
+        tap(code("key.runo.mode"));
+        rest(4);
+        drag(USE, () -> over(8, 6), () -> over(5, 6), () -> over(3, 6), () -> over(1, 6), () -> rest(3), () -> shot("field-steps-1"));
+        until(120, LessonScene::still);
+        rest(20);
+        shot("field-steps-2");
         other(1, 4);
         tried("trail", 1, () -> drag(USE, () -> over(0, 4), () -> over(2, 3), () -> over(4, 4), () -> over(6, 5), () -> over(8, 4)));
         other(2, 4);

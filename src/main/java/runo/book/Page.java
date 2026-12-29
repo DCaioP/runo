@@ -82,6 +82,11 @@ public enum Page {
         return this == MOSS || this == COMPASS || this == TRAIL || this == SEED;
     }
 
+    /** Has a way at least that works with them. */
+    public boolean picks() {
+        return mixes() || this == SLOPE;
+    }
+
     /** Drawn by grabbing a face and pulling it. */
     public boolean pulls() {
         return this == SPROUT || this == WELL || this == MOUNTAIN || this == TIDE;

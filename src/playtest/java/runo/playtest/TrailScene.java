@@ -130,8 +130,10 @@ final class TrailScene {
         hover(3, g + 1, -9.5, 12, g - 1, -9.5);
         rest(70);
         shot("span-6-tunnel");
-        tap(code("key.runo.mode"));
-        rest(4);
+        for (int i = 0; i < 3; i++) { // past the two that go in half steps
+            tap(code("key.runo.mode"));
+            rest(4);
+        }
         check("and back to the ground", (int) kept("Gesture", "way") == 0, kept("Gesture", "way"));
     }
 

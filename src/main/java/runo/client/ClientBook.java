@@ -177,7 +177,7 @@ public final class ClientBook {
 
     /** Whether some page of the book works with blocks that are picked. */
     static boolean mixes() {
-        return java.util.Arrays.stream(Page.values()).anyMatch(p -> p.mixes() && has(p));
+        return java.util.Arrays.stream(Page.values()).anyMatch(p -> p.picks() && has(p));
     }
 
     static boolean working() {

@@ -303,10 +303,10 @@
     "t": "runo.guide.path.1"
    },
    {
-    "r": "rune_trail"
+    "t": "runo.guide.path.2"
    },
    {
-    "t": "runo.guide.path.3"
+    "r": "rune_trail"
    },
    {
     "t": "runo.guide.path.4"
@@ -318,22 +318,28 @@
     "t": "runo.guide.path.6"
    },
    {
-    "r": "rune_river"
+    "t": "runo.guide.path.7"
    },
    {
     "t": "runo.guide.path.8"
    },
    {
-    "t": "runo.guide.path.9"
+    "r": "rune_river"
    },
    {
-    "r": "rune_tide"
+    "t": "runo.guide.path.10"
    },
    {
     "t": "runo.guide.path.11"
    },
    {
-    "t": "runo.guide.path.12"
+    "r": "rune_tide"
+   },
+   {
+    "t": "runo.guide.path.13"
+   },
+   {
+    "t": "runo.guide.path.14"
    }
   ]
  },

@@ -242,7 +242,11 @@ final class Tools {
                 second.to(turn == 0 ? 0.6f : 0.4f + 0.3f * Gesture.STEPS[Mth.clamp(turn, 1, Gesture.STEPS.length) - 1], 11, 0.45f, dt); // how high its steps are
                 third.to(turn == 0 ? 0 : 1, 10, 0.6f, dt); // and how far they have come out
             }
-            case SLOPE -> part.to(hold > 0.3f ? steep : 24 + 7 * idle + 30 * go, 11, 0.42f, dt);
+            case SLOPE -> {
+                part.to(hold > 0.3f ? steep : 24 + 7 * idle + 30 * go, 11, 0.42f, dt);
+                second.to(turn == 1 ? 1 : 0, 11, 0.45f, dt); // the steps come out of the ruler
+            }
+            case TRAIL -> second.to(turn > 2 ? 1 : 0, 11, 0.45f, dt); // and out of the wheel
             case MOUNTAIN -> second.to(beat(since(Act.MODE), 0, 0, 0.08f, 1, 0.3f, 0), 16, 0.4f, dt); // the new one jumps
             case SPROUT -> part.to(hold > 0.3f ? 14 + 62 * amount : 7 + 6 * idle + 50 * go, 12, 0.35f, dt);
             case MOSS -> {
@@ -470,7 +474,13 @@ final class Tools {
         for (int i = 0; i < 2; i++) {
             k.push().turnZ(i == 0 ? 0 : -part.x).move(0, 0, i == 0 ? -0.45 : 0.45);
             k.box(RULER, -9, -0.65, -0.3, 0, 0.65, 0.3).box(COPPER, -9.9, -0.8, -0.42, -8.8, 0.8, 0.42).box(i == 0 ? GREEN_COPPER : COPPER, -1.4, -0.8, -0.42, 1, 0.8, 0.42);
-            if (i == 1) head.set(k.where(-9, 0, 0));
+            if (i == 1) {
+                for (int s = 0; s < 5; s++) { // level, however the ruler lies
+                    float come = Mth.clamp(second.x * 1.8f - s * 0.16f, 0, 1.1f);
+                    if (come > 0.02f) k.push().move(-2.2 - s * 1.4, 0.6, 0).turnZ(part.x).box(STONE, -0.75 * come, -0.05, -0.62 * come, 0.75 * come, 0.6 * come, 0.62 * come).pop();
+                }
+                head.set(k.where(-9, 0, 0));
+            }
             k.pop();
         }
         for (int i = 0; i < 2; i++) k.push().turnZ(i * 45).box(IRON, -0.95, -0.95, -1, 0.95, 0.95, 1).pop();
@@ -838,6 +848,7 @@ final class Tools {
         k.box(IRON, -0.35, -0.35, -1.9, 0.35, 0.35, 1.9);
         for (int i = 0; i < 4; i++) k.push().turnZ(i * 45).box(i % 2 == 0 ? PALE_WOOD : WOOD, -0.2, -4, -0.2, 0.2, 4, 0.2).pop();
         for (int i = 0; i < 12; i++) k.push().turnZ(i * 30).move(4.1, 0, 0).box(i % 3 == 0 ? COPPER : WOOD, -0.42, -1.16, -0.62, 0.42, 1.16, 0.62).box(IRON, 0.36, -1.2, -0.42, 0.6, 1.2, 0.42).pop();
+        if (second.x > 0.02f) for (int i = 0; i < 8; i++) k.push().turnZ(i * 45 + 22).move(4.1 + 0.62 * second.x, 0, 0).box(STONE, -0.3, -0.72, -0.8, 0.35, 0.72, 0.8).pop();
         k.push().move(3.4, 0, 0).box(TELURITE, -0.4, -0.4, -0.85, 0.4, 0.4, 0.85).box(HEART, -0.22, -0.22, -1, 0.22, 0.22, 1).pop();
         k.pop();
         head.set(k.where(0, 15.4f, 0));

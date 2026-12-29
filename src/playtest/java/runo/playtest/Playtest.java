@@ -308,6 +308,7 @@ public final class Playtest {
         m.put("heaps", HeapScene::run);
         m.put("row", RowScene::run);
         m.put("grove", GroveScene::run);
+        m.put("steps", StepScene::run);
         m.put("river", Playtest::river);
         m.put("mountain", Playtest::mountain);
         m.put("plate", Playtest::plate);

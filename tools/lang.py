@@ -101,11 +101,16 @@ w('runo.mode.seed.3', 'cut the plants', 'ceifar as plantas')
 w('runo.mode.seed.4', 'cut the trees too', 'ceifar com as árvores')
 w('runo.hint.mirror', '{use}: stand the mirror there, or take it away   {hit}: take it away', '{use}: pôr o espelho ali, ou tirar   {hit}: tirar o espelho')
 w('runo.hint.mirrored', 'Hold {use} on one side: the other side does the same   {mode}: two mirrors', 'Segurar {use} de um lado: o outro lado faz igual   {mode}: dois espelhos')
+w('runo.hint.steps', '{use} and drag: from here to there   {hit}: pick a block   {sneak} + wheel: width', '{use} e arrastar: daqui até lá   {hit}: escolher um bloco   {sneak} + roda: largura')
 w('runo.hint.grove', 'Hold {use}: sow it all over   {hit}: copy another area   {sneak} + wheel: size', 'Segurar {use}: semear cópias   {hit}: copiar outra área   {sneak} + roda: tamanho')
 w('runo.hint.reap', 'Hold {use}: cut   {hit}: cut only this plant   {sneak} + {hit}: cut any plant   {sneak} + wheel: size', 'Segurar {use}: ceifar   {hit}: ceifar só esta planta   {sneak} + {hit}: ceifar qualquer uma   {sneak} + roda: tamanho')
 w('runo.mode.trail.0', 'on the ground', 'no chão')
 w('runo.mode.trail.1', 'bridge', 'ponte')
 w('runo.mode.trail.2', 'tunnel', 'túnel')
+w('runo.mode.trail.3', 'path in half steps', 'caminho em meio degrau')
+w('runo.mode.trail.4', 'bridge in half steps', 'ponte em meio degrau')
+w('runo.mode.slope.0', 'ramp of earth', 'rampa de terra')
+w('runo.mode.slope.1', 'half steps', 'meio degrau')
 w('runo.mode.compass.0', 'line', 'linha')
 w('runo.mode.compass.1', 'wall', 'parede')
 w('runo.mode.compass.2', 'floor', 'piso')
@@ -436,11 +441,13 @@ GUIDE = [
     ('path', 'rune_slope', None, 'Ways and water', 'Caminhos e águas', [
         r('rune_slope'),
         t('Rune of the Slope: hold the {use} where the ramp begins and let go where it ends. It joins the two heights.', 'Runa da Ladeira: segure o {use} onde a rampa começa e solte onde ela termina. Ela liga as duas alturas.'),
+        t('{mode} makes it in half steps: slabs, and stairs where it is steep, so you walk up without a jump. The {hit} picks the blocks, as long as there is a slab of them.', '{mode} faz ela em meio degrau: lajes, e escadas onde é íngreme, para subir andando, sem pular. O {hit} escolhe os blocos, desde que exista laje deles.'),
         r('rune_trail'),
         t('Rune of the Trail: each click of the {use} sets a post, and the trail bends through all of them. Click the last one again and it is drawn.', 'Runa da Trilha: cada clique do {use} finca um poste, e a trilha faz curva por todos. Clique de novo no último e ela fica desenhada.'),
         t('Held down, the {use} draws it by hand, following where you look. The {hit} takes the last post back.', 'Segurado, o {use} desenha à mão, seguindo o seu olhar. O {hit} tira o último poste.'),
         t('It is level from side to side and never too steep to walk. It is worn earth, or the blocks you choose with the {hit} before the first post.', 'Ela é plana de um lado ao outro e nunca íngreme demais para andar. É de terra batida, ou dos blocos que você escolher com o {hit} antes do primeiro poste.'),
         t('{mode} turns it into a bridge or a tunnel, from the first post to the last. A straight bridge stands on piers; the wheel makes it an arch, or lets it hang. A tunnel walls off the water it meets.', '{mode} faz dela uma ponte ou um túnel, do primeiro poste ao último. A ponte reta fica sobre pilares; a roda faz dela um arco, ou a deixa pender. O túnel fecha a água que encontrar.'),
+        t('The last two ways of {mode} are the path and the bridge in half steps, like the ramp.', 'Os dois últimos modos do {mode} são o caminho e a ponte em meio degrau, como na ladeira.'),
         r('rune_river'),
         t('Rune of the River: hold the {use} where the river begins and let go where it ends. Before letting go, the wheel changes the depth.', 'Runa do Rio: segure o {use} onde o rio começa e solte onde ele termina. Antes de soltar, a roda muda a profundidade.'),
         t('{mode} chooses between water and a dry bed.', '{mode} escolhe entre água e leito seco.'),

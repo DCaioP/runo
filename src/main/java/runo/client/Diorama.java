@@ -50,7 +50,8 @@ final class Diorama {
             case TIDE -> r < 5.6f ? 1 + 0.16f * r * r + 0.5f * Mth.sin(x * 1.3f + z * 0.9f) * Mth.clamp(r - 1.5f, 0, 1) : 6;
             case TRAIL -> { // the land gives way under it
                 float off = Math.abs(cz - way(x)), done = Mth.clamp((k * (W + 3) - x) / 2, 0, 1);
-                yield Mth.lerp(off < 0.8f ? done : off < 1.8f ? done * 0.5f : 0, b, 2.4f + 1.1f * Mth.sin(x * 0.45f));
+                float to = 2.4f + 1.1f * Mth.sin(x * 0.45f);
+                yield Mth.lerp(off < 0.8f ? done : off < 1.8f ? done * 0.5f : 0, b, x > 4 && off < 0.8f ? Math.round(to * 2) / 2f : to);
             }
             case STAKE, LINK, PLATE, COMPASS -> 1.6f;
             // Levelled from one side to the other, as the board passes.
@@ -59,7 +60,10 @@ final class Diorama {
                 yield Mth.lerp(done, hill, u < 0.5f ? 2 : 1 + 2 * Math.round((hill - 1) / 2));
             }
             case WIND -> Mth.lerp(k, b + (x * 7 + z * 5) % 3 * 0.9f, 2.2f + 0.9f * Mth.sin(x * 0.55f + 1) + 0.3f * Mth.sin(z * 0.8f));
-            case SLOPE -> Mth.lerp(k, x < 4 ? 1 : 6, 1 + 5 * Mth.clamp((x - 0.5f) / 9.5f, 0, 1));
+            case SLOPE -> { // two ways up the same bank: one of earth, and one in half steps
+                float to = 1 + 5 * Mth.clamp((x - 0.5f) / 9.5f, 0, 1);
+                yield cz < 0 ? Mth.lerp(k, x < 4 ? 1 : 6, to) : k * (W + 3) > x + 1 ? 1 + Math.round((to - 1) * 2) / 2f : x < 4 ? 1 : 6;
+            }
             case SPROUT -> 1.5f + (Math.abs(cx) <= 1 && Math.abs(cz) <= 1 ? 5 * k : 0);
             case WELL -> 4 - (Math.abs(cx) <= 1.1f && Math.abs(cz) <= 1.1f ? 3.7f * k : 0);
             case RIVER -> {
@@ -119,7 +123,8 @@ final class Diorama {
         return switch (p) {
             case MOSS -> r < k * 7.2f ? (int) (t / ROUND) % 2 == 1 ? h > 3 ? SNOW : h > 2 ? STONE : Kit.MOSS : new int[]{Kit.MOSS, STONE, Kit.MOSS, GRASS, LEAF}[(x * 5 + z * 3) % 5] : EARTH;
             case PEBBLE -> h > 1.3f ? STONE : GRASS;
-            case TRAIL -> Math.abs(cz - way(x)) < 0.8f && k * (W + 3) - x > 1 ? PLANK : GRASS;
+            case TRAIL -> Math.abs(cz - way(x)) < 0.8f && k * (W + 3) - x > 1 ? x > 4 ? STONE : PLANK : GRASS;
+            case SLOPE -> cz >= 0 && k * (W + 3) > x + 1 ? STONE : GRASS;
             case MOUNTAIN -> switch (heap(t)) {
                 case Op.MESA -> h > 5 ? ROOF : h > 1.8f ? EARTH : GRASS;
                 case Op.DUNE -> h > 1.3f ? HORN : GRASS;
