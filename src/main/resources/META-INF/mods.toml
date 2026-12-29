@@ -1,12 +1,14 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${mod_license}"
+issueTrackerURL="https://github.com/DCaioP/runo/issues"
 
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 logoFile="runo.png"
+displayURL="https://github.com/DCaioP/runo"
 authors="${mod_authors}"
 description='''
 A grimoire that reshapes the land without cheating survival. Draw a draft in the world, see what it costs, then let the book do the work with your tools, your blocks and your power.
