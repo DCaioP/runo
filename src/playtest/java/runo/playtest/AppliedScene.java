@@ -241,6 +241,8 @@ final class AppliedScene {
         server(() -> ((DriveBlockEntity) level().getBlockEntity(s.east().above())).getInternalInventory().setItemDirect(0, item("ae2:item_storage_cell_64k")));
         rest(20);
         check("a network that touches it is enough", server(() -> stone.supply(me())) == 4, server(() -> stone.supply(me())));
+        page(Page.WELL);
+        rest(4);
         server(() -> {
             stone.setEnergy(1_000_000);
             data().link = null;

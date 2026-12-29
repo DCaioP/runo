@@ -22,7 +22,7 @@ final class LessonScene {
 
     static Object field(Object o, String name) {
         try {
-            for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass())
+            for (Class<?> c = o instanceof Class<?> k ? k : o.getClass(); c != null; c = c.getSuperclass())
                 for (var f : c.getDeclaredFields())
                     if (f.getName().equals(name)) {
                         f.setAccessible(true);

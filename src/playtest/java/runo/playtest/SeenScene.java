@@ -134,7 +134,14 @@ final class SeenScene {
         wheel(1);
         check("and back", until(10, () -> data().page == 9), data().page);
         up(sprint);
-        rest(3);
+        rest(40);
+        // A slow server: what it said before the last turn comes after it, and the next key must still count.
+        var late = game(() -> (runo.net.ToClient.Book) LessonScene.field(runo.client.ClientBook.class, "book"));
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_2);
+        game(() -> runo.client.ClientBook.receive(late));
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_1);
+        rest(10);
+        check("a late answer does not swallow a key", data().page == 9 && game(() -> ((runo.net.ToClient.Book) LessonScene.field(runo.client.ClientBook.class, "book")).page()) == 9, data().page);
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_9);
         rest(2);
         tap(key);

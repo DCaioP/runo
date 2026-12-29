@@ -51,7 +51,14 @@ final class SoundScene {
     }
 
     private static void hears(String what, String name) {
-        check(what + ": " + name, until(40, () -> !pitches(name).isEmpty()), HEARD.stream().map(Heard::name).distinct().toList());
+        check(what + ": " + name, until(40, () -> !pitches(name).isEmpty()), names());
+    }
+
+    /** The game writes to that list while it is read, so it is read under its lock. */
+    private static List<String> names() {
+        synchronized (HEARD) {
+            return HEARD.stream().map(Heard::name).distinct().toList();
+        }
     }
 
     /** Every note must be one of the five (D E G A C, counted from A), or it would clash with the music. */
