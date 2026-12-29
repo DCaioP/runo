@@ -12,7 +12,7 @@ fi
 
 screen() {
     xdpyinfo -display "$DISPLAY_TEST" >/dev/null 2>&1 && return
-    setsid nice Xvfb "$DISPLAY_TEST" -screen 0 1600x900x24 >/dev/null 2>&1 &
+    setsid nice Xvfb "$DISPLAY_TEST" -screen 0 "${WINDOW:-1600x900}x24" >/dev/null 2>&1 &
     echo $! > "$OUT/xvfb.pid"; sleep 1
 }
 
