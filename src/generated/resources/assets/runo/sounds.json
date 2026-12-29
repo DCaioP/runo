@@ -88,56 +88,743 @@
     "subtitle": "subtitles.runo.grimoire.draw",
     "sounds": [
       "runo:grimoire/draw_plain1",
+      "runo:grimoire/draw_plain2",
+      "runo:grimoire/draw_plain3",
+      "runo:grimoire/draw_plain4",
+      "runo:grimoire/draw_plain5",
+      "runo:grimoire/draw_plain6"
+    ]
+  },
+  "grimoire.draw_plain.0": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_plain1"
+    ]
+  },
+  "grimoire.draw_plain.1": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
       "runo:grimoire/draw_plain2"
+    ]
+  },
+  "grimoire.draw_plain.2": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_plain3"
+    ]
+  },
+  "grimoire.draw_plain.3": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_plain4"
+    ]
+  },
+  "grimoire.draw_plain.4": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_plain5"
+    ]
+  },
+  "grimoire.draw_plain.5": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_plain6"
     ]
   },
   "grimoire.draw_wind": {
     "subtitle": "subtitles.runo.grimoire.draw",
     "sounds": [
       "runo:grimoire/draw_wind1",
+      "runo:grimoire/draw_wind2",
+      "runo:grimoire/draw_wind3",
+      "runo:grimoire/draw_wind4",
+      "runo:grimoire/draw_wind5",
+      "runo:grimoire/draw_wind6"
+    ]
+  },
+  "grimoire.draw_wind.0": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_wind1"
+    ]
+  },
+  "grimoire.draw_wind.1": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
       "runo:grimoire/draw_wind2"
+    ]
+  },
+  "grimoire.draw_wind.2": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_wind3"
+    ]
+  },
+  "grimoire.draw_wind.3": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_wind4"
+    ]
+  },
+  "grimoire.draw_wind.4": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_wind5"
+    ]
+  },
+  "grimoire.draw_wind.5": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_wind6"
     ]
   },
   "grimoire.draw_slope": {
     "subtitle": "subtitles.runo.grimoire.draw",
     "sounds": [
       "runo:grimoire/draw_slope1",
+      "runo:grimoire/draw_slope2",
+      "runo:grimoire/draw_slope3",
+      "runo:grimoire/draw_slope4",
+      "runo:grimoire/draw_slope5",
+      "runo:grimoire/draw_slope6"
+    ]
+  },
+  "grimoire.draw_slope.0": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_slope1"
+    ]
+  },
+  "grimoire.draw_slope.1": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
       "runo:grimoire/draw_slope2"
+    ]
+  },
+  "grimoire.draw_slope.2": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_slope3"
+    ]
+  },
+  "grimoire.draw_slope.3": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_slope4"
+    ]
+  },
+  "grimoire.draw_slope.4": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_slope5"
+    ]
+  },
+  "grimoire.draw_slope.5": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_slope6"
     ]
   },
   "grimoire.draw_sprout": {
     "subtitle": "subtitles.runo.grimoire.draw",
     "sounds": [
       "runo:grimoire/draw_sprout1",
+      "runo:grimoire/draw_sprout2",
+      "runo:grimoire/draw_sprout3",
+      "runo:grimoire/draw_sprout4",
+      "runo:grimoire/draw_sprout5",
+      "runo:grimoire/draw_sprout6"
+    ]
+  },
+  "grimoire.draw_sprout.0": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_sprout1"
+    ]
+  },
+  "grimoire.draw_sprout.1": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
       "runo:grimoire/draw_sprout2"
+    ]
+  },
+  "grimoire.draw_sprout.2": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_sprout3"
+    ]
+  },
+  "grimoire.draw_sprout.3": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_sprout4"
+    ]
+  },
+  "grimoire.draw_sprout.4": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_sprout5"
+    ]
+  },
+  "grimoire.draw_sprout.5": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_sprout6"
     ]
   },
   "grimoire.draw_well": {
     "subtitle": "subtitles.runo.grimoire.draw",
     "sounds": [
       "runo:grimoire/draw_well1",
+      "runo:grimoire/draw_well2",
+      "runo:grimoire/draw_well3",
+      "runo:grimoire/draw_well4",
+      "runo:grimoire/draw_well5",
+      "runo:grimoire/draw_well6"
+    ]
+  },
+  "grimoire.draw_well.0": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_well1"
+    ]
+  },
+  "grimoire.draw_well.1": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
       "runo:grimoire/draw_well2"
+    ]
+  },
+  "grimoire.draw_well.2": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_well3"
+    ]
+  },
+  "grimoire.draw_well.3": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_well4"
+    ]
+  },
+  "grimoire.draw_well.4": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_well5"
+    ]
+  },
+  "grimoire.draw_well.5": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_well6"
     ]
   },
   "grimoire.draw_moss": {
     "subtitle": "subtitles.runo.grimoire.draw",
     "sounds": [
       "runo:grimoire/draw_moss1",
+      "runo:grimoire/draw_moss2",
+      "runo:grimoire/draw_moss3",
+      "runo:grimoire/draw_moss4",
+      "runo:grimoire/draw_moss5",
+      "runo:grimoire/draw_moss6"
+    ]
+  },
+  "grimoire.draw_moss.0": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_moss1"
+    ]
+  },
+  "grimoire.draw_moss.1": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
       "runo:grimoire/draw_moss2"
+    ]
+  },
+  "grimoire.draw_moss.2": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_moss3"
+    ]
+  },
+  "grimoire.draw_moss.3": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_moss4"
+    ]
+  },
+  "grimoire.draw_moss.4": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_moss5"
+    ]
+  },
+  "grimoire.draw_moss.5": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_moss6"
     ]
   },
   "grimoire.draw_river": {
     "subtitle": "subtitles.runo.grimoire.draw",
     "sounds": [
       "runo:grimoire/draw_river1",
+      "runo:grimoire/draw_river2",
+      "runo:grimoire/draw_river3",
+      "runo:grimoire/draw_river4",
+      "runo:grimoire/draw_river5",
+      "runo:grimoire/draw_river6"
+    ]
+  },
+  "grimoire.draw_river.0": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_river1"
+    ]
+  },
+  "grimoire.draw_river.1": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
       "runo:grimoire/draw_river2"
+    ]
+  },
+  "grimoire.draw_river.2": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_river3"
+    ]
+  },
+  "grimoire.draw_river.3": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_river4"
+    ]
+  },
+  "grimoire.draw_river.4": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_river5"
+    ]
+  },
+  "grimoire.draw_river.5": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_river6"
     ]
   },
   "grimoire.draw_mountain": {
     "subtitle": "subtitles.runo.grimoire.draw",
     "sounds": [
       "runo:grimoire/draw_mountain1",
+      "runo:grimoire/draw_mountain2",
+      "runo:grimoire/draw_mountain3",
+      "runo:grimoire/draw_mountain4",
+      "runo:grimoire/draw_mountain5",
+      "runo:grimoire/draw_mountain6"
+    ]
+  },
+  "grimoire.draw_mountain.0": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_mountain1"
+    ]
+  },
+  "grimoire.draw_mountain.1": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
       "runo:grimoire/draw_mountain2"
+    ]
+  },
+  "grimoire.draw_mountain.2": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_mountain3"
+    ]
+  },
+  "grimoire.draw_mountain.3": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_mountain4"
+    ]
+  },
+  "grimoire.draw_mountain.4": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_mountain5"
+    ]
+  },
+  "grimoire.draw_mountain.5": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_mountain6"
+    ]
+  },
+  "grimoire.draw_pebble": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_pebble1",
+      "runo:grimoire/draw_pebble2",
+      "runo:grimoire/draw_pebble3",
+      "runo:grimoire/draw_pebble4",
+      "runo:grimoire/draw_pebble5",
+      "runo:grimoire/draw_pebble6"
+    ]
+  },
+  "grimoire.draw_pebble.0": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_pebble1"
+    ]
+  },
+  "grimoire.draw_pebble.1": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_pebble2"
+    ]
+  },
+  "grimoire.draw_pebble.2": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_pebble3"
+    ]
+  },
+  "grimoire.draw_pebble.3": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_pebble4"
+    ]
+  },
+  "grimoire.draw_pebble.4": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_pebble5"
+    ]
+  },
+  "grimoire.draw_pebble.5": {
+    "subtitle": "subtitles.runo.grimoire.draw",
+    "sounds": [
+      "runo:grimoire/draw_pebble6"
+    ]
+  },
+  "grimoire.brush_plain": {
+    "sounds": [
+      "runo:grimoire/brush_plain1",
+      "runo:grimoire/brush_plain2",
+      "runo:grimoire/brush_plain3",
+      "runo:grimoire/brush_plain4",
+      "runo:grimoire/brush_plain5",
+      "runo:grimoire/brush_plain6"
+    ]
+  },
+  "grimoire.brush_plain.0": {
+    "sounds": [
+      "runo:grimoire/brush_plain1"
+    ]
+  },
+  "grimoire.brush_plain.1": {
+    "sounds": [
+      "runo:grimoire/brush_plain2"
+    ]
+  },
+  "grimoire.brush_plain.2": {
+    "sounds": [
+      "runo:grimoire/brush_plain3"
+    ]
+  },
+  "grimoire.brush_plain.3": {
+    "sounds": [
+      "runo:grimoire/brush_plain4"
+    ]
+  },
+  "grimoire.brush_plain.4": {
+    "sounds": [
+      "runo:grimoire/brush_plain5"
+    ]
+  },
+  "grimoire.brush_plain.5": {
+    "sounds": [
+      "runo:grimoire/brush_plain6"
+    ]
+  },
+  "grimoire.brush_wind": {
+    "sounds": [
+      "runo:grimoire/brush_wind1",
+      "runo:grimoire/brush_wind2",
+      "runo:grimoire/brush_wind3",
+      "runo:grimoire/brush_wind4",
+      "runo:grimoire/brush_wind5",
+      "runo:grimoire/brush_wind6"
+    ]
+  },
+  "grimoire.brush_wind.0": {
+    "sounds": [
+      "runo:grimoire/brush_wind1"
+    ]
+  },
+  "grimoire.brush_wind.1": {
+    "sounds": [
+      "runo:grimoire/brush_wind2"
+    ]
+  },
+  "grimoire.brush_wind.2": {
+    "sounds": [
+      "runo:grimoire/brush_wind3"
+    ]
+  },
+  "grimoire.brush_wind.3": {
+    "sounds": [
+      "runo:grimoire/brush_wind4"
+    ]
+  },
+  "grimoire.brush_wind.4": {
+    "sounds": [
+      "runo:grimoire/brush_wind5"
+    ]
+  },
+  "grimoire.brush_wind.5": {
+    "sounds": [
+      "runo:grimoire/brush_wind6"
+    ]
+  },
+  "grimoire.brush_moss": {
+    "sounds": [
+      "runo:grimoire/brush_moss1",
+      "runo:grimoire/brush_moss2",
+      "runo:grimoire/brush_moss3",
+      "runo:grimoire/brush_moss4",
+      "runo:grimoire/brush_moss5",
+      "runo:grimoire/brush_moss6"
+    ]
+  },
+  "grimoire.brush_moss.0": {
+    "sounds": [
+      "runo:grimoire/brush_moss1"
+    ]
+  },
+  "grimoire.brush_moss.1": {
+    "sounds": [
+      "runo:grimoire/brush_moss2"
+    ]
+  },
+  "grimoire.brush_moss.2": {
+    "sounds": [
+      "runo:grimoire/brush_moss3"
+    ]
+  },
+  "grimoire.brush_moss.3": {
+    "sounds": [
+      "runo:grimoire/brush_moss4"
+    ]
+  },
+  "grimoire.brush_moss.4": {
+    "sounds": [
+      "runo:grimoire/brush_moss5"
+    ]
+  },
+  "grimoire.brush_moss.5": {
+    "sounds": [
+      "runo:grimoire/brush_moss6"
+    ]
+  },
+  "grimoire.brush_pebble": {
+    "sounds": [
+      "runo:grimoire/brush_pebble1",
+      "runo:grimoire/brush_pebble2",
+      "runo:grimoire/brush_pebble3",
+      "runo:grimoire/brush_pebble4",
+      "runo:grimoire/brush_pebble5",
+      "runo:grimoire/brush_pebble6"
+    ]
+  },
+  "grimoire.brush_pebble.0": {
+    "sounds": [
+      "runo:grimoire/brush_pebble1"
+    ]
+  },
+  "grimoire.brush_pebble.1": {
+    "sounds": [
+      "runo:grimoire/brush_pebble2"
+    ]
+  },
+  "grimoire.brush_pebble.2": {
+    "sounds": [
+      "runo:grimoire/brush_pebble3"
+    ]
+  },
+  "grimoire.brush_pebble.3": {
+    "sounds": [
+      "runo:grimoire/brush_pebble4"
+    ]
+  },
+  "grimoire.brush_pebble.4": {
+    "sounds": [
+      "runo:grimoire/brush_pebble5"
+    ]
+  },
+  "grimoire.brush_pebble.5": {
+    "sounds": [
+      "runo:grimoire/brush_pebble6"
+    ]
+  },
+  "grimoire.brush_rub": {
+    "sounds": [
+      "runo:grimoire/brush_rub1",
+      "runo:grimoire/brush_rub2",
+      "runo:grimoire/brush_rub3",
+      "runo:grimoire/brush_rub4",
+      "runo:grimoire/brush_rub5",
+      "runo:grimoire/brush_rub6"
+    ]
+  },
+  "grimoire.brush_rub.0": {
+    "sounds": [
+      "runo:grimoire/brush_rub1"
+    ]
+  },
+  "grimoire.brush_rub.1": {
+    "sounds": [
+      "runo:grimoire/brush_rub2"
+    ]
+  },
+  "grimoire.brush_rub.2": {
+    "sounds": [
+      "runo:grimoire/brush_rub3"
+    ]
+  },
+  "grimoire.brush_rub.3": {
+    "sounds": [
+      "runo:grimoire/brush_rub4"
+    ]
+  },
+  "grimoire.brush_rub.4": {
+    "sounds": [
+      "runo:grimoire/brush_rub5"
+    ]
+  },
+  "grimoire.brush_rub.5": {
+    "sounds": [
+      "runo:grimoire/brush_rub6"
+    ]
+  },
+  "grimoire.tone_harp": {
+    "sounds": [
+      {
+        "name": "runo:grimoire/tone_harp1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:grimoire/tone_harp2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "grimoire.tone_harp_wide": {
+    "sounds": [
+      {
+        "name": "runo:grimoire/tone_harp1_wide",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:grimoire/tone_harp2_wide",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "grimoire.tone_glass": {
+    "sounds": [
+      {
+        "name": "runo:grimoire/tone_glass1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:grimoire/tone_glass2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "grimoire.tone_glass_wide": {
+    "sounds": [
+      {
+        "name": "runo:grimoire/tone_glass1_wide",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:grimoire/tone_glass2_wide",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "grimoire.tone_pluck": {
+    "sounds": [
+      {
+        "name": "runo:grimoire/tone_pluck1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:grimoire/tone_pluck2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "grimoire.tone_pluck_wide": {
+    "sounds": [
+      {
+        "name": "runo:grimoire/tone_pluck1_wide",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:grimoire/tone_pluck2_wide",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "grimoire.tone_flute": {
+    "sounds": [
+      {
+        "name": "runo:grimoire/tone_flute1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:grimoire/tone_flute2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "grimoire.tone_flute_wide": {
+    "sounds": [
+      {
+        "name": "runo:grimoire/tone_flute1_wide",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:grimoire/tone_flute2_wide",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "grimoire.tone_bow": {
+    "sounds": [
+      {
+        "name": "runo:grimoire/tone_bow1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:grimoire/tone_bow2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "grimoire.tone_bow_wide": {
+    "sounds": [
+      {
+        "name": "runo:grimoire/tone_bow1_wide",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:grimoire/tone_bow2_wide",
+        "attenuation_distance": 64
+      }
     ]
   },
   "grimoire.stake": {
@@ -321,6 +1008,18 @@
       {
         "name": "runo:work/cut6",
         "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/cut7",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/cut8",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/cut9",
+        "attenuation_distance": 64
       }
     ]
   },
@@ -349,6 +1048,18 @@
       },
       {
         "name": "runo:work/land6",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/land7",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/land8",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "runo:work/land9",
         "attenuation_distance": 64
       }
     ]

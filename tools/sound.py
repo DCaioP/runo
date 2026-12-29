@@ -122,6 +122,58 @@ def awaken():
     return s.hush(at, .10).out(3.8, .62, drive=.35)
 
 
+TAKE = 0  # which of the recordings of one sound is being made
+
+# What each rune is made of, without a note: under every one of its voices.
+GRAIN = {
+    'plain': lambda s: s.hit('slab', 0, .5, O.R.uniform(.85, 1.05), far=.3).hit('frame', 0, .4, 1, .8),
+    'wind': lambda s: s.hit('air', 0, .3, O.R.uniform(.8, 1.1), .7, -.3, .5).add(wind(.8, O.R.uniform(500, 900), 3000, .8, .35), 0, .4, far=.5),
+    'slope': lambda s: s.hit('pebbles', 0, .34, .85, far=.3).hit('frame', .02, .2, 1.1, .6),
+    'sprout': lambda s: s.hit('tom low soft', 0, .6, D_TOM).hit('stones', .02, .26, .8, .6, high=5000),
+    'well': lambda s: s.hit('tom low', 0, .6, D_TOM * .8).hit('drum soft', .05, .5, D_DRUM, 1.0).hit('stones fall', .04, .24, .7, .8, high=3500),
+    'moss': lambda s: s.hit('cloth', 0, .4, 1.3, far=.3).hit('leaves', .02, .3, 1.3, .5, .3).hit('log high', .0, .2, 1, .5),
+    'river': lambda s: s.hit('sea', 0, .5, 1.3, 1.5, -.2, .5, start=O.R.uniform(1, 4)),
+    'mountain': lambda s: s.hit('drum', 0, .8, D_DRUM, 1.4).hit('slam', 0, .3, .75, high=2500).hit('stones fall', .03, .4, .75, 1.0, .2, high=5000),
+    'pebble': lambda s: s.hit('pebbles', 0, .42, O.R.uniform(.7, .9), .9, -.15, .3).hit('stones', .16, .2, 1.25, .5, .25, high=6000),
+}
+# And who sings over it, from the third recording on: whoever draws for an hour does not hear the same harp for an hour.
+SINGERS = [
+    lambda s: s.play('glasses', 'A5', .02, 1.2, .24, .1, .8, HILL, .3, .8).play('vibes', 'A4', 0, 1.2, .32, .05, .8, FALL, -.2, .7),
+    lambda s: s.run('violins short', 'A4 E5 A5', 0, .075, .46, .5, wide=.4).run('cellos short', 'A3', 0, 0, .5, .5).run('tree', 'A6', .1, 0, .12, .6, far=.8),
+    lambda s: s.play('flute', 'A4', 0, .95, .36, .04, .6, FALL, .15, .7).play('violas', 'A3', .02, 1.1, .3, .06, .7, FALL, -.2),
+    lambda s: s.play('horns', 'A3', .02, 1.0, .34, .05, .7, FALL, -.2, .7).play('cellos', 'A3', 0, 1.0, .4, .04, .7, FALL, .2).run('harp', 'A3 E4 A4', 0, .06, .3, 1.2, far=.6),
+]
+
+
+def voice(rune):
+    if TAKE < 2: return stroke(rune)
+    s = GRAIN[rune](Score(1.9))
+    return SINGERS[TAKE - 2](s).out(1.8, .5)
+
+
+def brush(rune):
+    """The hand goes on: only what it touches, short and without a note. The game adds the notes, now and then."""
+    s, r = Score(.8), O.R
+    p, side = r.uniform(.85, 1.15), r.uniform(-.35, .35)
+    if rune == 'plain': s.hit('slab', 0, .4, p, .3, side, .3).hit('frame tap', .02, .2, p, .3)
+    elif rune == 'wind': s.hit('air', 0, .26, p, .4, side, .5).add(wind(.42, 700 * p, 2400 * p, .8, .4), 0, .4, side, far=.5)
+    elif rune == 'moss': s.hit(('cloth', 'leaves')[TAKE % 2], 0, .4, 1.25 * p, .35, side, .3).hit('log high', .03, .1, p, .25)
+    elif rune == 'pebble': s.hit(('pebbles', 'stones', 'pebbles')[TAKE % 3], 0, .4, 1.05 * p, .4, side, .3, high=7000).hit('stone', .05, .14, 1.2 * p, .3, -side)
+    else: s.hit('paper', 0, .3, .8 * p, .35, side, .3).hit('leaf', .02, .3, 1.1 * p, .35, -side, .4)
+    return s.out(.75, .35)
+
+
+def tones(who):
+    """One note, by somebody else each time: for the tune of a hand that goes on, and of the blocks that settle."""
+    s = Score(1.6)
+    if who == 'glass': s.play('glasses', 'A5', .01, 1.1, .3, .05, .7, FALL, .2, .7).play('vibes', 'A4', 0, 1.0, .22, .03, .7, FALL, -.2, .7).run('tree', 'A6', 0, 0, .1, .5, far=.8)
+    elif who == 'pluck': s.run('violins short', 'A4', 0, 0, .6, .4).run('cellos short', 'A3', 0, 0, .5, .4).hit('frame tap', 0, .16, 1.1, .3)
+    elif who == 'flute': s.play('flute', 'A4', 0, .8, .5, .025, .5, FALL, .1, .6).run('harp', 'A3', 0, 0, .2, .9, far=.5)
+    elif who == 'harp': s.run('harp', 'A4', 0, 0, .6, 1.3, far=.5).run('harp', 'A3', .01, 0, .24, 1.2, far=.5)
+    else: s.play('violas', 'A4', 0, .8, .4, .03, .5, FALL, -.2, .5).play('cellos', 'A3', 0, .8, .34, .03, .5, FALL, .2, .5).hit('log high', 0, .16, .94, .4)
+    return s.out(1.4, .5)
+
+
 def stroke(rune=None):
     """A stroke of a rune, and each rune has the voice of what it does. The game plays it higher at each one that follows, so it has to be right at any height."""
     s, r = Score(1.9), O.R
@@ -143,6 +195,8 @@ def stroke(rune=None):
     elif rune == 'mountain':
         s.hit('drum', 0, .8, D_DRUM, 1.4).hit('slam', 0, .3, .75, high=2500).hit('stones fall', .03, .4, .75, 1.0, .2, high=5000).play('horns', 'A3', .01, 1.1, .7, .025, .6, STAB, -.2, .6, start=.05).play('trombones', 'A2', .01, 1.0, .5, .02, .6, STAB, .3)
         s.play('cellos trem', 'A2', .01, 1.0, .4, .03, .6, FALL, .2).run('harp', 'A4', 0, 0, .3, 1.4)
+    elif rune == 'pebble':  # one stone turning over another
+        s.hit('pebbles', 0, .42, .75, .9, -.15, .3).hit('stones', .16, .2, 1.25, .5, .25, high=6000).run('harp', 'A4 G4 A4 D5', .02, .06, .36, 1.3, wide=.5, far=.6).play('vibes', 'A5', .05, 1.2, .18, .08, .8, FALL, .2, .9).play('cellos', 'D3', .02, 1.1, .3, .06, .8, FALL, -.2)
     else:
         s.hit('whip', 0, .1, .8, .3, far=.4).hit('frame tap', 0, .3, 1, .5).run('harp', 'A4', 0, 0, .5, 1.5, far=.5).run('violins short', 'A4', 0, 0, .34, .6).play('violas', 'A4', .03, 1.1, .26, .06, .8, FALL, -.2).play('vibes', 'A5', .02, 1.2, .1, .08, .8, FALL, .3, .9)
     return s.out(1.8, .5)
@@ -467,16 +521,19 @@ def learnt():
 
 # name: (how it is made, how loud its loudest moment is, how many there are, for one ear / both)
 BOTH, ONE, WIDE = 'both', 'one', 'wide'
-RUNES = ('plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain')
+RUNES = ('plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain', 'pebble')
+HELD = ('plain', 'wind', 'moss', 'pebble', 'rub')  # what goes on for as long as the button is down; the last one is the eraser
+TONES = ('harp', 'glass', 'pluck', 'flute', 'bow')
 ALL = {
     'grimoire/open': (open_, -18, 1, BOTH), 'grimoire/close': (close, -18, 1, BOTH), 'grimoire/float': (float_, -20, 1, BOTH), 'grimoire/page': (page, -23, 4, ONE),
     'grimoire/leaf_next': (lambda: leaf(1), -20, 2, WIDE), 'grimoire/leaf_back': (lambda: leaf(-1), -20, 2, WIDE), 'grimoire/awaken': (awaken, -12, 1, BOTH),
-    'grimoire/draw': (stroke, -19, 2, BOTH), **{f'grimoire/draw_{r}': (lambda r=r: stroke(r), -18.5, 2, WIDE) for r in RUNES},
+    'grimoire/draw': (stroke, -19, 2, BOTH), **{f'grimoire/draw_{r}': (lambda r=r: voice(r), -18.5, 2 + len(SINGERS), WIDE) for r in RUNES},
+    **{f'grimoire/brush_{r}': (lambda r=r: brush(r), -24, 6, WIDE) for r in HELD}, **{f'grimoire/tone_{w}': (lambda w=w: tones(w), -21, 2, BOTH) for w in TONES},
     'grimoire/stake': (stake, -18.5, 3, BOTH), 'grimoire/copy': (copy, -15.5, 1, BOTH), 'grimoire/link': (link, -17, 1, BOTH),
     'grimoire/charge': (charge, -16.5, 1, BOTH), 'grimoire/erase': (erase, -19, 1, BOTH), 'grimoire/note': (note, -20, 2, WIDE), 'grimoire/write': (write, -25, 3, WIDE),
     'grimoire/touch': (touch, -22, 3, WIDE), 'grimoire/refuse': (refuse, -19, 1, WIDE),
     'work/start': (start, -13, 1, BOTH), 'work/rewind': (rewind, -15.5, 1, BOTH), 'work/deliver': (deliver, -13, 1, BOTH), 'work/finish': (finish, -11.5, 1, BOTH), 'work/done': (done, -16, 1, WIDE), 'work/fail': (fail, -16.5, 1, BOTH),
-    'work/cut': (cut, -21, 6, ONE), 'work/land': (land, -20.5, 6, ONE), 'work/note': (tone, -20, 3, ONE), 'work/lift': (house_lifts, -14, 1, ONE), 'work/let_down': (house_lands, -12, 1, ONE),
+    'work/cut': (cut, -21, 9, ONE), 'work/land': (land, -20.5, 9, ONE), 'work/note': (tone, -20, 3, ONE), 'work/lift': (house_lifts, -14, 1, ONE), 'work/let_down': (house_lands, -12, 1, ONE),
     'work/ground': (ground, -20, 1, WIDE), 'work/pulse': (pulse, -21.5, 1, WIDE), 'work/glory': (glory, -18, 1, WIDE),
     'monolith/hum': (hum, -21, 1, ONE), 'geode/hum': (geode, -23, 3, ONE), 'story/debt_settled': (debt, -11, 1, BOTH), 'lesson/done': (learnt, -15.5, 1, WIDE),
 }
@@ -509,7 +566,9 @@ def save(path, x, wav):
 
 
 def make(job):
+    global TAKE
     name, i, wav = job
+    TAKE = i
     how, goal, many, ears = ALL[name]
     O.sow(zlib.crc32(f'{name} {i}'.encode()))
     x, tail, told = how(), str(i + 1) if many > 1 else '', []

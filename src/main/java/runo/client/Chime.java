@@ -34,7 +34,15 @@ import java.util.Set;
 final class Chime {
     static final SoundEvent NOTE = here("grimoire.note"), LEAF_NEXT = here("grimoire.leaf_next"), LEAF_BACK = here("grimoire.leaf_back"), WRITE = here("grimoire.write"),
             TOUCH = here("grimoire.touch"), REFUSE = here("grimoire.refuse"), LEARNT = here("lesson.done");
-    private static final SoundEvent SETTLE = here("work.note"), DONE = here("work.done");
+    private static final SoundEvent DONE = here("work.done");
+    /** Who can sing one note: another one takes over at each phrase. The first is only for the blocks that settle. */
+    private static final String[] SINGERS = {"work.note", "grimoire.tone_harp", "grimoire.tone_glass", "grimoire.tone_pluck", "grimoire.tone_flute", "grimoire.tone_bow"};
+    /** How many recordings there are of a stroke of each rune, and of the hand that goes on with it (tools/sound.py). */
+    static final int STROKES = 6, BRUSHES = 6;
+    /** Runes that go on for as long as the button is down. */
+    private static final Set<Page> HELD = Set.of(Page.PLAIN, Page.WIND, Page.MOSS, Page.PEBBLE);
+    /** Ways a tune can go, in steps of the scale. */
+    private static final int[][] WAYS = {{1, 1, 1, -1}, {2, -1, 2, -1}, {1, 2, -1, -1}, {-1, -1, 2, 1}, {3, -1, -1, 1}, {2, 2, -1}, {-2, 1, 1, 2}, {1, -2, 1, 3, -1}};
     /** The five notes, D E G A C, in semitones from A, as far as the game can bend a sound: one octave down and one up. They fit every chord of the music. */
     private static final int[] SCALE = {-7, -5, -2, 0, 3, 5, 7, 10, 12};
     /** The name of the mod, R U N O, and where it goes on from there. */
@@ -45,7 +53,7 @@ final class Chime {
     /** Ticks of silence after which a melody begins again. */
     private static final int REST = 30;
     /** Runes with a voice of their own: what is heard is what they do. */
-    private static final Set<Page> SPOKEN = Set.of(Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.RIVER, Page.MOUNTAIN);
+    private static final Set<Page> SPOKEN = Set.of(Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.RIVER, Page.MOUNTAIN, Page.PEBBLE);
 
     private static final Map<BlockPos, Hum> HUMS = new HashMap<>();
     private static long drew = -REST, settled = -REST, ended = -REST;
@@ -53,6 +61,13 @@ final class Chime {
     /** The last block that settled and was not heard yet: it waits for the beat. */
     @Nullable private static Vec3 waiting;
     @Nullable private static Page lesson;
+    /** The hand that goes on: since when, when it was last heard, and the tune it hums. */
+    private static long began, brushed;
+    private static int tune, step, silence, at = 3, singer = 1, builder;
+    /** A note to be played after the sound that brought it. */
+    @Nullable private static Runnable after;
+    /** The last two recordings that were heard of each sound. */
+    private static final Map<String, int[]> LAST = new HashMap<>();
 
     private Chime() {}
 
@@ -105,6 +120,9 @@ final class Chime {
     static void tick() {
         // A work that stops says so by itself, and louder: then nothing is added.
         if (refused > 0 && --refused == 0) Paper.play(REFUSE, 1, 0.7f);
+        var now = after;
+        after = null;
+        if (now != null) now.run();
         // One that the game did not play, as with the volume at zero, is tried again.
         HUMS.values().removeIf(h -> !Minecraft.getInstance().getSoundManager().isActive(h));
         Music.tick();
@@ -123,6 +141,7 @@ final class Chime {
         Music.clear();
         waiting = null;
         refused = 0;
+        after = null;
         drew = settled = ended = ClientBook.ticks - REST;
     }
 
@@ -153,6 +172,7 @@ final class Chime {
             phrase = 5 + r.nextInt(5);
             before = 2;
             earlier = -1;
+            builder = r.nextInt(SINGERS.length);
         }
         settled = ClientBook.ticks;
         if (phrase <= 0) {
@@ -168,10 +188,11 @@ final class Chime {
         if (--phrase == 0) {
             note = note < 2 ? 0 : note < 4 ? 3 : note < 7 ? 5 : 8;
             phrase = -2 - r.nextInt(4);
+            builder = (builder + 1 + r.nextInt(SINGERS.length - 1)) % SINGERS.length;
         }
         earlier = before;
         before = note;
-        level.playLocalSound(at.x, at.y, at.z, SETTLE, SoundSource.BLOCKS, 0.55f + 0.2f * r.nextFloat(), pitch(note), false);
+        level.playLocalSound(at.x, at.y, at.z, here(SINGERS[builder]), SoundSource.BLOCKS, 0.55f + 0.2f * r.nextFloat(), pitch(note), false);
     }
 
     /** The Monolith is at work: it hums until it is done. */
@@ -197,8 +218,10 @@ final class Chime {
         switch (name) {
             case "grimoire.draw" -> {
                 boolean drawn = pitch > 0.85f && pitch < 1.2f; // not when a stroke is undone or a block is picked
+                if (volume < 0.3f && s.getPitch() < 1.2f) return mine ? goesOn(s, !drawn) : Math.random() < 0.3 ? s : null;
+                if (mine) began = brushed = ClientBook.ticks;
                 pitch = pitch(climb(pitch, mine));
-                if (mine && drawn && SPOKEN.contains(rune())) return new Voice(name + "_" + rune().name().toLowerCase(Locale.ROOT), s, volume, pitch, true);
+                if (mine && drawn && SPOKEN.contains(rune())) return new Voice(another(name + "_" + rune().name().toLowerCase(Locale.ROOT), STROKES), s, volume, pitch, true);
             }
             case "grimoire.close" -> {
                 if (pitch > 1.2f) name = "grimoire.erase";
@@ -227,11 +250,59 @@ final class Chime {
         return lesson != null ? lesson : ClientBook.page();
     }
 
+    /** One of the recordings of a sound, and not one of the last two. */
+    private static String another(String name, int many) {
+        var last = LAST.computeIfAbsent(name, k -> new int[]{-1, -1});
+        int n;
+        do n = (int) (Math.random() * many); while (n == last[0] || n == last[1]);
+        last[1] = last[0];
+        last[0] = n;
+        return name + "." + n;
+    }
+
+    /**
+     * The button stays down, and it draws several times a second. What is heard is what the hand touches, short and never quite the same, with a tune over it
+     * that comes and goes, each time by another instrument. The longer it takes, the lower it all is.
+     */
+    @Nullable
+    private static SoundInstance goesOn(SoundInstance s, boolean rub) {
+        long now = ClientBook.ticks;
+        if (now - brushed < 5 + (int) (Math.random() * 4)) return null;
+        if (now - brushed > REST) began = now;
+        brushed = drew = now;
+        float tired = 1 - 0.5f * Mth.clamp((now - began - 60) / 200f, 0, 1);
+        int note = hum();
+        if (note >= 0) {
+            var who = here(SINGERS[singer] + "_wide");
+            after = () -> Paper.play(who, pitch(note), 0.42f * tired);
+        }
+        var p = rune();
+        var of = rub || p == null || !HELD.contains(p) ? "rub" : p.name().toLowerCase(Locale.ROOT);
+        return new Voice(another("grimoire.brush_" + of, BRUSHES), s, (0.5f + 0.15f * (float) Math.random()) * tired, 0.88f + 0.26f * (float) Math.random(), true);
+    }
+
+    /** The next note of the tune, or -1 while it is silent. */
+    private static int hum() {
+        if (silence > 0) {
+            silence--;
+            return -1;
+        }
+        if (step >= WAYS[tune].length) {
+            step = 0;
+            tune = (tune + 1 + (int) (Math.random() * (WAYS.length - 1))) % WAYS.length;
+            singer = 1 + (singer + (int) (Math.random() * (SINGERS.length - 2))) % (SINGERS.length - 1);
+            silence = 2 + (int) (Math.random() * 5);
+            return -1;
+        }
+        int to = at + WAYS[tune][step++];
+        return at = to < 0 ? -to : to > SCALE.length - 1 ? 2 * (SCALE.length - 1) - to : to;
+    }
+
     /** Each stroke is one note above the last, and at the top they turn round. Undoing goes down. */
     private static int climb(float asked, boolean mine) {
         if (!mine) return asked < 0.8f ? 1 : asked > 1.25f ? 6 : 2 + (int) (Math.random() * 4);
         if (ClientBook.ticks - drew > REST) {
-            stroke = asked < 0.8f ? 5 : -1;
+            stroke = asked < 0.8f ? 5 : (Math.max(0, stroke) + 1 + (int) (Math.random() * 3)) % 4 - 1; // not from the same note as the last time
             way = 1;
         }
         drew = ClientBook.ticks;

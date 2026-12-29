@@ -94,7 +94,8 @@ final class Flight {
         if (cuts > 0 && ClientBook.ticks - cutSound > 3) {
             cutSound = (int) ClientBook.ticks;
             var c = Vec3.atCenterOf(BlockPos.of(w.cutAt()[0]));
-            mc.level.playLocalSound(c.x, c.y, c.z, ModRegistry.SOUND_CUT.get(), SoundSource.BLOCKS, 0.6f, 0.9f + r.nextFloat() * 0.2f, false);
+            mc.level.playLocalSound(c.x, c.y, c.z, ModRegistry.SOUND_CUT.get(), SoundSource.BLOCKS, 0.6f, 0.85f + r.nextFloat() * 0.3f, false);
+            if (!w.cutState().isEmpty() && r.nextInt(3) == 0) own(w.cutState().get(0), c, true); // stone does not break as leaves do
         }
     }
 
@@ -139,7 +140,8 @@ final class Flight {
                 dust(BlockPos.containing(f.to), f.state, 4);
                 if (ClientBook.ticks - landSound > 3) {
                     landSound = (int) ClientBook.ticks;
-                    mc.level.playLocalSound(f.to.x, f.to.y, f.to.z, ModRegistry.SOUND_LAND.get(), SoundSource.BLOCKS, 0.5f, 0.9f + mc.level.random.nextFloat() * 0.2f, false);
+                    mc.level.playLocalSound(f.to.x, f.to.y, f.to.z, ModRegistry.SOUND_LAND.get(), SoundSource.BLOCKS, 0.5f, 0.85f + mc.level.random.nextFloat() * 0.3f, false);
+                    if (mc.level.random.nextInt(3) == 0) own(f.state, f.to, false);
                     Chime.settle(f.to);
                 }
             }
@@ -154,6 +156,14 @@ final class Flight {
                 if (h.goal != null) h.at = h.at == null ? h.goal : h.at.lerp(h.goal, 0.35);
             }
         });
+    }
+
+    /** The sound that the block itself has in the game, low. */
+    private static void own(BlockState s, Vec3 at, boolean off) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || !Config.SOUNDS.get()) return;
+        var type = s.getSoundType();
+        level.playLocalSound(at.x, at.y, at.z, off ? type.getBreakSound() : type.getPlaceSound(), SoundSource.BLOCKS, type.getVolume() * 0.45f, type.getPitch() * (0.75f + level.random.nextFloat() * 0.3f), false);
     }
 
     private static void dust(BlockPos p, BlockState s, int n) {
