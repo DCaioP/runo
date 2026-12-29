@@ -9,16 +9,23 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 import runo.Config;
+import runo.block.MonolithBlock;
 import runo.block.MonolithBlockEntity;
 import runo.compat.Networks;
 import runo.core.*;
@@ -691,14 +698,23 @@ public final class Grimoire {
             }
             case LINK -> {
                 if (!ready(p, d, Page.LINK)) return;
-                if (p.level().getBlockEntity(pos) instanceof MonolithBlockEntity) return;
+                var seen = p.level().getBlockState(pos);
+                if (seen.getBlock() instanceof MonolithBlock) { // farther than the hand goes: in reach, the stone itself is touched
+                    if (!touches(p, pos)) say(p, Tone.BAD, "guarded");
+                    else if (p.level().getBlockEntity(pos.below(seen.getValue(MonolithBlock.PART))) instanceof MonolithBlockEntity m) tie(p, m);
+                    return;
+                }
                 boolean net = Networks.isNetwork(p.level(), pos);
                 var be = p.level().getBlockEntity(pos);
                 if (!net && (be == null || !be.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent())) {
                     say(p, Tone.BAD, "bad_link");
                     return;
                 }
-                if (!p.level().mayInteract(p, pos)) return;
+                if (!touches(p, pos)) {
+                    say(p, Tone.BAD, "guarded");
+                    return;
+                }
+                if (be instanceof BaseContainerBlockEntity box && !box.canOpen(p)) return; // under a lock, and it says so itself
                 d.link = GlobalPos.of(p.level().dimension(), pos.immutable());
                 d.changed();
                 d.billNow = true;
@@ -709,6 +725,13 @@ public final class Grimoire {
                 chapter(p, "linked");
             }
         }
+    }
+
+    /** Whether the land lets them use what is there. It is far, but whoever ties it has the hand in it from then on: it is asked for as a hand that touches it asks. */
+    private static boolean touches(ServerPlayer p, BlockPos pos) {
+        if (!p.level().mayInteract(p, pos)) return false;
+        var asked = ForgeHooks.onRightClickBlock(p, InteractionHand.MAIN_HAND, pos, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+        return !asked.isCanceled() && asked.getUseBlock() != Event.Result.DENY;
     }
 
     /** The drawing a point is in, to see it as it is seen. */

@@ -71,7 +71,7 @@ First release.
   is lit, and so is the side of the Stake's area that is being aimed at, even through the ground.
 - The Monolith, and the Heart of the Mountain that improves it. It holds eight drafts and does one after the other, for works too big to be drawn at once.
 - The Link ties the book to a chest or to a network of Applied Energistics 2: by using it on any block of the network, or by putting the book in the slot of a wireless
-  access point. Used on a Monolith it ties the stone as well, and a network that touches the stone needs no link at all. Both say when they are out of reach.
+  access point. Land with an owner and chests under a lock answer it as they answer a hand that touches them. Used on a Monolith, from near or from afar, it ties the stone as well, and a network that touches the stone needs no link at all. Both say when they are out of reach.
   The book shows the next step: the place on the page bar where the Link goes, and then how to use it.
 - Telurite: shards from amethyst, nests to farm it. Fortune finds more of it in both. Full grown amethyst shows specks of gold, whatever the resource pack.
   Very rarely a new geode already has a nest, its heart of gold (`nestChance` in the server config; land already explored stays as it is).

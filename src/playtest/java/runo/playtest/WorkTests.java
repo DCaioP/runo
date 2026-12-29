@@ -1824,6 +1824,42 @@ public final class WorkTests {
         });
     }
 
+    /** To tie a chest is to have the hand in it: land with an owner says no from afar as it does from near, and so does a chest under a lock. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void the_link_asks_who_the_chest_is_of(GameTestHelper t) {
+        var b = new Bench(t);
+        b.flat(8);
+        b.set(30, 9, 30, Blocks.CHEST);
+        var at = b.abs(30, 9, 30);
+        var m = monolith(b, 34, 9, 30);
+        b.page(Page.LINK);
+        Runnable link = () -> Grimoire.point(b.player, runo.net.ToServer.Use.LINK, at, Direction.UP, 0);
+        java.util.function.Consumer<net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock> no = e -> {
+            if (e.getEntity() == b.player) e.setCanceled(true);
+        };
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(no);
+        try {
+            link.run();
+            b.check(b.data.link == null, "somebody else's chest was tied");
+        } finally {
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(no);
+        }
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("Lock", "key");
+        b.level.getBlockEntity(at).load(tag);
+        link.run();
+        b.check(b.data.link == null, "a chest under a lock was tied");
+        b.level.getBlockEntity(at).load(new net.minecraft.nbt.CompoundTag());
+        link.run();
+        b.check(b.data.link != null && b.data.link.pos().equals(at), "one's own chest is tied");
+        // From farther than the hand goes the stone is tied as well, by any of its parts.
+        Grimoire.point(b.player, runo.net.ToServer.Use.LINK, m.getBlockPos().above(2), Direction.UP, 0);
+        b.check(b.data.link.equals(m.link()), "the stone is tied from afar");
+        Grimoire.point(b.player, runo.net.ToServer.Use.LINK, m.getBlockPos(), Direction.UP, 0);
+        b.check(m.link() == null, "and let go");
+        b.done();
+    }
+
     /** The button that picks blocks: from the bag, or a stack out of the base, and never out of nothing. */
     @GameTest(template = T, timeoutTicks = 100)
     public static void a_block_for_the_hand(GameTestHelper t) {

@@ -121,6 +121,7 @@ rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um dep
 - Contar e tirar pelo armazenamento da rede; cortar devolve para a rede (cheia: mochila; cheia também: a obra para, nunca joga no chão).
 - Fabricar o que falta pelo serviço de fabricação da rede. FE da rede pelo Applied Flux (`FluxKey`), opcional.
 - Sem Applied, o Elo liga num baú. O mod funciona sem o Applied instalado.
+- Ligar de longe é pôr a mão ali: o servidor pergunta ao dono do terreno como num clique de perto (`RightClickBlock`), e baú trancado continua trancado.
 
 ## Jornada
 | Capítulo | Item | O que faz | Receita (a calibrar) |
