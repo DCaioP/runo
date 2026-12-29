@@ -947,6 +947,27 @@ public final class WorkTests {
         });
     }
 
+    /** With nothing in the bag: the bill says it is all there, and so it has to be. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void dirt_turns_to_grass_with_what_it_is(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        for (int x = 10; x < 30; x++) for (int z = 10; z < 30; z++) b.set(x, 8, z, Blocks.DIRT);
+        b.data.palette.add(Blocks.GRASS_BLOCK.defaultBlockState());
+        b.same(b.has(Items.DIRT) + b.has(Items.GRASS_BLOCK), 0, "earth in the bag");
+        b.op(Page.MOSS, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 0, 4);
+        int all = b.draftSize();
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.check(all > 40, "it paints: " + all);
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            b.check(b.at(20, 8, 20).is(Blocks.GRASS_BLOCK), "and it is grass");
+            b.same(b.has(Items.DIRT) + b.has(Items.GRASS_BLOCK), 0, "earth in the bag after it");
+            b.done();
+        });
+    }
+
     /** What grows goes, and a tree goes whole; a field and a cabin have an owner. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void what_is_cut_was_wild(GameTestHelper t) {

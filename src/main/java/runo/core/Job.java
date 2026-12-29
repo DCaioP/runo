@@ -365,6 +365,8 @@ public final class Job {
         int cost = open ? Config.PLACE.get() : Config.PAINT.get();
         if (!undo && w.power().stored() < cost) return stop(Status.NO_ENERGY);
         var found = gift ? new Found(want, ItemStack.EMPTY) : find(w.stock(), want, price, todo.map.loose.contains(p));
+        var itself = open ? ItemStack.EMPTY : Cost.substitute(want);
+        if (found == null && !itself.isEmpty() && there.getBlock().asItem() == itself.getItem()) found = new Found(want, itself); // dirt that turns to grass pays with what it is
         if (found == null) {
             if (undo) {
                 drop(p, Skip.NO_ITEM);
