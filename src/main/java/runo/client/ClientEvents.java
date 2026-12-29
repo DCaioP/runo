@@ -120,6 +120,7 @@ public final class ClientEvents {
             Plumes.tick();
             Lifted.tick();
             Scenes.tick();
+            Spyglass.tick();
             Chime.tick();
         }
 
@@ -203,7 +204,7 @@ public final class ClientEvents {
         public static void click(InputEvent.InteractionKeyMappingTriggered e) {
             var mc = Minecraft.getInstance();
             if (mc.player == null) return;
-            if (e.isUseItem() ? Gesture.use() : e.isAttack() && Gesture.hit()) {
+            if (e.isUseItem() ? Gesture.use() || Spyglass.use(e.getHand()) : e.isAttack() && (Gesture.hit() || Spyglass.hit())) {
                 e.setSwingHand(false);
                 e.setCanceled(true);
                 return;

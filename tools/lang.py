@@ -43,6 +43,17 @@ w('runo.tip.hourglass.most', 'Up to %s in each place for tools, in the grimoire 
 w('runo.tip.plume', 'With the grimoire open, you fly', 'Com o grimório aberto, você voa')
 w('runo.tip.plume.where', 'Takes one of the places in Tools. In the air, %s FE/s', 'Ocupa um espaço de Ferramentas. No ar, %s FE/s')
 
+# ---- the spyglass, everything of it but the guide
+w('item.runo.telurite_spyglass', 'Telurite Spyglass', 'Luneta de Telurita')
+w('runo.tip.spyglass', 'With a block in your hand, you place it as far as you can see: %s blocks', 'Com um bloco na mão, você coloca até onde enxerga: %s blocos')
+w('runo.tip.spyglass.where', 'A power: it takes a place among the tools of the grimoire. Each block costs %s FE', 'Um poder: ocupa um lugar entre as ferramentas do grimório. Cada bloco custa %s FE')
+w('runo.hint.far', '{use} far away: place   {hit} far away: take back yours', '{use} de longe: colocar   {hit} de longe: tirar o seu')
+w('runo.hud.no_fit', 'does not fit here', 'não cabe aqui')
+w('runo.hud.take_back', '%s: take it back', '%s: tirar de volta')
+w('runo.say.guarded', 'That land is protected', 'Esse terreno é protegido')
+w('subtitles.runo.grimoire.far', 'Block goes far', 'Bloco vai longe')
+w('subtitles.runo.grimoire.far_back', 'Block comes back', 'Bloco volta')
+
 # ---- keys
 w('key.categories.runo', 'Runo', 'Runo')
 w('key.runo.book', 'Open or close the grimoire (sneak: put away)', 'Abrir ou fechar o grimório (agachando: guardar)')
@@ -435,6 +446,7 @@ GUIDE = [
         t('The rune you choose turns into a tool in your hand. Close the book and your hotbar is back.', 'A runa escolhida vira uma ferramenta na sua mão. Feche o livro e a sua barra de itens volta.'),
         t('There are two page bars, so every page fits. {bar} goes to the other one, and so does {sprint} + wheel.', 'São duas barras de páginas, e cabe tudo. {bar} passa para a outra, e {sprint} + roda também.'),
         t('To put a block by hand, aim at one like it and press the {pick}: it goes to your hand, from the bag or from the base. The page brings the rune back.', 'Para colocar um bloco à mão, mire num igual e aperte o {pick}: ele vai para a sua mão, da mochila ou da base. A página traz a runa de volta.'),
+        t('Later, from afar too: the Telurite Spyglass, in Better covers.', 'Mais tarde, de longe também: a Luneta de Telurita, em Capas melhores.'),
         h('To fly', 'Para voar'),
         t('A Telurite Plume goes in Tools too, and takes a place there. While the book is open you fly: {jump} twice. In the air it spends {flight} FE per second. When it ends, you come down slowly.',
           'A Pluma de Telurita também vai em Ferramentas, e ocupa um espaço. Com o livro aberto você voa: {jump} duas vezes. No ar ela gasta {flight} FE por segundo. Quando acaba, você desce devagar.'),
@@ -587,7 +599,10 @@ GUIDE = [
         r('telurite_hourglass'),
         t('Telurite Hourglass: each one makes the work {hourglass}% faster. Up to {hourglasses} fit in each free place of Tools, on the Pages leaf, and the Monolith has places like those.', 'Ampulheta de Telurita: cada uma deixa a obra {hourglass}% mais rápida. Cabem até {hourglasses} em cada espaço livre de Ferramentas, na folha Páginas, e o Monólito tem espaços iguais.'),
         t('There are {places} places, for tools, hourglasses and powers. One tool that does the work of three leaves more of them for hourglasses.', 'São {places} espaços, para ferramentas, ampulhetas e poderes. Uma ferramenta que faz o trabalho de três deixa mais espaço para ampulhetas.'),
-        t('Tools count too: with diamond, netherite and Efficiency the cutting goes faster than with iron. Point at the pace, over the places, to see the reckoning.', 'A ferramenta também conta: com diamante, netherita e Eficiência o corte vai mais rápido que com ferro. Aponte para o ritmo, em cima dos espaços, para ver a conta.')]),
+        t('Tools count too: with diamond, netherite and Efficiency the cutting goes faster than with iron. Point at the pace, over the places, to see the reckoning.', 'A ferramenta também conta: com diamante, netherita e Eficiência o corte vai mais rápido que com ferro. Aponte para o ritmo, em cima dos espaços, para ver a conta.'),
+        r('telurite_spyglass'),
+        t('Telurite Spyglass: a power. It takes a place among the tools, and works while it is there. Aim at a block, press the {pick} to have one like it in your hand, and the {use} puts it up to {handreach} blocks away, for the block and {place} FE.', 'Luneta de Telurita: um poder. Ela ocupa um lugar entre as ferramentas e vale enquanto estiver ali. Mire num bloco, aperte o {pick} para ter um igual na mão, e o {use} coloca a até {handreach} blocos de distância, pelo bloco e {place} FE.'),
+        t('From afar the {hit} only takes back what you placed that way, until the book is closed. It breaks nothing else, and opens no door or chest.', 'De longe, o {hit} só tira de volta o que você colocou assim, até o livro fechar. Não quebra mais nada, nem abre porta ou baú.')]),
     ('monolith', 'monolith', 'delivered', 'The Monolith', 'O Monólito', [
         r('monolith'),
         t('The Monolith does the big works alone, even when you leave.', 'O Monólito faz as obras grandes sozinho, mesmo quando você sai.'),

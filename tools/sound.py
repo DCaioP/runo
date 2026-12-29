@@ -943,6 +943,23 @@ def touch():
     return s.out(.7, .35)
 
 
+def far():
+    """A block leaves for far away: a string let go, a short breath, and wood that answers from the other side. It comes many times in a row, so it is small, and every one of them is another. Only re and la, for the game moves it along the scale."""
+    s, n = Score(1.3), TAKE % 5
+    s.run('harp', ('D5 A5', 'A4 D5', 'A5 D6', 'A4 A5', 'D5 D6')[n], 0, (.05, .06, .045, .055, .05)[n], .34, .8, wide=.3, far=.4, up=.1).hit('strap', 0, .2, O.R.uniform(1.1, 1.3), .3, pan=-.1)
+    s.add(wind(.3, 500, 2400, .55, .5), .01, .17, far=.5).hit(('log high', 'frame small', 'log high', 'tek', 'frame small')[n], .13, .3, (.94, 1.0, 1.06, .8, .9)[n], .4, pan=O.R.uniform(-.2, .2), far=.6)
+    s.hit('chimes', .12, .05, O.R.uniform(1.1, 1.3), .6, .3, .8)
+    if n in (1, 3): s.play('psaltery', 'A5', .06, .5, .1, .03, .4, FALL, .2, .8)
+    return s.out(1.2, .42)
+
+
+def far_back():
+    """And comes back: the same string from the top, and the hand that catches it."""
+    s, n = Score(1.2), TAKE % 3
+    s.add(wind(.3, 2200, 450, .5, .3), 0, .17, far=.5).run('harp', ('A5 D5', 'D5 A4', 'D6 A5')[n], .02, .06, .3, .8, wide=-.3, far=.5).hit('cloth', .12, .34, O.R.uniform(1.0, 1.15), .4).hit('frame tap', .13, .34, (.9, 1, .95)[n], .4, far=.3)
+    return s.out(1.1, .4)
+
+
 def learnt():
     """A lesson done: the name, among friends."""
     s = Score(4.2)
@@ -966,6 +983,7 @@ ALL = {
     **{f'grimoire/brush_{r}': (lambda r=r: brush(r), -24, 6, WIDE) for r in HELD}, **{f'grimoire/tone_{w}': (lambda w=w: tones(w), -21, 2, BOTH) for w in TONES},
     'grimoire/stake': (stake, -18.5, 3, BOTH), 'grimoire/mirror': (mirror, -18, 2, WIDE), 'grimoire/copy': (copy, -15.5, 1, BOTH), 'grimoire/link': (link, -17, 1, BOTH),
     'grimoire/charge': (charge, -16.5, 1, BOTH), 'grimoire/erase': (erase, -19, 1, BOTH), 'grimoire/note': (note, -20, 2, WIDE), 'grimoire/write': (write, -25, 3, WIDE),
+    'grimoire/far': (far, -23, 5, BOTH), 'grimoire/far_back': (far_back, -23, 3, BOTH),
     'grimoire/touch': (touch, -22, 3, WIDE), 'grimoire/refuse': (refuse, -19, 1, WIDE),
     'work/start': (start, -13, 1, BOTH), 'work/rewind': (rewind, -15.5, 1, BOTH), 'work/deliver': (deliver, -13, 1, BOTH), 'work/finish': (finish, -11.5, 1, BOTH), 'work/done': (done, -16, 1, WIDE), 'work/fail': (fail, -16.5, 1, BOTH),
     'work/cut': (cut, -21, 9, ONE), 'work/land': (land, -20.5, 9, ONE), 'work/note': (tone, -20, 3, ONE), 'work/lift': (house_lifts, -14, 1, ONE), 'work/let_down': (house_lands, -12, 1, ONE),

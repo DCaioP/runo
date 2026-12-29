@@ -136,6 +136,7 @@ public final class Grimoire {
         if (d.open == open) return;
         d.open = open;
         d.bare = false;
+        FarHand.forget(p.getUUID());
         d.stamp++;
         if (open) {
             sendAll(p, d);

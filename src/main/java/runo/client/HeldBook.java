@@ -106,18 +106,28 @@ final class HeldBook {
     /** The tools go round it, each at its own work, and over them the hourglasses: one for each place that has some, larger and with more grains of light the more there are. */
     private static void tools(PoseStack ps, MultiBufferSource buffers, int light, Floating.Held held, Vector3f c, float open, double t) {
         var mc = Minecraft.getInstance();
-        int[] all = Floating.places(held.h.tools(), s -> Rack.isTool(s) || Rack.isGift(s) && !s.is(Plumes.ITEM.getItem())), glasses = Floating.places(held.h.tools(), Rack::isGlass);
+        int[] all = Floating.places(held.h.tools(), Rack::isTool), glasses = Floating.places(held.h.tools(), Rack::isGlass);
         for (int k = 0; k < all.length; k++) {
             int i = all[k];
             var s = held.h.tools().get(i);
-            if (Rack.isTool(s) && held.h.working()) continue; // it is out, at the work
+            if (held.h.working()) continue; // it is out, at the work
             double g = t * 0.8 + k * Math.PI * 2 / all.length;
             ps.pushPose();
             ps.translate(c.x + Math.cos(g) * 0.33 * open, c.y - 0.01 + Math.sin(g) * -0.045 + Math.sin(t * 1.9 + i * 2) * 0.012, c.z + Math.sin(g) * 0.17 * open);
-            if (Rack.isTool(s)) Floating.dance(ps, s, i, t);
+            Floating.dance(ps, s, i, t);
             float size = 0.135f * open;
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
+            ps.popPose();
+        }
+        if (Spyglass.in(held.h.tools())) {
+            double g = -Math.PI / 2 + Math.sin(t * 0.31) * 1.2; // behind the book, not to hide the page
+            ps.pushPose();
+            ps.translate(c.x + Math.cos(g) * 0.34 * open, c.y + 0.1 + Math.sin(t * 1.3) * 0.01, c.z + Math.sin(g) * 0.15 * open);
+            Spyglass.peer(ps, held.h.entity(), t);
+            float size = 0.125f * open;
+            ps.scale(size, size, size);
+            mc.getItemRenderer().renderStatic(Spyglass.ITEM, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, 0);
             ps.popPose();
         }
         if (Plumes.in(held.h)) {

@@ -241,6 +241,19 @@ public final class ToClient {
         }
     }
 
+    /** Somebody put a block from afar, or took it back. */
+    public record Far(int entity, boolean back, BlockPos at, BlockState state) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeVarInt(entity).writeBoolean(back);
+            b.writeBlockPos(at).writeVarInt(Block.getId(state));
+        }
+
+        static Far read(FriendlyByteBuf b) {
+            return new Far(b.readVarInt(), b.readBoolean(), b.readBlockPos(), Block.stateById(b.readVarInt()));
+        }
+    }
+
     /** What somebody's hands are doing, passed on as it came. */
     public record Doing(int entity, ToServer.Doing what) implements Net.Packet {
         @Override

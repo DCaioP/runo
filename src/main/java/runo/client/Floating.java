@@ -232,14 +232,14 @@ final class Floating {
         }
     }
 
-    /** The tools circle the book, and go down to the work when there is any; the gifts go round with them, and stay. */
+    /** The tools circle the book, and go down to the work when there is any. Each gift has a way of its own. */
     private static void tools(Held o, float partial, Vec3 cam, PoseStack base, MultiBufferSource buffers, int light) {
         var mc = Minecraft.getInstance();
         float open = Mth.lerp(partial, o.openBefore, o.open), out = Mth.lerp(partial, o.outBefore, o.out);
         if (open < 0.05f || out < 0.3f) return;
         double t = Light.time();
         boolean mine = mc.player != null && o.h.entity() == mc.player.getId() && mc.options.getCameraType().isFirstPerson();
-        int[] all = places(o.h.tools(), s -> Rack.isTool(s) || Rack.isGift(s) && !s.is(Plumes.ITEM.getItem()));
+        int[] all = places(o.h.tools(), Rack::isTool);
         for (int k = 0; k < all.length; k++) {
             int i = all[k];
             ItemStack s = o.h.tools().get(i);
@@ -254,12 +254,13 @@ final class Floating {
             ps.last().normal().set(base.last().normal());
             ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
             ps.mulPose(Axis.YP.rotation((float) -g + (float) (down * t * 9)));
-            if (down < 0.05f && Rack.isTool(s)) dance(ps, s, i, t);
+            if (down < 0.05f) dance(ps, s, i, t);
             ps.mulPose(Axis.ZP.rotationDegrees(down * (float) (Math.sin(t * 16 + i) * 50) + 10));
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, down > 0.5f ? LightTexture.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
         }
         if (Plumes.in(o.h)) plume(o, open, cam, base, buffers, mine);
+        if (Spyglass.in(o.h.tools())) spyglass(o, open, cam, base, buffers, light, mine);
         int[] glasses = places(o.h.tools(), Rack::isGlass);
         for (int i = 0; i < glasses.length; i++) {
             var at = glassAt(o, i, glasses.length, open, t);
@@ -291,6 +292,19 @@ final class Floating {
         float size = (mine ? 0.145f : 0.3f) * open;
         ps.scale(size, size, size);
         Minecraft.getInstance().getItemRenderer().renderStatic(Plumes.ITEM, ItemDisplayContext.FIXED, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ps, buffers, Minecraft.getInstance().level, 0);
+    }
+
+    /** Outside all the rest, looking about. Whoever has the book before them has it behind the book: from so near it would hide the page. */
+    private static void spyglass(Held o, float open, Vec3 cam, PoseStack base, MultiBufferSource buffers, int light, boolean mine) {
+        double t = Light.time(), g = mine ? Math.atan2(o.at.z - cam.z, o.at.x - cam.x) + Math.sin(t * 0.31) * 1.2 : -t * 0.28;
+        var ps = new PoseStack();
+        ps.last().pose().set(base.last().pose());
+        ps.last().normal().set(base.last().normal());
+        ps.translate(o.at.x + Math.cos(g) * 0.46 * open - cam.x, o.at.y + (mine ? 0.2 : 0.3) + Math.sin(t * 1.3) * 0.03 - cam.y, o.at.z + Math.sin(g) * 0.46 * open - cam.z);
+        Spyglass.peer(ps, o.h.entity(), t);
+        float size = (mine ? 0.18f : 0.3f) * open;
+        ps.scale(size, size, size);
+        Minecraft.getInstance().getItemRenderer().renderStatic(Spyglass.ITEM, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, Minecraft.getInstance().level, 0);
     }
 
     static final ItemStack GLASS = new ItemStack(runo.registry.ModRegistry.HOURGLASS.get());

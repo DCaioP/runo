@@ -54,6 +54,9 @@ First release.
 - The Telurite Plume: with it in the book, in one of its places, and the book open, one flies as in creative, and draws from the air. It costs 1000 FE for each second in the air
   (`flight` in the server config) and nothing on the ground. However it ends, by closing the book or by running out of energy, one comes down slowly and lands unhurt. Whoever already
   flies by other means, such as a ring or an armour, is not charged and does not lose it.
+- The Telurite Spyglass, a power that takes a place among the tools of the book: with a block in the hand and the rune put aside, blocks are placed as far as one can see, up to 64 away (`handReach` in the
+  server config), for the block and the price of laying it. The block is seen there first, turned as it will be, with how far it is. It only places: from afar nothing is opened, pressed or
+  broken, but for what was put there by mistake since the book was opened, which the left button brings back. Land with an owner answers as it does for any hand.
 - Sounds and music of its own, played by an orchestra: while a work goes on there is music, in three layers that come in as the land grows, and each block
   that settles plays along at the beat. There are five musics, a march, a dance, a procession, a chase and a morning, each called by an order of its own, and no work has the one of the
   last two; a long work goes from one to another. Every rune has the voice of what it does, strokes that follow each other climb a scale, a hand that

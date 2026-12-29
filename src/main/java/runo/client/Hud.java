@@ -68,6 +68,7 @@ final class Hud {
             if (shown > 0.6f && (mc.screen == null || mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) {
                 if (ClientBook.book.pages().stream().allMatch(ItemStack::isEmpty)) center(g, mc.font, Component.translatable("runo.hud.no_pages", key(Keys.PAGES)), w / 2, h - 58 - LIFT, 0xFFF0C0, 1);
                 pointer(g, mc, w, h);
+                Spyglass.pointer(g, mc, w, h);
                 bill(g, mc.font, w, h);
                 Modes.draw(g, mc.font, partial, w, h);
                 if (Config.HINTS.get()) hints(g, mc.font, w, h);
@@ -603,6 +604,7 @@ final class Hud {
         int room = Math.min(170, w / 4);
         var rows = new ArrayList<net.minecraft.util.FormattedCharSequence>();
         for (var part : Words.hints("runo.hint." + (bare ? "hand" : reaping ? p == Page.PLUMB ? "mirror" : "reap" : p == Page.PLATE && Gesture.grove > 0 ? "grove" : p == Page.SLOPE && Gesture.ramp > 0 ? "steps" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
+        if (bare && Spyglass.ready()) for (var part : Words.hints("runo.hint.far")) rows.addAll(f.split(Component.literal(part), room));
         if (p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.plate", key(Keys.MODE)), room));
         if (p == Page.MOSS || p == Page.SEED) rows.addAll(f.split(Component.translatable("runo.hud.choose", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
         if (p == Page.TRAIL) rows.addAll(f.split(Component.translatable("runo.hud.molds", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
@@ -647,7 +649,7 @@ final class Hud {
         }
     }
 
-    private static void center(GuiGraphics g, Font f, @Nullable Component c, int x, int y, int rgb, float a) {
+    static void center(GuiGraphics g, Font f, @Nullable Component c, int x, int y, int rgb, float a) {
         if (c == null || a < 0.04f) return;
         int tw = f.width(c), o = (int) (a * 255) << 24;
         g.fill(x - tw / 2 - 4, y - 2, x + tw / 2 + 4, y + 10, (int) (a * 110) << 24 | 0x140C0A);

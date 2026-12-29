@@ -40,6 +40,7 @@ public final class Net {
         server(ToServer.Pick.class, ToServer.Pick::read, ToServer.Pick::handle);
         server(ToServer.Weigh.class, ToServer.Weigh::read, ToServer.Weigh::handle);
         server(ToServer.Keep.class, ToServer.Keep::read, ToServer.Keep::handle);
+        server(ToServer.Far.class, ToServer.Far::read, ToServer.Far::handle);
         client(ToClient.Book.class, ToClient.Book::read);
         client(ToClient.DraftPart.class, ToClient.DraftPart::read);
         client(ToClient.Bills.class, ToClient.Bills::read);
@@ -52,6 +53,7 @@ public final class Net {
         client(ToClient.Doing.class, ToClient.Doing::read);
         client(ToClient.Molds.class, ToClient.Molds::read);
         client(ToClient.Stores.class, ToClient.Stores::read);
+        client(ToClient.Far.class, ToClient.Far::read);
     }
 
     private static <T extends Packet> void server(Class<T> type, Function<FriendlyByteBuf, T> read, BiConsumer<T, ServerPlayer> handle) {

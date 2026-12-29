@@ -12,7 +12,7 @@ import static runo.playtest.Playtest.*;
 /** Drawing must give back what it takes: a leak in the lights once ate a gigabyte in twenty seconds, and no other scene noticed. */
 final class LeakScene {
     /** Megabytes the whole game holds, Java's and everybody else's; 0 where the system does not say. */
-    private static long held() {
+    static long held() {
         try {
             for (var l : Files.readAllLines(Path.of("/proc/self/status"))) if (l.startsWith("VmRSS")) return Long.parseLong(l.replaceAll("\\D", "")) / 1024;
         } catch (IOException e) {

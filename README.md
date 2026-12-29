@@ -146,6 +146,14 @@ For whoever has moved a mountain already, the **Telurite Plume**: put it among t
 
 </td>
 </tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/spyglass.gif" width="60" alt=""></td>
+<td>
+
+The **Telurite Spyglass** is a power: it takes a place among the tools of the book. With a block in your hand, you place it as far as you can see, up to 64 blocks away, for the block and a little energy. You see it there before you click, turned as it will be. It only places blocks: from afar no door opens, and nothing breaks but what you just put by mistake.
+
+</td>
+</tr>
 </table>
 
 ## Getting started
