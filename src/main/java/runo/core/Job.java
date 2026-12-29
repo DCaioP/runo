@@ -79,6 +79,8 @@ public final class Job {
     public final Map<Skip, Integer> skipped = new EnumMap<>(Skip.class);
 
     private long[] cuts, fills;
+    /** What is still to be put that nothing else can stand in for, by its line on the bill: what is buried must not use it up. */
+    private final it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<Item> exact = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<>();
     private int cutAt, fillAt;
     private boolean secondPass;
     private final LongArrayList later = new LongArrayList();
@@ -113,6 +115,7 @@ public final class Job {
             long p = e.getLongKey();
             if (todo.isPinned(p)) continue;
             (e.getValue().isAir() ? c : f).add(p);
+            if (!e.getValue().isAir() && !todo.map.loose.contains(p)) exact.addTo(Bill.line(e.getValue()), Cost.of(e.getValue()).item().getCount());
         }
         cuts = c.toLongArray();
         fills = f.toLongArray();
@@ -179,8 +182,11 @@ public final class Job {
             if (!moving && fillAt < fills.length && budget >= 1) {
                 any = true;
                 status = Status.WORKING;
-                if (stepFill(w, t, fills[fillAt])) fillAt++;
+                long p = fills[fillAt];
+                var want = todo.map.loose.contains(p) ? null : todo.map.get(p);
+                if (stepFill(w, t, p)) fillAt++;
                 else if (status == Status.NO_MATERIAL && cutAt < cuts.length && cutStatus == Status.WORKING) status = Status.WORKING; // what is cut next may be what is missing
+                if (want != null && todo.map.get(p) == null) exact.addTo(Bill.line(want), -Cost.of(want).item().getCount());
             }
             if (cutStatus != Status.WORKING) status = cutStatus;
             if (!any) break;
@@ -334,22 +340,34 @@ public final class Job {
 
     @Nullable
     private Found find(Stock stock, BlockState want, Cost.Price price, boolean loose) {
-        if (stock.count(price.item().getItem()) >= price.item().getCount()) return new Found(want, price.item());
+        boolean spare = !loose || spare(stock, want) > 0;
+        if (spare && stock.count(price.item().getItem()) >= price.item().getCount()) return new Found(want, price.item());
         var swap = swaps.get(want);
-        if (swap != null && stock.count(swap) > 0) return new Found(want, new ItemStack(swap));
+        if (spare && swap != null && stock.count(swap) > 0) return new Found(want, new ItemStack(swap));
         var sub = Cost.substitute(want);
-        if (!sub.isEmpty() && stock.count(sub.getItem()) > 0) return new Found(want, sub);
+        if (spare && !sub.isEmpty() && stock.count(sub.getItem()) > 0) return new Found(want, sub);
         if (!loose) return null;
         Block best = null;
         long most = 0;
+        boolean free = false;
         for (var b : Bill.fillers()) {
             long n = b.asItem() == Items.AIR ? 0 : stock.count(b.asItem());
-            if (n > most) {
-                most = n;
+            if (n == 0) continue;
+            long left = Math.min(n, spare(stock, b.defaultBlockState()));
+            if (free ? left > most : left > 0 || n > most) { // with nothing to spare, better to go on for as long as it lasts
+                free |= left > 0;
+                most = free ? left : n;
                 best = b;
             }
         }
         return best == null ? null : new Found(best.defaultBlockState(), new ItemStack(best));
+    }
+
+    /** How much of what pays for a block would be left over after everything that has to be made of just that. */
+    private long spare(Stock stock, BlockState of) {
+        var line = Bill.line(of);
+        var twin = Cost.alsoPays(line);
+        return stock.count(line) + (twin == Items.AIR ? 0 : stock.count(twin)) - exact.getInt(line);
     }
 
     /** Puts down what is in the air; {@code now} forces it, when the job stops. */

@@ -73,6 +73,12 @@ public final class Bill {
         return b;
     }
 
+    /** On which line of the bill a block is. */
+    public static Item line(BlockState want) {
+        var price = Cost.of(want);
+        return price.free() || price.impossible() ? Items.AIR : payer(want, price);
+    }
+
     /** Grass is billed as dirt: that is what a survival stock holds, and grass grows back. */
     private static Item payer(BlockState want, Cost.Price price) {
         var sub = Cost.substitute(want);
