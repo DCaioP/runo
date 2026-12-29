@@ -25,7 +25,7 @@ PRIMER = 'apprentice_grimoire'
 BUDS = ['small_telurite_bud', 'medium_telurite_bud', 'large_telurite_bud', 'telurite_cluster']
 
 # ---- models
-for i in PAGES + ['telurite_shard', 'heart_of_the_mountain', 'telurite_hourglass']:
+for i in PAGES + ['telurite_shard', 'heart_of_the_mountain', 'telurite_hourglass', 'telurite_plume']:
     m = {'parent': 'item/generated', 'textures': {'layer0': f'{T}item/{i}'}}
     asset(f'models/item/{i}', m)
 for i in BOOKS + [PRIMER]:
@@ -98,7 +98,7 @@ asset('particles/glyph', {'textures': [f'{T}glyph_{i}' for i in range(8)]})
 # The files and which there are come from tools/sound.py. A sound that has no line of its own for those who read instead of listening borrows one.
 SAID = {'grimoire.leaf_next': 'grimoire.page', 'grimoire.leaf_back': 'grimoire.page', 'grimoire.erase': 'grimoire.close', 'grimoire.mirror': 'grimoire.stake', 'work.rewind': 'work.start', 'work.deliver': 'work.start', 'work.done': 'work.finish',
         **{f'grimoire.draw_{r}': 'grimoire.draw' for r in sound.RUNES}}
-SILENT = {'grimoire.note', 'grimoire.write', 'grimoire.touch', 'grimoire.refuse', 'work.note', 'lesson.done', 'work.ground', 'work.pulse', 'work.glory', *(f'grimoire.brush_{r}' for r in sound.HELD), *(f'grimoire.tone_{w}' for w in sound.TONES)}
+SILENT = {'grimoire.aloft', 'grimoire.note', 'grimoire.write', 'grimoire.touch', 'grimoire.refuse', 'work.note', 'lesson.done', 'work.ground', 'work.pulse', 'work.glory', *(f'grimoire.brush_{r}' for r in sound.HELD), *(f'grimoire.tone_{w}' for w in sound.TONES)}
 FAR = {'work.cut': 64, 'work.land': 64, 'work.note': 64, 'monolith.hum': 20, **{f'grimoire.tone_{w}': 64 for w in sound.TONES}}  # blocks away; 16 for the rest. Whoever draws a hill stands far from it
 EARLY = {'work.ground', 'work.pulse', 'work.glory'}  # read when the game starts, for the three have to begin at the same moment
 S = {}
@@ -109,8 +109,8 @@ for path, (_, _, many, ears) in sound.ALL.items():
         files = [f'runo:{path}{n + 1 if many > 1 else ""}{end}' for n in range(many)]
         S[k + end] = ({} if k in SILENT else {'subtitle': 'subtitles.runo.' + SAID.get(k, k)}) | {'sounds': [{'name': f} | more if more else f for f in files]}
         # Those the game picks one by one, for the same recording never to come twice in a row.
-        if k.startswith(('grimoire.draw_', 'grimoire.brush_')):
-            for n, f in enumerate(files): S[f'{k}.{n}'] = {**S[k + end], 'sounds': [f]}
+        if k.startswith(('grimoire.draw_', 'grimoire.brush_', 'grimoire.rise', 'grimoire.alight')):
+            for n, f in enumerate(files): S[f'{k}{end}.{n}'] = {**S[k + end], 'sounds': [f]}
 asset('sounds', S)
 
 # ---- recipes
@@ -150,6 +150,7 @@ data('recipes/monolith', {'type': 'forge:conditional', 'recipes': [
 shaped('heart_of_the_mountain', ['STS', 'TNT', 'SXS'], {'S': SH, 'T': i(T + 'telurite_block'), 'N': i('nether_star'), 'X': t('forge:ingots/netherite')})
 
 shaped('telurite_hourglass', ['DTD', 'GCG', 'DTD'], {'D': t('forge:gems/diamond'), 'T': i(T + 'telurite_block'), 'G': t('forge:glass'), 'C': i('clock')})
+shaped('telurite_plume', ['MTM', 'NHN', 'XTX'], {'M': i('phantom_membrane'), 'T': i(T + 'telurite_block'), 'N': i('nether_star'), 'H': i(T + 'heart_of_the_mountain'), 'X': t('forge:ingots/netherite')})
 
 # ---- loot
 SILK = {'condition': 'minecraft:match_tool', 'predicate': {'enchantments': [{'enchantment': 'minecraft:silk_touch', 'levels': {'min': 1}}]}}
@@ -232,6 +233,7 @@ adv('linked', T + 'link', 'first_work', CODE)
 adv('monolith', T + 'monolith', 'linked', has(T + 'monolith'))
 adv('delivered', T + 'telurite_block', 'monolith', CODE, 'goal')
 adv('heart', T + 'heart_of_the_mountain', 'delivered', has(T + 'heart_of_the_mountain'), 'goal')
+adv('plume', T + 'telurite_plume', 'heart', has(T + 'telurite_plume'), 'goal')
 adv('debt_settled', T + 'rune_mountain', 'heart', CODE, 'challenge')
 data('advancements/recipe_apprentice', {'criteria': has('minecraft:amethyst_shard'), 'rewards': {'recipes': [T + PRIMER]}})
 data('advancements/recipes', {'criteria': has(T + 'telurite_shard'), 'rewards': {'recipes': [T + r[:-5] for r in sorted(os.listdir(os.path.join(R, 'data/runo/recipes')))]}})

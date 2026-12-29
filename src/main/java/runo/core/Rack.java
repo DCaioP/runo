@@ -17,13 +17,17 @@ public final class Rack {
 
     public Rack(IItemHandler tools, int locked) {
         this.tools = tools;
-        this.locked = locked;
+        this.locked = locked >= 0 && isGift(tools.getStackInSlot(locked)) ? -1 : locked; // a power breaks nothing
     }
 
     public static boolean isTool(ItemStack s) {
         return !s.isEmpty() && s.getMaxStackSize() == 1 && (s.getItem() instanceof net.minecraft.world.item.DiggerItem || s.isDamageableItem()
                 || s.getItem() instanceof PickaxeItem || s.canPerformAction(net.minecraftforge.common.ToolActions.PICKAXE_DIG)
                 || s.canPerformAction(net.minecraftforge.common.ToolActions.SHOVEL_DIG) || s.canPerformAction(net.minecraftforge.common.ToolActions.AXE_DIG));
+    }
+
+    public static boolean isGift(ItemStack s) {
+        return s.getItem() instanceof Gift;
     }
 
     /** One use away from breaking counts as worn out: the book never destroys a tool. */
@@ -40,7 +44,7 @@ public final class Rack {
         for (int i = 0; i < tools.getSlots(); i++) {
             if (locked >= 0 && i != locked) continue;
             var s = tools.getStackInSlot(i);
-            if (s.isEmpty() || isWorn(s)) continue;
+            if (s.isEmpty() || isGift(s) || isWorn(s)) continue;
             boolean fits = s.isCorrectToolForDrops(state);
             if (!right && !fits) continue;
             float v = s.getDestroySpeed(state);

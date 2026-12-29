@@ -47,6 +47,9 @@ First release.
 - The player's own hands: the book hangs over the palm in either hand, a page turns into a tool with moving parts, and every action is felt in
   the hand that does it. Seen from outside, the tool is in the hand too, for oneself and for whoever is around. A small piece of land on the open pages shows what the page does.
 - The Telurite Hourglass: each one makes the work half as fast again, up to four in the book and four in a Monolith (`hourglassBonus` in the server config).
+- The Telurite Plume: with it in the book, in the place of a tool, and the book open, one flies as in creative, and draws from the air. It costs 1000 FE for each second in the air
+  (`flight` in the server config) and nothing on the ground. However it ends, by closing the book or by running out of energy, one comes down slowly and lands unhurt. Whoever already
+  flies by other means, such as a ring or an armour, is not charged and does not lose it.
 - Sounds and music of its own, played by an orchestra: while a work goes on there is music, in three layers that come in as the land grows, and each block
   that settles plays along at the beat. Every rune has the voice of what it does, strokes that follow each other climb a scale, a hand that
   goes on is a soft brush with a tune over it that changes instruments, no recording comes back at once, and the end of a work plays the

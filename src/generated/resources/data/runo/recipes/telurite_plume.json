@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MTM",
+    "NHN",
+    "XTX"
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:phantom_membrane"
+    },
+    "T": {
+      "item": "runo:telurite_block"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    },
+    "H": {
+      "item": "runo:heart_of_the_mountain"
+    },
+    "X": {
+      "tag": "forge:ingots/netherite"
+    }
+  },
+  "result": {
+    "item": "runo:telurite_plume",
+    "count": 1
+  }
+}

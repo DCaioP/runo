@@ -8,11 +8,11 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 - `docs/PUBLISHING.md`: lojas e lista de antes de cada versão. O Runo é o projeto de uma pessoa, que pensou a engenharia e responde por tudo, programado com o auxílio de IA: dizer sempre assim, sem esconder a IA. Para o Modrinth, perguntar à moderação antes.
 - `src/main/java/runo/`
   - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`). `Mold` é o molde da trilha, `Cast` o assenta numa linha com curvas, `Joints` liga cercas e muros antes de existirem.
-  - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar.
+  - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar. `Wings` é o voo da Pluma, só emprestado; `core/Gift` marca o item que dá um poder e vai entre as ferramentas.
   - `block/`: Monólito, ninho e brotos de telurita, e o ninho que nasce em geodo (`NestFeature`). `net/`: mensagens. `compat/`: AE2, Curios e JEI, todos opcionais.
   - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`, `MoldScreen` (onde se pinta o molde); `Reading` escreve as folhas, `Pen` as letras em
     runa, `Paper` a virada; `Lesson`/`Lessons`/`Field`/`Plot` são as aulas; `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen` são mão e ferramentas; `Finale` é a luz
-    que percorre a obra quando ela acaba; `Chime` escolhe a voz e a nota de cada som, e `Music` toca a música da obra.
+    que percorre a obra quando ela acaba; `Chime` escolhe a voz e a nota de cada som, e `Music` toca a música da obra; `Plumes` é o que se vê do voo.
 - `src/playtest/`: o robô que joga de verdade. `src/test/`: JUnit. As regras em servidor ficam nos GameTests.
 - `src/generated/`, texturas, sons, idiomas e modelos são **escritos por script**: `tools/lang.py`, `tools/data.py`, `tools/art.py`, `tools/logo.py`,
   `art/icones.py`. Altere o script e rode, não o arquivo gerado. As imagens animadas do README (`art/readme/`) saem de `tools/play/play.sh studio`
@@ -51,6 +51,9 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
   tempo (`T`) anota onde ele parou (`build/play/<pasta>.stuck`) e o fecha à força. Travar costuma ser o robô esperando por si mesmo: dentro do servidor, `server(...)` não espera de novo.
 - Geração de mundo: a cena `wild` roda sozinha, num mundo normal, e conta os ninhos em geodo. Mudança ali só vale para terreno novo.
 - Tela inclinada por pacote (Spatial GUI) muda onde o ponteiro está: no robô, mirar com `Hands.aim`, não com a conta.
+- Voo: `mayfly` é de todos os mods. O `Wings` devolve o emprestado no começo do tique e olha no fim quem mais o deu; mexer nele fora disso cobra de quem voa por outro meio, ou tira o voo dele.
+- `onGround()` de um jogador, dentro do tique do servidor, mente: o servidor simula a queda dele por conta própria e diz que pousou até 4 blocos antes. Procurar o chão embaixo da caixa (`Wings.before`). E a vida
+  volta depressa demais para o robô ver: dano se confere pelo evento, não pelos corações.
 - Tecla que muda de sentido muda de nome (`key.runo.pages` virou `key.runo.screen`, que virou `key.runo.leaves`): o `options.txt` de quem já jogou guarda a antiga e venceria o novo padrão.
 - Num servidor de GameTests ninguém dá os tiques do livro: chamar `Grimoire.tick(b.player)`. E `tickCount` anda sozinho, então não serve de relógio no teste.
 - `ItemStackHandler.deserializeNBT` usa o tamanho que foi salvo, e `setSize` apaga tudo: para aumentar um inventário, trocar o `Size` do NBT antes de ler.

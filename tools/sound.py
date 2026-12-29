@@ -85,6 +85,31 @@ def float_():
     return s.out(2.8, .65)
 
 
+def rise():
+    """A plume takes somebody's weight: two beats of a wing, and strings that go up with them."""
+    s, n = Score(2.6), TAKE % 3
+    for i, at in enumerate((0, .21)): s.hit('cloth', at, .5 - .14 * i, .8 + .1 * i, pan=.25 - .5 * i, far=.3).add(wind(.34, 240, 900, .8, .35), at, .44 - .1 * i, far=.4)
+    s.hit('air', .02, .26, .75, 1.2, -.2, .5, high=6000).add(wind(1.3, 300, 1900, .8, .45), .05, .28, far=.6).hit('drum soft', 0, .4, D_DRUM, 1.0)
+    s.run('harp', (up(2, 8), 'D4 A4 D5 E5 A5', 'E4 G4 A4 D5 E5 A5')[n], .06, .055, .34, 1.5, wide=.6, far=.6, up=.05).hit('chimes up', .12, .16, 1, 1.6, .3, .7)
+    s.play('violas', 'D4 A4', .04, 1.4, .36, .25, .8, HILL, .3).play('violins', ('E5 A5', 'D5 A5', 'A4 E5')[n], .1, 1.5, .34, .3, .9, HILL, -.3, wide=.2).play('flute', ('A5', 'E5', 'D5')[n], .3, 1.0, .22, .1, .6, HILL, .2, .8)
+    return s.out(2.2, .6)
+
+
+def alight():
+    """And the feet are back on the ground."""
+    s, at, n = Score(2.2), .16, TAKE % 3
+    s.hit('cloth', 0, .4, .9, far=.3).add(wind(.6, 900, 260, .8, .3), 0, .36, far=.5).hit('step', at, .5, .75).hit('drum soft', at, .5, D_DRUM, .9).hit('leaves', at + .02, .15, 1.0, far=.4)
+    s.run('harp', (down(2, 6), 'A4 E4 D4', 'C5 A4 G4 D4')[n], .02, .07, .3, 1.2, wide=-.5, far=.6).play('cellos', 'D3 A3', at, 1.2, .34, .06, .8, FALL, .2).play('violas', 'A4', at, 1.1, .24, .08, .8, FALL, -.2)
+    return s.out(1.9, .55)
+
+
+def aloft():
+    """The air going by, six seconds that turn round. No note in it: it goes under everything else."""
+    s = Score(6, True)
+    x = breath(7.2, lambda t, f: (.8 + .2 * np.sin(O.TAU * t / 3)) * bump(f, 380 + 110 * np.sin(O.TAU * t / 6), 1.1))
+    return s.add(lift(x, 7.2, 1.2, 1.2), 0, .6, far=.3).out(1.4, .3)
+
+
 def page():
     s = Score(.8)
     s.hit('leaf', 0, .85, O.R.uniform(.9, 1.12), pan=O.R.uniform(-.2, .2), far=.25).hit('paper', .03, .22, O.R.uniform(.95, 1.2), far=.3).hit('frame tap', .0, .1, .9, .3)
@@ -573,7 +598,7 @@ RUNES = ('plate', 'plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', '
 HELD = ('plate', 'plain', 'wind', 'moss', 'pebble', 'chip', 'seed', 'reap', 'rain', 'rub')  # what goes on for as long as the button is down; the last one is the eraser
 TONES = ('harp', 'glass', 'pluck', 'flute', 'bow')
 ALL = {
-    'grimoire/open': (open_, -18, 1, BOTH), 'grimoire/close': (close, -18, 1, BOTH), 'grimoire/float': (float_, -20, 1, BOTH), 'grimoire/page': (page, -23, 4, ONE),
+    'grimoire/open': (open_, -18, 1, BOTH), 'grimoire/close': (close, -18, 1, BOTH), 'grimoire/float': (float_, -20, 1, BOTH), 'grimoire/rise': (rise, -20, 3, BOTH), 'grimoire/alight': (alight, -22, 3, BOTH), 'grimoire/aloft': (aloft, -26, 1, WIDE), 'grimoire/page': (page, -23, 4, ONE),
     'grimoire/leaf_next': (lambda: leaf(1), -20, 2, WIDE), 'grimoire/leaf_back': (lambda: leaf(-1), -20, 2, WIDE), 'grimoire/awaken': (awaken, -12, 1, BOTH),
     'grimoire/draw': (stroke, -19, 2, BOTH), **{f'grimoire/draw_{r}': (lambda r=r: voice(r), -18.5, 2 + len(SINGERS), WIDE) for r in RUNES},
     **{f'grimoire/brush_{r}': (lambda r=r: brush(r), -24, 6, WIDE) for r in HELD}, **{f'grimoire/tone_{w}': (lambda w=w: tones(w), -21, 2, BOTH) for w in TONES},
@@ -585,7 +610,7 @@ ALL = {
     'work/ground': (ground, -20, 1, WIDE), 'work/pulse': (pulse, -21.5, 1, WIDE), 'work/glory': (glory, -18, 1, WIDE),
     'monolith/hum': (hum, -21, 1, ONE), 'geode/hum': (geode, -23, 3, ONE), 'story/debt_settled': (debt, -11, 1, BOTH), 'lesson/done': (learnt, -15.5, 1, WIDE),
 }
-ROUND = {'work/ground', 'work/pulse', 'work/glory', 'monolith/hum'}  # they turn round, so nothing may be added at their ends
+ROUND = {'work/ground', 'work/pulse', 'work/glory', 'monolith/hum', 'grimoire/aloft'}  # they turn round, so nothing may be added at their ends
 
 
 # ---- to the file

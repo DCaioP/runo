@@ -117,6 +117,7 @@ public final class ClientEvents {
             Seen.tick();
             Floating.tick();
             Flight.tick();
+            Plumes.tick();
             Lifted.tick();
             Scenes.tick();
             Chime.tick();

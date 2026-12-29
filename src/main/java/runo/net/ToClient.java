@@ -23,8 +23,8 @@ import java.util.List;
 public final class ToClient {
     private ToClient() {}
 
-    /** Everything of the player's own grimoire except the drafts. */
-    public record Book(boolean present, boolean open, boolean floating, boolean inHand, boolean bare, int page, List<ItemStack> pages, List<ItemStack> tools, int glasses, int lock,
+    /** Everything of the player's own grimoire except the drafts. {@code wings}, here and below, is what {@link runo.book.Wings} has to say. */
+    public record Book(boolean present, boolean open, boolean floating, boolean inHand, boolean bare, int page, List<ItemStack> pages, List<ItemStack> tools, int glasses, int wings, int lock,
                        @Nullable BlockPos link, String linkDim, @Nullable BoundingBox selection, @Nullable runo.core.Flip flip, List<BlockState> palette, List<BlockState> plants, int cover, int side, int chapters, boolean settled) implements Net.Packet {
         @Override
         public void write(FriendlyByteBuf b) {
@@ -32,7 +32,7 @@ public final class ToClient {
             b.writeVarInt(page);
             b.writeCollection(pages, FriendlyByteBuf::writeItem);
             b.writeCollection(tools, FriendlyByteBuf::writeItem);
-            b.writeVarInt(glasses).writeVarInt(lock + 1);
+            b.writeVarInt(glasses).writeVarInt(wings).writeVarInt(lock + 1);
             b.writeNullable(link, FriendlyByteBuf::writeBlockPos);
             b.writeUtf(linkDim);
             Op.writeBox(b, selection);
@@ -45,7 +45,7 @@ public final class ToClient {
 
         static Book read(FriendlyByteBuf b) {
             return new Book(b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readList(FriendlyByteBuf::readItem), b.readList(FriendlyByteBuf::readItem),
-                    b.readVarInt(), b.readVarInt() - 1, b.readNullable(FriendlyByteBuf::readBlockPos), b.readUtf(), Op.readBox(b), b.readNullable(runo.core.Flip::read), b.readList(f -> Block.stateById(f.readVarInt())), b.readList(f -> Block.stateById(f.readVarInt())), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean());
+                    b.readVarInt(), b.readVarInt(), b.readVarInt() - 1, b.readNullable(FriendlyByteBuf::readBlockPos), b.readUtf(), Op.readBox(b), b.readNullable(runo.core.Flip::read), b.readList(f -> Block.stateById(f.readVarInt())), b.readList(f -> Block.stateById(f.readVarInt())), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean());
         }
     }
 
@@ -131,20 +131,20 @@ public final class ToClient {
     }
 
     /** How somebody's grimoire looks from outside. */
-    public record Holder(int entity, boolean floating, boolean open, boolean inHand, int cover, ItemStack page, List<ItemStack> tools, int glasses, List<BlockState> palette, boolean tied, boolean working, boolean settled) implements Net.Packet {
+    public record Holder(int entity, boolean floating, boolean open, boolean inHand, int cover, ItemStack page, List<ItemStack> tools, int glasses, int wings, List<BlockState> palette, boolean tied, boolean working, boolean settled) implements Net.Packet {
         @Override
         public void write(FriendlyByteBuf b) {
             b.writeVarInt(entity).writeBoolean(floating).writeBoolean(open).writeBoolean(inHand);
             b.writeByte(cover);
             b.writeItem(page);
             b.writeCollection(tools, FriendlyByteBuf::writeItem);
-            b.writeVarInt(glasses);
+            b.writeVarInt(glasses).writeVarInt(wings);
             b.writeCollection(palette, (f, s) -> f.writeVarInt(Block.getId(s)));
             b.writeBoolean(tied).writeBoolean(working).writeBoolean(settled);
         }
 
         static Holder read(FriendlyByteBuf b) {
-            return new Holder(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readByte(), b.readItem(), b.readList(FriendlyByteBuf::readItem), b.readVarInt(),
+            return new Holder(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readByte(), b.readItem(), b.readList(FriendlyByteBuf::readItem), b.readVarInt(), b.readVarInt(),
                     b.readList(f -> Block.stateById(f.readVarInt())), b.readBoolean(), b.readBoolean(), b.readBoolean());
         }
     }

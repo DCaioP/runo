@@ -63,7 +63,7 @@ final class Together {
     static void reader() {
         for (var c : new String[]{"gamerule sendCommandFeedback false", "gamerule doMobSpawning false", "gamerule randomTickSpeed 0", "gamerule doDaylightCycle false", "time set 4000", "fill 0 -60 0 16 -50 16 air", "fill 0 -61 0 16 -61 16 grass_block",
                 "gamemode survival @s", "clear @s", "tp @s 0.5 -60 0.5",
-                "give @s runo:grimoire_diamond{Energy:500000}", "give @s runo:rune_sprout", "give @s runo:stake", "give @s diamond_pickaxe", "give @s diamond_shovel", "give @s dirt 640"}) say(c);
+                "give @s runo:grimoire_diamond{Energy:500000}", "give @s runo:rune_sprout", "give @s runo:stake", "give @s diamond_pickaxe", "give @s diamond_shovel", "give @s runo:telurite_plume", "give @s dirt 640"}) say(c);
         check("the other player is there", until(1200, Together::both), "alone");
         rest(20);
         tap(code("key.runo.book"));
@@ -74,7 +74,7 @@ final class Together {
         rest(4);
         press(-10, 20); // a book without pages opens on what there is to read
         rest(10);
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 6; i++) {
             int n = BookMenu.OWN + 27 + i;
             if (i > 0) slot(n, true);
         }
@@ -104,6 +104,26 @@ final class Together {
         shot("reader-4-done");
         tap(code("key.runo.undo"));
         check("and goes back", until(800, () -> !raised()), "still there");
+        rest(20);
+        // A server throws out whoever flies without leave: it has to know that the plume gave it, up there and on the way down.
+        int jump = MC.options.keyJump.getKey().getValue();
+        tap(jump);
+        tap(jump);
+        check("the plume lifts them", until(10, () -> MC.player.getAbilities().flying), "no");
+        down(jump);
+        rest(24);
+        up(jump);
+        rest(110);
+        check("the server lets them be", MC.level != null && MC.player.getAbilities().flying && MC.player.getY() > -54, MC.screen);
+        shot("reader-5-aloft");
+        tap(code("key.runo.book"));
+        boolean[] hurt = {false};
+        check("and they reach the ground", until(400, () -> {
+            hurt[0] |= MC.player.hurtTime > 0;
+            return MC.player.onGround();
+        }), MC.screen);
+        rest(4);
+        check("whole", !hurt[0] && MC.player.hurtTime == 0, MC.player.getHealth());
         rest(60);
     }
 
@@ -143,6 +163,18 @@ final class Together {
         film("watcher-2-work", 4, 8);
         check("and going back", until(1000, () -> !raised()), "still there");
         check("without a book, there is nothing to open", !ClientBook.open(), "open");
+        // Then they fly.
+        var flyers = (Map<?, ?>) LessonScene.field(Class.forName("runo.client.Plumes"), "FLYERS");
+        check("the other player is seen on wings", until(600, () -> game(() -> flyers.get(reader.getId()) != null && (boolean) LessonScene.field(flyers.get(reader.getId()), "up"))), flyers);
+        for (int i = 0; i < 6; i++) {
+            look(reader.getX(), reader.getY() + 1, reader.getZ(), 4);
+            shot("watcher-4-flies-" + i);
+        }
+        check("and being set down", until(600, () -> game(() -> flyers.get(reader.getId()) != null && (boolean) LessonScene.field(flyers.get(reader.getId()), "soft"))), flyers);
+        for (int i = 0; i < 6; i++) {
+            look(reader.getX(), reader.getY() + 1, reader.getZ(), 4);
+            shot("watcher-5-lands-" + i);
+        }
         shot("watcher-3-end");
     }
 }

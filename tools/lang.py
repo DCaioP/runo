@@ -19,7 +19,7 @@ for k, en, pt in [
     ('item.runo.rune_plain', 'Rune of the Plain', 'Runa da Planície'), ('item.runo.rune_wind', 'Rune of the Wind', 'Runa do Vento'), ('item.runo.rune_slope', 'Rune of the Slope', 'Runa da Ladeira'),
     ('item.runo.rune_sprout', 'Rune of the Sprout', 'Runa do Broto'), ('item.runo.rune_well', 'Rune of the Well', 'Runa do Poço'), ('item.runo.rune_moss', 'Rune of the Moss', 'Runa do Musgo'),
     ('item.runo.rune_river', 'Rune of the River', 'Runa do Rio'), ('item.runo.rune_mountain', 'Rune of the Mountain', 'Runa da Montanha'), ('item.runo.rune_pebble', 'Rune of the Pebble', 'Runa do Seixo'), ('item.runo.rune_compass', 'Rune of the Compass', 'Runa do Compasso'), ('item.runo.rune_trail', 'Rune of the Trail', 'Runa da Trilha'), ('item.runo.rune_seed', 'Rune of the Seed', 'Runa da Semente'), ('item.runo.rune_rain', 'Rune of the Rain', 'Runa da Chuva'), ('item.runo.rune_tide', 'Rune of the Tide', 'Runa da Maré'), ('item.runo.telurite_hourglass', 'Telurite Hourglass', 'Ampulheta de Telurita'),
-    ('item.runo.memory_plate', 'Memory Plate', 'Placa de Memória'), ('item.runo.link', 'Link', 'Elo'), ('item.runo.heart_of_the_mountain', 'Heart of the Mountain', 'Coração da Montanha'),
+    ('item.runo.memory_plate', 'Memory Plate', 'Placa de Memória'), ('item.runo.link', 'Link', 'Elo'), ('item.runo.telurite_plume', 'Telurite Plume', 'Pluma de Telurita'), ('item.runo.heart_of_the_mountain', 'Heart of the Mountain', 'Coração da Montanha'),
     ('block.runo.telurite_block', 'Block of Telurite', 'Bloco de Telurita'), ('block.runo.telurite_nest', 'Telurite Nest', 'Ninho de Telurita'),
     ('block.runo.small_telurite_bud', 'Small Telurite Bud', 'Cristal de Telurita Pequeno'), ('block.runo.medium_telurite_bud', 'Medium Telurite Bud', 'Cristal de Telurita Médio'),
     ('block.runo.large_telurite_bud', 'Large Telurite Bud', 'Cristal de Telurita Grande'), ('block.runo.telurite_cluster', 'Telurite Cluster', 'Agregado de Telurita'),
@@ -39,6 +39,8 @@ w('runo.tip.apprentice', 'Use it to read the guide, in the language you prefer',
 w('runo.tip.apprentice.next', 'The first telurite shard you find wakes it up', 'A primeira lasca de telurita que você achar vai acordá-lo')
 
 w('runo.tip.hourglass', 'The work goes %s%% faster with each one', 'A obra anda %s%% mais rápido com cada uma')
+w('runo.tip.plume', 'With the grimoire open, you fly', 'Com o grimório aberto, você voa')
+w('runo.tip.plume.where', 'Goes in Tools, in the place of one of them. In the air, %s FE/s', 'Vai em Ferramentas, no lugar de uma delas. No ar, %s FE/s')
 w('runo.tip.hourglass.most', 'Up to %s in the grimoire, beside the tools, or in a Monolith', 'Até %s no grimório, ao lado das ferramentas, ou num Monólito')
 
 # ---- keys
@@ -242,6 +244,8 @@ SAY = {
     'nothing_to_redo': ('Nothing to redo', 'Nada para refazer'), 'stroke_redone': ('Stroke redone', 'Traço refeito'), 'redoing': ('Once more. It is paid as the first time', 'Mais uma vez. Paga-se como da primeira'),
     'other_dimension': ('That was done in another dimension', 'Isso foi feito em outra dimensão'), 'undoing': ('The land is remembering', 'A terra está lembrando'),
     'no_network': ('The book is not tied to a network in reach', 'O livro não está ligado a uma rede ao alcance'), 'ordered': ('Asked the network for %s kinds of block', 'Pedi à rede %s tipos de bloco'),
+    'plume_low': ('The energy is almost over. The plume will set you down', 'A energia está no fim. A pluma vai pousar você'), 'plume_out': ('Out of energy. The plume sets you down slowly', 'Acabou a energia. A pluma desce com você devagar'),
+    'plume_idle': ('Without energy in the book, the plume lifts nobody', 'Sem energia no livro, a pluma não levanta ninguém'),
     'cannot_order': ('The network has no pattern for what is missing', 'A rede não tem receita para o que falta'), 'crafting': ('The network is crafting %s', 'A rede está fabricando %s'), 'craft_failed': ('The network could not craft %s', 'A rede não conseguiu fabricar %s'),
 }
 for k, v in SAY.items(): w('runo.say.' + k, *v)
@@ -328,8 +332,8 @@ CH = [
      'If someone can ever pay, finish what she started.', 'Se alguém um dia puder pagar, termine o que ela começou.',
      ['Only one book was left whole, the one of Tomé, her apprentice. It is the one in your hands. You have what the Runo never had: generators.'],
      ['Só um livro ficou inteiro, o de Tomé, o aprendiz dela. É o que está com você. Você tem uma coisa que os Runo nunca tiveram: geradores.'],
-     ['Raise a mountain of %s blocks in a single draft of the Rune of the Mountain, paying for every one.', 'The Heart of the Mountain makes a Monolith four times wider and three times faster.'],
-     ['Erga uma montanha de %s blocos num só rascunho da Runa da Montanha, pagando cada um.', 'O Coração da Montanha deixa o Monólito quatro vezes mais largo e três vezes mais rápido.'], ['rune_river', 'rune_mountain', 'rune_tide', 'heart_of_the_mountain']),
+     ['Raise a mountain of %s blocks in a single draft of the Rune of the Mountain, paying for every one.', 'The Heart of the Mountain makes a Monolith four times wider and three times faster.', 'The land that listens also knows how to let go. The Telurite Plume lifts whoever has the book open.'],
+     ['Erga uma montanha de %s blocos num só rascunho da Runa da Montanha, pagando cada um.', 'O Coração da Montanha deixa o Monólito quatro vezes mais largo e três vezes mais rápido.', 'A terra que escuta também sabe soltar. A Pluma de Telurita levanta quem está com o livro aberto.'], ['rune_river', 'rune_mountain', 'rune_tide', 'heart_of_the_mountain', 'telurite_plume']),
 ]
 for key, en, pt, adv, qe, qp, se, sp, he, hp, items in CH:
     b = f'runo.diary.{key}'
@@ -352,6 +356,7 @@ for k, en, pt, de, dp in [
     ('monolith', 'Ten Pairs of Arms', 'Dez pares de braços', 'Build a Monolith', 'Construa um Monólito'),
     ('delivered', 'The Great Work', 'A obra grande', 'Hand a draft over to a Monolith', 'Entregue um rascunho a um Monólito'),
     ('heart', 'It Beats', 'Ele bate', 'Make a Heart of the Mountain', 'Faça um Coração da Montanha'),
+    ('plume', 'The Land Lets Go', 'A terra solta', 'Make a Telurite Plume', 'Faça uma Pluma de Telurita'),
     ('debt_settled', 'Debt Settled', 'Dívida quitada', "Raise Ilara's mountain, paying for every block", 'Erga a montanha de Ilara pagando cada bloco'),
 ]:
     w(f'advancement.runo.{k}', en, pt)
@@ -360,7 +365,7 @@ for k, en, pt, de, dp in [
 for k, en, pt in [
     ('grimoire.open', 'Grimoire opens', 'Grimório abre'), ('grimoire.close', 'Grimoire closes', 'Grimório fecha'), ('grimoire.float', 'Grimoire floats', 'Grimório flutua'), ('grimoire.page', 'Page turns', 'Página vira'), ('grimoire.awaken', 'Grimoire awakens', 'Grimório acorda'),
     ('grimoire.draw', 'Rune draws', 'Runa desenha'), ('grimoire.stake', 'Stake sets', 'Estaca finca'), ('grimoire.copy', 'Ground remembers', 'Chão lembra'), ('grimoire.link', 'Link closes', 'Elo fecha'), ('grimoire.charge', 'Grimoire charges', 'Grimório carrega'),
-    ('work.start', 'Land listens', 'Terra escuta'), ('work.finish', 'Work ends', 'Obra termina'), ('work.fail', 'Land refuses', 'Terra recusa'), ('work.cut', 'Earth loosens', 'Terra se solta'), ('work.land', 'Earth settles', 'Terra assenta'), ('work.lift', 'Building rises', 'Construção sobe'),
+    ('grimoire.rise', 'Plume lifts', 'Pluma levanta'), ('grimoire.alight', 'Plume settles', 'Pluma pousa'), ('work.start', 'Land listens', 'Terra escuta'), ('work.finish', 'Work ends', 'Obra termina'), ('work.fail', 'Land refuses', 'Terra recusa'), ('work.cut', 'Earth loosens', 'Terra se solta'), ('work.land', 'Earth settles', 'Terra assenta'), ('work.lift', 'Building rises', 'Construção sobe'),
     ('work.let_down', 'Building lands', 'Construção pousa'), ('monolith.hum', 'Monolith hums', 'Monólito zumbe'), ('geode.hum', 'Geode hums', 'Geodo zumbe'), ('story.debt_settled', 'A debt is settled', 'Uma dívida é quitada'),
 ]: w('subtitles.runo.' + k, en, pt)
 
@@ -417,7 +422,11 @@ GUIDE = [
         s('Close the screen. With the book open, 1 to 9 and the wheel choose the page.', 'Feche a tela. Com o livro aberto, 1 a 9 e a roda do mouse escolhem a página.'),
         t('The rune you choose turns into a tool in your hand. Close the book and your hotbar is back.', 'A runa escolhida vira uma ferramenta na sua mão. Feche o livro e a sua barra de itens volta.'),
         t('There are two page bars, so every page fits. {bar} goes to the other one, and so does {sprint} + wheel.', 'São duas barras de páginas, e cabe tudo. {bar} passa para a outra, e {sprint} + roda também.'),
-        t('To put a block by hand, aim at one like it and press the {pick}: it goes to your hand, from the bag or from the base. The page brings the rune back.', 'Para colocar um bloco à mão, mire num igual e aperte o {pick}: ele vai para a sua mão, da mochila ou da base. A página traz a runa de volta.')]),
+        t('To put a block by hand, aim at one like it and press the {pick}: it goes to your hand, from the bag or from the base. The page brings the rune back.', 'Para colocar um bloco à mão, mire num igual e aperte o {pick}: ele vai para a sua mão, da mochila ou da base. A página traz a runa de volta.'),
+        h('To fly', 'Para voar'),
+        t('A Telurite Plume goes in Tools too, in the place of one of them. While the book is open you fly: {jump} twice. In the air it spends {flight} FE per second. When it ends, you come down slowly.',
+          'A Pluma de Telurita também vai em Ferramentas, no lugar de uma delas. Com o livro aberto você voa: {jump} duas vezes. No ar ela gasta {flight} FE por segundo. Quando acaba, você desce devagar.'),
+        r('telurite_plume')]),
     ('energy', 'telurite_shard', None, 'Give it energy', 'Dar energia', [
         t('Every block that is moved costs energy:', 'Cada bloco mexido custa energia:'),
         t('cutting: {cut} FE\nplacing: {place} FE\npainting: {paint} FE\nmoving: {move} FE', 'cortar: {cut} FE\ncolocar: {place} FE\npintar: {paint} FE\nmudar de lugar: {move} FE'),

@@ -193,12 +193,15 @@ final class Hud {
             for (int i = 0; i < b.tools().size(); i++) {
                 var s = b.tools().get(i);
                 int tx = at + i * TOOL;
-                boolean off = b.lock() >= 0 && b.lock() != i, worn = runo.core.Rack.isWorn(s);
+                boolean off = b.lock() >= 0 && b.lock() != i && !runo.core.Rack.isGift(s), worn = runo.core.Rack.isWorn(s);
                 float busy = ClientBook.working() ? Flight.reach(mc.player.getId(), i, true, partial) : 0;
                 g.fill(tx, y + 1, tx + TOOL - 1, y + STRIP - 1, worn ? 0x80A02018 : busy > 0 ? Light.fade(0xFFC94A, 0.1f + 0.5f * busy) : 0x30E6D8B4);
                 if (s.isEmpty()) continue;
                 if (off) g.setColor(0.35f, 0.33f, 0.32f, 1);
-                small(g, s, tx + 1, y + 1, 0.875f);
+                boolean plume = s.is(Plumes.ITEM.getItem()), aloft = plume && Plumes.aloft(); // lit while it holds somebody up, dark while it could not
+                if (aloft) g.fill(tx, y + 1, tx + TOOL - 1, y + STRIP - 1, Light.fade(0xFFC94A, 0.3f + 0.25f * Light.pulse(2.4, 0)));
+                else if (plume && !Plumes.ready()) g.setColor(0.35f, 0.33f, 0.32f, 1);
+                small(g, s, tx + 1, y + 1 - (aloft && !runo.Config.STEADY_LIGHT.get() ? (int) Math.round(Light.pulse(2.4, 1)) : 0), 0.875f);
                 g.setColor(1, 1, 1, 1);
                 if (b.lock() == i) g.fill(tx, y + STRIP - 2, tx + TOOL - 1, y + STRIP - 1, 0xFFFFC94A);
             }

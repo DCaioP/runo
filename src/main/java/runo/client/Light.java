@@ -22,7 +22,7 @@ import java.util.Arrays;
 final class Light {
     static final ResourceLocation SHEET = Runo.id("textures/misc/light.png");
     /** Cells of the sheet. The runes start at GLYPH, in the order of the pages. */
-    static final int SOLID = 0, BEAM = 1, DOT = 2, RING = 3, CUT = 4, FILL = 5, CRACK = 6, FACE = 10, GEM = 11, PUFF = 12, CURTAIN = 13, ARROW = 14, GLYPH = 16;
+    static final int SOLID = 0, BEAM = 1, DOT = 2, RING = 3, CUT = 4, FILL = 5, CRACK = 6, FACE = 10, GEM = 11, PUFF = 12, CURTAIN = 13, ARROW = 14, FEATHER = 15, GLYPH = 16;
     static final int GOLD = 0xFFC94A, PALE = 0xFFF0C0, RED = 0xFF4B3A, BLUE = 0x6FC3FF, GREEN = 0x8FE88A, VIOLET = 0xB893DC, AMETHYST = 0xC45CFF;
 
     private static final int PER = 9;

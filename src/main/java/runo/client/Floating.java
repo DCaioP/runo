@@ -231,7 +231,7 @@ final class Floating {
         boolean mine = mc.player != null && o.h.entity() == mc.player.getId() && mc.options.getCameraType().isFirstPerson();
         for (int i = 0; i < o.h.tools().size(); i++) {
             ItemStack s = o.h.tools().get(i);
-            if (s.isEmpty()) continue;
+            if (s.isEmpty() || runo.core.Rack.isGift(s)) continue;
             double g = t * 0.9 + i * Math.PI * 2 / 3;
             var home = o.at.add(Math.cos(g) * 0.42 * open, 0.12 + Math.sin(t * 1.9 + i * 2) * 0.05, Math.sin(g) * 0.42 * open);
             var work = o.h.working() ? Flight.toolAt(o.h.entity(), i) : null;
@@ -248,6 +248,7 @@ final class Floating {
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, down > 0.5f ? LightTexture.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
         }
+        if (Plumes.in(o.h)) plume(o, open, cam, base, buffers, mine);
         for (int i = 0; i < o.h.glasses(); i++) { // over it, the other way round
             double g = -t * 0.55 + i * Math.PI * 2 / o.h.glasses();
             var ps = new PoseStack();
@@ -259,6 +260,25 @@ final class Floating {
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(GLASS, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
         }
+    }
+
+    private static Vec3 plumeAt(Held o, float open, boolean mine) {
+        double g = Light.time() * 0.35;
+        return o.at.add(Math.cos(g) * 0.4 * open, mine ? 0.27 : 0.42, Math.sin(g) * 0.4 * open);
+    }
+
+    /** Over all the rest, on its own, with a light of its own. */
+    private static void plume(Held o, float open, Vec3 cam, PoseStack base, MultiBufferSource buffers, boolean mine) {
+        boolean aloft = (o.h.wings() & runo.book.Wings.ALOFT) != 0;
+        var at = plumeAt(o, open, mine);
+        var ps = new PoseStack();
+        ps.last().pose().set(base.last().pose());
+        ps.last().normal().set(base.last().normal());
+        ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+        Plumes.waft(ps, Light.time(), aloft);
+        float size = (mine ? 0.145f : 0.3f) * open;
+        ps.scale(size, size, size);
+        Minecraft.getInstance().getItemRenderer().renderStatic(Plumes.ITEM, ItemDisplayContext.FIXED, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ps, buffers, Minecraft.getInstance().level, 0);
     }
 
     static final ItemStack GLASS = new ItemStack(runo.registry.ModRegistry.HOURGLASS.get());
@@ -289,6 +309,7 @@ final class Floating {
                 Light.billboard(up, (mine ? 0.2f + flash * 0.12f : 0.34f + flash * 0.3f), 0, Light.DOT, Light.fade(rgb, k * (0.35f + flash)));
                 if (flash > 0) Light.billboard(o.at, mine ? 0.1f + 0.2f * rise : 0.25f + 0.6f * rise, 0, Light.RING, Light.fade(rgb, k * flash));
             }
+            if (Plumes.in(o.h)) Light.billboard(plumeAt(o, open, mine), (mine ? 0.17f : 0.3f) * (1 + 0.1f * Light.pulse(1.7, 0)), 0, Light.DOT, Light.fade(Light.GOLD, k * ((o.h.wings() & runo.book.Wings.ALOFT) != 0 ? 0.55f : 0.3f)));
             // The paid debt leaves a crown of light.
             if (o.h.settled()) for (int i = 0; i < 6; i++) {
                 double g = Light.time() * 0.8 + i * Math.PI / 3;

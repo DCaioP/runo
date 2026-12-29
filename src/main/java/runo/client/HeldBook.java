@@ -107,7 +107,7 @@ final class HeldBook {
         var mc = Minecraft.getInstance();
         for (int i = 0; i < held.h.tools().size(); i++) {
             var s = held.h.tools().get(i);
-            if (s.isEmpty() || held.h.working()) continue;
+            if (s.isEmpty() || runo.core.Rack.isGift(s) || held.h.working()) continue;
             double g = t * 0.8 + i * Math.PI * 2 / 3;
             ps.pushPose();
             ps.translate(c.x + Math.cos(g) * 0.33 * open, c.y - 0.01 + Math.sin(g) * -0.045 + Math.sin(t * 1.9 + i * 2) * 0.012, c.z + Math.sin(g) * 0.17 * open);
@@ -115,6 +115,16 @@ final class HeldBook {
             float size = 0.135f * open;
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
+            ps.popPose();
+        }
+        if (Plumes.in(held.h)) {
+            boolean aloft = (held.h.wings() & runo.book.Wings.ALOFT) != 0;
+            ps.pushPose();
+            ps.translate(c.x + Math.cos(t * 0.35) * 0.3 * open, c.y + 0.12, c.z + Math.sin(t * 0.35) * 0.13 * open);
+            Plumes.waft(ps, t, aloft);
+            float size = 0.12f * open;
+            ps.scale(size, size, size);
+            mc.getItemRenderer().renderStatic(Plumes.ITEM, ItemDisplayContext.FIXED, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, 0);
             ps.popPose();
         }
         for (int i = 0; i < held.h.glasses(); i++) {

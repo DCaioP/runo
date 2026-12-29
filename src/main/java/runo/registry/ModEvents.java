@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.world.ForgeChunkManager;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -27,6 +28,24 @@ public final class ModEvents {
         if (p.tickCount % 10 == 0 && !BookStore.of(p).awakened && Carried.all(p).stream().anyMatch(s -> s.is(ModRegistry.SHARD.get()))) Grimoire.awaken(p);
     }
 
+    // First and last of all: in between, whoever else lets a player fly has had the time to say so.
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onPlayerTickBegins(TickEvent.PlayerTickEvent e) {
+        if (e.phase == TickEvent.Phase.START && e.player instanceof ServerPlayer p) BookStore.of(p).wings.before(p);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onPlayerTickEnds(TickEvent.PlayerTickEvent e) {
+        if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
+        var d = BookStore.of(p);
+        d.wings.after(p, d);
+    }
+
+    @SubscribeEvent
+    public static void onFall(net.minecraftforge.event.entity.living.LivingFallEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && BookStore.of(p).wings.safe()) e.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
@@ -46,6 +65,7 @@ public final class ModEvents {
         var d = BookStore.of(p);
         d.open = d.floating = d.inHand = false;
         d.sent = d.stamp - 1;
+        d.wings.begin(p);
         Grimoire.sendAll(p, d);
     }
 
@@ -68,12 +88,16 @@ public final class ModEvents {
 
     @SubscribeEvent
     public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) BookStore.of(p).stamp++;
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        BookStore.of(p).wings.tellAgain();
+        BookStore.of(p).stamp++;
     }
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) BookStore.of(p).stamp++;
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        BookStore.of(p).wings.begin(p);
+        BookStore.of(p).stamp++;
     }
 
     @SubscribeEvent
