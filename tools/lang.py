@@ -6,7 +6,9 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'mai
 W = {}
 
 
-def w(key, en, pt): W[key] = (en, pt)
+def w(key, en, pt):
+    assert key not in W, f'{key} is taken: "{W[key][0]}"'
+    W[key] = (en, pt)
 
 
 # ---- things
@@ -168,7 +170,7 @@ w('runo.hud.area', '%s × %s × %s', '%s × %s × %s')
 w('runo.hud.depth', 'depth %s', 'profundidade %s')
 w('runo.hud.gap', 'gap %s', 'espaço %s')
 w('runo.hud.pull', '%s blocks', '%s blocos')
-w('runo.hud.whole', 'click: all of it', 'clique: marcar tudo')
+w('runo.hud.all', 'click: all of it', 'clique: marcar tudo')
 w('runo.hud.again', 'click: %s again', 'clique: %s de novo')
 w('runo.hud.mirror.set', 'mirror here', 'espelho aqui')
 w('runo.hud.mirror.off', 'take the mirror away', 'tirar o espelho')
