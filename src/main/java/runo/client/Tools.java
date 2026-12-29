@@ -230,7 +230,11 @@ final class Tools {
         swingX.to(Mth.clamp(-nodding * 0.10f - vz * 60, -45, 45), 7.5f, 0.13f, dt);
         float t = (float) (Light.time() % 1000), idle = 0.5f + 0.5f * Mth.sin(t * 1.4f), go = beat(since(Act.EXECUTE), 0, 1, 1.1f, 0), use = since(Act.USE);
         switch (p) {
-            case PLUMB -> part.to(beat(use, 0, 0, 0.1f, 0, 0.26f, 5.5f, 0.7f, 5.5f, 1.2f, 0), 15, 0.5f, dt);
+            case PLUMB -> {
+                part.to(beat(use, 0, 0, 0.1f, 0, 0.26f, 5.5f, 0.7f, 5.5f, 1.2f, 0), 15, 0.5f, dt);
+                second.to(dry ? 1 : 0, 10, 0.5f, dt); // its weights part
+                third.to(dry && turn == 2 ? 1 : 0, 10, 0.5f, dt); // and part again
+            }
             case PLAIN -> part.to(Mth.clamp(-swingZ.x * 0.05f, -1.6f, 1.6f), 9, 0.3f, dt); // the bubble
             case SLOPE -> part.to(hold > 0.3f ? steep : 24 + 7 * idle + 30 * go, 11, 0.42f, dt);
             case SPROUT -> part.to(hold > 0.3f ? 14 + 62 * amount : 7 + 6 * idle + 50 * go, 12, 0.35f, dt);
@@ -351,10 +355,32 @@ final class Tools {
 
     /** The cord and the brass weight, in the space of the view: {@code down} is where the ground is. */
     void weight(Kit k) {
+        float s = Mth.clamp(second.x, 0, 1.15f), q = Mth.clamp(third.x, 0, 1.15f);
+        if (s < 0.03f) {
+            bob(k, 1, 1);
+            return;
+        }
+        // One is what the other is in a mirror: they swing against each other, with a pane of light between them.
+        double wide = 3.1 * s, deep = 3.1 * q;
+        k.box(COPPER, -wide - 0.35, -0.35, -0.35, wide + 0.35, 0.35, 0.35).box(TELURITE, -0.5, -0.5, -0.5, 0.5, 0.5, 0.5);
+        if (q > 0.03f) k.box(COPPER, -0.35, -0.35, -deep - 0.35, 0.35, 0.35, deep + 0.35);
+        double glow = 0.35 + 0.2 * Math.sin(Light.time() * 2.4), high = 10.5 + part.x;
+        k.lit(GLASS, glow, -0.08, -high * s, -3.4, 0.08, -0.7, 3.4);
+        if (q > 0.03f) k.lit(GLASS, glow, -3.4, -high * q, -0.08, 3.4, -0.7, 0.08);
+        for (int x = -1; x <= 1; x += 2)
+            for (int z = -1; z <= (q > 0.03f ? 1 : -1); z += 2) {
+                k.push().move(x * wide, 0, z * deep).scale(1 - 0.28 * s);
+                bob(k, x, q > 0.03f ? z : 1);
+                k.pop();
+            }
+        head.set(k.where(0, -7, 0));
+    }
+
+    private void bob(Kit k, int x, int z) {
         float l = 5.5f + part.x;
-        k.turnZ(swingZ.x * 0.6).turnX(swingX.x * 0.5);
+        k.turnZ(swingZ.x * 0.6 * x).turnX(swingX.x * 0.5 * z);
         k.rod(ROPE, 0.22, -l, 0);
-        k.move(0, -l, 0).turnY(spin * 0.3 + swingZ.x);
+        k.move(0, -l, 0).turnY((spin * 0.3 + swingZ.x) * x * z);
         k.rod(COPPER, 0.9, -0.5, 0.1).rod(IRON, 1.9, -1.1, -0.5).rod(TELURITE, 2.5, -2.2, -1.1).rod(COPPER, 2.1, -2.9, -2.2).rod(COPPER, 1.5, -3.6, -2.9).rod(IRON, 0.95, -4.3, -3.6).rod(HEART, 0.45, -5.2, -4.3);
         head.set(k.where(0, -2, 0));
     }

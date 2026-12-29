@@ -154,7 +154,7 @@ public final class Grimoire {
         boolean settled = settled(p);
         boolean here = d.selection != null && p.level().dimension().location().toString().equals(d.selectionDim);
         Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.bare, d.page, pages, tools, d.glasses(), d.lock, d.link == null ? null : d.link.pos(),
-                d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, List.copyOf(d.palette), List.copyOf(d.plants), cover(book), Config.SIDE[cover(book)].get(), chapters(p), settled));
+                d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, flipHere(p, d), List.copyOf(d.palette), List.copyOf(d.plants), cover(book), Config.SIDE[cover(book)].get(), chapters(p), settled));
         Net.watching(p, holder(p, d, book));
     }
 
@@ -415,7 +415,7 @@ public final class Grimoire {
         }
         var draft = draftHere(p, d, op.a());
         if (draft == null) return;
-        var got = op.apply(new View(p.level(), draft.map));
+        var got = Flip.draw(op, new View(p.level(), draft.map), flipHere(p, d), Config.SIDE[cover(find(p))].get());
         merge(p, d, draft, got, null, op, gesture);
     }
 
@@ -425,7 +425,7 @@ public final class Grimoire {
         if (slot < 0) return;
         var draft = d.drafts[slot];
         var world = new View(p.level(), draft.map);
-        var got = op.apply(world);
+        var got = Flip.draw(op, world, flipHere(p, d), Config.SIDE[cover(find(p))].get());
         if (got.cells.keySet().longStream().anyMatch(draft::isPinned)) // half a building does not move: it goes back whole
             for (var pins : List.of(draft.moves.keySet(), draft.sources))
                 for (var it = pins.iterator(); it.hasNext(); ) {
@@ -551,6 +551,11 @@ public final class Grimoire {
         return d.selection != null && p.level().dimension().location().toString().equals(d.selectionDim) ? d.selection : null;
     }
 
+    @Nullable
+    private static Flip flipHere(ServerPlayer p, BookData d) {
+        return d.flip != null && p.level().dimension().location().toString().equals(d.flipDim) ? d.flip : null;
+    }
+
     public static void select(ServerPlayer p, @Nullable BoundingBox box) {
         var d = BookStore.of(p);
         if (!ready(p, d, null) || !d.has(Page.STAKE)) return;
@@ -606,6 +611,13 @@ public final class Grimoire {
             }
             case GRAB -> {
                 if (ready(p, d, null)) grab(p, d, pos, face);
+            }
+            case MIRROR -> {
+                if (!ready(p, d, Page.PLUMB)) return;
+                d.flip = (arg & 3) == 0 ? null : Flip.at(pos, arg);
+                d.flipDim = p.level().dimension().location().toString();
+                d.changed();
+                sound(p, ModRegistry.SOUND_STAKE, 0.7f, d.flip == null ? 0.8f : 1.2f);
             }
             case PASTE -> paste(p, d, pos, Rotation.values()[arg & 3], (arg & 4) != 0 ? Mirror.FRONT_BACK : Mirror.NONE);
             case PICK -> {
@@ -746,6 +758,8 @@ public final class Grimoire {
         }
         var draft = draftHere(p, d, target);
         if (draft == null) return;
+        var one = got; // and what is taken away to another place stays one
+        if (moves == null) got = Flip.draw(target, v -> one, new View(p.level(), draft.map), flipHere(p, d), Config.SIDE[cover(find(p))].get());
         if (moves != null && !draft.moves.isEmpty()) {
             say(p, Tone.BAD, "one_move");
             return;

@@ -200,6 +200,11 @@ public final class ClientBook {
         return book == null ? null : book.selection();
     }
 
+    @Nullable
+    static runo.core.Flip flip() {
+        return book == null ? null : book.flip();
+    }
+
     /** The draft that a point would continue, the same way the server picks it. */
     @Nullable
     static Drawn draftAt(BlockPos at) {
@@ -237,7 +242,7 @@ public final class ClientBook {
     }
 
     private static ToClient.Book at(ToClient.Book b, int page) {
-        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), false, page, b.pages(), b.tools(), b.glasses(), b.lock(), b.link(), b.linkDim(), b.selection(), b.palette(), b.plants(), b.cover(), b.side(), b.chapters(), b.settled());
+        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), false, page, b.pages(), b.tools(), b.glasses(), b.lock(), b.link(), b.linkDim(), b.selection(), b.flip(), b.palette(), b.plants(), b.cover(), b.side(), b.chapters(), b.settled());
     }
 
     /** Which of the two bars is in use. */

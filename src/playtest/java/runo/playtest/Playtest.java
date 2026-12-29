@@ -215,6 +215,7 @@ public final class Playtest {
             for (int i = 0; i < BookData.DRAFTS; i++) if (d.drafts[i] != null) runo.book.Grimoire.act(me(), runo.net.ToServer.Action.FORGET, i);
             d.undo.clear();
             d.selection = null;
+            d.flip = null;
             d.palette.clear();
             d.plants.clear();
             d.link = null;
@@ -300,6 +301,7 @@ public final class Playtest {
         m.put("reap", SeedScene::reap);
         m.put("rain", RainScene::run);
         m.put("tide", TideScene::run);
+        m.put("mirror", MirrorScene::run);
         m.put("river", Playtest::river);
         m.put("mountain", Playtest::mountain);
         m.put("plate", Playtest::plate);

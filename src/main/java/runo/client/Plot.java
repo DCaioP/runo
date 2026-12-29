@@ -258,6 +258,17 @@ final class Plot {
     }
 
     /** What was drawn there is given up. */
+    /** What would be there is what will be on the other side as well: over the middle row, and over the middle column if there are two mirrors. */
+    void mirror(boolean both) {
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) {
+                int from = want[x][z];
+                if (from == high[x][z]) continue;
+                want[W - 1 - x][z] = from;
+                if (both) want[x][W - 1 - z] = want[W - 1 - x][W - 1 - z] = from;
+            }
+    }
+
     void rub(int cx, int cz, float r) {
         around(cx, cz, r, (x, z) -> want[x][z] = high[x][z]);
     }

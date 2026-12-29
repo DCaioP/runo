@@ -229,6 +229,9 @@ final class Chime {
                 if (pitch > 1.2f) name = "grimoire.erase";
                 pitch = 1;
             }
+            case "grimoire.stake" -> {
+                if (mine && lesson == null && ClientBook.page() == Page.PLUMB) return new Voice("grimoire.mirror", s, volume, pitch < 1 ? bent(-5) : 1, true); // lower when it goes
+            }
             case "grimoire.copy" -> pitch = pitch < 0.9f ? bent(-5) : 1;
             case "work.start" -> {
                 if (pitch > 1.2f) name = "work.rewind";

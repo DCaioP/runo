@@ -118,7 +118,7 @@ public final class Tide {
     @SuppressWarnings("deprecation")
     private static boolean passes(View v, BlockPos p, BlockState s) {
         if (s.isAir() || isWet(s)) return true;
-        return s.getFluidState().isEmpty() && !s.blocksMotion() && !Terrain.isOwned(v.level, p, s);
+        return s.getFluidState().isEmpty() && !s.blocksMotion() && !Terrain.isOwned(v.level, v.there(p), s);
     }
 
     // ---- rising

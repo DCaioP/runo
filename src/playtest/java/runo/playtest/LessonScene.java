@@ -521,6 +521,11 @@ final class LessonScene {
         rest(2);
         shot("field-plumb");
         click(USE);
+        for (int i = 0; i < 2; i++) { // and as a mirror, or two
+            tap(GLFW.GLFW_KEY_R);
+            rest(2);
+            tried(i == 0 ? "mirror" : "corners", i == 0 ? 8 : 12, () -> drag(USE, () -> over(1, 6), () -> over(1, 7)));
+        }
         other();
         rest(30);
         drag(USE, () -> over(2, 3), () -> over(4, 4), () -> over(6, 7));

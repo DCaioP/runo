@@ -52,7 +52,7 @@ w('key.runo.clear', 'Erase the draft', 'Apagar o rascunho')
 
 # ---- pages: name on the bar and what the buttons do
 P = {
-    'plumb': (('Reads the land: contour lines and heights', 'Lê o terreno: curvas de nível e alturas'), ('{use}: set the zero height', '{use}: marcar a altura zero')),
+    'plumb': (('Reads the land, and holds a mirror up to it', 'Lê o terreno, e põe um espelho nele'), ('{use}: set the zero height   {mode}: mirror', '{use}: marcar a altura zero   {mode}: espelho')),
     'stake': (('Marks an area', 'Marca uma área'), ('{use} and drag: area   {hit} on a face and drag: adjust   {sneak} + {hit}: remove', '{use} e arrastar: área   {hit} numa face e arrastar: ajustar   {sneak} + {hit}: tirar')),
     'plain': (('Levels the land at the height you point at', 'Nivela na altura do bloco apontado'), ('Hold {use}: level   {sneak} + wheel: brush size', 'Segurar {use}: nivelar   {sneak} + roda: tamanho')),
     'wind': (('Smooths the land', 'Suaviza o terreno'), ('Hold {use}: smooth   {sneak} + wheel: brush size', 'Segurar {use}: suavizar   {sneak} + roda: tamanho')),
@@ -79,6 +79,9 @@ w('runo.mode.whole', 'whole face', 'face inteira')
 w('runo.mode.pebble.0', 'polish', 'polir')
 w('runo.mode.pebble.1', 'carve', 'tirar')
 w('runo.mode.pebble.2', 'add', 'pôr')
+w('runo.mode.plumb.0', 'measure', 'medir')
+w('runo.mode.plumb.1', 'mirror', 'espelho')
+w('runo.mode.plumb.2', 'four corners', 'quatro cantos')
 w('runo.mode.rain.0', 'drizzle', 'garoa')
 w('runo.mode.rain.1', 'rain', 'chuva')
 w('runo.mode.rain.2', 'storm', 'tempestade')
@@ -88,6 +91,8 @@ w('runo.mode.seed.1', 'like a meadow', 'como no campo')
 w('runo.mode.seed.2', 'close together', 'bem junto')
 w('runo.mode.seed.3', 'cut the plants', 'ceifar as plantas')
 w('runo.mode.seed.4', 'cut the trees too', 'ceifar com as árvores')
+w('runo.hint.mirror', '{use}: stand the mirror there, or take it away   {hit}: take it away', '{use}: pôr o espelho ali, ou tirar   {hit}: tirar o espelho')
+w('runo.hint.mirrored', 'Hold {use} on one side: the other side does the same   {mode}: two mirrors', 'Segurar {use} de um lado: o outro lado faz igual   {mode}: dois espelhos')
 w('runo.hint.reap', 'Hold {use}: cut   {hit}: cut only this plant   {sneak} + {hit}: cut any plant   {sneak} + wheel: size', 'Segurar {use}: ceifar   {hit}: ceifar só esta planta   {sneak} + {hit}: ceifar qualquer uma   {sneak} + roda: tamanho')
 w('runo.mode.trail.0', 'on the ground', 'no chão')
 w('runo.mode.trail.1', 'bridge', 'ponte')
@@ -143,6 +148,8 @@ w('runo.hud.height', 'height %s', 'altura %s')
 w('runo.hud.area', '%s × %s × %s', '%s × %s × %s')
 w('runo.hud.depth', 'depth %s', 'profundidade %s')
 w('runo.hud.pull', '%s blocks', '%s blocos')
+w('runo.hud.mirror.set', 'mirror here', 'espelho aqui')
+w('runo.hud.mirror.off', 'take the mirror away', 'tirar o espelho')
 w('runo.hud.tide.fill', 'water up to y %s', 'água até y %s')
 w('runo.hud.tide.fall', 'water down to y %s', 'água desce até y %s')
 w('runo.hud.tide.none', 'nothing holds water here', 'nada segura a água aqui')
@@ -398,6 +405,8 @@ GUIDE = [
     ('measure', 'plumb', None, 'Measure and mark', 'Medir e marcar', [
         r('plumb'),
         t('The Plumb lights up the shape of the land and shows the height of where you aim. The {use} marks height zero.', 'O Prumo acende a forma do terreno e mostra a altura de onde você mira. O {use} marca a altura zero.'),
+        t('{mode} turns it into a mirror. Click the {use} on the ground and it stands there, along the way you look. From then on every rune draws on both sides, or in all four corners if you set two of them.', '{mode} faz dele um espelho. Clique o {use} no chão e ele fica ali, na direção em que você olha. Daí em diante toda runa desenha dos dois lados, ou nos quatro cantos se você puser dois.'),
+        t('The other side keeps its own land and pays its own bill. Click the mirror again, or the {hit}, and it is gone.', 'O outro lado continua com o terreno dele e paga a própria conta. Clique de novo no espelho, ou o {hit}, e ele some.'),
         r('stake'),
         t('The Stake marks an area. Hold the {use} on one corner and let go on the other.', 'A Estaca marca uma área. Segure o {use} num canto e solte no outro.'),
         t('Hold the {hit} on a face and drag to adjust it. {sneak} + {hit} takes the mark away.', 'Segure o {hit} numa face e arraste para ajustar. {sneak} + {hit} tira a marca.'),

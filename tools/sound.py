@@ -236,6 +236,15 @@ def stake():
     return s.out(1.5, .5)
 
 
+def mirror():
+    """A pane of glass is stood up; what is said on one side of it is said on the other."""
+    s = Score(2.4)
+    s.hit('gem', 0, .3, .85, far=.4).hit('wood', 0, .3, .9, far=.3).hit('drum soft', 0, .34, D_DRUM, 1.0).play('glasses', 'A5', .02, 1.7, .22, .12, .9, HILL, 0, .8)
+    for i, side in enumerate((-.75, .75)): s.run('harp', 'D4 A4 E5', .04 + i * .3, .07, .36 - .08 * i, 1.4, wide=0, far=.4 + .25 * i, pan=side).play('psaltery', 'E5', .2 + i * .3, 1.0, .16 - .04 * i, .03, .6, FALL, side, .8)
+    s.play('violas', 'D4 A4', .1, 1.6, .26, .2, .9, HILL, 0).hit('chimes', .5, .08, 1.2, 1, .4, .8)
+    return s.out(2.2, .55)
+
+
 def copy():
     """The ground is remembered: it is drawn in from all around, and sealed."""
     s, at = Score(3.0), .62
@@ -556,7 +565,7 @@ ALL = {
     'grimoire/leaf_next': (lambda: leaf(1), -20, 2, WIDE), 'grimoire/leaf_back': (lambda: leaf(-1), -20, 2, WIDE), 'grimoire/awaken': (awaken, -12, 1, BOTH),
     'grimoire/draw': (stroke, -19, 2, BOTH), **{f'grimoire/draw_{r}': (lambda r=r: voice(r), -18.5, 2 + len(SINGERS), WIDE) for r in RUNES},
     **{f'grimoire/brush_{r}': (lambda r=r: brush(r), -24, 6, WIDE) for r in HELD}, **{f'grimoire/tone_{w}': (lambda w=w: tones(w), -21, 2, BOTH) for w in TONES},
-    'grimoire/stake': (stake, -18.5, 3, BOTH), 'grimoire/copy': (copy, -15.5, 1, BOTH), 'grimoire/link': (link, -17, 1, BOTH),
+    'grimoire/stake': (stake, -18.5, 3, BOTH), 'grimoire/mirror': (mirror, -18, 2, WIDE), 'grimoire/copy': (copy, -15.5, 1, BOTH), 'grimoire/link': (link, -17, 1, BOTH),
     'grimoire/charge': (charge, -16.5, 1, BOTH), 'grimoire/erase': (erase, -19, 1, BOTH), 'grimoire/note': (note, -20, 2, WIDE), 'grimoire/write': (write, -25, 3, WIDE),
     'grimoire/touch': (touch, -22, 3, WIDE), 'grimoire/refuse': (refuse, -19, 1, WIDE),
     'work/start': (start, -13, 1, BOTH), 'work/rewind': (rewind, -15.5, 1, BOTH), 'work/deliver': (deliver, -13, 1, BOTH), 'work/finish': (finish, -11.5, 1, BOTH), 'work/done': (done, -16, 1, WIDE), 'work/fail': (fail, -16.5, 1, BOTH),

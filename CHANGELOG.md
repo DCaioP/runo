@@ -16,6 +16,7 @@ First release.
 - Pages: Plumb, Stake, fourteen runes (Plain, Wind, Slope, Sprout, Well, Moss, Pebble, Compass, Trail, Seed, Rain, River, Mountain, Tide), Memory Plate and Link.
 - The Pebble is the brush to sculpt with. It polishes, carves a layer off or adds one, on floors, walls and ceilings, and on what is only drawn; at its smallest it works
   block by block. The Wind has five strengths, on the mode key.
+- The Plumb is a mirror too, one or two of them: every rune, the plate and the eraser do on the other side what they do on this one, over the land that is there, and one undo takes both.
 - The Compass builds shapes: line, wall, floor, box, disc, tower, dome, sphere and cone, full or hollow, as tall as the wheel says while they are dragged; a line bends into an arch or
   a hanging rope. They are made of the block they are begun on, or of the mix that was picked, and walls reach down to the ground. They never dig and never replace what is built.
 - The Trail bends through every post that is set, or follows the eye while the button is held. The ground is made level from side to side and easy to walk, with banks that come to meet

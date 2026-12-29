@@ -103,7 +103,9 @@ public final class ToServer {
         PASTE,
         /** Add this block to the moss palette. */
         PICK,
-        LINK
+        LINK,
+        /** Stand the mirror there; the argument is {@link runo.core.Flip#bits}, or 0 to take it away. */
+        MIRROR
     }
 
     public record Point(Use use, BlockPos pos, Direction face, int arg) implements Net.Packet {

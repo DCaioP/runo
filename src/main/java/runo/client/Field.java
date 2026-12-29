@@ -77,7 +77,7 @@ final class Field extends Lesson {
 
     /** The runes that have more than one way to work here; the rest of them have theirs told in words. */
     private boolean ways() {
-        return page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN;
+        return page() == Page.PLUMB || page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN;
     }
 
     private Page page() {
@@ -136,7 +136,7 @@ final class Field extends Lesson {
 
     @Override
     String words() {
-        return "runo.hint." + (cuts() ? "reap" : page().name().toLowerCase(Locale.ROOT));
+        return "runo.hint." + (cuts() ? "reap" : page() == Page.PLUMB && way > 0 ? "mirrored" : page().name().toLowerCase(Locale.ROOT));
     }
 
     private boolean cuts() {
@@ -195,6 +195,10 @@ final class Field extends Lesson {
         level = land.high[x][z];
         switch (page()) {
             case PLUMB -> {
+                if (way > 0) { // beside a mirror something can be drawn, to see what it does
+                    Chime.stroke(Page.MOUNTAIN, false, 0.6f);
+                    return true;
+                }
                 zero = level;
                 chime();
                 did();
@@ -296,6 +300,10 @@ final class Field extends Lesson {
         int x = c / Plot.W, z = c % Plot.W;
         switch (page()) {
             case PLUMB -> {
+                if (way > 0) {
+                    pane(g);
+                    break;
+                }
                 int same = c < 0 ? (int) (Light.time() * 1.5 % Plot.MOST) + 1 : land.high[x][z];
                 Plot.around(4, 4, 9, (i, k) -> {
                     if (land.high[i][k] == same || land.high[i][k] == zero) Pen.face(g, Light.FACE, Light.fade(land.high[i][k] == same ? Light.GOLD : Light.BLUE, 0.9f), i, land.high[i][k] + 0.05f, k, i + 1, land.high[i][k] + 0.05f, k, i + 1, land.high[i][k] + 0.05f, k + 1, i, land.high[i][k] + 0.05f, k + 1);
@@ -376,11 +384,25 @@ final class Field extends Lesson {
             case SPROUT -> land.pull(x0, z0, size, Math.max(0, Math.round((fromY - my) / 6)));
             case WELL -> land.pull(x0, z0, size, -Math.max(0, Math.round((my - fromY) / 6)));
             case MOUNTAIN -> land.mountain(x0, z0, size, Math.max(0, Math.round((fromY - my) / 6)));
+            case PLUMB -> {
+                land.forget();
+                land.level(x1, z1, 1, land.high[x0][z0] + 2);
+                land.mirror(way == 2);
+            }
             case MOSS -> Plot.around(x1, z1, size, (x, z) -> {
                 if (land.paint[x][z] == null && z < 8) land.paint[x][z] = palette.get((x * 31 + z * 17 + x * z) % palette.size());
             });
             default -> { }
         }
+    }
+
+    /** The mirror over the middle of the land, or two of them. */
+    private void pane(GuiGraphics g) {
+        float m = Plot.W / 2f, top = 6.2f + 0.2f * Mth.sin((float) (Light.time() % 1000) * 1.3f);
+        int c = Light.fade(0x4FB08E, 0.5f + 0.1f * Light.pulse(2, 0)); // darker than in the world: this one stands before paper
+        Pen.face(g, Light.FACE, c, m, top, 0, m, top, Plot.W, m, 1, Plot.W, m, 1, 0);
+        if (way == 2) Pen.face(g, Light.FACE, c, 0, top, m, Plot.W, top, m, Plot.W, 1, m, 0, 1, m);
+        Pen.flush(g);
     }
 
     private void stakes(GuiGraphics g) {
@@ -435,8 +457,10 @@ final class Field extends Lesson {
         var font = Minecraft.getInstance().font;
         // What a rune is set to is told where the bill goes: until there is one, and for a moment when it changes.
         boolean set = ways() && (land.busy() || !land.drawn() || Light.time() - turnedAt < 1.5);
+        boolean told = set && Light.time() - turnedAt < 1.5; // the height has the same place
+        if (page() == Page.PLUMB && way == 0) set = told || c < 0;
         if (!land.busy() && !set) bill(g, land, 0);
-        if (page() == Page.PLUMB && c >= 0) {
+        if (page() == Page.PLUMB && way == 0 && c >= 0 && !told) {
             var h = Component.translatable("runo.hud.height", land.high[c / Plot.W][c % Plot.W] - zero);
             g.drawString(font, h, WIDE / 2 - font.width(h) / 2, 1, Reading.RUST, false);
         }
@@ -472,7 +496,7 @@ final class Field extends Lesson {
             return;
         }
         switch (page()) {
-            case PLUMB -> mouse(g, 60, 52, USE, t % 0.5f > 0.25f, 1);
+            case PLUMB -> mouse(g, way > 0 ? 38 : 60, way > 0 ? 60 : 52, USE, t % 0.5f > 0.25f, 1);
             case STAKE -> sweep(g, t, USE, 40, 62, 74, 66);
             case SLOPE -> sweep(g, t, USE, 90, 70, 40, 34);
             case COMPASS -> sweep(g, t, USE, 60, 60, 88, 66);

@@ -1660,6 +1660,77 @@ public final class WorkTests {
         t.succeed();
     }
 
+    private static void mirror(Bench b, int x, int z, int bits) {
+        b.page(Page.PLUMB);
+        Grimoire.point(b.player, runo.net.ToServer.Use.MIRROR, b.abs(x, 10, z), Direction.UP, bits);
+    }
+
+    /** Whatever is drawn beside a mirror is on both sides of it, block for block, or in all four corners; also where the brush itself goes over it. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_mirror_draws_the_other_side(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> 9 + 3 * Math.cos((x - 19.5) * 0.35) + 2 * Math.cos((z - 19.5) * 0.3)); // the same on every side
+        for (int bits : new int[]{1 | 4 | 8, 2 | 4 | 8, 3 | 4 | 8}) { // between two blocks
+            mirror(b, 19, 19, bits);
+            b.check(b.data.flip != null, "it stands");
+            for (var p : new Page[]{Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.RIVER, Page.MOUNTAIN, Page.PEBBLE, Page.COMPASS, Page.TRAIL, Page.SEED, Page.RAIN})
+                for (int x : new int[]{9, 17}) { // away from it, and over it
+                    b.data.palette.clear();
+                    if (p == Page.MOSS || p == Page.COMPASS) b.data.palette.addAll(java.util.List.of(Blocks.STONE_BRICKS.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState()));
+                    var from = b.abs(x, b.top(x, 13), 13);
+                    b.op(p, from, b.abs(x + 2, b.top(x + 2, 17), 17), Direction.UP, 3, 4);
+                    var all = b.drawing();
+                    b.check(p == Page.RAIN || all.size() > 1, p + " draws: " + all.size());
+                    for (var f : b.data.flip.images())
+                        all.forEach((k, s) -> {
+                            var at = f.at(BlockPos.of(k));
+                            var other = all.get(at.asLong());
+                            b.check(other == f.at(s), p + " at " + x + ", " + bits + ": " + s + " but " + other + " across from it, at " + at.subtract(b.abs(0, 0, 0)));
+                        });
+                    b.rub(p, from, Direction.UP, Math.min(p.max, 12));
+                    if (p != Page.SEED && !all.isEmpty()) b.check(b.drawing().size() < all.size(), p + " is taken back");
+                    var left = b.drawing();
+                    for (var f : b.data.flip.images()) left.forEach((k, s) -> b.check(left.get(f.at(BlockPos.of(k)).asLong()) == f.at(s), p + " is taken back on both sides"));
+                    b.act(Action.CLEAR);
+                    b.data.drafts[0] = null;
+                }
+        }
+        // So far from it that both would not fit in one drawing it does nothing, and taken away neither.
+        b.data.flip = new Flip(2 * b.abs(19, 0, 0).getX() + 400, 0, true, false);
+        b.op(Page.SPROUT, b.abs(9, b.top(9, 9), 9), b.abs(9, b.top(9, 9), 9), Direction.UP, 2, 2);
+        int alone = b.drawing().size();
+        b.data.drafts[0] = null;
+        mirror(b, 19, 19, 0);
+        b.check(b.data.flip == null, "it is taken away");
+        b.op(Page.SPROUT, b.abs(9, b.top(9, 9), 9), b.abs(9, b.top(9, 9), 9), Direction.UP, 2, 2);
+        b.same(alone, b.drawing().size(), "the mirror rests when it is far");
+        b.done();
+    }
+
+    /** The other side is worked on as what it is: another land, with things of its own that stay; and it is paid for. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_mirror_minds_what_is_there(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.land((x, z) -> x < 20 ? 8 : 11);
+        b.set(30, 12, 20, Blocks.CHEST);
+        b.give(Items.DIRT, 400);
+        int matter = b.matter();
+        mirror(b, 20, 20, 1); // through the middle of a block
+        b.op(Page.PLAIN, b.abs(10, 8, 20), b.abs(10, 8, 20), Direction.UP, 0, 4);
+        b.op(Page.SPROUT, b.abs(10, 8, 20), b.abs(10, 8, 20), Direction.UP, 2, 3);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            b.same(b.top(10, 20), 10, "this side");
+            b.check(b.at(30, 12, 20).is(Blocks.CHEST), "the chest stays");
+            b.same(b.top(32, 20), 10, "the other side comes down to the same height, and up from there: " + b.top(32, 20));
+            b.same(b.matter(), matter, "earth");
+            b.done();
+        });
+    }
+
     /** Fifty random drawings, one after another, on random land. The amount of earth must never change. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void the_first_law_holds_for_anything(GameTestHelper t) {
@@ -1683,6 +1754,8 @@ public final class WorkTests {
                 z2 = Math.min(28, Math.max(11, z2));
             }
             for (int s = 0; s <= r.nextInt(3); s++) b.op(p, b.abs(x, b.top(x, z), z), b.abs(x2, b.top(x2, z2), z2), Direction.UP, 1 + r.nextInt(4), 1 + r.nextInt(5));
+            if (n % 4 == 3) mirror(b, 19, 19, 1 + n / 4 % 3 | 12); // some of them on both sides, or in all four corners
+            else b.data.flip = null;
             if (b.data.drafts[0] == null || b.data.drafts[0].isEmpty()) continue;
             var job = new Job(b.player.getUUID(), "runo", null, b.data.drafts[0], false, java.util.Map.of());
             b.data.drafts[0] = null;

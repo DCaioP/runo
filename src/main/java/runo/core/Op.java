@@ -151,7 +151,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     /** A tree stands again as it was felled: whole, whichever part of its trunk was touched, and not only what is under the brush. */
     private static void stand(View v, BlockMap drawn, LongOpenHashSet gone) {
-        var real = new View(v.level, null);
+        var real = v.bare();
         var trees = new BlockMap();
         for (long k : gone.toLongArray()) {
             int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
@@ -690,7 +690,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                     if (!l.was[n]) continue;
                     var s = Cost.plain(Terrain.clean(l.state(n)));
                     if (s.hasBlockEntity() || Cost.of(s).impossible() || Cost.of(s).free() || s.is(net.minecraftforge.common.Tags.Blocks.ORES)
-                            || !s.isCollisionShapeFullBlock(l.v.level, new BlockPos(l.x(n), l.y(n), l.z(n)))) continue;
+                            || !s.isCollisionShapeFullBlock(l.v.level, l.v.there(new BlockPos(l.x(n), l.y(n), l.z(n))))) continue;
                     if (s.is(Terrain.TOPSOIL)) skin = s;
                     many.addTo(Terrain.under(s), dx == 0 && dy == 0 || dx == 0 && dz == 0 || dy == 0 && dz == 0 ? 3 : 1); // what touches it counts for more
                 }

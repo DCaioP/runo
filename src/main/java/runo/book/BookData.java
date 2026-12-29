@@ -44,6 +44,9 @@ public final class BookData {
     @Nullable public Plan plan;
     @Nullable public BoundingBox selection;
     @Nullable public String selectionDim;
+    /** The mirror of the Plumb, and the world it stands in. */
+    @Nullable public runo.core.Flip flip;
+    @Nullable public String flipDim;
     public final List<BlockState> palette = new ArrayList<>();
     /** What the seed sows. */
     public final List<BlockState> plants = new ArrayList<>();
@@ -231,6 +234,10 @@ public final class BookData {
             t.putIntArray("selection", new int[]{selection.minX(), selection.minY(), selection.minZ(), selection.maxX(), selection.maxY(), selection.maxZ()});
             t.putString("selectionDim", String.valueOf(selectionDim));
         }
+        if (flip != null) {
+            t.putIntArray("flip", flip.save());
+            t.putString("flipDim", String.valueOf(flipDim));
+        }
         var pal = new ListTag();
         palette.forEach(s -> pal.add(NbtUtils.writeBlockState(s)));
         t.put("palette", pal);
@@ -262,6 +269,8 @@ public final class BookData {
             d.selection = new BoundingBox(s[0], s[1], s[2], s[3], s[4], s[5]);
             d.selectionDim = t.getString("selectionDim");
         }
+        d.flip = runo.core.Flip.load(t.getIntArray("flip"));
+        d.flipDim = t.getString("flipDim");
         for (Tag x : t.getList("palette", Tag.TAG_COMPOUND)) if (d.palette.size() < Op.MAX_PALETTE) d.palette.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
         for (Tag x : t.getList("plants", Tag.TAG_COMPOUND)) if (d.plants.size() < Op.MAX_PALETTE) d.plants.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
         for (int i = 0; i < DRAFTS; i++) if (t.contains("draft" + i)) d.drafts[i] = Draft.load(blocks, t.getCompound("draft" + i));

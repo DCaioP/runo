@@ -1245,6 +1245,13 @@
       "runo:grimoire/stake3_wide"
     ]
   },
+  "grimoire.mirror": {
+    "subtitle": "subtitles.runo.grimoire.stake",
+    "sounds": [
+      "runo:grimoire/mirror1",
+      "runo:grimoire/mirror2"
+    ]
+  },
   "grimoire.copy": {
     "subtitle": "subtitles.runo.grimoire.copy",
     "sounds": [

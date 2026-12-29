@@ -95,7 +95,7 @@ rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um dep
 |---|---|---|---|
 | 1. O zumbido | Lasca de telurita | sai de aglomerado de ametista crescido, o que tem pingos de ouro (1 em 8, e cada nível de Fortuna soma metade disso); vale 20 mil FE | achado, depois ninho |
 | | Grimório | tudo acima; diário nas primeiras páginas | acorda com a 1ª lasca |
-| 2. Escutar antes de mexer | Prumo (página) | curvas de nível acesas no chão, altura de cada ponto | 1 lasca, 2 cobres, linha |
+| 2. Escutar antes de mexer | Prumo (página) | curvas de nível acesas no chão, altura de cada ponto; no modo espelho, o traço sai também do outro lado, ou nos quatro cantos, e cada lado paga a própria conta | 1 lasca, 2 cobres, linha |
 | | Estaca (página) | clique e arraste; quatro estacas de luz e o fio | 1 lasca, 2 gravetos, lã vermelha |
 | 3. A primeira conversa | Ninho de telurita (bloco) | cresce telurita; vira farm. Muito raro, um geodo novo já nasce com um (mais ou menos 1 em 20, `nestChance`) | 4 blocos de ametista, 4 lascas, gravado com o livro |
 | | Runas: Planície, Vento, Ladeira, Broto, Poço, Musgo, Seixo, Compasso, Trilha, Semente, Chuva | nivelar, suavizar, rampa, erguer (extrude), afundar (intrude), pintar, lapidar, formas, estradas, semear, erosão | pedra lisa, 2 lascas, tema |

@@ -109,7 +109,7 @@ final class Diorama {
                     if (w > y1) kit.box(WATER, WATER, x0, y1, z0, x0 + CELL, w, z0 + CELL, 2 | faces & 0x3C, 0.4f);
                 }
                 // Contour lines, lit one height after another.
-                if (p == Page.PLUMB && (int) (t * 1.6f % 6) == (int) a) kit.lit(HEART, 0.8, x0, y1, z0, x0 + CELL, y1 + 0.003, z0 + CELL);
+                if (p == Page.PLUMB && t % ROUND < 0.46f * ROUND && (int) (t % ROUND / ROUND * 13) == (int) a) kit.lit(HEART, 0.8, x0, y1, z0, x0 + CELL, y1 + 0.003, z0 + CELL);
             }
     }
 
@@ -118,6 +118,14 @@ final class Diorama {
         double w = W * CELL / 2, d = D * CELL / 2;
         switch (p) {
             case PLUMB -> {
+                float two = Motion.beat(u, 0.48f, 0, 0.62f, 1, 0.92f, 1, 1, 0); // by turns a mirror: what grows on one side does on the other
+                if (two > 0) {
+                    kit.lit(GLASS, 0.5 + 0.15 * Math.sin(t * 2.4), -0.0015, 0.02, -d, 0.0015, 0.02 + 0.2 * two, d);
+                    for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 3; i++) {
+                        double x = s * (0.42 + 0.2 * i) * w, up = Mth.clamp(two * 3 - i * 0.6f, 0, 1) * (0.05 + 0.03 * i);
+                        if (up > 0) kit.box(COPPER, x - 0.012, 2 * STEP, -0.012 + (i - 1) * 0.05, x + 0.012, 3 * STEP + up, 0.012 + (i - 1) * 0.05).box(HEART, x - 0.007, 3 * STEP + up, -0.007 + (i - 1) * 0.05, x + 0.007, 3 * STEP + up + 0.012, 0.007 + (i - 1) * 0.05);
+                    }
+                }
                 kit.push().move(0, 0.3, 0).turnZ(Math.sin(t * 2.1) * 13);
                 kit.box(ROPE, -0.003, -0.13, -0.003, 0.003, 0, 0.003).box(COPPER, -0.016, -0.15, -0.016, 0.016, -0.13, 0.016).box(TELURITE, -0.011, -0.172, -0.011, 0.011, -0.15, 0.011).box(HEART, -0.005, -0.19, -0.005, 0.005, -0.172, 0.005).pop();
             }

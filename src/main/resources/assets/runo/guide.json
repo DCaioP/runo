@@ -247,16 +247,22 @@
     "t": "runo.guide.measure.1"
    },
    {
-    "r": "stake"
+    "t": "runo.guide.measure.2"
    },
    {
     "t": "runo.guide.measure.3"
    },
    {
-    "t": "runo.guide.measure.4"
+    "r": "stake"
    },
    {
     "t": "runo.guide.measure.5"
+   },
+   {
+    "t": "runo.guide.measure.6"
+   },
+   {
+    "t": "runo.guide.measure.7"
    }
   ]
  },

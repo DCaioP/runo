@@ -44,6 +44,7 @@ final class WorldView {
                 Gesture.ghostMesh.draw(pose, e.getProjectionMatrix(), cam, e.getFrustum(), null, 1, 1, firm ? 1 : 0.85f, (firm ? 0.85f : 0.5f) * shown);
             }
             selection(p, shown, e.getPartialTick());
+            mirror(p, shown);
             if (p != null) page(p, shown, pose, e, cam);
         }
         Scenes.draw(e.getPartialTick());
@@ -152,7 +153,7 @@ final class WorldView {
     // ---- what each page draws around the pointer
 
     private static void page(Page p, float shown, Matrix4f pose, RenderLevelStageEvent e, Vec3 cam) {
-        if (p == Page.PLUMB) contours(shown);
+        if (p == Page.PLUMB && Gesture.fold == 0) contours(shown);
         if (Gesture.rub() != null) {
             rub(Gesture.rub(), Gesture.rubber(p), p, shown);
             return;
@@ -160,7 +161,9 @@ final class WorldView {
         var aim = Gesture.aim;
         if (aim == null && !Gesture.dragging() && (p != Page.TRAIL || Gesture.path.isEmpty())) return;
         switch (p) {
-            case PLUMB -> plumb(aim.getBlockPos(), shown);
+            case PLUMB -> {
+                if (Gesture.fold == 0) plumb(aim.getBlockPos(), shown);
+            }
             case STAKE -> {
                 if (!Gesture.dragging() && aim != null) Light.box(new AABB(aim.getBlockPos()).inflate(0.01), 0.03f, Light.fade(Light.PALE, 0.7f * shown));
             }
@@ -507,6 +510,71 @@ final class WorldView {
         double w = (side ? ClientBook.planSize.getZ() : ClientBook.planSize.getX()) / 2.0 + 0.6, d = (side ? ClientBook.planSize.getX() : ClientBook.planSize.getZ()) / 2.0 + 0.6;
         var c = new Vec3(at.getX() + 0.5, at.getY() + 0.04, at.getZ() + 0.5);
         Light.quad(Light.RING, c.add(-w, 0, -d), c.add(w, 0, -d), c.add(w, 0, d), c.add(-w, 0, d), Light.fade(Light.GOLD, 0.5f * shown));
+    }
+
+    // ---- the Plumb as a mirror
+
+    /** The mirror that stands, bright while it is being placed and faint while something is drawn beside it; the one a click would stand; and the pointer on the other side. */
+    private static void mirror(@Nullable Page p, float shown) {
+        var mc = Minecraft.getInstance();
+        var f = ClientBook.flip();
+        boolean placing = p == Page.PLUMB && Gesture.fold > 0;
+        var next = placing ? Gesture.folded() : null;
+        boolean off = Gesture.unfolds(next);
+        var from = Gesture.aim != null ? Gesture.aim.getBlockPos() : mc.player.blockPosition();
+        if (f != null && f.near(mc.player.blockPosition(), ClientBook.side() * 2)) pane(f, from, off ? Light.RED : MIRROR, (placing ? 1 : f.near(from, ClientBook.side()) ? 0.7f : 0.25f) * shown);
+        if (next != null && !off) pane(next, from, Light.GOLD, 0.75f * shown);
+        if (p == null || placing || Gesture.aim == null || p.op == null && p != Page.PLATE || Gesture.mirror(from) == null) return;
+        int rgb = p == Page.PLATE ? Light.GOLD : Gesture.rub() != null ? Light.RED : color(p);
+        for (var i : f.images()) {
+            var at = i.at(Gesture.rub() != null ? Gesture.rub() : from);
+            int y = Terrain.surface(view(at), at.getX(), at.getZ(), at.getY());
+            var c = new Vec3(at.getX() + 0.5, (y == Terrain.NONE ? at.getY() : y) + 1.05, at.getZ() + 0.5);
+            Light.flat(c, 0.6f, (float) Light.time() * -0.7f, Light.GLYPH + p.ordinal(), Light.fade(Light.PALE, 0.6f * shown));
+            if (p != Page.PLATE && p != Page.COMPASS) ring(at, Gesture.size(p) + 0.5, rgb, 0.5f * shown);
+        }
+    }
+
+    /** A wall of light along the ground, strongest near what is looked at, with a glint that goes along it. */
+    private static void pane(runo.core.Flip f, BlockPos at, int rgb, float alpha) {
+        if (f.x()) pane(at, (f.x2() + 1) / 2.0, true, rgb, alpha);
+        if (f.z()) pane(at, (f.z2() + 1) / 2.0, false, rgb, alpha);
+    }
+
+    private static final int PANE = 26, MIRROR = 0x9FF0C4;
+
+    private static void pane(BlockPos at, double plane, boolean x, int rgb, float alpha) {
+        var view = view(at);
+        int mid = x ? at.getZ() : at.getX(), n = PANE * 2 + 1;
+        double t = Light.time(), glint = (t * 9) % (n + 14) - PANE - 7;
+        var foot = new double[n + 1];
+        for (int i = 0; i <= n; i++) {
+            double px = x ? plane : mid + i - PANE + 0.5, pz = x ? mid + i - PANE + 0.5 : plane;
+            // Its foot is on the higher of the two sides, or the land would hide it from one of them.
+            int y = Math.max(Terrain.surface(view, Mth.floor(px), Mth.floor(pz), at.getY()), Terrain.surface(view, Mth.floor(px - (x ? 0.6 : 0)), Mth.floor(pz - (x ? 0 : 0.6)), at.getY()));
+            foot[i] = y == Terrain.NONE ? i == 0 ? at.getY() + 1.04 : foot[i - 1] : y + 1.04;
+        }
+        var top = new double[n + 1];
+        for (int i = 0; i <= n; i++) { // the land goes up and down in steps, the upper edge does not
+            double sum = 0;
+            int of = 0;
+            for (int k = Math.max(0, i - 4); k <= Math.min(n, i + 4); k++, of++) sum += foot[k];
+            top[i] = Math.max(foot[i] + 1.5, sum / of + 4.5 + 0.2 * Math.sin(t * 1.3 + i * 0.35));
+        }
+        for (int i = 0; i < n; i++) {
+            double c = i - PANE + 0.5, from = mid + i - PANE, near = 1 - c * c / (PANE * PANE);
+            if (near <= 0) continue;
+            float shine = (float) Math.exp(-(c - glint) * (c - glint) / 9), k = (float) near * alpha;
+            Vec3 a = x ? new Vec3(plane, 0, from) : new Vec3(from, 0, plane), b = x ? a.add(0, 0, 1) : a.add(1, 0, 0);
+            Vec3 a0 = a.add(0, foot[i], 0), b0 = b.add(0, foot[i], 0), a1 = a.add(0, top[i], 0), b1 = b.add(0, top[i + 1], 0);
+            int lit = Light.mix(rgb, Light.PALE, shine);
+            Light.quad(Light.SOLID, a1, b1, b0, a0, Light.fade(lit, (0.1f + 0.2f * shine) * k), Light.fade(lit, (0.34f + 0.3f * shine) * k));
+            Light.line(a0, b0, 0.11f, Light.fade(lit, k));
+            var out = x ? new Vec3(0.3, 0, 0) : new Vec3(0, 0, 0.3); // seen from above there is nothing of a wall but this
+            Light.quad(Light.SOLID, a0.subtract(out), b0.subtract(out), b0.add(out), a0.add(out), Light.fade(lit, 0.45f * k));
+            Light.line(a1, b1, 0.06f, Light.fade(lit, 0.8f * k));
+            if (i > 0 && Math.abs(foot[i] - foot[i - 1]) > 0.5) Light.line(a0, new Vec3(a0.x, foot[i - 1], a0.z), 0.11f, Light.fade(lit, k));
+        }
     }
 
     // ---- the Plumb: every change of height drawn as a line of light

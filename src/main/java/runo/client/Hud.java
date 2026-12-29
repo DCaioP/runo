@@ -36,7 +36,7 @@ final class Hud {
     private static double namedAt, barredAt;
     @Nullable private static Page hinted;
     private static double hintedAt;
-    private static boolean drawn, bared, reaped;
+    private static boolean drawn, bared, turned;
 
     private Hud() {}
 
@@ -227,6 +227,11 @@ final class Hud {
         } else if (size >= 0 && p != Page.PLATE) how = Component.translatable("runo.size", size * 2 + 1);
         if (p == Page.PEBBLE) how = Component.translatable("runo.mode.pebble." + Gesture.sculpt).append(" · ").append(how);
         if (p == Page.WIND) how = how.copy().append(" · ").append(Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST));
+        if (p == Page.PLUMB && Gesture.fold > 0) how = Component.translatable("runo.mode.plumb." + Gesture.fold);
+        else if (Gesture.mirror(mc.player.blockPosition()) != null && (p.op != null || p == Page.PLATE)) { // as a picture: a word would not always have room
+            at -= 15;
+            Modes.picture(g, ClientBook.flip().x() && ClientBook.flip().z() ? "quarters" : "mirror", at, y, 14);
+        }
         int tx = x + 18, room = at - tx;
         if (how == null) fit(g, f, rune.getHoverName(), tx, y + 4, room, 0.9f, 0xFFE6A0);
         else {
@@ -260,7 +265,10 @@ final class Hud {
             if (by != 0) c = c.copy().append(Component.literal("  " + (by > 0 ? "+" : "") + by).withStyle(ChatFormatting.LIGHT_PURPLE));
         } else if (p == Page.TIDE) c = Gesture.tide == null ? null : tide(Gesture.tide);
         else if (p.pulls() && Gesture.dragging()) c = Component.translatable("runo.hud.pull", (p == Page.WELL ? "-" : "+") + Gesture.amount());
-        else if (p == Page.PLUMB && aim != null) {
+        else if (p == Page.PLUMB && Gesture.fold > 0) {
+            var f = Gesture.folded();
+            c = Component.translatable(Gesture.unfolds(f) ? "runo.hud.mirror.off" : f != null ? "runo.hud.mirror.set" : "runo.mode.plumb." + Gesture.fold);
+        } else if (p == Page.PLUMB && aim != null) {
             int d = aim.getBlockPos().getY() - Gesture.zero;
             c = Component.translatable("runo.hud.height", (d > 0 ? "+" : "") + d).append(Component.literal("  y " + aim.getBlockPos().getY()).withStyle(ChatFormatting.GRAY));
         } else if ((p == Page.SLOPE || p == Page.RIVER) && Gesture.dragging() && Gesture.start() != null && aim != null) {
@@ -463,11 +471,11 @@ final class Hud {
         double t = ClientBook.seconds - hintedAt;
         boolean some = Minecraft.getInstance().player != null && ClientBook.draftAt(Minecraft.getInstance().player.blockPosition()) != null;
         boolean bare = ClientBook.book.bare();
-        boolean reaping = Gesture.reaping();
-        if (p != hinted || some && !drawn || bare != bared || reaping != reaped) { // with the first thing drawn there is something new to tell
+        boolean reaping = Gesture.reaping() || p == Page.PLUMB && Gesture.fold > 0; // turned round, it is another tool
+        if (p != hinted || some && !drawn || bare != bared || reaping != turned) { // with the first thing drawn there is something new to tell
             hinted = p;
             bared = bare;
-            reaped = reaping;
+            turned = reaping;
             drawn = some;
             hintedAt = ClientBook.seconds;
             return;
@@ -477,7 +485,7 @@ final class Hud {
         if (p == null && !bare || a < 0.05f) return;
         int room = Math.min(170, w / 4);
         var rows = new ArrayList<net.minecraft.util.FormattedCharSequence>();
-        for (var part : Words.hints("runo.hint." + (bare ? "hand" : reaping ? "reap" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
+        for (var part : Words.hints("runo.hint." + (bare ? "hand" : reaping ? p == Page.PLUMB ? "mirror" : "reap" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
         if (p == Page.RIVER || p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.mode", key(Keys.MODE)), room));
         if (p == Page.MOSS) rows.addAll(f.split(Component.translatable("runo.hud.choose", key(Keys.MODE)), room));
         if (p == Page.SEED) rows.addAll(f.split(Component.translatable("runo.hud.choose", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));

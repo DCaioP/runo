@@ -16,6 +16,7 @@ import runo.Config;
 import runo.block.MonolithBlock;
 import runo.book.Page;
 import runo.core.BlockMap;
+import runo.core.Flip;
 import runo.core.HeightMath;
 import runo.core.Op;
 import runo.core.Shape;
@@ -55,6 +56,42 @@ final class Gesture {
     static int sown = Op.EVEN;
     static int rain = Op.SHOWER;
 
+    /** What the Plumb is: a plumb, a mirror, or two of them. */
+    static int fold;
+
+    /** The mirror as a click would stand it: along the way one looks, through the middle of the block, or between two when it is their edge that is pointed at. */
+    @Nullable
+    static Flip folded() {
+        if (aim == null || fold == 0 || ClientBook.page() != Page.PLUMB) return null;
+        var at = aim.getBlockPos();
+        var on = aim.getLocation();
+        var look = Minecraft.getInstance().player.getViewVector(1);
+        boolean x = fold == 2 || Math.abs(look.z) >= Math.abs(look.x);
+        return new Flip(2 * at.getX() + edge(on.x - at.getX()), 2 * at.getZ() + edge(on.z - at.getZ()), x, fold == 2 || !x);
+    }
+
+    private static int edge(double in) {
+        return in < 0.25 ? -1 : in > 0.75 ? 1 : 0;
+    }
+
+    /** Whether a click there takes away the mirror that stands: it is the same one. */
+    static boolean unfolds(@Nullable Flip f) {
+        var now = ClientBook.flip();
+        return f != null && now != null && f.x() == now.x() && f.z() == now.z() && (!f.x() || Math.abs(f.x2() - now.x2()) < 2) && (!f.z() || Math.abs(f.z2() - now.z2()) < 2);
+    }
+
+    /** The mirror, when what is drawn there has another side. */
+    @Nullable
+    static Flip mirror(@Nullable BlockPos at) {
+        var f = ClientBook.flip();
+        return f != null && at != null && f.near(at, ClientBook.side()) ? f : null;
+    }
+
+    private static void stand(@Nullable Flip f) {
+        var at = f == null ? Minecraft.getInstance().player.blockPosition() : f.block(aim.getBlockPos().getY());
+        Net.toServer(new ToServer.Point(ToServer.Use.MIRROR, at, Direction.UP, f == null ? 0 : f.bits()));
+    }
+
     /** The seed is turned round, and cuts instead. */
     static boolean reaping() {
         return ClientBook.page() == Page.SEED && sown >= Op.MOW;
@@ -62,7 +99,7 @@ final class Gesture {
 
     /** The tool in the hand has another side, and that is the one in use. */
     static boolean turned() {
-        return ClientBook.page() == Page.SEED ? reaping() : ClientBook.page() == Page.TIDE ? tide != null && tide.falls : dry;
+        return ClientBook.page() == Page.PLUMB ? fold > 0 : ClientBook.page() == Page.SEED ? reaping() : ClientBook.page() == Page.TIDE ? tide != null && tide.falls : dry;
     }
     /** Where the water would come to from here, or null; and what is to be worked out next, for a whole valley is not looked at while the pointer runs over it. */
     @Nullable static Tide tide;
@@ -274,8 +311,12 @@ final class Gesture {
         var at = aim.getBlockPos();
         switch (p) {
             case PLUMB -> {
-                zero = at.getY();
-                marked = true;
+                var f = folded();
+                if (f != null) stand(unfolds(f) ? null : f);
+                else {
+                    zero = at.getY();
+                    marked = true;
+                }
             }
             case PLATE -> Net.toServer(new ToServer.Point(ToServer.Use.PASTE, pasteAt(), aim.getDirection(), turn | (mirror ? 4 : 0)));
             case LINK -> Net.toServer(new ToServer.Point(ToServer.Use.LINK, at, aim.getDirection(), 0));
@@ -314,6 +355,12 @@ final class Gesture {
             hitting = true;
             Motion.did(Motion.Act.HIT, -1);
             return unmark();
+        }
+        if (p == Page.PLUMB && fold > 0 && ClientBook.flip() != null) {
+            hitting = true;
+            Motion.did(Motion.Act.HIT, -1);
+            stand(null);
+            return true;
         }
         if (!mining && rub(p)) return true;
         if (p != Page.STAKE && !p.mixes() && p != Page.PLATE) {
@@ -829,7 +876,8 @@ final class Gesture {
         if (p == Page.TIDE) {
             tide = now.tide(land);
             tide.draw(land, got = new BlockMap());
-        } else got = now.apply(land);
+            if (mirror(now.a()) != null) got = Flip.draw(now, land, ClientBook.flip(), ClientBook.side());
+        } else got = Flip.draw(now, land, ClientBook.flip(), ClientBook.side());
         var d = ClientBook.draftAt(now.a());
         for (var e : got.cells.long2ObjectEntrySet()) {
             if (d != null && d.map.get(e.getLongKey()) == e.getValue()) continue;
