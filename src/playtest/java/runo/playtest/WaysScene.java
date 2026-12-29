@@ -32,6 +32,33 @@ final class WaysScene {
         tap(mode);
         rest(3);
         check("a tap goes on to the next way", (int) kept("Gesture", "sculpt") == 1 && !(boolean) kept("Modes", "open"), kept("Gesture", "sculpt"));
+        // Another mod with something on the same key, which looks at it as soon as it goes down: only without the book is it its turn.
+        var other = MC.options.keyAdvancements;
+        var own = other.getKey();
+        var heard = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.function.Consumer<net.minecraftforge.client.event.InputEvent.Key> mod = e -> {
+            while (other.consumeClick()) heard.incrementAndGet();
+        };
+        game(() -> {
+            other.setKey(com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(mode));
+            net.minecraft.client.KeyMapping.resetMapping();
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, false, net.minecraftforge.client.event.InputEvent.Key.class, mod);
+        });
+        tap(mode);
+        rest(3);
+        check("the key is only the book's while it is open", heard.get() == 0 && (int) kept("Gesture", "sculpt") == 2, heard + ", " + kept("Gesture", "sculpt"));
+        tap(code("key.runo.book"));
+        rest(14);
+        tap(mode);
+        check("and everybody's once it is closed", heard.get() == 1, heard);
+        tap(code("key.runo.book"));
+        rest(20);
+        game(() -> {
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(mod);
+            other.setKey(own);
+            net.minecraft.client.KeyMapping.resetMapping();
+        });
+        for (int i = 0; i < 2; i++) tap(mode);
         // Held, it opens them all, also while the keyboard says it again and again.
         down(mode);
         for (int i = 0; i < 4; i++) again(mode);

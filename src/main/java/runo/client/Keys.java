@@ -47,14 +47,23 @@ final class Keys {
     static void early() {
         var mc = Minecraft.getInstance();
         if (!ClientBook.open() || mc.screen != null) return;
-        // R reloads the shaders for everybody who has Iris or Oculus, and a big modpack has something on every letter.
-        for (var other : mc.options.keyMappings)
-            for (var mine : OWN) if (other != mine && other.getKeyModifier() == KeyModifier.NONE && other.getKey().equals(mine.getKey()) && !other.isUnbound()) while (other.consumeClick()) { }
+        alone();
         while (mc.options.keyPickItem.consumeClick()) Gesture.pick();
         for (int i = 0; i < 9; i++) while (mc.options.keyHotbarSlots[i].consumeClick()) {
             if (Modes.isOpen()) Modes.pick(i);
             else ClientBook.turnTo(ClientBook.bar() * BookData.BAR + i);
         }
+    }
+
+    /**
+     * With the book open its keys are its own: R reloads the shaders for everybody who has Iris or Oculus, and a big modpack has something on every letter.
+     * Some look at them once a tick, and some, Oculus among them, as soon as the key goes down.
+     */
+    static void alone() {
+        var mc = Minecraft.getInstance();
+        if (!ClientBook.open() || mc.screen != null) return;
+        for (var other : mc.options.keyMappings)
+            for (var mine : OWN) if (other != mine && other.getKeyModifier() == KeyModifier.NONE && other.getKey().equals(mine.getKey()) && !other.isUnbound()) while (other.consumeClick()) { }
     }
 
     /** A key went down, with what was held at that very moment: by the next tick it could be up again. */

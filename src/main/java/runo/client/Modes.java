@@ -30,6 +30,8 @@ final class Modes {
     record Mode(String picture, Component name) {}
 
     private static boolean down, sneaking, open;
+    /** Pictures of the fan there have been, and the way it was opened on. With few of them a second a tap lasts as long as a hold: what nobody saw was no fan. */
+    private static int drawn, first;
     private static long since;
     /** How far the fan is open, now and a tick ago; and which page it was opened for. */
     private static float out, outBefore;
@@ -101,9 +103,9 @@ final class Modes {
 
     // ---- the key
 
-    /** Whether the fan has the wheel and the numbers. */
+    /** Whether the fan has the wheel and the numbers. Once the key is up they are the bar's again, even before the next tick closes it. */
     static boolean isOpen() {
-        return open;
+        return open && Keys.MODE.isDown();
     }
 
     static void scroll(int by) {
@@ -131,12 +133,14 @@ final class Modes {
         else if (down && held && !open && !sneaking && !Gesture.busy() && ClientBook.ticks - since >= HOLD && of(p).size() > 1) {
             open = true;
             of = p;
-            light = at(p);
+            light = first = at(p);
+            drawn = 0;
             Paper.play(runo.registry.ModRegistry.SOUND_PAGE.get(), 1.35f, 0.5f);
         }
         if (down && !held) {
-            if (open) close(true);
+            if (open && (drawn > 2 || at(of) != first)) close(true);
             else {
+                open = false;
                 Gesture.mode(sneaking);
                 Motion.did(Motion.Act.MODE);
             }
@@ -161,6 +165,7 @@ final class Modes {
     static void draw(GuiGraphics g, Font f, float partial, int w, int h) {
         float k = Mth.lerp(partial, outBefore, out);
         if (k <= 0.01f || of == null) return;
+        drawn++;
         k = 1 - (1 - k) * (1 - k);
         var all = of(of);
         int n = all.size(), at = at(of), y0 = h / 2 + 40;

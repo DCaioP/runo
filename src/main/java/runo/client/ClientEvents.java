@@ -191,8 +191,9 @@ public final class ClientEvents {
             lifted = 0;
         }
 
-        @SubscribeEvent
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void key(InputEvent.Key e) {
+            Keys.alone();
             if (e.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS) Keys.pressed(e.getKey(), e.getScanCode(), e.getModifiers());
         }
 
