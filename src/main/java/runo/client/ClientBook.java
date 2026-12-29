@@ -54,12 +54,20 @@ public final class ClientBook {
     /** When the last change to a draft came, to let the preview go at the right moment. */
     static long changedAt;
 
+    /** The page turned to here, or -1. For a moment it wins over the server, whose answers to earlier turns are still on the way. */
+    private static int asked = -1;
+    private static long askedAt;
+    /** The page of the last answer of the server. */
+    private static int told;
+    private static final int ANSWERS = 30;
+
     private ClientBook() {}
 
     public static void receive(Net.Packet m) {
         if (m instanceof ToClient.Book b) {
             var before = page();
-            book = b;
+            told = b.page();
+            book = asked >= 0 && b.open() ? at(b, asked) : b;
             if (page() != before) Gesture.settle();
         } else if (m instanceof ToClient.DraftPart d) draft(d);
         else if (m instanceof ToClient.Bills b) bills = b;
@@ -122,6 +130,7 @@ public final class ClientBook {
 
     static void forgetAll() {
         book = null;
+        asked = -1;
         bills = null;
         said.clear();
         for (var d : drafts) {
@@ -202,11 +211,17 @@ public final class ClientBook {
     /** Turns the page right away here; the server hears about it at the same time. */
     static void turnTo(int page) {
         if (!open() || page < 0 || page >= BookData.PAGES || page == book.page()) return;
-        var b = book;
-        book = new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), page, b.pages(), b.tools(), b.lock(), b.link(), b.linkDim(), b.selection(), b.palette(), b.cover(), b.side(), b.chapters(), b.settled());
+        int from = book.page();
+        book = at(book, page);
+        asked = page;
+        askedAt = ticks;
         Gesture.settle();
-        Motion.did(Motion.Act.TURN, page - b.page());
+        Motion.did(Motion.Act.TURN, page - from);
         act(ToServer.Action.PAGE, page);
+    }
+
+    private static ToClient.Book at(ToClient.Book b, int page) {
+        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), page, b.pages(), b.tools(), b.lock(), b.link(), b.linkDim(), b.selection(), b.palette(), b.cover(), b.side(), b.chapters(), b.settled());
     }
 
     /** Which of the two bars is in use. */
@@ -235,6 +250,13 @@ public final class ClientBook {
 
     static void tick() {
         ticks++;
+        if (asked >= 0 && ticks - askedAt > ANSWERS) { // by now it has answered, and it has the last word
+            asked = -1;
+            if (book != null && book.page() != told) {
+                book = at(book, told);
+                Gesture.settle();
+            }
+        }
         shownBefore = shown;
         shown += ((open() ? 1 : 0) - shown) * 0.35f;
         if (shown < 0.01f) shown = 0;

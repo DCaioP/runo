@@ -59,7 +59,8 @@ final class Hud {
             bar(g, mc, shown, w, h);
             other(g, mc.font, shown, w, h);
             way(g, mc.font, shown, w, h);
-            if (shown > 0.6f) {
+            // About what is aimed at, so only while something is: some packs draw all this over the screen that is open.
+            if (shown > 0.6f && (mc.screen == null || mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) {
                 name(g, mc.font, w, h);
                 pointer(g, mc, w, h);
                 bill(g, mc.font, w, h);
