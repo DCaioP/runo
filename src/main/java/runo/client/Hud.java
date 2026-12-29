@@ -194,8 +194,13 @@ final class Hud {
         int step = many ? TOOL - 3 : TOOL;
         for (int k = gifts.length - 1; k >= 0; k--) {
             at -= step;
-            g.fill(at, y + 1, at + step - 1, y + STRIP - 1, Light.fade(0xFFC94A, 0.12f + 0.1f * Light.pulse(2.4, gifts[k])));
-            small(g, b.tools().get(gifts[k]), many ? at : at + 1, many ? y + 2 : y + 1, many ? 0.75f : 0.875f);
+            var s = b.tools().get(gifts[k]);
+            boolean plume = s.is(Plumes.ITEM.getItem()), aloft = plume && Plumes.aloft(); // lit while it holds somebody up, dark while it could not
+            g.fill(at, y + 1, at + step - 1, y + STRIP - 1, Light.fade(0xFFC94A, aloft ? 0.3f + 0.25f * Light.pulse(2.4, 0) : 0.12f + 0.1f * Light.pulse(2.4, gifts[k])));
+            if (plume && !Plumes.ready()) g.setColor(0.35f, 0.33f, 0.32f, 1);
+            int up = aloft && !runo.Config.STEADY_LIGHT.get() ? (int) Math.round(Light.pulse(2.4, 1)) : 0;
+            small(g, s, many ? at : at + 1, (many ? y + 2 : y + 1) - up, many ? 0.75f : 0.875f);
+            g.setColor(1, 1, 1, 1);
         }
         if (tools.length == 0) {
             var c = Component.translatable("runo.hud.no_tools");

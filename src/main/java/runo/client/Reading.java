@@ -241,6 +241,7 @@ final class Reading {
     Reading head(Component c) {
         if (used > 0) used += 2;
         if (used + 30 > FULL) leaf();
+        int row = leaves.isEmpty() ? 0 : leaves.get(at()).size();
         lines(c, RUST, 0, 2, null, false, null);
         titled = font.split(c, WIDE).size();
         return this;

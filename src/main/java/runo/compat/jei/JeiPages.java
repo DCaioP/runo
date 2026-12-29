@@ -41,6 +41,7 @@ public final class JeiPages implements IModPlugin {
         info(r, ModRegistry.NEST.get().asItem(), Component.translatable("runo.diary.talk.how.3"));
         info(r, ModRegistry.MONOLITH_ITEM.get(), Component.translatable("runo.diary.great.how.0"), Component.translatable("runo.diary.great.how.1"));
         info(r, ModRegistry.HOURGLASS.get(), Component.translatable("runo.tip.hourglass", Config.GLASS_SPEED.get()), Component.translatable("runo.tip.hourglass.most", runo.core.Rack.GLASSES));
+        info(r, ModRegistry.PLUME.get(), Component.translatable("runo.tip.plume"), Component.translatable("runo.tip.plume.where", Words.number(Config.FLIGHT.get())), Component.translatable("runo.diary.mountain.how.2"));
         info(r, ModRegistry.HEART.get(), Component.translatable("runo.diary.mountain.how.0", Words.number(Config.DEBT.get())), Component.translatable("runo.diary.mountain.how.1"));
     }
 

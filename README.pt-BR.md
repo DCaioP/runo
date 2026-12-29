@@ -138,6 +138,14 @@ cinco ampulhetas: com três ferramentas cabem dez, e com uma só que faça tudo 
 
 </td>
 </tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/plume.gif" width="60" alt=""></td>
+<td>
+
+Para quem já moveu uma montanha, a **Pluma de Telurita**: ponha entre as ferramentas e, com o livro aberto, você voa como no criativo e desenha do ar. Ela gasta energia por segundo e, quando acaba, você desce com calma.
+
+</td>
+</tr>
 </table>
 
 ## Como começar

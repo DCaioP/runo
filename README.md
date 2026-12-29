@@ -138,6 +138,14 @@ hourglasses: with three tools there is room for ten, and with one tool that does
 
 </td>
 </tr>
+<tr>
+<td width="96" align="center"><img src="art/readme/plume.gif" width="60" alt=""></td>
+<td>
+
+For whoever has moved a mountain already, the **Telurite Plume**: put it among the tools and, while the book is open, you fly as in creative and draw from the air. It spends energy by the second, and when it ends you come down softly.
+
+</td>
+</tr>
 </table>
 
 ## Getting started

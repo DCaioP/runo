@@ -157,7 +157,7 @@ public final class Grimoire {
         for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
         boolean settled = settled(p);
         boolean here = d.selection != null && p.level().dimension().location().toString().equals(d.selectionDim);
-        Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.bare, d.page, pages, tools, d.locked(), d.link == null ? null : d.link.pos(),
+        Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.bare, d.page, pages, tools, d.wings.shown(), d.locked(), d.link == null ? null : d.link.pos(),
                 d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, flipHere(p, d), List.copyOf(d.palette), List.copyOf(d.plants), cover(book), Config.SIDE[cover(book)].get(), chapters(p), settled));
         Net.watching(p, holder(p, d, book));
     }
@@ -165,7 +165,7 @@ public final class Grimoire {
     public static ToClient.Holder holder(ServerPlayer p, BookData d, ItemStack book) {
         var tools = new ArrayList<ItemStack>();
         for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
-        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.bare ? ItemStack.EMPTY : d.pages.getStackInSlot(d.page).copy(), tools, List.copyOf(d.mix()), d.link != null, Works.busy(p), settled(p));
+        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.bare ? ItemStack.EMPTY : d.pages.getStackInSlot(d.page).copy(), tools, d.wings.shown(), List.copyOf(d.mix()), d.link != null, Works.busy(p), settled(p));
     }
 
     private static boolean settled(ServerPlayer p) {
@@ -245,6 +245,13 @@ public final class Grimoire {
             BookItem.setEnergy(book, BookItem.energy(book) - own);
             return true;
         }
+    }
+
+    /** What the book of a player has to spend, with what it is linked to. */
+    @Nullable
+    static Power power(ServerPlayer p, BookData d) {
+        var book = find(p);
+        return book.isEmpty() ? null : new BookPower(p, d, book);
     }
 
     @Nullable

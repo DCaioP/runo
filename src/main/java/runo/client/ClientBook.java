@@ -80,7 +80,10 @@ public final class ClientBook {
         else if (m instanceof ToClient.Bills b) bills = b;
         else if (m instanceof ToClient.Stores s) stores = s;
         else if (m instanceof ToClient.PlanPart p) plan(p);
-        else if (m instanceof ToClient.Holder h) Floating.receive(h);
+        else if (m instanceof ToClient.Holder h) {
+            Floating.receive(h);
+            Plumes.receive(h);
+        }
         else if (m instanceof ToClient.Work w) Flight.receive(w);
         else if (m instanceof ToClient.Lift l) Lifted.receive(l);
         else if (m instanceof ToClient.Say s) say(s.text(), s.tone());
@@ -160,6 +163,7 @@ public final class ClientBook {
         Gesture.forget();
         Floating.HOLDERS.clear();
         Flight.clear();
+        Plumes.clear();
         Lifted.clear();
         Scenes.clear();
         shown = shownBefore = 0;
@@ -287,7 +291,7 @@ public final class ClientBook {
     }
 
     private static ToClient.Book at(ToClient.Book b, int page) {
-        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), false, page, b.pages(), b.tools(), b.lock(), b.link(), b.linkDim(), b.selection(), b.flip(), b.palette(), b.plants(), b.cover(), b.side(), b.chapters(), b.settled());
+        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), false, page, b.pages(), b.tools(), b.wings(), b.lock(), b.link(), b.linkDim(), b.selection(), b.flip(), b.palette(), b.plants(), b.cover(), b.side(), b.chapters(), b.settled());
     }
 
     /** Which of the two bars is in use. */

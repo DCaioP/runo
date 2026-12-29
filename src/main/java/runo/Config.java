@@ -11,7 +11,7 @@ public final class Config {
     public static final int COPPER = 0, DIAMOND = 1, NETHERITE = 2;
     private static final String[] COVER = {"copper", "diamond", "netherite"};
 
-    public static final IntValue CUT, PLACE, PAINT, MOVE, SHARD_ENERGY, DRAFT_DISTANCE, REACH, UNDO_STEPS;
+    public static final IntValue CUT, PLACE, PAINT, MOVE, SHARD_ENERGY, FLIGHT, DRAFT_DISTANCE, REACH, UNDO_STEPS;
     public static final IntValue[] CAPACITY = new IntValue[3], SIDE = new IntValue[3], BLOCKS = new IntValue[3], SPEED = new IntValue[3];
     public static final IntValue MONOLITH_CAPACITY, MONOLITH_SIDE, MONOLITH_SPEED, MONOLITH_RANGE, MONOLITH_QUEUE, HEART_SIDE, HEART_RANGE, HEART_SPEED, DEBT, GLASS_SPEED, TICK_TIME;
     public static final BooleanValue TOOL_WEAR, TOOL_SPEED, MONOLITH_LOADS_CHUNKS;
@@ -32,6 +32,7 @@ public final class Config {
         PAINT = b.comment("Swapping a block for another one.").defineInRange("paint", 100, 0, 1_000_000);
         MOVE = b.comment("Moving a block of a building, without spending the block.").defineInRange("move", 200, 0, 1_000_000);
         SHARD_ENERGY = b.comment("Energy a telurite shard gives to the grimoire.").defineInRange("shard", 20_000, 0, 1_000_000_000);
+        FLIGHT = b.comment("Each second in the air with a Telurite Plume in the open book. On the ground it costs nothing.").defineInRange("flight", 1_000, 0, 1_000_000);
         b.pop().push("grimoire");
         int[] cap = {100_000, 500_000, 2_000_000}, side = {32, 64, 128}, blocks = {8_192, 65_536, 262_144}, speed = {8, 24, 60};
         for (int i = 0; i < 3; i++) {

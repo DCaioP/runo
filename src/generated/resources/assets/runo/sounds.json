@@ -35,6 +35,115 @@
       "runo:grimoire/float_wide"
     ]
   },
+  "grimoire.rise": {
+    "subtitle": "subtitles.runo.grimoire.rise",
+    "sounds": [
+      "runo:grimoire/rise1",
+      "runo:grimoire/rise2",
+      "runo:grimoire/rise3"
+    ]
+  },
+  "grimoire.rise.0": {
+    "subtitle": "subtitles.runo.grimoire.rise",
+    "sounds": [
+      "runo:grimoire/rise1"
+    ]
+  },
+  "grimoire.rise.1": {
+    "subtitle": "subtitles.runo.grimoire.rise",
+    "sounds": [
+      "runo:grimoire/rise2"
+    ]
+  },
+  "grimoire.rise.2": {
+    "subtitle": "subtitles.runo.grimoire.rise",
+    "sounds": [
+      "runo:grimoire/rise3"
+    ]
+  },
+  "grimoire.rise_wide": {
+    "subtitle": "subtitles.runo.grimoire.rise",
+    "sounds": [
+      "runo:grimoire/rise1_wide",
+      "runo:grimoire/rise2_wide",
+      "runo:grimoire/rise3_wide"
+    ]
+  },
+  "grimoire.rise_wide.0": {
+    "subtitle": "subtitles.runo.grimoire.rise",
+    "sounds": [
+      "runo:grimoire/rise1_wide"
+    ]
+  },
+  "grimoire.rise_wide.1": {
+    "subtitle": "subtitles.runo.grimoire.rise",
+    "sounds": [
+      "runo:grimoire/rise2_wide"
+    ]
+  },
+  "grimoire.rise_wide.2": {
+    "subtitle": "subtitles.runo.grimoire.rise",
+    "sounds": [
+      "runo:grimoire/rise3_wide"
+    ]
+  },
+  "grimoire.alight": {
+    "subtitle": "subtitles.runo.grimoire.alight",
+    "sounds": [
+      "runo:grimoire/alight1",
+      "runo:grimoire/alight2",
+      "runo:grimoire/alight3"
+    ]
+  },
+  "grimoire.alight.0": {
+    "subtitle": "subtitles.runo.grimoire.alight",
+    "sounds": [
+      "runo:grimoire/alight1"
+    ]
+  },
+  "grimoire.alight.1": {
+    "subtitle": "subtitles.runo.grimoire.alight",
+    "sounds": [
+      "runo:grimoire/alight2"
+    ]
+  },
+  "grimoire.alight.2": {
+    "subtitle": "subtitles.runo.grimoire.alight",
+    "sounds": [
+      "runo:grimoire/alight3"
+    ]
+  },
+  "grimoire.alight_wide": {
+    "subtitle": "subtitles.runo.grimoire.alight",
+    "sounds": [
+      "runo:grimoire/alight1_wide",
+      "runo:grimoire/alight2_wide",
+      "runo:grimoire/alight3_wide"
+    ]
+  },
+  "grimoire.alight_wide.0": {
+    "subtitle": "subtitles.runo.grimoire.alight",
+    "sounds": [
+      "runo:grimoire/alight1_wide"
+    ]
+  },
+  "grimoire.alight_wide.1": {
+    "subtitle": "subtitles.runo.grimoire.alight",
+    "sounds": [
+      "runo:grimoire/alight2_wide"
+    ]
+  },
+  "grimoire.alight_wide.2": {
+    "subtitle": "subtitles.runo.grimoire.alight",
+    "sounds": [
+      "runo:grimoire/alight3_wide"
+    ]
+  },
+  "grimoire.aloft": {
+    "sounds": [
+      "runo:grimoire/aloft"
+    ]
+  },
   "grimoire.page": {
     "subtitle": "subtitles.runo.grimoire.page",
     "sounds": [

@@ -879,6 +879,13 @@ final class StudioScene {
             item(ps, b, new ItemStack(ModRegistry.HOURGLASS.get()));
             kit(ps, b, k -> motes(k.fine(160), u, 6, 0.6, -0.5, 0.6, 0.035));
         });
+        film("plume", small, 3.6, 6, 1.1f, (ps, b, u, t) -> { // it sways as a feather does, and turns once
+            ps.translate(0, 0.06 * sin(u * 2), 0);
+            view(ps, 10, u * 360);
+            ps.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(14 * (float) sin(u * 2 + 0.2)));
+            item(ps, b, new ItemStack(ModRegistry.PLUME.get()));
+            kit(ps, b, k -> motes(k.fine(160), u, 6, 0.6, -0.5, 0.6, 0.035));
+        });
         film("matter", small, 4.2, 7, 0.4f, (ps, b, u, t) -> {
             view(ps, 24, -24);
             matter(ps, b, u);

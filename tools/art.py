@@ -32,7 +32,7 @@ def outline(im, dark):
 
 
 # ---- items, from the hand drawn icons
-NAMES = {'telurite_shard': 'lasca', 'heart_of_the_mountain': 'coracao', 'telurite_hourglass': 'ampulheta', 'plumb': 'prumo', 'stake': 'estaca', 'memory_plate': 'placa', 'link': 'elo', 'apprentice_grimoire': 'grimorio_aprendiz', 'grimoire': 'grimorio', 'grimoire_diamond': 'grimorio_diamante',
+NAMES = {'telurite_shard': 'lasca', 'heart_of_the_mountain': 'coracao', 'telurite_hourglass': 'ampulheta', 'telurite_plume': 'pluma', 'plumb': 'prumo', 'stake': 'estaca', 'memory_plate': 'placa', 'link': 'elo', 'apprentice_grimoire': 'grimorio_aprendiz', 'grimoire': 'grimorio', 'grimoire_diamond': 'grimorio_diamante',
          'grimoire_netherite': 'grimorio_netherite', 'rune_plain': 'runa_planicie', 'rune_wind': 'runa_vento', 'rune_slope': 'runa_ladeira', 'rune_sprout': 'runa_broto', 'rune_well': 'runa_poco', 'rune_moss': 'runa_musgo',
          'rune_river': 'runa_rio', 'rune_mountain': 'runa_montanha', 'rune_pebble': 'runa_seixo', 'rune_compass': 'runa_compasso', 'rune_trail': 'runa_trilha', 'rune_seed': 'runa_semente', 'rune_rain': 'runa_chuva', 'rune_tide': 'runa_mare'}
 for k, v in NAMES.items(): save(art(v), 'item/' + k)
@@ -330,6 +330,14 @@ cell(12, puff * .8)
 cell(13, np.clip(1 - np.abs(cx), 0, 1) ** 1.6 * np.clip((1 - cy) / 2, 0, 1) ** .8)   # a curtain of light, strong at the foot
 arrow = Image.new('L', (CELL, CELL)); da = ImageDraw.Draw(arrow); da.polygon([(16, 3), (27, 16), (20, 16), (20, 28), (12, 28), (12, 16), (5, 16)], fill=255)
 cell(14, np.array(arrow, dtype=float) / 255)
+# A feather, its tip up: thin, bent, brighter along the quill, with the barbs drawn on it and a few of them apart.
+along = (cy + 1) / 2
+bend = cx - .3 * (along - .5) ** 2 * 4 * np.sign(.5 - along) * .5
+vane = .34 * np.sin(np.clip(along / .84, 0, 1) ** .8 * math.pi) ** .55
+barbs = .74 + .26 * np.cos(cy * 26 - np.abs(bend) * 20)
+apart = (np.abs(along - .36 + np.abs(bend) * .8) < .03) & (bend > .05) | (np.abs(along - .66 + np.abs(bend) * .8) < .03) & (bend < -.05)
+soft = np.clip((vane - np.abs(bend)) * 9, 0, 1) * (along < .84)
+cell(15, soft * barbs * (.45 + .4 * (1 - np.abs(bend) / np.maximum(vane, .01))) * ~apart + np.exp(-(bend * 17) ** 2) * (along > .06) * .95)
 ICON = dict(plumb='prumo', stake='estaca', plain='runa_planicie', wind='runa_vento', slope='runa_ladeira', sprout='runa_broto', well='runa_poco', moss='runa_musgo', plate='placa', link='elo', river='runa_rio', mountain='runa_montanha', pebble='runa_seixo', compass='runa_compasso', trail='runa_trilha', seed='runa_semente', rain='runa_chuva', tide='runa_mare')
 gold = [np.array(C[k][:3]) for k in 'MWm']
 for i, p in enumerate(PAGES):

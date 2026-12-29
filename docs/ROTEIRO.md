@@ -36,6 +36,10 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
   os blocos dela. Gasta durabilidade e vale o nível de mineração. Se nenhuma dá conta, o bloco fica. Ferramenta a 1 de quebrar para a obra.
 - **A ferramenta conta no corte:** raiz de (velocidade dela no bloco / 6, que é o ferro), entre 0,6 e 3. Colocar, pintar e mover não mudam, e desfazer nunca fica mais lento por
   causa dela. O que quebra num toque (capim, flor) vale 1. O ritmo aparece em cima dos espaços, com a conta ao passar o mouse.
+- **Poder** (`Gift`): item que não quebra nada e dá alguma coisa a quem está com o livro aberto. Ocupa um espaço, um de cada tipo por livro, e esse é o preço de levar: quem
+  voa tem um espaço a menos para ferramenta ou ampulheta. O Monólito não aceita, e o cadeado não o tranca.
+- **Voo:** a Pluma de Telurita. Livro aberto, pluma no livro e energia: voa-se como no criativo, e desenha-se do ar. Fechou o livro, tirou a pluma ou acabou a energia, a pessoa desce devagar até o
+  chão, sem se machucar; um aviso vem 15 segundos antes de a energia acabar. É emprestado (`Wings`): quem já voa por outro meio (criativo, anel, armadura) não paga nem perde o voo ao fechar o livro.
 - **Em cima da barra:** a runa, o tamanho, o modo e as ferramentas em uso com o desgaste. Vida, armadura, fome e XP sobem para dar lugar.
 - **Dono:** só o dono lê. Perdeu: 1 livro + 1 lasca chama de volta com tudo escrito.
 - **Capas:** cobre, diamante (4 diamantes + 4 lascas), netherite (1 netherite + 8 lascas).
@@ -128,6 +132,7 @@ rede e no mundo salvo. Por isso o Monólito guarda até 8 rascunhos e faz um dep
 | 5. A obra grande | Monólito | executa rascunho entregue, camada por camada; miniatura flutuando em cima | aço, obsidiana, bloco de telurita |
 | | Ampulheta de Telurita | +25% de ritmo cada; até 5 em cada espaço livre, no livro e no Monólito | 4 diamantes, 2 blocos de telurita, 2 vidros, relógio |
 | 6. A montanha de Ilara | Coração da Montanha | melhora o Monólito | estrela do Nether, netherite, telurita |
+| | Pluma de Telurita | dá voo a quem está com o livro aberto; ocupa um espaço do livro. A terra que escuta também sabe soltar quem a carrega | Coração da Montanha, 2 estrelas do Nether, 2 netherites, 2 blocos de telurita, 2 membranas de phantom |
 | | Runas: Rio, Montanha, Maré | leito com margem natural; morro com erosão; encher ou secar um lago | pedra lisa, 4 lascas, tema |
 
 Temas das runas: Planície pedra lisa a mais, Vento pena, Ladeira escada de pedra, Broto muda de árvore, Poço balde, Musgo musgo, Seixo cascalho, Compasso bússola, Trilha botas de couro, Semente sementes, Chuva espeleotema pontudo, Rio argila, Montanha ardósia, Maré alga.
@@ -144,6 +149,7 @@ Saíram da 1ª versão: Cinzel (virou a ferramenta de luz conjurada na mão), Di
 | Aço, obsidiana | Mekanism; lava com água |
 | Vidro, relógio e bússola (ouro, ferro e redstone) | areia do triturador na fornalha; ouro, ferro e redstone na broca a laser, redstone também de bruxa |
 | Estrela do Nether, pérola do Ender | Hostile Neural Networks (modelos Wither e Enderman) |
+| Membrana de phantom | Hostile Neural Networks (modelo Phantom, 8 por previsão); sem ele, os phantoms de quem não dorme. O élitro ficou de fora da Pluma porque não tem farm |
 | Alga (kelp) | cresce sozinha dentro da água; observador e pistão cortam |
 | Espeleotema pontudo | cresce sozinho no teto, sob bloco de espeleotema com água em cima |
 | Lã, linha, livro, couro, pena, semente, muda, musgo, argila | animais, aranha, cana, árvore, farinha de osso; argila: lama escorrida com espeleotema |
@@ -160,6 +166,7 @@ Régua: Building Gadgets 2 neste pacote cobra 50 (construir, colar), 100 (trocar
 | mover construção | 200 | nada |
 | desfazer | não devolve energia | devolve e retoma os blocos |
 | refazer uma obra | paga como da primeira vez | retoma os blocos |
+| voar com a Pluma | 1.000 por segundo no ar (`flight`); parado no chão, nada | nada |
 
 | Quem faz | Rascunho | Ritmo | Bateria |
 |---|---|---|---|
@@ -205,6 +212,8 @@ Vale a régua do Natureza Viva: bonito com e sem shader, sem esconder a visão, 
 - **Suavizar:** onda como vento no mato; o chão assenta atrás dela.
 - **Copiar / mover:** a cópia encolhe e dobra para dentro da página / a construção sobe com torrão de terra e pousa.
 - **Monólito:** miniatura da obra se completando; anéis giram conforme a energia.
+- **Voar:** um sopro de penas de luz nos pés de quem sobe, asas pequenas de luz nas costas, uma pena que se solta de vez em quando, e a descida em espiral quando acaba. Quem voa não vê nada na
+  frente dos olhos. O ar só se ouve em movimento: parado para construir, silêncio.
 - **Faltou recurso:** luz vermelha apaga, o que estava no ar pousa. "A terra não vende fiado."
 
 ## Técnica

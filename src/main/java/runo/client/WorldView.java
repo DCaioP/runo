@@ -49,6 +49,7 @@ final class WorldView {
         Scenes.draw(e.getPartialTick());
         Floating.shine(e.getPartialTick(), cam);
         Flight.shine(e.getPartialTick());
+        Plumes.shine(e.getPartialTick());
         Light.flush(pose);
     }
 

@@ -106,7 +106,7 @@ final class HeldBook {
     /** The tools go round it, each at its own work, and over them the hourglasses: one for each place that has some, larger and with more grains of light the more there are. */
     private static void tools(PoseStack ps, MultiBufferSource buffers, int light, Floating.Held held, Vector3f c, float open, double t) {
         var mc = Minecraft.getInstance();
-        int[] all = Floating.places(held.h.tools(), s -> Rack.isTool(s) || Rack.isGift(s)), glasses = Floating.places(held.h.tools(), Rack::isGlass);
+        int[] all = Floating.places(held.h.tools(), s -> Rack.isTool(s) || Rack.isGift(s) && !s.is(Plumes.ITEM.getItem())), glasses = Floating.places(held.h.tools(), Rack::isGlass);
         for (int k = 0; k < all.length; k++) {
             int i = all[k];
             var s = held.h.tools().get(i);
@@ -118,6 +118,16 @@ final class HeldBook {
             float size = 0.135f * open;
             ps.scale(size, size, size);
             mc.getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, i);
+            ps.popPose();
+        }
+        if (Plumes.in(held.h)) {
+            boolean aloft = (held.h.wings() & runo.book.Wings.ALOFT) != 0;
+            ps.pushPose();
+            ps.translate(c.x + Math.cos(t * 0.35) * 0.3 * open, c.y + 0.12, c.z + Math.sin(t * 0.35) * 0.13 * open);
+            Plumes.waft(ps, t, aloft);
+            float size = 0.12f * open;
+            ps.scale(size, size, size);
+            mc.getItemRenderer().renderStatic(Plumes.ITEM, ItemDisplayContext.FIXED, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, 0);
             ps.popPose();
         }
         for (int i = 0; i < glasses.length; i++) {

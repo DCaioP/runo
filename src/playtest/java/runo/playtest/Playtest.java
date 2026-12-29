@@ -358,6 +358,7 @@ public final class Playtest {
         m.put("fields_b", LessonScene::fieldsB);
         m.put("sounds", SoundScene::run);
         m.put("nest", NestScene::run);
+        m.put("plume", WingScene::run);
         m.put("leak", LeakScene::run);
         if (WHAT.equals("wild")) m.put("wild", NestScene::wild); // alone: it asks for a world with hills and caves of its own
         if (WHAT.contains("studio")) m.put("studio", StudioScene::run); // pictures for the README, not a test
@@ -460,6 +461,8 @@ public final class Playtest {
         until(30, () -> MC.screen instanceof runo.client.BookScreen);
         rest(6);
         for (int i = 0; i < 9; i++) {
+            press(144, 100); // the paper, so that it does not wait for the pen
+            rest(2);
             shot("screen-7-diary-" + i);
             press(157 + 117 - 6, 226 - 14);
             rest(10);

@@ -8,6 +8,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -114,6 +115,7 @@ public final class BookData {
 
     // ---- only while the game runs
     public boolean open, floating, inHand;
+    public final Wings wings = new Wings();
     public int page;
     /** The tool was put aside for what is in the hand, until a page is chosen again. */
     public boolean bare;
@@ -236,6 +238,12 @@ public final class BookData {
         lock = slot >= 0 && slot < Rack.SLOTS && slot != lock && Rack.isTool(tools.getStackInSlot(slot)) ? slot : -1;
         bill = null;
         changed();
+    }
+
+    /** Whether that is in one of the places: a power counts as long as it is there. */
+    public boolean holds(Item it) {
+        for (int i = 0; i < tools.getSlots(); i++) if (tools.getStackInSlot(i).is(it)) return true;
+        return false;
     }
 
     public Rack rack() {

@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import runo.Config;
@@ -39,6 +40,8 @@ final class Chime {
     private static final String[] SINGERS = {"work.note", "grimoire.tone_harp", "grimoire.tone_glass", "grimoire.tone_pluck", "grimoire.tone_flute", "grimoire.tone_bow"};
     /** How many recordings there are of a stroke of each rune, and of the hand that goes on with it (tools/sound.py). */
     static final int STROKES = 6, BRUSHES = 6;
+    /** And of somebody whom a plume lifts, or sets down. */
+    private static final int WINGS = 3;
     /** Runes that go on for as long as the button is down. */
     private static final Set<Page> HELD = Set.of(Page.PLAIN, Page.WIND, Page.MOSS, Page.PLATE, Page.PEBBLE, Page.SEED, Page.RAIN);
     /** Ways a tune can go, in steps of the scale. */
@@ -67,6 +70,9 @@ final class Chime {
     private static int tune, step, silence, at = 3, singer = 1, builder;
     /** A note to be played after the sound that brought it. */
     @Nullable private static Runnable after;
+    /** How strong the air is that goes by, and what is heard of it. */
+    private static float air;
+    @Nullable private static Air gale;
     /** The last two recordings that were heard of each sound. */
     private static final Map<String, int[]> LAST = new HashMap<>();
 
@@ -144,6 +150,8 @@ final class Chime {
         waiting = null;
         refused = 0;
         after = null;
+        air = 0;
+        gale = null;
         drew = settled = ended = ClientBook.ticks - REST;
     }
 
@@ -205,6 +213,22 @@ final class Chime {
         h = new Hum(m);
         HUMS.put(m.getBlockPos().immutable(), h);
         Minecraft.getInstance().getSoundManager().play(h);
+    }
+
+    // ---- somebody flies
+
+    /** A plume lifts somebody, or gives them back to the ground. */
+    static void wings(Player who, boolean up) {
+        boolean mine = who == Minecraft.getInstance().player;
+        var s = here(another((up ? "grimoire.rise" : "grimoire.alight") + (mine ? "_wide" : ""), WINGS));
+        if (mine) Paper.play(s, 1, 0.8f);
+        else who.level().playLocalSound(who.getX(), who.getY() + 1, who.getZ(), s, SoundSource.PLAYERS, 0.8f, 1, false);
+    }
+
+    /** The air going by, at so many blocks a tick. Whoever stands still in it, to build, hears nothing. */
+    static void aloft(float pace) {
+        air = Mth.clamp((pace - 0.2f) * 0.5f, 0, 0.35f);
+        if (air > 0 && Config.SOUNDS.get() && (gale == null || !Minecraft.getInstance().getSoundManager().isActive(gale))) Minecraft.getInstance().getSoundManager().play(gale = new Air());
     }
 
     // ---- what the game is about to play
@@ -336,6 +360,27 @@ final class Chime {
             x = s.getX();
             y = s.getY();
             z = s.getZ();
+        }
+    }
+
+    private static final class Air extends AbstractTickableSoundInstance {
+        Air() {
+            super(here("grimoire.aloft"), SoundSource.PLAYERS, RandomSource.create());
+            looping = relative = true;
+            attenuation = Attenuation.NONE;
+            volume = 0.01f;
+        }
+
+        @Override
+        public boolean canStartSilent() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            volume += Mth.clamp((Config.SOUNDS.get() ? air : 0) - volume, -0.02f, 0.01f);
+            pitch = 0.9f + 0.5f * volume;
+            if (air == 0 && volume <= 0.01f) stop();
         }
     }
 

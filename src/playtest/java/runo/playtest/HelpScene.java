@@ -26,9 +26,9 @@ import static runo.playtest.Playtest.*;
 final class HelpScene {
     private HelpScene() {}
 
-    private record Mark(int x, int y, int w, String place) {}
+    record Mark(int x, int y, int w, String place) {}
 
-    private static List<Mark> marks() {
+    static List<Mark> marks() {
         return game(() -> {
             var all = new ArrayList<Mark>();
             var s = MC.screen;

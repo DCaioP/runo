@@ -139,6 +139,7 @@ public final class Words {
             case "bar" -> key(Keys.BAR);
             case "pick" -> key(o.keyPickItem);
             case "sprint" -> key(o.keySprint);
+            case "jump" -> key(o.keyJump);
             case "execute" -> key(Keys.EXECUTE);
             case "undo" -> key(Keys.UNDO);
             case "redo" -> redo();
@@ -162,6 +163,7 @@ public final class Words {
             case "paint" -> Config.PAINT.get();
             case "move" -> Config.MOVE.get();
             case "shard" -> Config.SHARD_ENERGY.get();
+            case "flight" -> Config.FLIGHT.get();
             case "chance" -> Math.round(1 / Math.max(0.001, Config.SHARD_CHANCE.get()));
             case "near" -> Config.DRAFT_DISTANCE.get();
             case "range" -> Config.MONOLITH_RANGE.get();

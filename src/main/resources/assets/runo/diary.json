@@ -57,12 +57,13 @@
     "id": "mountain",
     "advancement": "runo:delivered",
     "story": 1,
-    "how": 2,
+    "how": 3,
     "items": [
       "runo:rune_river",
       "runo:rune_mountain",
       "runo:rune_tide",
-      "runo:heart_of_the_mountain"
+      "runo:heart_of_the_mountain",
+      "runo:telurite_plume"
     ]
   }
 ]

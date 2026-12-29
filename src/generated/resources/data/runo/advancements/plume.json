@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "runo:telurite_plume"
+    },
+    "title": {
+      "translate": "advancement.runo.plume"
+    },
+    "description": {
+      "translate": "advancement.runo.plume.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runo:telurite_plume"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "runo:heart"
+}
