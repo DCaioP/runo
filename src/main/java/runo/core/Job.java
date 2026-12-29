@@ -20,6 +20,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.common.util.FakePlayer;
@@ -151,6 +152,7 @@ public final class Job {
     @SuppressWarnings("deprecation")
     private static int turn(BlockState s) {
         if (s.getBlock() instanceof LiquidBlock) return 2;
+        if (s.hasProperty(BlockStateProperties.HANGING)) return 1; // a lantern is as solid as a wall, but falls when what is over it is changed
         return s.blocksMotion() && !(s.getBlock() instanceof DoorBlock) && !(s.getBlock() instanceof BedBlock) ? 0 : 1;
     }
 
