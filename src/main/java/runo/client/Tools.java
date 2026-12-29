@@ -178,7 +178,8 @@ final class Tools {
             }
             case PLATE -> {
                 float out = beat(use, 0, 0, 0.08f, -0.3f, 0.22f, 1, 0.42f, 0.7f, 0.8f, 0), in = beat(hit, 0, 0, 0.12f, 1, 0.3f, 1, 0.6f, 0);
-                yield new float[]{0.72f - 0.10f * out - 0.14f * in, -0.40f + 0.07f * out + 0.08f * in, -0.98f - 0.18f * out - 0.10f * in, -10 - 16 * out + 6 * in, 16 - 8 * in, -3 + beat(since(Act.MODE), 0, 0, 0.12f, 9, 0.4f, 0)};
+                float press = turn > 3 ? h * Math.abs(Mth.sin(t * 6)) : 0; // pressed on the ground again and again
+                yield new float[]{0.72f - 0.10f * out - 0.14f * in - 0.05f * h * (turn > 3 ? 1 : 0), -0.40f + 0.07f * out + 0.08f * in + 0.05f * press, -0.98f - 0.18f * out - 0.10f * in - 0.07f * press, -10 - 16 * out + 6 * in, 16 - 8 * in, -3 + beat(since(Act.MODE), 0, 0, 0.12f, 9, 0.4f, 0)};
             }
             case LINK -> new float[]{0.62f - beat(use, 0, 0, 0.09f, -0.05f, 0.22f, 0.12f, 0.6f, 0), -0.19f + beat(use, 0, 0, 0.12f, 0.08f, 0.24f, -0.04f, 0.6f, 0), -0.95f - beat(use, 0, 0, 0.24f, 0.14f, 0.6f, 0), 0, 12, beat(use, 0, 0, 0.1f, -18, 0.24f, 22, 0.6f, 0)};
             case RIVER -> {
@@ -250,10 +251,11 @@ final class Tools {
                 third.to(turn == 3 ? 1 : 0, 10, 0.55f, dt); // the stencil swings before it
             }
             case PLATE -> {
-                float want = turn * -90;
-                part.x += Math.round((want - part.x) / 360) * 360; // the short way round
-                part.to(want, 13, 0.4f, dt);
-                third.to(Mth.clamp(pulled - 1, 0, 3), 12, 0.5f, dt); // the others of the row
+                float want = turn > 3 ? part.x - 40 : turn * -90; // when it sows, each one is turned another way
+                if (turn <= 3) part.x += Math.round((want - part.x) / 360) * 360; // the short way round
+                part.to(want, turn > 3 ? 5 : 13, turn > 3 ? 1 : 0.4f, dt);
+                part.x %= 360;
+                third.to(turn > 3 ? 0 : Mth.clamp(pulled - 1, 0, 3), 12, 0.5f, dt); // the others of the row
                 second.to(beat(use, 0, 1, 0.16f, 1, 0.24f, 0, 0.6f, 0, 0.95f, 1) * beat(since(Act.HIT), 0, 1, 0.12f, 0, 0.35f, 0, 0.7f, 1), 18, 0.55f, dt);
             }
             case LINK -> part.to(beat(use, 0, 0, 0.12f, -0.5f, 0.24f, 1, 0.5f, 1, 0.9f, 0), 18, 0.35f, dt);
@@ -737,14 +739,23 @@ final class Tools {
         if (small.length > 3 && out > 0.03f) {
             k.move(0, 0, 2.1 + Math.sin(t * 1.5) * 0.25).turnX(26).turnY(part.x + Math.sin(t * 0.7) * 14 + 28).scale(0.62 * out).scale(9.0 / Math.max(6, Math.max(small[0], Math.max(small[1], small[2]))));
             if (mirror) k.turnY(180);
-            for (int i = 3; i + 1 < small.length; i += 2) {
-                double x = (small[i] & 31) - small[0] / 2.0, y = (small[i] >> 5 & 31) - small[1] / 2.0, z = (small[i] >> 10 & 31) - small[2] / 2.0;
-                k.tint(small[i + 1]).box(WHITE, WHITE, x, y, z, x + 1, y + 1, z + 1, 0x3E, 0.3f);
+            for (int n = 0; n < (turn > 3 ? 4 : 1); n++) { // one, or a few of them here and there
+                if (turn > 3) k.push().move((n % 2 - 0.5) * small[0] * 1.15, -small[1] * 0.2 + (n * 7 % 4) * 0.4, (n / 2 + 0.1) * small[2] * 1.15).turnY(n * 90 + 20).scale(0.6 * beat(since(Act.STROKE), 0, 0.5f + 0.12f * n, 0.25f, 1.1f, 0.4f, 1));
+                sketch(k, small);
+                if (turn > 3) k.pop();
             }
             k.tint(0xFFFFFF);
         } else k.lit(HEART, 0.5 + 0.3 * Math.sin(t * 2), -0.5, -2.2, 0, 0.5, -1, 0.25); // light behind the door of the carved house
         head.set(k.where(0, 0, 1));
         k.pop();
+    }
+
+    /** What is remembered, in few and small blocks. */
+    private void sketch(Kit k, int[] small) {
+        for (int i = 3; i + 1 < small.length; i += 2) {
+            double x = (small[i] & 31) - small[0] / 2.0, y = (small[i] >> 5 & 31) - small[1] / 2.0, z = (small[i] >> 10 & 31) - small[2] / 2.0;
+            k.tint(small[i + 1]).box(WHITE, WHITE, x, y, z, x + 1, y + 1, z + 1, 0x3E, 0.3f);
+        }
     }
 
     /** Two rings, one through the other. They ring together when a link is made. */

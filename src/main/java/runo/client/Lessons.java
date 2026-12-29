@@ -73,7 +73,7 @@ final class Lessons {
             if (!done && !land.busy() && level()) finish();
             if (done) {
                 built = Math.min(1, built + dt * 0.75f);
-                Plot.house(g, 3, 2, 3, built);
+                Plot.house(g, 3, 2, 3, built, 0);
                 if (built > 0.6f) land.grown[1][6] = Blocks.POPPY.defaultBlockState();
                 if (built > 0.75f) land.grown[7][7] = Blocks.CORNFLOWER.defaultBlockState();
                 if (built > 0.9f) land.grown[7][1] = Blocks.OAK_SAPLING.defaultBlockState();

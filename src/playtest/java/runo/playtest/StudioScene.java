@@ -401,7 +401,8 @@ final class StudioScene {
             set(tool, "pulled", busy ? (int) (16 * ease((u - 0.24f) / 0.36f)) : 0);
             set(tool, "turn", p != Page.PLATE || u < 0.28f ? 0 : u < 0.5f ? 1 : u < 0.72f ? 2 : 3);
             set(tool, "dry", p == Page.RIVER && u > 0.5f && u < 0.86f || p == Page.TIDE && u > 0.5f && u < 0.72f || p == Page.PLUMB && u > 0.42f && u < 0.86f);
-            if (p == Page.PLATE) set(tool, "pulled", u < 0.5f ? 1 : u < 0.86f ? Math.min(4, 2 + (int) ((u - 0.5f) / 0.08f)) : 1); // the others of the row
+            if (p == Page.PLATE) set(tool, "pulled", u < 0.46f ? 1 : u < 0.78f ? Math.min(4, 2 + (int) ((u - 0.46f) / 0.07f)) : 1); // the others of the row
+            if (p == Page.PLATE && u >= 0.8f) set(tool, "turn", 4); // and all over the land
             if (p == Page.PLAIN) set(tool, "turn", u < 0.45f ? 0 : u < 0.72f ? 2 : 4); // the steps under its board
             if (p == Page.MOUNTAIN) set(tool, "turn", (int) (u * 5) % 5); // what it calls
             if (p == Page.PEBBLE) set(tool, "pulled", u < 0.3f ? 0 : u < 0.5f ? 1 : u < 0.7f ? 2 : 3); // each of its ways

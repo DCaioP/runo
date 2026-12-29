@@ -57,7 +57,7 @@ public final class BookData {
 
     private record Before(Draft draft, int gesture, runo.core.BlockMap map) {}
 
-    /** What a gesture started from: chipping looks at that and not at what it has done since, or a hand that rests would eat a hole. */
+    /** What a gesture started from: chipping and sowing look at that and not at what they have done since, or a hand that rests would eat a hole. */
     public runo.core.BlockMap before(Draft draft, int gesture) {
         if (gesture == 0) return draft.map;
         if (before == null || before.draft != draft || before.gesture != gesture) before = new Before(draft, gesture, draft.map.copy());

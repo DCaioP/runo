@@ -167,6 +167,7 @@ def brush(rune):
     elif rune == 'wind': s.hit('air', 0, .26, p, .4, side, .5).add(wind(.42, 700 * p, 2400 * p, .8, .4), 0, .4, side, far=.5)
     elif rune == 'moss': s.hit(('cloth', 'leaves')[TAKE % 2], 0, .4, 1.25 * p, .35, side, .3).hit('log high', .03, .1, p, .25)
     elif rune == 'pebble': s.hit(('pebbles', 'stones', 'pebbles')[TAKE % 3], 0, .4, 1.05 * p, .4, side, .3, high=7000).hit('stone', .05, .14, 1.2 * p, .3, -side)
+    elif rune == 'plate': s.hit('slab', 0, .3, 1.05 * p, .3, side, .3).hit('leaves', .04, .3, 1.15 * p, .4, -side, .3).hit('log high', .02, .12, .9 * p, .3, side, .4)  # a stamp, and leaves that open
     elif rune == 'chip': s.hit('chop', 0, .34, 1.15 * p, .25, side, .3).hit(('pebbles', 'stones', 'stones fall')[TAKE % 3], .05, .26, 1.2 * p, .4, -side, .3, high=7500).hit('anvil soft', 0, .06, 1.6 * p, .3, side, .5)  # the point, and what it breaks off
     elif rune == 'seed': s.hit('pebbles', 0, .24, 1.6 * p, .22, side, .3).hit('pebbles', .09, .16, 1.8 * p, .2, -side, .3).hit('leaves', .02, .2, 1.3 * p, .3, side, .4)  # a rattle
     elif rune == 'rain': s.add(wind(.6, 5600 * p, 4200 * p, .9, .4), 0, .22, side, far=.4).hit('pebbles', .03, .10, 1.95 * p, .3, -side, .5, high=9000).hit('gem', .12 * p, .05, 1.5 * p, .3, side, .6)  # falling on leaves and stone
@@ -569,7 +570,7 @@ def learnt():
 # name: (how it is made, how loud its loudest moment is, how many there are, for one ear / both)
 BOTH, ONE, WIDE = 'both', 'one', 'wide'
 RUNES = ('plate', 'plain', 'wind', 'slope', 'sprout', 'well', 'moss', 'river', 'mountain', 'pebble', 'chip', 'compass', 'trail', 'seed', 'reap', 'rain', 'tide')
-HELD = ('plain', 'wind', 'moss', 'pebble', 'chip', 'seed', 'reap', 'rain', 'rub')  # what goes on for as long as the button is down; the last one is the eraser
+HELD = ('plate', 'plain', 'wind', 'moss', 'pebble', 'chip', 'seed', 'reap', 'rain', 'rub')  # what goes on for as long as the button is down; the last one is the eraser
 TONES = ('harp', 'glass', 'pluck', 'flute', 'bow')
 ALL = {
     'grimoire/open': (open_, -18, 1, BOTH), 'grimoire/close': (close, -18, 1, BOTH), 'grimoire/float': (float_, -20, 1, BOTH), 'grimoire/page': (page, -23, 4, ONE),

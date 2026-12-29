@@ -15,6 +15,7 @@ import runo.book.Page;
 import runo.core.Op;
 import runo.registry.ModRegistry;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -51,6 +52,10 @@ final class Field extends Lesson {
     private final List<float[]> houses = new ArrayList<>();
     /** The row that is being pulled out, and how many it had. */
     private final List<int[]> row = new ArrayList<>();
+    /** How many there were before each time. */
+    private final ArrayDeque<Integer> before = new ArrayDeque<>();
+    /** Where they come up when they are sown, for each way of it. */
+    private static final int[][][] WOOD = {{{3, 1}, {6, 0}, {0, 3}, {3, 4}, {6, 3}, {0, 6}, {6, 6}}, {{5, 0}, {1, 4}, {6, 5}}, {{5, 1}, {3, 6}}};
     private int many;
     private boolean copied, moving;
     private double tied, flash;
@@ -82,7 +87,7 @@ final class Field extends Lesson {
 
     /** The runes that have more than one way to work here; the rest of them have theirs told in words. */
     private boolean ways() {
-        return page() == Page.PLUMB || page() == Page.PLAIN || page() == Page.MOUNTAIN || page() == Page.MOSS || page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN;
+        return page() == Page.PLUMB || page() == Page.PLAIN || page() == Page.MOUNTAIN || page() == Page.MOSS || page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED || page() == Page.RAIN || page() == Page.PLATE;
     }
 
     private Page page() {
@@ -132,8 +137,9 @@ final class Field extends Lesson {
         palette.clear();
         houses.clear();
         row.clear();
+        before.clear();
         zero = 2;
-        if (p == Page.PLATE) houses.add(new float[]{0, 0, 1});
+        if (p == Page.PLATE) houses.add(new float[]{0, 0, 1, 0});
         if (p == Page.MOSS) {
             var sample = new BlockState[]{Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState(), Blocks.PODZOL.defaultBlockState(), Blocks.GRAVEL.defaultBlockState()};
             for (int i = 0; i < 4; i++) land.skin[1 + i * 2][8] = sample[i];
@@ -142,7 +148,7 @@ final class Field extends Lesson {
 
     @Override
     String words() {
-        return "runo.hint." + (cuts() ? "reap" : page() == Page.PLUMB && way > 0 ? "mirrored" : page().name().toLowerCase(Locale.ROOT));
+        return "runo.hint." + (cuts() ? "reap" : page() == Page.PLUMB && way > 0 ? "mirrored" : page() == Page.PLATE && sows() ? "grove" : page().name().toLowerCase(Locale.ROOT));
     }
 
     private boolean cuts() {
@@ -186,9 +192,9 @@ final class Field extends Lesson {
                 yield false;
             }
             case PLATE -> {
-                if (!copied && houses.size() == 1) {
+                if (!copied) {
                     copied = true;
-                    moving = sneak;
+                    moving = sneak && houses.size() == 1;
                     flash = Light.time();
                     Paper.play(ModRegistry.SOUND_COPY.get(), 1, 0.8f);
                 }
@@ -218,7 +224,7 @@ final class Field extends Lesson {
             }
             case PLATE -> {
                 many = 0;
-                return copied && fits(place(c));
+                return copied && (sows() || fits(place(c)));
             }
             case LINK -> {
                 if (x >= 1 && x <= 3 && z >= 3 && z <= 6 && Light.time() - tied > 3) {
@@ -253,9 +259,10 @@ final class Field extends Lesson {
         }
         if (page() == Page.PLATE) {
             if (row.isEmpty()) return;
+            before.push(moving ? 0 : houses.size());
             if (moving) houses.clear();
-            for (int i = 0; i < row.size(); i++) houses.add(new float[]{row.get(i)[0], row.get(i)[1], -0.35f * i}); // one after the other
-            copied = false;
+            for (int i = 0; i < row.size(); i++) houses.add(new float[]{row.get(i)[0], row.get(i)[1], -0.35f * i, row.get(i)[2]}); // one after the other
+            copied = !moving;
             row.clear();
             Paper.play(ModRegistry.SOUND_LET_DOWN.get(), 1, 0.7f);
             did();
@@ -284,7 +291,9 @@ final class Field extends Lesson {
             return true;
         }
         if (!Lessons.is(Keys.UNDO, key, scan)) return false;
-        if (land.undo()) Paper.play(ModRegistry.SOUND_START.get(), 1.4f, 0.6f);
+        boolean back = page() == Page.PLATE && !before.isEmpty() && before.peek() > 0;
+        if (back) houses.subList(before.pop(), houses.size()).clear();
+        if (back || land.undo()) Paper.play(ModRegistry.SOUND_START.get(), 1.4f, 0.6f);
         return true;
     }
 
@@ -324,11 +333,12 @@ final class Field extends Lesson {
             case PLATE -> {
                 for (var h : houses) {
                     h[2] = Math.min(1, h[2] + dt * 1.1f);
-                    Plot.house(g, h[0], 2, h[1], h[2]);
+                    Plot.house(g, h[0], 2, h[1], h[2], (int) h[3]);
                 }
                 float lit = 1 - (float) (Light.time() - flash) / 0.8f;
                 if (lit > 0) Plot.ghost(g, houses.get(0)[0], 2, houses.get(0)[1], 0xFFE7A8, 0.8f * lit);
                 if (down && start >= 0) for (var to : row) Plot.ghost(g, to[0], 2, to[1], moving ? Light.VIOLET : 0x5FB4FF, 0.6f);
+                else if (copied && c >= 0 && sows()) wood(c, to -> Plot.ghost(g, to[0], 2, to[1], 0x5FB4FF, 0.6f));
                 else if (copied && c >= 0) {
                     var to = place(c);
                     Plot.ghost(g, to[0], 2, to[1], fits(to) ? moving ? Light.VIOLET : 0x5FB4FF : 0xFF4030, 0.6f);
@@ -337,6 +347,7 @@ final class Field extends Lesson {
             case LINK -> Plot.block(g.pose(), g.bufferSource(), Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, Direction.SOUTH), 2, 2, 5, 1);
             default -> { }
         }
+        if (c >= 0 && page() == Page.PLATE && sows()) land.brush(g, x, z, size + 1, Light.GOLD);
         if (c >= 0 && page().op != null) land.brush(g, x, z, page() == Page.SLOPE || page() == Page.RIVER || page() == Page.COMPASS || page() == Page.TRAIL ? 0 : size, page() != Page.PEBBLE || way == Op.POLISH ? Light.GOLD : way == Op.CARVE ? 0xFF6A4A : way == Op.CHIP ? 0xFFD35C : 0x5FB4FF);
         var chest = where(2.5f, 2.6f, 5.5f);
         leave(g);
@@ -356,6 +367,11 @@ final class Field extends Lesson {
             return;
         }
         if (hitting) return;
+        if (p == Page.PLATE && sows()) {
+            wood(aim, row::add);
+            if (row.size() != many) Chime.note(many = row.size(), 0.5f);
+            return;
+        }
         if (p == Page.PLATE) {
             row();
             return;
@@ -457,13 +473,26 @@ final class Field extends Lesson {
         return new int[]{Mth.clamp(c / Plot.W - 1, 0, Plot.W - 3), Mth.clamp(c % Plot.W - 1, 0, Plot.W - 3)};
     }
 
+    private boolean sows() {
+        return way > 3;
+    }
+
+    /** The places under the brush where a house comes up, each turned another way. */
+    private void wood(int c, java.util.function.Consumer<int[]> each) {
+        var all = WOOD[way - 4];
+        for (int i = 0; i < all.length; i++) {
+            var to = new int[]{all[i][0], all[i][1], (i * 3 + 1) % 4};
+            if (Math.hypot(to[0] + 1 - c / Plot.W, to[1] + 1 - c % Plot.W) < size + 1.6 && fits(to) && row.stream().noneMatch(o -> o[0] == to[0] && o[1] == to[1])) each.accept(to);
+        }
+    }
+
     /** The houses from where the button went down to where the pointer is, as many as there is room for. */
     private void row() {
         row.clear();
         int[] a = place(start);
         int dx = aim / Plot.W - start / Plot.W, dz = aim % Plot.W - start % Plot.W, n = moving ? 0 : (Math.max(Math.abs(dx), Math.abs(dz)) + 1) / 3;
         for (int i = 0; i <= n; i++) {
-            var to = Math.abs(dx) >= Math.abs(dz) ? new int[]{a[0] + 3 * i * Integer.signum(dx), a[1]} : new int[]{a[0], a[1] + 3 * i * Integer.signum(dz)};
+            var to = Math.abs(dx) >= Math.abs(dz) ? new int[]{a[0] + 3 * i * Integer.signum(dx), a[1], way} : new int[]{a[0], a[1] + 3 * i * Integer.signum(dz), way};
             if (to[0] < 0 || to[1] < 0 || to[0] > Plot.W - 3 || to[1] > Plot.W - 3 || !fits(to)) break;
             row.add(to);
         }

@@ -741,13 +741,18 @@ final class Plot {
     }
 
     /** Built block by block while {@code k} goes from 0 to 1, each coming down into its place. */
-    static void house(GuiGraphics g, float x, float y, float z, float k) {
+    static void house(GuiGraphics g, float x, float y, float z, float k, int turn) {
+        g.pose().pushPose();
+        g.pose().translate(x + 1.5f, 0, z + 1.5f);
+        g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(turn * -90));
+        g.pose().translate(-x - 1.5f, 0, -z - 1.5f);
         for (int i = 0; i < HOUSE.size(); i++) {
             var p = HOUSE.get(i);
             float t = Mth.clamp((k * 1.25f - (float) i / HOUSE.size()) * 5, 0, 1);
             if (t > 0) block(g.pose(), g.bufferSource(), p.what, x + p.x, y + p.y + 2.5f * (1 - t) * (1 - t), z + p.z, t);
         }
         g.flush();
+        g.pose().popPose();
     }
 
     /** Only its light: where it would stand. */

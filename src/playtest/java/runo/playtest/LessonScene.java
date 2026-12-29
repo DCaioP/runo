@@ -643,6 +643,20 @@ final class LessonScene {
         shot("field-plate-3");
         var row = lesson();
         check("three houses in a row", game(() -> ((List<?>) field(row, "houses")).size()) == 4, game(() -> ((List<?>) field(row, "houses")).size()));
+        tap(code("key.runo.undo"));
+        rest(4);
+        check("and taken back", game(() -> ((List<?>) field(row, "houses")).size()) == 1, game(() -> ((List<?>) field(row, "houses")).size()));
+        for (int i = 0; i < 4; i++) {
+            tap(code("key.runo.mode"));
+            rest(4);
+        }
+        over(5, 5);
+        rest(4);
+        shot("field-plate-4");
+        drag(USE, () -> over(6, 2), () -> over(2, 6), () -> over(6, 6), () -> rest(3), () -> shot("field-plate-5"));
+        rest(60);
+        shot("field-plate-6");
+        check("and a wood of them", game(() -> ((List<?>) field(row, "houses")).size()) >= 6, game(() -> ((List<?>) field(row, "houses")).size()));
         open("stock");
         rest(24);
         over(2, 5);

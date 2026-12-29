@@ -883,6 +883,46 @@
       "runo:grimoire/draw_tide6"
     ]
   },
+  "grimoire.brush_plate": {
+    "sounds": [
+      "runo:grimoire/brush_plate1",
+      "runo:grimoire/brush_plate2",
+      "runo:grimoire/brush_plate3",
+      "runo:grimoire/brush_plate4",
+      "runo:grimoire/brush_plate5",
+      "runo:grimoire/brush_plate6"
+    ]
+  },
+  "grimoire.brush_plate.0": {
+    "sounds": [
+      "runo:grimoire/brush_plate1"
+    ]
+  },
+  "grimoire.brush_plate.1": {
+    "sounds": [
+      "runo:grimoire/brush_plate2"
+    ]
+  },
+  "grimoire.brush_plate.2": {
+    "sounds": [
+      "runo:grimoire/brush_plate3"
+    ]
+  },
+  "grimoire.brush_plate.3": {
+    "sounds": [
+      "runo:grimoire/brush_plate4"
+    ]
+  },
+  "grimoire.brush_plate.4": {
+    "sounds": [
+      "runo:grimoire/brush_plate5"
+    ]
+  },
+  "grimoire.brush_plate.5": {
+    "sounds": [
+      "runo:grimoire/brush_plate6"
+    ]
+  },
   "grimoire.brush_plain": {
     "sounds": [
       "runo:grimoire/brush_plain1",

@@ -293,6 +293,56 @@ public final class WorkTests {
     }
 
     @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_plate_sows_a_wood(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(6);
+        for (int y = 7; y <= 9; y++) b.set(3, y, 3, Blocks.OAK_LOG); // a small tree of one's own
+        for (int x = 2; x <= 4; x++) for (int z = 2; z <= 4; z++) b.set(x, 10, z, Blocks.OAK_WOOD);
+        b.select(2, 7, 2, 4, 10, 4);
+        b.page(Page.PLATE);
+        Grimoire.point(b.player, Use.COPY, b.abs(3, 7, 3), Direction.UP, 0);
+        b.same(b.data.plan.blocks.size(), 12, "remembered");
+        for (int x = 22; x <= 30; x++) for (int z = 10; z <= 30; z++) b.set(x, 6, z, Blocks.OAK_PLANKS); // somebody's floor
+        var at = b.abs(20, 6, 20);
+        int[] n = new int[Grove.WAYS];
+        for (int i = 0; i < n.length; i++) {
+            Grimoire.sow(b.player, new Grove(at, 12, i), 50 + i);
+            n[i] = b.draftSize() / 12;
+            b.same(b.draftSize() % 12, 0, "whole ones, none in another");
+            b.act(Action.UNDO);
+            b.same(b.draftSize(), 0, "one step");
+        }
+        b.check(n[0] > n[1] && n[1] > n[2] && n[2] >= 1 && n[0] >= 8, "fewer and fewer: " + java.util.Arrays.toString(n));
+        Grimoire.sow(b.player, new Grove(at, 12, 0), 60);
+        int once = b.draftSize();
+        for (var k : b.drawing().keySet()) {
+            var p = BlockPos.of(k);
+            b.check(!b.level.getBlockState(new BlockPos(p.getX(), at.getY(), p.getZ())).is(Blocks.OAK_PLANKS) || p.getY() > at.getY() + 3, "no trunk on a floor");
+        }
+        Grimoire.sow(b.player, new Grove(at.offset(3, 0, 2), 9, 0), 60);
+        Grimoire.sow(b.player, new Grove(at, 12, 0), 60);
+        Grimoire.sow(b.player, new Grove(at, 12, 0), 61);
+        b.same(b.draftSize(), once, "a place that was sown is not sown again");
+        b.act(Action.UNDO);
+        b.same(b.draftSize(), 0, "one sweep is one step");
+        Grimoire.point(b.player, Use.TAKE, b.abs(3, 7, 3), Direction.UP, 0);
+        Grimoire.sow(b.player, new Grove(at, 12, 0), 62);
+        b.same(b.draftSize(), 0, "what is moved is only one");
+        Grimoire.point(b.player, Use.COPY, b.abs(3, 7, 3), Direction.UP, 0);
+        Grimoire.sow(b.player, new Grove(at, 3, 0), 63);
+        int few = b.draftSize() / 12;
+        b.check(few >= 1, "at least one: " + few);
+        b.give(Items.OAK_LOG, 3 * few);
+        b.give(Items.OAK_WOOD, 9 * few);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.has(Items.OAK_LOG) + b.has(Items.OAK_WOOD), 0, "every one is paid for");
+            b.done();
+        });
+    }
+
+    @GameTest(template = T, timeoutTicks = LONG)
     public static void moving_spends_no_blocks(GameTestHelper t) {
         var b = new Bench(t);
         b.flat(6);

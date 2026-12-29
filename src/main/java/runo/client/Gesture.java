@@ -17,6 +17,7 @@ import runo.block.MonolithBlock;
 import runo.book.Page;
 import runo.core.BlockMap;
 import runo.core.Flip;
+import runo.core.Grove;
 import runo.core.HeightMath;
 import runo.core.Op;
 import runo.core.Row;
@@ -95,7 +96,7 @@ final class Gesture {
 
     /** The way the tool in the hand is in, for the ones that show it. */
     static int posture() {
-        return ClientBook.page() == Page.PLUMB ? fold : ClientBook.page() == Page.MOSS ? moss : ClientBook.page() == Page.PLAIN ? plain : ClientBook.page() == Page.MOUNTAIN ? heap : turn;
+        return ClientBook.page() == Page.PLUMB ? fold : ClientBook.page() == Page.MOSS ? moss : ClientBook.page() == Page.PLAIN ? plain : ClientBook.page() == Page.MOUNTAIN ? heap : ClientBook.page() == Page.PLATE && grove > 0 ? 3 + grove : turn;
     }
 
     /** What the Plumb is: a plumb, a mirror, or two of them. */
@@ -211,7 +212,7 @@ final class Gesture {
 
     static int size(Page p) {
         if (p == Page.COMPASS) return THICK[shape];
-        int max = p == Page.PLATE ? p.max : Math.min(p.max, (ClientBook.side() - 1) / 2);
+        int max = Math.min(p.max, (ClientBook.side() - 1) / 2);
         return Mth.clamp(SIZE.getOrDefault(p, p.size), p.min, Math.max(p.min, max));
     }
 
@@ -299,7 +300,7 @@ final class Gesture {
 
     /** For the tool in the hand: how much is pulled, or how far apart its legs are. */
     static int pulled() {
-        if (ClientBook.page() == Page.PLATE) return laying() ? spots.size() : 1;
+        if (ClientBook.page() == Page.PLATE) return laying() ? spots.size() : grove > 0 ? 4 : 1;
         return ClientBook.page() == Page.COMPASS ? pressing ? Math.min(across(), 100) : 0 : amount();
     }
 
@@ -363,7 +364,12 @@ final class Gesture {
                 }
             }
             case PLATE -> {
-                if (ClientBook.plan.isEmpty() || ClientBook.planMoves) Net.toServer(new ToServer.Point(ToServer.Use.PASTE, pasteAt(), aim.getDirection(), turn | (mirror ? 4 : 0)));
+                if (sowing()) {
+                    pressing = true;
+                    start = at;
+                    lastDab = null;
+                    id++;
+                } else if (ClientBook.plan.isEmpty() || ClientBook.planMoves) Net.toServer(new ToServer.Point(ToServer.Use.PASTE, pasteAt(), aim.getDirection(), turn | (mirror ? 4 : 0)));
                 else { // from here to wherever the button is let go
                     pressing = true;
                     start = pasteAt();
@@ -524,7 +530,7 @@ final class Gesture {
             int most = most();
             wheel = Mth.clamp(arch() + by, -most, most);
         } else if (pressing && p != null && (p.pulls() || p == Page.RIVER || p == Page.COMPASS)) wheel += by;
-        else if (sneak && p != null && p != Page.PLATE && p.max > 0) {
+        else if (sneak && p != null && (p != Page.PLATE || grove > 0) && p.max > 0) {
             if (whole(p)) whole = false; // whoever asks for a size wants the brush
             else if (p == Page.COMPASS) THICK[shape] = Mth.clamp(THICK[shape] + by, shape <= Shape.Kind.WALL.ordinal() ? 1 : 0, p.max); // a line has no inside
             else SIZE.put(p, Mth.clamp(size(p) + by, p.min, p.max));
@@ -570,7 +576,42 @@ final class Gesture {
 
     /** Whether a row of buildings is being pulled out. */
     static boolean laying() {
-        return pressing && start != null && ClientBook.page() == Page.PLATE;
+        return pressing && start != null && grove == 0 && ClientBook.page() == Page.PLATE;
+    }
+
+    /** 0 while the plate puts buildings one by one, and else how thinly it sows them, from 1. */
+    static int grove;
+
+    /** Whether the plate would sow, and has something that can be sown. */
+    static boolean sowing() {
+        return grove > 0 && ClientBook.page() == Page.PLATE && !ClientBook.plan.isEmpty() && !ClientBook.planMoves;
+    }
+
+    @Nullable private static Grove wood;
+
+    /** Goes over the land with the button down. */
+    private static void sow() {
+        if (!pressing || start == null || aim == null || !sowing()) return;
+        var at = aim.getBlockPos();
+        double step = Math.max(1, size(Page.PLATE) * 0.5);
+        if (lastDab != null && lastDab.distSqr(at) < step * step) return;
+        lastDab = at;
+        Motion.did(Motion.Act.STROKE);
+        Net.toServer(new ToServer.Sow(new Grove(at, size(Page.PLATE), grove - 1), id));
+    }
+
+    /** Where they would come up. */
+    private static List<Row.Spot> woods() {
+        var now = new Grove(aim.getBlockPos(), size(Page.PLATE), grove - 1);
+        if (now.equals(wood) && rowAt >= ClientBook.changedAt) return spots;
+        wood = now;
+        row = null;
+        rowAt = ClientBook.ticks;
+        var land = view(now.at());
+        var plan = new runo.core.Plan(ClientBook.plan, ClientBook.planSize, BlockPos.ZERO, false, 0);
+        spots = now.spots(land, ClientBook.planSize, ClientBook.plan.size(), ClientBook.most());
+        spots.removeIf(s -> Grove.stand(plan, s, land) == null);
+        return spots;
     }
 
     /** Blocks between one building of a row and the next. */
@@ -583,6 +624,8 @@ final class Gesture {
     /** Where the remembered building goes: in one place, or for as long as the button is held in a row. */
     static List<Row.Spot> rows() {
         if (aim == null) return laying() ? spots : List.of();
+        if (sowing()) return woods();
+        wood = null;
         var at = pasteAt();
         boolean many = laying();
         var now = new Row(many ? start : at, many ? aim.getBlockPos().relative(face) : at, many ? face : aim.getDirection(), turn, mirror, gap, many && Minecraft.getInstance().player.isShiftKeyDown());
@@ -723,6 +766,7 @@ final class Gesture {
         if (boxFace == null && !pressing && box != null && letGo < 0) letGo = ClientBook.ticks;
         if (boxFace == null && !pressing && box != null && ClientBook.ticks - letGo > 10) box = null;
         dab(p);
+        sow();
         survey();
         preview(p);
         light(p);
@@ -915,7 +959,8 @@ final class Gesture {
             if (aim != null && flat(aim.getBlockPos(), path.get(path.size() - 1)) > 1) path.add(foot());
             pave();
         }
-        if (p == Page.PLATE) {
+        if (p == Page.PLATE && grove > 0) lastDab = null;
+        else if (p == Page.PLATE) {
             if (row != null) Net.toServer(new ToServer.Lay(row));
         } else if (p == Page.STAKE) {
             if (box != null) Net.toServer(new ToServer.Select(box));

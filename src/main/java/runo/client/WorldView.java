@@ -524,13 +524,19 @@ final class WorldView {
         Light.billboard(at.add(0, 1.1, 0), 0.4f, 0, Light.GLYPH + Page.LINK.ordinal(), Light.fade(Light.PALE, shown));
     }
 
+    /** Buildings that are shown at once. */
+    private static final int MANY = 160;
+
     /** The remembered building, standing where it would go. */
     private static void plate(float shown, Matrix4f pose, RenderLevelStageEvent e, Vec3 cam) {
         if (ClientBook.plan.isEmpty() || Gesture.aim == null) return;
         ClientBook.planMesh.build(Minecraft.getInstance().level, ClientBook.plan, BUDGET * 2);
         var size = ClientBook.planSize;
         var all = Gesture.rows();
-        int i = 0, across = Gesture.rowCount()[0];
+        boolean wood = Gesture.sowing();
+        if (wood) ring(Gesture.aim.getBlockPos(), Gesture.size(Page.PLATE) + 0.5, Light.GOLD, 0.85f * shown);
+        if (all.size() > MANY) all = all.subList(0, MANY); // enough to see what it will be
+        int i = 0, across = wood ? 1 : Gesture.rowCount()[0];
         Vec3 last = null;
         for (var s : all) {
             var at = s.at();
@@ -541,7 +547,7 @@ final class WorldView {
             boolean side = (s.turn() & 1) == 1;
             double w = (side ? size.getZ() : size.getX()) / 2.0 + 0.6, d = (side ? size.getX() : size.getZ()) / 2.0 + 0.6;
             var c = new Vec3(at.getX() + 0.5, at.getY() + 0.04, at.getZ() + 0.5);
-            Light.quad(Light.RING, c.add(-w, 0, -d), c.add(w, 0, -d), c.add(w, 0, d), c.add(-w, 0, d), Light.fade(Light.GOLD, 0.5f * shown));
+            if (!wood) Light.quad(Light.RING, c.add(-w, 0, -d), c.add(w, 0, -d), c.add(w, 0, d), c.add(-w, 0, d), Light.fade(Light.GOLD, 0.5f * shown));
             if (last != null && i % Math.max(1, across) != 0) Light.line(last.add(0, 0.05, 0), c.add(0, 0.05, 0), 0.05f, Light.fade(Light.GOLD, 0.8f * shown));
             last = c;
             i++;

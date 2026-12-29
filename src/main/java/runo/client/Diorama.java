@@ -85,6 +85,9 @@ final class Diorama {
         return (Gesture.heap + (int) (t / ROUND)) % 5;
     }
 
+    /** Where the houses stand when they are sown. */
+    private static final double[][] SOWN = {{-0.15, -0.075}, {-0.04, -0.05}, {0.075, -0.085}, {-0.17, 0.05}, {-0.07, 0.075}, {0.03, 0.03}, {0.14, 0.0}, {0.11, 0.1}};
+
     /** The house of the Memory Plate. */
     private static void small(Kit kit) {
         kit.box(PLANK, -0.05, 0, -0.04, 0.05, 0.05, 0.04).box(WOOD, -0.055, 0, -0.045, -0.045, 0.055, -0.035).box(WOOD, 0.045, 0, 0.035, 0.055, 0.055, 0.045).box(WOOD, -0.055, 0, 0.035, -0.045, 0.055, 0.045).box(WOOD, 0.045, 0, -0.045, 0.055, 0.055, -0.035);
@@ -210,6 +213,16 @@ final class Diorama {
             }
             case PLATE -> {
                 double fold = Motion.beat(u, 0.92f, 1, 1, 0);
+                if ((int) (t / ROUND) % 2 == (Gesture.grove > 0 ? 0 : 1)) { // the other time they come up all over, each turned its own way
+                    for (int i = 0; i < SOWN.length; i++) {
+                        double g = (i == 0 ? 1 : Motion.beat(u, 0.06f + 0.07f * i, 0, 0.12f + 0.07f * i, 1.15f, 0.17f + 0.07f * i, 1)) * (i == 0 ? 1 : fold);
+                        if (g < 0.02) continue;
+                        kit.push().move(SOWN[i][0], 1.6 * STEP, SOWN[i][1]).turnY(i * 90 + 14 * Math.sin(i * 2.3)).scale(0.62 * g);
+                        small(kit);
+                        kit.pop();
+                    }
+                    break;
+                }
                 for (int i = -1; i < 3; i++) { // one stands at the back; its copy comes to the front, and goes on into a row
                     float come = i < 0 ? 1 : i == 0 ? Motion.beat(u, 0.08f, 0, 0.3f, 1) : Motion.beat(u, 0.34f + 0.16f * i, 0, 0.46f + 0.16f * i, 1);
                     if (come * fold < 0.02) continue;

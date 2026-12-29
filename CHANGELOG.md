@@ -14,7 +14,7 @@ First release.
 - The grimoire, in copper, diamond and netherite, with a diary, two bars of nine pages, room for every page there is, and slots for a pickaxe, a shovel and an axe. With the book open,
   `B` opens its screen, and the end of the bar says so. `V`, or sprint and the wheel, goes from one bar to the other.
 - Pages: Plumb, Stake, fourteen runes (Plain, Wind, Slope, Sprout, Well, Moss, Pebble, Compass, Trail, Seed, Rain, River, Mountain, Tide), Memory Plate and Link.
-- The Memory Plate copies a building or moves it. Held and dragged, it lays a row of copies, or several rows, each on the land under it, with the gap the wheel says; along a wall they also go up.
+- The Memory Plate copies a building or moves it. Held and dragged, it lays a row of copies, or several rows, each on the land under it, with the gap the wheel says; along a wall they also go up. Its last three ways are a brush that sows the copy over natural ground, each one turned its own way, thick or thin: copy a tree and make a forest.
 - The Pebble is the brush to sculpt with. It polishes, carves a layer off, adds one, or roughens what is too smooth, on floors, walls and ceilings, and on what is only drawn; at its smallest it works
   block by block. The Wind has five strengths, on the mode key.
 - The Plumb is a mirror too, one or two of them: every rune, the plate and the eraser do on the other side what they do on this one, over the land that is there, and one undo takes both.

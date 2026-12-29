@@ -22,7 +22,7 @@ final class Modes {
     /** The pictures of tools/art.py, in the same order: it checks. */
     private static final List<String> PICTURES = List.of("brush", "whole", "water", "dry", "wind1", "wind2", "wind3", "wind4", "wind5", "polish", "carve", "grow", "turn0", "turn1", "turn2", "turn3",
             "line", "wall", "floor", "box", "disc", "tower", "dome", "sphere", "cone", "ground", "bridge", "tunnel", "sow0", "sow1", "sow2", "mow", "fell", "rain0", "rain1", "rain2", "slide", "measure", "mirror", "quarters", "mix", "bands", "cliffs", "only",
-            "level", "step2", "step3", "step4", "step6", "peak", "range", "mesa", "dune", "crater", "chip");
+            "level", "step2", "step3", "step4", "step6", "peak", "range", "mesa", "dune", "crater", "chip", "grove0", "grove1", "grove2");
     /** Milliseconds the key is down before the fan opens, and those it has to be open to have been seen. Not ticks: a game that lags runs many at once, and a tap would last as long as a hold. */
     private static final int HOLD = 240, SEEN = 160;
     private static final int WIDE = 24;
@@ -76,6 +76,7 @@ final class Modes {
             }
             case PLATE -> {
                 for (int i = 0; i < 4; i++) l.add(new Mode("turn" + i, Component.translatable("runo.mode.turn", i * 90)));
+                for (int i = 0; i < runo.core.Grove.WAYS; i++) l.add(new Mode("grove" + i, Component.translatable("runo.mode.grove." + i)));
             }
             case COMPASS -> {
                 for (var k : runo.core.Shape.Kind.values()) l.add(new Mode(k.name().toLowerCase(java.util.Locale.ROOT), Component.translatable("runo.mode.compass." + k.ordinal())));
@@ -105,7 +106,7 @@ final class Modes {
             case RIVER -> Gesture.dry ? 1 : 0;
             case WIND -> Gesture.wind - 1;
             case PEBBLE -> Gesture.sculpt;
-            case PLATE -> Gesture.turn;
+            case PLATE -> Gesture.grove > 0 ? 3 + Gesture.grove : Gesture.turn;
             case COMPASS -> Gesture.shape;
             case TRAIL -> Gesture.way;
             case SEED -> Gesture.sown;
@@ -124,7 +125,10 @@ final class Modes {
             case RIVER -> Gesture.dry = i == 1;
             case WIND -> Gesture.wind = i + 1;
             case PEBBLE -> Gesture.sculpt = i;
-            case PLATE -> Gesture.turn = i;
+            case PLATE -> {
+                Gesture.grove = Math.max(0, i - 3);
+                if (i < 4) Gesture.turn = i;
+            }
             case COMPASS -> Gesture.shape = i;
             case TRAIL -> Gesture.way = i;
             case SEED -> Gesture.sown = i;

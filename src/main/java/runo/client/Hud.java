@@ -224,7 +224,8 @@ final class Hud {
         else if (p == Page.COMPASS) {
             how = Component.translatable("runo.mode.compass." + Gesture.shape).append(" · ").append(size == 0 ? Component.translatable("runo.hud.full") : Component.translatable(Gesture.shape <= runo.core.Shape.Kind.WALL.ordinal() ? "runo.hud.wide" : "runo.hud.thick", size));
             if (runo.core.Shape.natural(Gesture.shape(), 1) == 0 && Gesture.shape() != runo.core.Shape.Kind.LINE) how = how.copy().append(" · ").append(Component.translatable("runo.hud.height", Gesture.tall()));
-        } else if (size >= 0 && p != Page.PLATE) how = Component.translatable("runo.size", size * 2 + 1);
+        } else if (size >= 0 && (p != Page.PLATE || Gesture.grove > 0)) how = Component.translatable("runo.size", size * 2 + 1);
+        if (p == Page.PLATE && Gesture.grove > 0) how = Component.translatable("runo.mode.grove." + (Gesture.grove - 1)).append(" · ").append(how);
         if (p == Page.PEBBLE) how = Component.translatable("runo.mode.pebble." + Gesture.sculpt).append(" · ").append(how);
         if (p == Page.WIND) how = how.copy().append(" · ").append(Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST));
         if (p == Page.MOUNTAIN) how = Component.translatable("runo.mode.mountain." + Gesture.heap).append(" · ").append(how);
@@ -289,6 +290,7 @@ final class Hud {
         else if (p == Page.PEBBLE) c = Component.translatable("runo.mode.pebble." + Gesture.sculpt);
         else if (p == Page.MOUNTAIN) c = Component.translatable("runo.mode.mountain." + Gesture.heap);
         else if (p == Page.WIND) c = Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST);
+        else if (Gesture.sowing()) c = Component.translatable("runo.mode.grove." + (Gesture.grove - 1)).append("  ").append(Component.literal("× " + Gesture.rows().size()).withStyle(ChatFormatting.GRAY));
         else if (Gesture.laying() && Gesture.rows().size() > 1) {
             int[] n = Gesture.rowCount();
             c = Component.literal(n[1] == 1 || n[0] == 1 ? "× " + n[0] * n[1] : n[0] + " × " + n[1]).append("  ").append(Component.translatable("runo.hud.gap", Gesture.gap).withStyle(ChatFormatting.GOLD)).append("  ")
@@ -507,8 +509,9 @@ final class Hud {
         if (p == null && !bare || a < 0.05f) return;
         int room = Math.min(170, w / 4);
         var rows = new ArrayList<net.minecraft.util.FormattedCharSequence>();
-        for (var part : Words.hints("runo.hint." + (bare ? "hand" : reaping ? p == Page.PLUMB ? "mirror" : "reap" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
-        if (p == Page.RIVER || p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.mode", key(Keys.MODE)), room));
+        for (var part : Words.hints("runo.hint." + (bare ? "hand" : reaping ? p == Page.PLUMB ? "mirror" : "reap" : p == Page.PLATE && Gesture.grove > 0 ? "grove" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
+        if (p == Page.RIVER) rows.addAll(f.split(Component.translatable("runo.hud.mode", key(Keys.MODE)), room));
+        if (p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.plate", key(Keys.MODE)), room));
         if (p == Page.MOSS || p == Page.SEED) rows.addAll(f.split(Component.translatable("runo.hud.choose", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
         if (p == Page.TRAIL && Gesture.way == runo.core.Op.BRIDGE) rows.addAll(f.split(Component.translatable("runo.hud.bend"), room));
         if (p == Page.COMPASS) rows.addAll(f.split(Component.translatable("runo.hud.shape", key(Keys.MODE)), room));

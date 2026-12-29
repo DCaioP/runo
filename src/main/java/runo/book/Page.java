@@ -22,7 +22,7 @@ public enum Page {
     SPROUT("rune_sprout", Op.Type.SPROUT, 2, 0, 16),
     WELL("rune_well", Op.Type.WELL, 2, 0, 16),
     MOSS("rune_moss", Op.Type.MOSS, 3, 0, 16),
-    PLATE("memory_plate", null, 0, 0, 3),
+    PLATE("memory_plate", null, 12, 2, 24),
     LINK("link", null, 0, 0, 0),
     RIVER("rune_river", Op.Type.RIVER, 3, 1, 10),
     MOUNTAIN("rune_mountain", Op.Type.MOUNTAIN, 12, 4, 40),
@@ -35,7 +35,7 @@ public enum Page {
 
     public final String item;
     @Nullable public final Op.Type op;
-    /** Brush size: the starting value and its limits. For the plate, quarter turns; for the compass, how thick its walls are, 0 for a full shape. */
+    /** Brush size: the starting value and its limits. For the plate, when it sows; for the compass, how thick its walls are, 0 for a full shape. */
     public final int size, min, max;
 
     Page(String item, @Nullable Op.Type op, int size, int min, int max) {

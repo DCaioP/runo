@@ -773,6 +773,22 @@ public final class Grimoire {
         if (merge(p, d, draft, got, moves, null, 0)) say(p, Tone.GOOD, "will_move");
     }
 
+    /** The same building all over the brush. */
+    public static void sow(ServerPlayer p, Grove grove, int gesture) {
+        var d = BookStore.of(p);
+        if (!ready(p, d, Page.PLATE) || !near(p, grove.at()) || grove.radius() < 0 || grove.radius() > Page.PLATE.max) return;
+        var plan = d.plan;
+        if (plan == null || plan.move) {
+            say(p, Tone.BAD, plan == null ? "no_plan" : "one_only");
+            return;
+        }
+        var draft = draftHere(p, d, grove.at());
+        if (draft == null) return;
+        int cover = cover(find(p));
+        var got = Flip.draw(grove.at(), v -> grove.draw(plan, v, Config.BLOCKS[cover].get()), new View(p.level(), d.before(draft, gesture)), flipHere(p, d), Config.SIDE[cover].get());
+        merge(p, d, draft, got, null, null, gesture);
+    }
+
     private static final HashMap<UUID, BlockMap> IMPORTING = new HashMap<>();
 
     public static void importPlan(ServerPlayer p, ToServer.Import m) {

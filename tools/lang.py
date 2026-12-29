@@ -101,6 +101,7 @@ w('runo.mode.seed.3', 'cut the plants', 'ceifar as plantas')
 w('runo.mode.seed.4', 'cut the trees too', 'ceifar com as árvores')
 w('runo.hint.mirror', '{use}: stand the mirror there, or take it away   {hit}: take it away', '{use}: pôr o espelho ali, ou tirar   {hit}: tirar o espelho')
 w('runo.hint.mirrored', 'Hold {use} on one side: the other side does the same   {mode}: two mirrors', 'Segurar {use} de um lado: o outro lado faz igual   {mode}: dois espelhos')
+w('runo.hint.grove', 'Hold {use}: sow it all over   {hit}: copy another area   {sneak} + wheel: size', 'Segurar {use}: semear cópias   {hit}: copiar outra área   {sneak} + roda: tamanho')
 w('runo.hint.reap', 'Hold {use}: cut   {hit}: cut only this plant   {sneak} + {hit}: cut any plant   {sneak} + wheel: size', 'Segurar {use}: ceifar   {hit}: ceifar só esta planta   {sneak} + {hit}: ceifar qualquer uma   {sneak} + roda: tamanho')
 w('runo.mode.trail.0', 'on the ground', 'no chão')
 w('runo.mode.trail.1', 'bridge', 'ponte')
@@ -128,6 +129,9 @@ w('runo.mode.river.water', 'with water', 'com água')
 w('runo.mode.river.dry', 'dry bed', 'leito seco')
 w('runo.mode.turn', 'turned %s°', 'girado %s°')
 w('runo.mode.mirror', 'mirrored', 'espelhado')
+w('runo.mode.grove.0', 'thick wood', 'bosque fechado')
+w('runo.mode.grove.1', 'wood', 'bosque')
+w('runo.mode.grove.2', 'open wood', 'bosque aberto')
 w('runo.size', 'size %s', 'tamanho %s')
 w('runo.width', 'width %s', 'largura %s')
 w('runo.hud.empty_page', 'Empty page', 'Página vazia')
@@ -141,6 +145,7 @@ w('runo.hud.clear', '%s erase', '%s apagar')
 w('runo.hud.whole', '%s: move the whole face', '%s: mover a face inteira')
 w('runo.hud.brush', '%s: back to the brush', '%s: voltar ao pincel')
 w('runo.hud.mode', '%s mode', '%s modo')
+w('runo.hud.plate', '%s: turn it, or sow a wood of it', '%s: girar, ou semear um bosque')
 w('runo.hud.modes', 'hold %s: see all the ways', 'segurar %s: ver todos os modos')
 w('runo.hud.shape', '%s: another shape', '%s: outra forma')
 w('runo.hud.sculpt', '%s: polish, carve, add or roughen', '%s: polir, tirar, pôr ou lascar')
@@ -208,7 +213,7 @@ SAY = {
     'no_plan': ('Nothing remembered yet. Hit to copy the marked area', 'Nada guardado ainda. Bata para copiar a área marcada'),
     'overlap': ('The new place overlaps the old one. Move it a bit farther', 'O lugar novo encosta no antigo. Leve um pouco mais longe'),
     'one_move': ('One move at a time in each draft', 'Uma mudança por vez em cada rascunho'),
-    'will_move': ('Drawn. The building goes when you do the work', 'Desenhado. A construção vai quando você executar'), 'pasted': ('Drawn', 'Desenhado'), 'pasted_many': ('%s drawn', '%s desenhadas'),
+    'will_move': ('Drawn. The building goes when you do the work', 'Desenhado. A construção vai quando você executar'), 'pasted': ('Drawn', 'Desenhado'), 'one_only': ('What was taken to be moved is only one', 'O que foi pego para mudar é um só'), 'pasted_many': ('%s drawn', '%s desenhadas'),
     'imported': ('Plan read: %s blocks', 'Planta lida: %s blocos'), 'import_failed': ('This file could not be read', 'Não deu para ler esse arquivo'), 'exported': ('Saved as %s', 'Salvo como %s'),
     'no_draft': ('There is no draft around here', 'Não há rascunho por perto'), 'started': ('The land is listening', 'A terra está ouvindo'),
     'monolith_busy': ('The monolith already holds %s drafts', 'O Monólito já está com %s rascunhos'), 'no_draft_monolith': ('No draft near enough to this monolith', 'Nenhum rascunho perto o bastante deste Monólito'),
@@ -492,6 +497,7 @@ GUIDE = [
         s('{execute} does the work.', '{execute} faz a obra.'),
         t('Hold the {use} and drag, and the building repeats itself in a row. Drag to the side too, and there are several rows. The wheel sets the gap meanwhile.', 'Segure o {use} e arraste, e a construção se repete em fileira. Arraste também para o lado, e são várias fileiras. A roda, enquanto isso, muda o espaço entre elas.'),
         t('Each one stands on the land it is over. With {sneak} held, all stay as high as the first. Along a wall they also go up.', 'Cada uma fica no chão onde cai. Com {sneak} apertado, todas ficam na altura da primeira. Numa parede, elas também sobem.'),
+        t('The last ways of {mode} sow a wood: hold the {use} over the land, and copies come up all over it, each turned its own way. Copy a tree of yours, and make a forest. {sneak} + wheel is the size of the brush.', 'Os últimos modos do {mode} semeiam um bosque: segure o {use} sobre o terreno, e nascem cópias por toda parte, cada uma virada para um lado. Copie uma árvore sua e faça uma floresta. {sneak} + roda é o tamanho do pincel.'),
         t('A copy costs all of its blocks. A move costs only energy.', 'Copiar custa todos os blocos. Mudar custa só energia.'),
         t('Chests, machines and anything that keeps things inside stay where they are.', 'Baús, máquinas e tudo que guarda coisas dentro ficam onde estão.'),
         t('The Plans bookmark saves the building to a file, and opens the ones you download into the schematics folder.', 'O marcador Plantas salva a construção num arquivo e abre as que você baixar na pasta schematics.')]),

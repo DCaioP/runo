@@ -10,6 +10,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 import runo.book.Grimoire;
 import runo.core.BlockMap;
+import runo.core.Grove;
 import runo.core.Op;
 import runo.core.Row;
 
@@ -141,6 +142,24 @@ public final class ToServer {
 
         void handle(ServerPlayer p) {
             Grimoire.lay(p, row);
+        }
+    }
+
+    /** The remembered building sown over the land. */
+    public record Sow(Grove grove, int gesture) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeBlockPos(grove.at()).writeVarInt(gesture).writeByte(grove.radius()).writeByte(grove.thin());
+        }
+
+        static Sow read(FriendlyByteBuf b) {
+            var at = b.readBlockPos();
+            int gesture = b.readVarInt();
+            return new Sow(new Grove(at, b.readByte(), b.readByte()), gesture);
+        }
+
+        void handle(ServerPlayer p) {
+            Grimoire.sow(p, grove, gesture);
         }
     }
 
