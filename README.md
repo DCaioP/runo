@@ -6,6 +6,8 @@
 
 **A grimoire that reshapes the land without cheating survival.** Minecraft 1.20.1, Forge 47.2 or newer.
 
+**[Download it from the releases](https://github.com/DCaioP/runo/releases/latest)** and put the file in the `mods` folder of the game and of the server: both need the same one.
+
 *[Leia em português](README.pt-BR.md)*
 
 Terraforming tools usually live in creative mode. Runo brings them to survival and makes you pay for them: every block placed comes out of

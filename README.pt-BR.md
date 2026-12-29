@@ -6,6 +6,8 @@
 
 **Um grimório que muda a paisagem sem roubar no survival.** Minecraft 1.20.1, Forge 47.2 ou mais novo.
 
+**[Baixe nas releases](https://github.com/DCaioP/runo/releases/latest)** e ponha o arquivo na pasta `mods` do jogo e do servidor: os dois precisam do mesmo.
+
 *[Read it in English](README.md)*
 
 Ferramenta de terraplanagem costuma ser coisa do criativo. O Runo traz isso para o survival e cobra o preço: todo bloco colocado sai do seu
