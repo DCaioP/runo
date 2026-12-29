@@ -37,7 +37,7 @@ final class Gesture {
     /** How strong the wind blows, from 1 to {@link HeightMath#STRONGEST}. */
     static int wind = 3;
     /** Sprout and well move the whole face, and not only what the brush covers. */
-    private static boolean whole;
+    static boolean whole;
     /** The face that would move, or null: what it was worked out from, and when. */
     @Nullable static Side side;
     @Nullable private static Op sideOf;
@@ -311,6 +311,10 @@ final class Gesture {
     static boolean scroll(int by, boolean sneak, boolean sprint) {
         var p = ClientBook.page();
         if (!ClientBook.open()) return false;
+        if (Modes.isOpen()) {
+            Modes.scroll(by);
+            return true;
+        }
         if (ClientBook.book.bare()) { // the first thing that comes back is the tool that was put aside
             ClientBook.turnTo(ClientBook.book.page());
             return true;
@@ -338,18 +342,12 @@ final class Gesture {
         else if (ClientBook.book != null && ClientBook.book.bare()) ClientBook.turnTo(ClientBook.book.page());
     }
 
-    /** The mode key. */
+    /** A tap of the mode key. */
     static void mode(boolean sneak) {
         var p = ClientBook.page();
-        if (p == Page.RIVER) dry = !dry;
-        else if (p == Page.PEBBLE) sculpt = (sculpt + (sneak ? 2 : 1)) % 3;
-        else if (p == Page.WIND) wind = 1 + Math.floorMod(wind - 1 + (sneak ? -1 : 1), HeightMath.STRONGEST);
-        else if (p == Page.MOSS) BookScreen.choose();
-        else if (p == Page.SPROUT || p == Page.WELL) whole = !whole;
-        else if (p == Page.PLATE) {
-            if (sneak) mirror = !mirror;
-            else turn = turn + 1 & 3;
-        }
+        if (p == Page.MOSS) BookScreen.choose();
+        else if (p == Page.PLATE && sneak) mirror = !mirror;
+        else if (p != null) Modes.step(p, sneak ? -1 : 1);
     }
 
     /** What is there, as it is drawn. */

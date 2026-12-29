@@ -346,6 +346,42 @@ for i, p in enumerate(PAGES):
 save(Image.fromarray((sheet * [255, 255, 255, 255]).round().astype(np.uint8)), 'misc/light')
 
 
+# ---- how a rune can work, one picture for each way: little cubes seen from a corner, 32 x 32, eight to a row, in the order of runo.client.Modes
+STUFF = dict(g=(118, 172, 72), e=(134, 96, 67), s=(139, 139, 147), t=(98, 98, 108), m=(255, 200, 76), r=(226, 78, 58), b=(104, 186, 246), w=(58, 118, 214), n=(240, 246, 252), o=(168, 122, 74), v=(74, 128, 52), p=(214, 160, 214), c=(201, 104, 63))
+
+
+def cubes(at, big=7):
+    """{(x, y, z): stuff}, y up, 7 each way at most: each is a cube of 4 x 4 pixels."""
+    im = Image.new('RGBA', (32, 32))
+    for (x, y, z), k in sorted(at.items(), key=lambda q: sum(q[0])):
+        c, sx, sy = STUFF[k], 16 + (x - z) * 2, 15 + (x + z) - y * 2 - (big - 7)
+        for j, row in enumerate(((-1, 0), (-2, 1), (-2, 1), (-2, 1), (-1, 0))):
+            for i in range(row[0], row[1] + 1):
+                px, py = sx + i, sy + j - 1
+                if 0 <= px < 32 and 0 <= py < 32: im.putpixel((px, py), shade(c, 1.12 if j < 2 else .84 if i < 0 else .62) + (255,))
+    return outline(im, C['k'])
+
+
+def heights(f, top='g', under='e', side=7): return {(x, y, z): top if y == h - 1 else under for x in range(side) for z in range(side) for h in [max(1, round(f(x - (side - 1) / 2, z - (side - 1) / 2)))] for y in range(h)}
+def solid(f, k='s', high=7): return {(x, y, z): k for x in range(7) for y in range(high) for z in range(7) if f(x - 3, y, z - 3)}
+def bump(h, w=9.0): return lambda x, z: 1 + h * math.exp(-(x * x + z * z) / w)
+
+
+WALL = {(x, y, z): 's' for x in range(7) for y in range(5) for z in (2, 3)}
+STONE = solid(lambda x, y, z: abs(x) < 3 and abs(z) < 3 and y < 5)
+HOUSE = {**{(x, y, z): 'o' for x in range(1, 6) for z in range(2, 5) for y in range(3)}, **{(x, 3 + i, z): 'c' for x in range(1, 6) for i in range(2) for z in range(2 + i, 5 - i)}, (5, 0, 3): 'n', (5, 1, 3): 'n'}
+MODES = {
+    'brush': {**WALL, **{(x, y, 3): 'm' for x in (2, 3, 4) for y in (1, 2, 3)}}, 'whole': {**WALL, **{(x, y, 3): 'm' for x in range(7) for y in range(5)}},
+    'water': {**heights(lambda x, z: 1 if abs(z) < 1.5 else 3), **{(x, 1, z): 'w' for x in range(7) for z in (2, 3, 4)}}, 'dry': heights(lambda x, z: 1 if abs(z) < 1.5 else 3, 'g'),
+    **{f'wind{i + 1}': heights(bump(h, w)) for i, (h, w) in enumerate(((5.2, 5), (4.2, 7), (3.2, 9), (2.0, 12), (.4, 20)))},
+    'polish': solid(lambda x, y, z: x * x + z * z + (y - 2.5) ** 2 < 11.5), 'carve': {**STONE, **{(x, 4, z): 'r' for x in range(1, 6) for z in range(1, 6)}}, 'grow': {**STONE, **{(x, 5, z): 'b' for x in range(1, 6) for z in range(1, 6)}},
+    **{f'turn{i}': (lambda i: {(a, y, b): k for (x, y, z), k in HOUSE.items() for a, b in [((x, z), (6 - z, x), (6 - x, 6 - z), (z, 6 - x))[i]]})(i) for i in range(4)},
+}
+sheet = Image.new('RGBA', (256, 256))
+for i, at in enumerate(MODES.values()): sheet.paste(cubes(at), (i % 8 * 32, i // 8 * 32))
+save(sheet, 'gui/modes')
+
+
 # ---- the book as it is seen in the world: 128 x 64
 def speck(im, box, amount, seed):
     r = random.Random(seed)

@@ -69,6 +69,7 @@ P = {
 for k, (d, h) in P.items():
     w(f'runo.page.{k}', *d)
     w(f'runo.hint.{k}', *h)
+w('runo.mode.brush', 'brush', 'pincel')
 w('runo.mode.whole', 'whole face', 'face inteira')
 w('runo.mode.pebble.0', 'polish', 'polir')
 w('runo.mode.pebble.1', 'carve', 'tirar')
@@ -91,6 +92,7 @@ w('runo.hud.clear', '%s erase', '%s apagar')
 w('runo.hud.whole', '%s: move the whole face', '%s: mover a face inteira')
 w('runo.hud.brush', '%s: back to the brush', '%s: voltar ao pincel')
 w('runo.hud.mode', '%s mode', '%s modo')
+w('runo.hud.modes', 'hold %s: see all the ways', 'segurar %s: ver todos os modos')
 w('runo.hud.sculpt', '%s: polish, carve or add', '%s: polir, tirar ou pôr')
 w('runo.hud.choose', '%s: choose from a list', '%s: escolher numa lista')
 w('runo.hud.no_tools', 'No tools in the book', 'Sem ferramentas no livro')
@@ -347,7 +349,7 @@ GUIDE = [
     ('keys', 'minecraft:lever', None, 'Keys', 'Teclas', [
         ('k', [('use', 'draw with the tool', 'desenhar com a ferramenta'), ('hit', 'take back, choose or copy', 'subtrair, escolher ou copiar'), ('sneakwheel', 'size of the brush', 'tamanho do pincel'), ('numbers', 'choose the page', 'escolher a página'), ('bar', 'the other page bar', 'a outra barra de páginas'),
                ('book', 'open or close the book', 'abrir ou fechar o livro'), ('pages', 'this screen', 'esta tela'), ('pick', 'block to put by hand', 'bloco para colocar à mão'), ('sneakbook', 'put the book away', 'guardar o livro'), ('execute', 'do the work, or stop', 'executar a obra, ou parar'),
-               ('undo', 'undo', 'desfazer'), ('redo', 'redo', 'refazer'), ('clear', 'erase the draft', 'apagar o rascunho'), ('mode', 'mode of the rune', 'modo da runa')]),
+               ('undo', 'undo', 'desfazer'), ('redo', 'redo', 'refazer'), ('clear', 'erase the draft', 'apagar o rascunho'), ('mode', 'mode of the rune; hold it to see all', 'modo da runa; segure para ver todos')]),
         t('You can change them in Options, Controls, Runo.', 'Dá para trocar em Opções, Controles, Runo.'),
         t('Try it: press one, and its line lights up.', 'Experimente: aperte uma delas e a linha acende.')]),
     ('measure', 'plumb', None, 'Measure and mark', 'Medir e marcar', [

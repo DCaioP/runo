@@ -27,6 +27,7 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
 - **Aberto, a barra de baixo vira as páginas:** 1 a 9 e a roda do mouse escolhem a página gravada. Fechado, volta a barra normal, intacta.
 - **Botão do meio:** pega o bloco da mira (também o que só está desenhado, e de longe) e o põe na mão, para colocar à mão com o livro aberto: da mochila, ou uma pilha
   da base. A ferramenta sai da mão até se escolher uma página (número ou roda); no ar, o mesmo botão a traz de volta. Antes ele abria a tela; por isso a tela foi para o B.
+- **Leque de modos:** um toque na tecla de modo passa ao próximo; segurada, abre todos em leque, cada um com o seu desenho. A roda ou um número escolhe.
 - **Páginas:** prumo, estaca, runas, placa e elo são itens; colocados no livro viram página. Ordem livre, dá para tirar. São duas barras de nove, e só existem 13
   páginas: cabe tudo, e nenhuma fica num lugar de onde não se possa usar. V, ou correr + roda, passa de uma barra para a outra; a que está guardada aparece pequena ao lado.
 - **Três encaixes de ferramenta:** picareta, pá, machado (também paxel e ferramentas dos mods). Orbitam o livro. Ele escolhe a certa por bloco, ou

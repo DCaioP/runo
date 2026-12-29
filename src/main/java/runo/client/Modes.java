@@ -1,0 +1,193 @@
+package runo.client;
+
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
+import runo.Runo;
+import runo.book.Page;
+import runo.core.HeightMath;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The ways a page can work. A tap of the mode key goes on to the next one. Held, it opens them all as a fan: the wheel goes over them, a number
+ * picks one, and the one in the middle of the light is what the rune does when the key is let go.
+ */
+final class Modes {
+    private static final ResourceLocation SHEET = Runo.id("textures/gui/modes.png");
+    /** The pictures of tools/art.py, in the same order. */
+    private static final List<String> PICTURES = List.of("brush", "whole", "water", "dry", "wind1", "wind2", "wind3", "wind4", "wind5", "polish", "carve", "grow", "turn0", "turn1", "turn2", "turn3");
+    /** Ticks the key is down before the fan opens; less than that is a tap. */
+    private static final int HOLD = 5;
+    private static final int WIDE = 24;
+
+    /** One way to work: its picture, and what it is called. */
+    record Mode(String picture, Component name) {}
+
+    private static boolean down, sneaking, open;
+    private static long since;
+    /** How far the fan is open, now and a tick ago; and which page it was opened for. */
+    private static float out, outBefore;
+    @Nullable private static Page of;
+    /** Where the light over the fan is, on its way to what was chosen. */
+    private static float light;
+
+    private Modes() {}
+
+    static List<Mode> of(@Nullable Page p) {
+        var l = new ArrayList<Mode>();
+        if (p == null) return l;
+        switch (p) {
+            case SPROUT, WELL -> {
+                l.add(new Mode("brush", Component.translatable("runo.mode.brush")));
+                l.add(new Mode("whole", Component.translatable("runo.mode.whole")));
+            }
+            case RIVER -> {
+                l.add(new Mode("water", Component.translatable("runo.mode.river.water")));
+                l.add(new Mode("dry", Component.translatable("runo.mode.river.dry")));
+            }
+            case WIND -> {
+                for (int i = 1; i <= HeightMath.STRONGEST; i++) l.add(new Mode("wind" + i, Component.translatable("runo.mode.wind", i, HeightMath.STRONGEST)));
+            }
+            case PEBBLE -> {
+                for (int i = 0; i < 3; i++) l.add(new Mode(List.of("polish", "carve", "grow").get(i), Component.translatable("runo.mode.pebble." + i)));
+            }
+            case PLATE -> {
+                for (int i = 0; i < 4; i++) l.add(new Mode("turn" + i, Component.translatable("runo.mode.turn", i * 90)));
+            }
+            default -> { }
+        }
+        return l;
+    }
+
+    /** Which of them it is in. */
+    static int at(Page p) {
+        return switch (p) {
+            case SPROUT, WELL -> Gesture.whole(p) ? 1 : 0;
+            case RIVER -> Gesture.dry ? 1 : 0;
+            case WIND -> Gesture.wind - 1;
+            case PEBBLE -> Gesture.sculpt;
+            case PLATE -> Gesture.turn;
+            default -> 0;
+        };
+    }
+
+    static void set(Page p, int i) {
+        switch (p) {
+            case SPROUT, WELL -> Gesture.whole = i == 1;
+            case RIVER -> Gesture.dry = i == 1;
+            case WIND -> Gesture.wind = i + 1;
+            case PEBBLE -> Gesture.sculpt = i;
+            case PLATE -> Gesture.turn = i;
+            default -> { }
+        }
+    }
+
+    /** Goes over to another one, so many places on. */
+    static void step(Page p, int by) {
+        int n = of(p).size();
+        if (n > 0) set(p, Math.floorMod(at(p) + by, n));
+    }
+
+    // ---- the key
+
+    /** Whether the fan has the wheel and the numbers. */
+    static boolean isOpen() {
+        return open;
+    }
+
+    static void scroll(int by) {
+        step(of, -by);
+        Chime.note(1 + at(of) % 8, 0.5f);
+        Motion.did(Motion.Act.WHEEL, by);
+    }
+
+    static void pick(int i) {
+        if (i >= of(of).size()) return;
+        set(of, i);
+        Chime.note(1 + i % 8, 0.5f);
+    }
+
+    /** Once a tick. {@code pressed}: the key went down since the last one, even if it is already up again. */
+    static void tick(boolean pressed, boolean held, boolean sneak) {
+        outBefore = out;
+        var p = ClientBook.page();
+        if (pressed && !down) {
+            down = true;
+            sneaking = sneak;
+            since = ClientBook.ticks;
+        }
+        if (open && (p != of || !ClientBook.open())) close(false);
+        else if (down && held && !open && !sneaking && !Gesture.busy() && ClientBook.ticks - since >= HOLD && of(p).size() > 1) {
+            open = true;
+            of = p;
+            light = at(p);
+            Paper.play(runo.registry.ModRegistry.SOUND_PAGE.get(), 1.35f, 0.5f);
+        }
+        if (down && !held) {
+            if (open) close(true);
+            else {
+                Gesture.mode(sneaking);
+                Motion.did(Motion.Act.MODE);
+            }
+            down = false;
+        }
+        out = Mth.clamp(out + (open ? 0.25f : -0.34f), 0, 1);
+    }
+
+    private static void close(boolean chosen) {
+        open = false;
+        if (chosen) Motion.did(Motion.Act.MODE);
+    }
+
+    /** The game went to a screen: what was held is held no more. */
+    static void forget() {
+        down = open = false;
+        out = outBefore = 0;
+    }
+
+    // ---- what it looks like
+
+    static void draw(GuiGraphics g, Font f, float partial, int w, int h) {
+        float k = Mth.lerp(partial, outBefore, out);
+        if (k <= 0.01f || of == null) return;
+        k = 1 - (1 - k) * (1 - k);
+        var all = of(of);
+        int n = all.size(), at = at(of), y0 = h / 2 + 40;
+        float step = Math.min(WIDE, (w - 40f) / n), dt = Math.min(1, Motion.dt * 16);
+        light += (at - light) * dt;
+        for (int pass = 0; pass < 2; pass++) // the chosen one last, over its neighbours
+            for (int i = 0; i < n; i++) {
+                if (i == at != (pass == 1)) continue;
+                float near = Math.max(0, 1 - Math.abs(i - light)), c = i - (n - 1) / 2f, x = w / 2f + c * step * k, y = y0 + c * c * 34f / Math.max(9, n * n) * k - 5 * near, size = (1 + 0.45f * near) * (0.4f + 0.6f * k);
+                g.pose().pushPose();
+                g.pose().translate(x, y, 50 + 20 * near);
+                g.pose().scale(size, size, 1);
+                g.setColor(1, 1, 1, k);
+                g.blit(Hud.TEX, -11, -11, i == at ? 24 : 0, 0, 22, 22, 128, 64);
+                float dim = 0.7f + 0.3f * near;
+                g.setColor(dim, dim, dim, k);
+                picture(g, all.get(i).picture(), -8, -8, 16);
+                g.setColor(1, 1, 1, 1);
+                g.pose().popPose();
+            }
+        if (k > 0.6f) {
+            var name = all.get(at).name();
+            int tw = f.width(name);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 90);
+            g.fill(w / 2 - tw / 2 - 4, y0 + 17, w / 2 + tw / 2 + 4, y0 + 29, 0xA0140C0A);
+            g.drawString(f, name, w / 2 - tw / 2, y0 + 19, 0xFFE6A0, true);
+            g.pose().popPose();
+        }
+    }
+
+    static void picture(GuiGraphics g, String name, int x, int y, int size) {
+        int i = Math.max(0, PICTURES.indexOf(name));
+        g.blit(SHEET, x, y, size, size, i % 8 * 32, i / 8 * 32, 32, 32, 256, 256);
+    }
+}

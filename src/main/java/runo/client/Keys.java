@@ -51,7 +51,10 @@ final class Keys {
         for (var other : mc.options.keyMappings)
             for (var mine : OWN) if (other != mine && other.getKeyModifier() == KeyModifier.NONE && other.getKey().equals(mine.getKey()) && !other.isUnbound()) while (other.consumeClick()) { }
         while (mc.options.keyPickItem.consumeClick()) Gesture.pick();
-        for (int i = 0; i < 9; i++) while (mc.options.keyHotbarSlots[i].consumeClick()) ClientBook.turnTo(ClientBook.bar() * BookData.BAR + i);
+        for (int i = 0; i < 9; i++) while (mc.options.keyHotbarSlots[i].consumeClick()) {
+            if (Modes.isOpen()) Modes.pick(i);
+            else ClientBook.turnTo(ClientBook.bar() * BookData.BAR + i);
+        }
     }
 
     /** A key went down, with what was held at that very moment: by the next tick it could be up again. */
@@ -85,6 +88,7 @@ final class Keys {
         if (mc.player == null || mc.screen != null) {
             held = true; // a key that closed a screen is still down
             STEPS.clear();
+            Modes.forget();
             for (var k : ALL) while (k.consumeClick()) { }
             return;
         }
@@ -106,9 +110,8 @@ final class Keys {
             ClientBook.act(Action.CLEAR);
             Motion.did(Motion.Act.CLEAR);
         }
-        while (MODE.consumeClick()) {
-            Gesture.mode(mc.player.isShiftKeyDown());
-            Motion.did(Motion.Act.MODE);
-        }
+        press = false;
+        while (MODE.consumeClick()) press = true;
+        Modes.tick(press, MODE.isDown(), mc.player.isShiftKeyDown());
     }
 }

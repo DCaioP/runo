@@ -164,7 +164,7 @@ dentro.
 </table>
 
 Teclas de fábrica, todas configuráveis: `G` abre e fecha o livro, `B` abre a tela dele, `V` passa para a outra barra de páginas, `X` executa, `Z` desfaz e
-`Ctrl+Shift+Z` refaz, `R` muda o modo, `C` apaga o rascunho. O botão esquerdo em cima do desenho subtrai aquela parte. O botão do meio põe na sua
+`Ctrl+Shift+Z` refaz, `R` muda o modo (segure para ver todos), `C` apaga o rascunho. O botão esquerdo em cima do desenho subtrai aquela parte. O botão do meio põe na sua
 mão o bloco da mira, para você colocar, da mochila ou da rede; escolher uma página traz a runa de volta.
 
 ## As quatro leis

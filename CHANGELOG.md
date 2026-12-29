@@ -16,6 +16,7 @@ First release.
 - Pages: Plumb, Stake, nine runes (Plain, Wind, Slope, Sprout, Well, Moss, Pebble, River, Mountain), Memory Plate and Link.
 - The Pebble is the brush to sculpt with. It polishes, carves a layer off or adds one, on floors, walls and ceilings, and on what is only drawn; at its smallest it works
   block by block. The Wind has five strengths, on the mode key.
+- A tap of the mode key goes on to the next way a rune can work; held, it opens all of them as a fan, with a picture of each: the wheel goes over them and a number picks one.
 - The middle button puts the block one aims at in the hand, to be placed by hand while the book stays open: from the bag, or a stack of it from the base. It also reads
   what is only drawn, and choosing a page brings the rune back.
 - With the book open, a strip over the bar tells the rune, its size and mode, and the tools in use with their wear; hearts, armour, food and experience make room for it.

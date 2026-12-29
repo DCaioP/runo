@@ -67,6 +67,7 @@ final class Hud {
                 if (ClientBook.book.pages().stream().allMatch(ItemStack::isEmpty)) center(g, mc.font, Component.translatable("runo.hud.no_pages", key(Keys.PAGES)), w / 2, h - 58 - LIFT, 0xFFF0C0, 1);
                 pointer(g, mc, w, h);
                 bill(g, mc.font, w, h);
+                Modes.draw(g, mc.font, partial, w, h);
                 if (Config.HINTS.get()) hints(g, mc.font, w, h);
             }
         }
@@ -245,7 +246,7 @@ final class Hud {
 
     private static void pointer(GuiGraphics g, Minecraft mc, int w, int h) {
         var p = ClientBook.page();
-        if (p == null) return;
+        if (p == null || Modes.isOpen()) return; // the fan is in the same place, and says the same
         Component c = null;
         var aim = Gesture.aim;
         if (p == Page.STAKE) {
@@ -432,6 +433,7 @@ final class Hud {
         if (p == Page.PEBBLE) rows.addAll(f.split(Component.translatable("runo.hud.sculpt", key(Keys.MODE)), room));
         if (p == Page.SPROUT || p == Page.WELL) rows.addAll(f.split(Component.translatable(Gesture.whole(p) ? "runo.hud.brush" : "runo.hud.whole", key(Keys.MODE)), room));
         if (p == Page.WIND) rows.addAll(f.split(Component.translatable("runo.hud.strength", key(Keys.MODE), capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
+        if (Modes.of(p).size() > 1) rows.addAll(f.split(Component.translatable("runo.hud.modes", key(Keys.MODE)), room));
         if (p != null && p.op != null && some) rows.addAll(f.split(Component.translatable("runo.hud.rub", capital(key(Minecraft.getInstance().options.keyAttack))), room));
         rows.addAll(f.split(Component.translatable("runo.hud.undo", key(Keys.UNDO)).append("  ").append(Component.translatable("runo.hud.redo", Words.redo())), room));
         rows.addAll(f.split(Component.translatable("runo.hud.close", key(Keys.BOOK)), room));
