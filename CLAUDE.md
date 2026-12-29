@@ -59,4 +59,5 @@ Cenas: a lista está em `Playtest.scenes()`. `./gradlew playtestJar reobfPlaytes
 - Som: tom de ré; o que toca por cima da música fica em cinco notas (ré, mi, sol, lá, dó), que cabem em todos os acordes dela; o nome RUNO é lá-ré-mi-lá. Som posto no mundo tem de ter um canal só,
   e o jogo só o leva a 16 blocos se `attenuation_distance` não disser outra coisa. Som novo só do cliente não se registra: servidor antigo continua servindo.
   Som que se repete tem várias gravações, numeradas (`grimoire.draw_plain.3`), e quem escolhe é `Chime.another`, nunca uma das duas últimas.
+- A prévia certa não prova o traço certo: a Maré mostrava a água alta e, ao soltar, desenhava a de baixo. No teste, comparar o que foi desenhado com o que se via, e não com "mais de 300".
 - As folhas do guia mudam de lugar conforme o idioma e as aulas: achar trecho pelo nome do texto (`Reading.find`), nunca pelo número da folha.

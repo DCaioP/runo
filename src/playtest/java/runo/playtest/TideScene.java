@@ -73,10 +73,11 @@ final class TideScene {
         check("the wheel raises it, as far as the lower place of the rim", t != null && t.level == low && t.asked == g - 1 && t.gate != null, t == null ? null : t.level - g + " of " + (t.asked - g) + ", " + t.gate);
         check("which is where it is marked", t != null && t.gate != null && t.gate.getX() > 14 && Math.abs(t.gate.getZ() - 6) <= 1, t == null ? null : t.gate);
         shot("tide-2-raised");
+        int seen = size();
         button(USE, false);
         rest(12);
         int all = drawn();
-        check("it is drawn", all > 300, all);
+        check("it is drawn as high as it was seen", all > 300 && all == seen, all + " of " + seen);
         shot("tide-3-drawn");
         // The other button takes all of it back.
         look(4, g - 11, 4, 5);

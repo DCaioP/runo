@@ -269,7 +269,7 @@ final class Gesture {
         if (p == Page.RAIN) return rain;
         if (p == Page.COMPASS) return Math.abs(tall());
         if (p == Page.TRAIL) return Math.abs(arch());
-        if (p == null || !p.pulls() || p == Page.TIDE && !pressing) return 0;
+        if (p == null || !p.pulls() || p == Page.TIDE && start == null) return 0; // the start is there until the letting go is done with
         return Mth.clamp((int) Math.round(p == Page.WELL ? -pull : pull) + wheel, 0, Op.MAX_AMOUNT);
     }
 
