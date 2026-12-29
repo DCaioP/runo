@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import runo.net.ToClient;
 import runo.registry.ModRegistry;
 
@@ -20,9 +21,12 @@ final class Scenes {
         final ToClient.Moment m;
         final long start = ClientBook.ticks;
         final int time;
+        /** Only of a work that ended. */
+        @Nullable final Finale finale;
 
         Playing(ToClient.Moment m, int time) {
             this.m = m;
+            finale = m.scene() == ToClient.Scene.FINISH ? new Finale(m) : null;
             this.time = time;
         }
 
@@ -37,6 +41,7 @@ final class Scenes {
 
     static void clear() {
         PLAYING.clear();
+        Finale.clear();
     }
 
     static void receive(ToClient.Moment m) {
@@ -48,7 +53,7 @@ final class Scenes {
         PLAYING.add(new Playing(m, switch (m.scene()) {
             case AWAKEN -> 110;
             case COPY -> 34;
-            case FINISH -> 40;
+            case FINISH -> 0; // it knows by itself when it is over
             case DEBT_SETTLED -> 200;
             case NO_RESOURCE, CLEARED -> 18;
         }));
@@ -60,7 +65,7 @@ final class Scenes {
             clear();
             return;
         }
-        PLAYING.removeIf(p -> ClientBook.ticks - p.start > p.time);
+        PLAYING.removeIf(p -> p.finale != null ? p.finale.over() : ClientBook.ticks - p.start > p.time);
         var r = level.random;
         for (var p : PLAYING) {
             float t = p.t(0);
@@ -81,6 +86,7 @@ final class Scenes {
                         level.addParticle(ModRegistry.GLYPH.get(), a.x, a.y, a.z, v.x, v.y, v.z);
                     }
                 }
+                case FINISH -> p.finale.tick();
                 case DEBT_SETTLED -> {
                     var c = Vec3.atCenterOf(p.m.from());
                     for (int i = 0; i < 8; i++) if (Flight.wanted(1)) {
@@ -153,16 +159,7 @@ final class Scenes {
                     Light.box(sheet, 0.09f, Light.fade(Light.PALE, k));
                     Light.box(b, 0.05f, Light.fade(Light.GOLD, 0.6f * (1 - t)));
                 }
-                case FINISH -> {
-                    var b = box(p.m);
-                    var c = new Vec3((b.minX + b.maxX) / 2, b.maxY + 0.3, (b.minZ + b.maxZ) / 2);
-                    float r = (float) Math.max(b.getXsize(), b.getZsize()) * 0.75f + 1;
-                    for (int i = 0; i < 3; i++) {
-                        float q = Mth.clamp(t * 1.5f - i * 0.22f, 0, 1);
-                        if (q > 0 && q < 1) Light.flat(c, r * q, q, Light.RING, Light.fade(i == 1 ? Light.PALE : Light.GOLD, (1 - q) * 0.95f));
-                    }
-                    Light.flat(c, r, 0, Light.DOT, Light.fade(Light.GOLD, (1 - t) * 0.45f));
-                }
+                case FINISH -> p.finale.draw(partial);
                 case DEBT_SETTLED -> {
                     var c = Vec3.atBottomCenterOf(p.m.from());
                     float k = Math.min(1, t * 6) * (1 - Mth.clamp((t - 0.75f) / 0.25f, 0, 1));

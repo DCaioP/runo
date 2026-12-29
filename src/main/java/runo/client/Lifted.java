@@ -81,8 +81,9 @@ final class Lifted {
         var r = RandomSource.create();
         for (var e : o.blocks.cells.long2ObjectEntrySet()) {
             var s = e.getValue();
-            if (s.getRenderShape() != RenderShape.MODEL) continue;
             var p = BlockPos.of(e.getLongKey());
+            Finale.moved(BlockPos.containing(turned(Vec3.atCenterOf(p).subtract(o.from), o.how, 1).add(o.to)));
+            if (s.getRenderShape() != RenderShape.MODEL) continue;
             var model = mc.getBlockRenderer().getBlockModel(s);
             for (int i = 0; i < 7; i++) {
                 var d = i == 6 ? null : Direction.values()[i];

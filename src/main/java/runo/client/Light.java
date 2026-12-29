@@ -108,12 +108,17 @@ final class Light {
 
     /** Corners in order around the quad; the first is the top left of the cell. */
     static void quad(int cell, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int argbTop, int argbBottom) {
-        if (argbTop >>> 24 == 0 && argbBottom >>> 24 == 0) return;
+        quad(cell, a, b, c, d, argbTop, argbTop, argbBottom, argbBottom);
+    }
+
+    /** With a colour of its own in each corner. */
+    static void quad(int cell, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int atA, int atB, int atC, int atD) {
+        if ((atA | atB | atC | atD) >>> 24 == 0) return;
         float e = 0.002f, u0 = u(cell) + e, v0 = v(cell) + e, u1 = u0 + 0.125f - 2 * e, v1 = v0 + 0.125f - 2 * e;
-        vertex(a.x, a.y, a.z, u0, v0, argbTop);
-        vertex(b.x, b.y, b.z, u1, v0, argbTop);
-        vertex(c.x, c.y, c.z, u1, v1, argbBottom);
-        vertex(d.x, d.y, d.z, u0, v1, argbBottom);
+        vertex(a.x, a.y, a.z, u0, v0, atA);
+        vertex(b.x, b.y, b.z, u1, v0, atB);
+        vertex(c.x, c.y, c.z, u1, v1, atC);
+        vertex(d.x, d.y, d.z, u0, v1, atD);
     }
 
     static void quad(int cell, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int argb) {
@@ -180,15 +185,21 @@ final class Light {
 
     /** One side of a box, filled. */
     static void side(AABB b, net.minecraft.core.Direction d, int cell, int argb) {
+        var c = corners(b, d);
+        quad(cell, c[0], c[1], c[2], c[3], argb);
+    }
+
+    /** Those of one side of a box, in the order in which a quad takes them. */
+    static Vec3[] corners(AABB b, net.minecraft.core.Direction d) {
         double x0 = b.minX, y0 = b.minY, z0 = b.minZ, x1 = b.maxX, y1 = b.maxY, z1 = b.maxZ;
-        switch (d) {
-            case UP -> quad(cell, new Vec3(x0, y1, z0), new Vec3(x1, y1, z0), new Vec3(x1, y1, z1), new Vec3(x0, y1, z1), argb);
-            case DOWN -> quad(cell, new Vec3(x0, y0, z0), new Vec3(x1, y0, z0), new Vec3(x1, y0, z1), new Vec3(x0, y0, z1), argb);
-            case NORTH -> quad(cell, new Vec3(x0, y1, z0), new Vec3(x1, y1, z0), new Vec3(x1, y0, z0), new Vec3(x0, y0, z0), argb);
-            case SOUTH -> quad(cell, new Vec3(x0, y1, z1), new Vec3(x1, y1, z1), new Vec3(x1, y0, z1), new Vec3(x0, y0, z1), argb);
-            case WEST -> quad(cell, new Vec3(x0, y1, z0), new Vec3(x0, y1, z1), new Vec3(x0, y0, z1), new Vec3(x0, y0, z0), argb);
-            case EAST -> quad(cell, new Vec3(x1, y1, z0), new Vec3(x1, y1, z1), new Vec3(x1, y0, z1), new Vec3(x1, y0, z0), argb);
-        }
+        return switch (d) {
+            case UP -> new Vec3[]{new Vec3(x0, y1, z0), new Vec3(x1, y1, z0), new Vec3(x1, y1, z1), new Vec3(x0, y1, z1)};
+            case DOWN -> new Vec3[]{new Vec3(x0, y0, z0), new Vec3(x1, y0, z0), new Vec3(x1, y0, z1), new Vec3(x0, y0, z1)};
+            case NORTH -> new Vec3[]{new Vec3(x0, y1, z0), new Vec3(x1, y1, z0), new Vec3(x1, y0, z0), new Vec3(x0, y0, z0)};
+            case SOUTH -> new Vec3[]{new Vec3(x0, y1, z1), new Vec3(x1, y1, z1), new Vec3(x1, y0, z1), new Vec3(x0, y0, z1)};
+            case WEST -> new Vec3[]{new Vec3(x0, y1, z0), new Vec3(x0, y1, z1), new Vec3(x0, y0, z1), new Vec3(x0, y0, z0)};
+            case EAST -> new Vec3[]{new Vec3(x1, y1, z0), new Vec3(x1, y1, z1), new Vec3(x1, y0, z1), new Vec3(x1, y0, z0)};
+        };
     }
 
     /** Draws everything collected in this frame: full where it can be seen, a hint of it where something covers it. */

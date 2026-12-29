@@ -319,6 +319,7 @@ public final class Playtest {
         m.put("mountain", Playtest::mountain);
         m.put("plate", Playtest::plate);
         m.put("move", Playtest::move);
+        m.put("finale", FinaleScene::run);
         m.put("link", Playtest::link);
         if (net.minecraftforge.fml.ModList.get().isLoaded("jei")) m.put("jei", () -> JeiScene.run());
         if (!Together.JOIN.isEmpty()) return new LinkedHashMap<>(Map.of("reader", Together::reader, "watcher", () -> {

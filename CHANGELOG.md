@@ -10,6 +10,7 @@ First release.
   chapters have a piece of land to try their runes on. The book remembers how far one got.
 - A question mark beside every title of the grimoire and of the Monolith opens the guide right where that is explained, with the paragraph lit,
   and a button there leads back to what one was doing.
+- When a work ends, a wave of light runs over all that was made, around every corner of it, and behind it the drawing comes off the stone and flies back into the book.
 - The books write themselves: every letter is born as a rune and dries into ink, and a leaf made of light turns the pages.
 - The grimoire, in copper, diamond and netherite, with a diary, two bars of nine pages, room for every page there is, and slots for a pickaxe, a shovel and an axe. With the book open,
   `B` opens its screen, and the end of the bar says so. `V`, or sprint and the wheel, goes from one bar to the other.

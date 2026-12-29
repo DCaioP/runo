@@ -79,6 +79,7 @@ final class Floating {
     }
 
     static void receive(ToClient.Holder h) {
+        if (!h.working()) Finale.forget(h.entity());
         var o = HOLDERS.get(h.entity());
         if (o == null) {
             if (!h.floating() && !h.inHand()) return;

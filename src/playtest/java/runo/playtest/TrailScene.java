@@ -50,10 +50,8 @@ final class TrailScene {
         });
     }
 
-    /** Over a canyon and through a hill, with the fan and the wheel. */
-    static void spans() {
-        fresh(BAR);
-        int g = Land.height(0, 0);
+    /** A canyon with water at the bottom, right across the middle of the land. */
+    static void canyon(int g) {
         server(() -> {
             for (int x = -9; x <= 9; x++) for (int z = -16; z <= 16; z++) {
                 int top = Land.height(x, z);
@@ -62,6 +60,15 @@ final class TrailScene {
                 for (int y = g + 3; y <= top; y++) level().setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
                 if (Math.abs(x) < 7) for (int y = g; y <= g + 2; y++) level().setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
             }
+        });
+    }
+
+    /** Over a canyon and through a hill, with the fan and the wheel. */
+    static void spans() {
+        fresh(BAR);
+        int g = Land.height(0, 0);
+        canyon(g);
+        server(() -> {
             for (int i = 0; i < 6; i++) me().getInventory().setItem(20 + i, new ItemStack(Items.COBBLESTONE, 64));
         });
         rest(20);

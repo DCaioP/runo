@@ -69,6 +69,7 @@ final class Flight {
     static void receive(ToClient.Work w) {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
+        Finale.worked(w);
         var eye = mc.player.position();
         var home = Vec3.atCenterOf(w.home());
         int cuts = w.cutAt().length, fills = w.fillAt().length, pairs = Math.min(cuts, fills);
