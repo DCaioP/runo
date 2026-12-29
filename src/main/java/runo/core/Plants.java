@@ -26,6 +26,11 @@ public final class Plants {
         return b instanceof BushBlock || b instanceof CactusBlock;
     }
 
+    /** What the scythe takes. Not what is planted in rows, crops and cane, for that has an owner. */
+    static boolean isWild(BlockState s) {
+        return isPlant(s) || s.is(Blocks.BAMBOO) || s.is(Blocks.BAMBOO_SAPLING);
+    }
+
     /** Every one that can be held, in the order of the game. */
     public static List<Block> all() {
         var all = new java.util.ArrayList<Block>();

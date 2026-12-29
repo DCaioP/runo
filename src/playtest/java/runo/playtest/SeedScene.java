@@ -144,4 +144,77 @@ final class SeedScene {
         game(() -> MC.options.setCameraType(CameraType.FIRST_PERSON));
         rest(2);
     }
+
+    /** The other side of it: the blade. */
+    static void reap() {
+        fresh(BAR);
+        int g = Land.height(0, 0);
+        int[][] trees = {{2, 2}, {5, -2}, {-2, 4}};
+        server(() -> {
+            for (var t : trees) {
+                int y = Land.height(t[0], t[1]);
+                var p = new BlockPos(t[0], y, t[1]);
+                for (var q : BlockPos.betweenClosed(p.offset(-2, 4, -2), p.offset(2, 6, 2)))
+                    level().setBlock(q, Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, Math.max(1, Math.abs(q.getX() - t[0]) + Math.abs(q.getZ() - t[1]))), 2);
+                for (int i = 1; i < 6; i++) level().setBlock(p.above(i), Blocks.OAK_LOG.defaultBlockState(), 2);
+            }
+            for (int x = -4; x < 9; x++) for (int z = -4; z < 9; z++) {
+                var p = new BlockPos(x, Land.height(x, z) + 1, z);
+                if ((x * 5 + z * 3) % 4 == 0 && level().getBlockState(p).isAir()) level().setBlock(p, ((x + z) % 3 == 0 ? Blocks.POPPY : Blocks.GRASS).defaultBlockState(), 2);
+            }
+        });
+        hover(-12, g + 13, -12, 2.5, g, 2.5);
+        page(Page.SEED);
+        rest(10);
+        // To the fourth way with the fan, as a number.
+        down(code("key.runo.mode"));
+        rest(12);
+        tap(MC.options.keyHotbarSlots[3]);
+        rest(6);
+        shot("reap-0-fan");
+        up(code("key.runo.mode"));
+        rest(12);
+        check("the fourth way cuts", (int) kept("Gesture", "sown") == 3, kept("Gesture", "sown"));
+        for (int i = 0; i < 4; i++) {
+            down(sneak());
+            rest(3);
+            wheel(1);
+            up(sneak());
+        }
+        rest(12);
+        hover(-12, g + 13, -12, 2.5, g, 2.5);
+        shot("reap-1-in-hand");
+        at(-1, -1, 5);
+        button(USE, true);
+        at(2.5, 0, 6);
+        shot("reap-2-cutting");
+        at(1, 3, 6);
+        button(USE, false);
+        rest(8);
+        int plants = drawn();
+        check("the plants are to go, and no tree", plants > 6 && server(() -> data().drafts[0].map.cells.keySet().longStream().noneMatch(k -> level().getBlockState(BlockPos.of(k)).is(Blocks.OAK_LOG))), plants);
+        shot("reap-3-plants");
+        tap(code("key.runo.mode"));
+        rest(6);
+        at(2.5, 1, 5);
+        click(USE);
+        rest(8);
+        int all = drawn();
+        check("and now the trees", all > plants + 60, plants + " to " + all);
+        shot("reap-4-trees");
+        tap(code("key.runo.execute"));
+        rest(40);
+        shot("reap-5-falling");
+        check("it is done", finish(1600), "still working");
+        check("nothing stands there", server(() -> level().getBlockState(new BlockPos(2, Land.height(2, 2) + 1, 2)).isAir()), null);
+        check("the wood is in the bag", server(() -> me().getInventory().countItem(Items.OAK_LOG)) >= 5, server(() -> me().getInventory().countItem(Items.OAK_LOG)));
+        rest(40);
+        shot("reap-6-done");
+        tap(code("key.runo.mode")); // round to the first, and the blade goes in
+        rest(20);
+        check("round to sowing", (int) kept("Gesture", "sown") == 0, kept("Gesture", "sown"));
+        shot("reap-7-folded");
+        tap(code("key.runo.mode")); // as it was, for the next scene
+        rest(2);
+    }
 }

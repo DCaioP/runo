@@ -62,7 +62,8 @@ pender, sem passar de um degrau por bloco. O túnel é uma abóbada: fecha a ág
 Sem escolher, os dois usam pedregulho, ou o bloco em que o primeiro poste foi fincado, se não for do terreno.
 **Semear:** a Runa da Semente planta onde a terra está nua e a planta pega: mato e flores em manchas, juntas num lugar e ralas no outro, e mudas com distância entre elas. O mesmo lugar recebe
 sempre a mesma planta, então passar duas vezes é igual a uma. Mato e flor comum se pagam com o próprio item ou com farinha de osso, que é como o jogo os faz nascer; mudas e plantas raras, só
-com o item. As plantas têm lista própria, separada da mistura do Musgo.
+com o item. As plantas têm lista própria, separada da mistura do Musgo. Os dois últimos modos são o contrário: ceifam o que cresce, ou também a árvore inteira, e o que cai vai para o estoque como em
+qualquer corte. Lavoura e cana ficam, porque têm dono; tronco sem folha natural também, porque pode ser parede de cabana.
 **Escolher os blocos:** na conta da folha Rascunhos, clicar numa linha abre a folha de escolha; o desenho todo troca aquele bloco pelo escolhido e a conta muda junto.
 O que fica enterrado aceita qualquer enchimento, mas nunca gasta o que falta para as partes que exigem aquele bloco.
 

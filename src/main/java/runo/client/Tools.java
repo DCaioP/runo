@@ -50,7 +50,7 @@ final class Tools {
     /** What the free parts hang from and swing with. */
     private final Spring swingX = new Spring(), swingZ = new Spring();
     /** The part that gives its tool its character: cord let out, legs apart, petals open, bristles bent, plate turned. */
-    private final Spring part = new Spring(), second = new Spring();
+    private final Spring part = new Spring(), second = new Spring(), third = new Spring();
     /** Degrees something has gone round, and how fast it is going. */
     private float spin, speed;
     /** 0 to 1: the button is down; and how much has been pulled, raised or dug. */
@@ -60,7 +60,7 @@ final class Tools {
 
     void clear() {
         for (var s : place) s.set(0);
-        for (var s : new Spring[]{swingX, swingZ, part, second}) s.set(0);
+        for (var s : new Spring[]{swingX, swingZ, part, second, third}) s.set(0);
         spin = speed = hold = amount = form = formBefore = 0;
         java.util.Arrays.fill(at, 0);
         showing = null;
@@ -158,7 +158,11 @@ final class Tools {
                 float s = Mth.sin(t * 9.5f) * h, dip = beat(hit, 0, 0, 0.14f, 1, 0.3f, 1, 0.6f, 0);
                 yield new float[]{0.54f - 0.10f * h + 0.10f * s, -0.44f + 0.03f * h - 0.04f * dip, -0.92f - 0.12f * h - 0.18f * dip, -14 - 26 * h - 46 * dip, 6 + 22 * s, 10 - 14 * s + 40 * dip * Mth.sin(hit * 14)};
             }
-            case SEED -> { // shaken over the ground, from side to side
+            case SEED -> { // shaken over the ground, from side to side; with the blade out it goes in wide arcs, close to the ground
+                if (dry) {
+                    float c = t * 5.2f, s = Mth.sin(c) * h, lean = beat(use, 0, 0, 0.08f, -0.4f, 0.2f, 1, 0.5f, 0);
+                    yield new float[]{0.56f - 0.06f * h + 0.20f * s - 0.06f * lean, -0.42f - 0.03f * h + 0.03f * h * Mth.cos(c * 2), -0.92f - 0.12f * h - 0.06f * lean, -16 - 34 * h - 14 * lean, 10 + 34 * s, 16 + 20 * h - 26 * s + 18 * lean};
+                }
                 float s = Mth.sin(t * 7.5f) * h, r = Mth.sin(t * 27) * h;
                 yield new float[]{0.55f - 0.08f * h + 0.09f * s, -0.43f + 0.05f * h + 0.012f * r, -0.92f - 0.12f * h, -12 - 44 * h - 30 * beat(hit, 0, 0, 0.14f, 1, 0.5f, 0), 8 + 16 * s, 8 - 10 * s + 3 * r};
             }
@@ -231,8 +235,9 @@ final class Tools {
             case RIVER -> part.to(dry ? 180 : 0, 11, 0.45f, dt);
             case COMPASS -> part.to(hold > 0.3f ? 12 + 58 * amount : 15 + 6 * idle + 45 * go + beat(since(Act.LET_GO), 0, 18, 0.5f, 0), 11, 0.36f, dt);
             case SEED -> {
-                part.to(hold * 13 * Mth.sin(t * 27) + 16 * go, 24, 0.25f, dt);
-                second.to(hold, 9, 0.45f, dt);
+                part.to(dry ? 0 : hold * 13 * Mth.sin(t * 27) + 16 * go, 24, 0.25f, dt);
+                second.to(dry ? 0 : hold, 9, 0.45f, dt);
+                third.to(dry ? 1 : 0, 12, 0.42f, dt);
             }
             case PEBBLE -> {
                 part.to(pulled == runo.core.Op.CARVE ? 1 : 0, 13, 0.45f, dt);
@@ -498,6 +503,22 @@ final class Tools {
             k.push().move(Math.cos(g) * (2.7 + 1.6 * c), 3.7 + 1.1 * Math.sin(c * 3.1), Math.sin(g) * (2.7 + 1.6 * c)).turnZ(c * 300).lit(HEART, 0.9 * open * (1 - c), -0.12, -0.2, -0.12, 0.12, 0.2, 0.12).pop();
         }
         head.set(k.where(0, 7.5f, 0));
+        k.pop();
+        sickle(k, Mth.clamp(third.x, 0, 1.15f), t);
+    }
+
+    /** Folded it lies along the gourd; the mode lets it out, one piece after another. */
+    private void sickle(Kit k, float out, float t) {
+        if (out < 0.02f) return;
+        k.push().move(0, 9.4, 0).turnY(90).rod(GREEN_COPPER, 0.75, -0.5, 0.5).rod(TELURITE, 0.4, -0.75, 0.75);
+        k.turnX(-28 + 118 * (1 - out));
+        for (int i = 0; i < 9; i++) {
+            double w = 0.95 - 0.09 * i, u = Mth.clamp(out * 1.6 - i * 0.075, 0, 1);
+            k.push().box(COPPER, -0.16, -0.1, -w * 0.5, 0.16, 1.45 * u, w * 0.1).box(SNOW, -0.09, -0.1, w * 0.1, 0.09, 1.45 * u, w * 0.62).pop();
+            if (hold > 0.05f) k.lit(HEART, 0.8 * hold * (0.5 + 0.5 * Math.sin(t * 9 - i * 0.7)), -0.05, 0, w * 0.6, 0.05, 1.4 * u, w * 0.72);
+            k.move(0, 1.36 * u, 0).turnX(23 * u);
+        }
+        head.set(k.where(0, 0, 0));
         k.pop();
     }
 

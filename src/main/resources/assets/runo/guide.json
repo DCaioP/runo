@@ -415,10 +415,13 @@
     "t": "runo.guide.paint.7"
    },
    {
-    "h": "runo.guide.paint.8"
+    "t": "runo.guide.paint.8"
    },
    {
-    "t": "runo.guide.paint.9"
+    "h": "runo.guide.paint.9"
+   },
+   {
+    "t": "runo.guide.paint.10"
    }
   ]
  },

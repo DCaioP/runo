@@ -61,6 +61,7 @@ final class Chime {
     /** The last block that settled and was not heard yet: it waits for the beat. */
     @Nullable private static Vec3 waiting;
     @Nullable private static Page lesson;
+    private static boolean lessonCuts;
     /** The hand that goes on: since when, when it was last heard, and the tune it hums. */
     private static long began, brushed;
     private static int tune, step, silence, at = 3, singer = 1, builder;
@@ -90,8 +91,9 @@ final class Chime {
     }
 
     /** A stroke in a lesson, with the voice of its rune. */
-    static void stroke(Page rune, float volume) {
+    static void stroke(Page rune, boolean cuts, float volume) {
         lesson = rune;
+        lessonCuts = cuts;
         Paper.play(ModRegistry.SOUND_DRAW.get(), 1, volume);
         lesson = null;
     }
@@ -221,7 +223,7 @@ final class Chime {
                 if (volume < 0.3f && s.getPitch() < 1.2f) return mine ? goesOn(s, !drawn) : Math.random() < 0.3 ? s : null;
                 if (mine) began = brushed = ClientBook.ticks;
                 pitch = pitch(climb(pitch, mine));
-                if (mine && drawn && SPOKEN.contains(rune())) return new Voice(another(name + "_" + rune().name().toLowerCase(Locale.ROOT), STROKES), s, volume, pitch, true);
+                if (mine && drawn && SPOKEN.contains(rune())) return new Voice(another(name + "_" + voice(rune()), STROKES), s, volume, pitch, true);
             }
             case "grimoire.close" -> {
                 if (pitch > 1.2f) name = "grimoire.erase";
@@ -248,6 +250,11 @@ final class Chime {
     @Nullable
     private static Page rune() {
         return lesson != null ? lesson : ClientBook.page();
+    }
+
+    /** The seed that cuts sounds like a blade. */
+    private static String voice(Page p) {
+        return p == Page.SEED && (lesson != null ? lessonCuts : Gesture.reaping()) ? "reap" : p.name().toLowerCase(Locale.ROOT);
     }
 
     /** One of the recordings of a sound, and not one of the last two. */
@@ -277,7 +284,7 @@ final class Chime {
             after = () -> Paper.play(who, pitch(note), 0.42f * tired);
         }
         var p = rune();
-        var of = rub || p == null || !HELD.contains(p) ? "rub" : p.name().toLowerCase(Locale.ROOT);
+        var of = rub || p == null || !HELD.contains(p) ? "rub" : voice(p);
         return new Voice(another("grimoire.brush_" + of, BRUSHES), s, (0.5f + 0.15f * (float) Math.random()) * tired, 0.88f + 0.26f * (float) Math.random(), true);
     }
 

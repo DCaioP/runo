@@ -80,6 +80,9 @@ w('runo.mode.pebble.2', 'add', 'pôr')
 w('runo.mode.seed.0', 'here and there', 'aqui e ali')
 w('runo.mode.seed.1', 'like a meadow', 'como no campo')
 w('runo.mode.seed.2', 'close together', 'bem junto')
+w('runo.mode.seed.3', 'cut the plants', 'ceifar as plantas')
+w('runo.mode.seed.4', 'cut the trees too', 'ceifar com as árvores')
+w('runo.hint.reap', 'Hold {use}: cut   {hit}: cut only this plant   {sneak} + {hit}: cut any plant   {sneak} + wheel: size', 'Segurar {use}: ceifar   {hit}: ceifar só esta planta   {sneak} + {hit}: ceifar qualquer uma   {sneak} + roda: tamanho')
 w('runo.mode.trail.0', 'on the ground', 'no chão')
 w('runo.mode.trail.1', 'bridge', 'ponte')
 w('runo.mode.trail.2', 'tunnel', 'túnel')
@@ -432,6 +435,7 @@ GUIDE = [
         r('rune_seed'),
         t('Rune of the Seed: hold the {use} and sweep over bare earth. Grass and wild flowers come up, close together in one place and thin in the next. Each costs its own item, or bone meal.', 'Runa da Semente: segure o {use} e passe a mira na terra nua. Nascem mato e flores do campo, juntos num lugar e ralos no outro. Cada planta custa o item dela, ou farinha de osso.'),
         t('Press the {hit} on a plant to choose it, or {sneak} + {mode} for a list. Saplings keep their distance, so each has room to become a tree. {mode} changes how much is sown.', 'Aperte o {hit} numa planta para escolhê-la, ou {sneak} + {mode} para uma lista. As mudas guardam distância, para cada uma ter espaço de virar árvore. {mode} muda o quanto se semeia.'),
+        t('The last two ways of {mode} let out a blade: one cuts what grows, the other whole trees as well. All that falls is yours. Crops, and logs with no leaves, stay where they are.', 'Os dois últimos modos do {mode} soltam uma lâmina: um corta o que cresce, o outro também a árvore inteira. Tudo que cai é seu. Lavoura e tronco sem folha ficam onde estão.'),
         h('Change what will be placed', 'Trocar o que vai entrar'),
         t('In Drafts, click a block of the bill and choose another. The whole drawing changes, and {undo} brings it back.', 'Em Rascunhos, clique num bloco da conta e escolha outro. O desenho inteiro muda, e {undo} volta atrás.')]),
     ('mountain', 'rune_mountain', None, 'Mountains', 'Montanhas', [

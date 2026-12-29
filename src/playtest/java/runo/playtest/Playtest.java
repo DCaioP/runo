@@ -216,6 +216,7 @@ public final class Playtest {
             d.undo.clear();
             d.selection = null;
             d.palette.clear();
+            d.plants.clear();
             d.link = null;
         });
         var bag = new ItemStack[17];
@@ -296,6 +297,7 @@ public final class Playtest {
         m.put("trail", TrailScene::run);
         m.put("span", TrailScene::spans);
         m.put("seed", SeedScene::run);
+        m.put("reap", SeedScene::reap);
         m.put("river", Playtest::river);
         m.put("mountain", Playtest::mountain);
         m.put("plate", Playtest::plate);

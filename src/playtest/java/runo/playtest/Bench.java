@@ -165,6 +165,19 @@ final class Bench {
         Grimoire.stroke(player, new Op(Op.Type.TRAIL, points[0], points[points.length - 1], Direction.UP, Math.abs(bend), radius, way, bend < 0, data.selection, List.of(), false, List.of(points)), 0);
     }
 
+    /** A rune that has several ways to work, around one place. */
+    void way(Page p, int mode, BlockPos at, int radius) {
+        page(p);
+        Grimoire.stroke(player, new Op(p.op, at, at, Direction.UP, 0, radius, mode, false, data.selection, List.of(), false), 0);
+    }
+
+    /** Leaves that the game would have grown. */
+    void tree(int x, int ground, int z) {
+        for (int y = 1; y < 6; y++) set(x, ground + y, z, Blocks.OAK_LOG);
+        for (int i = -2; i <= 2; i++) for (int k = -2; k <= 2; k++) for (int y = 4; y < 7; y++) if (at(x + i, ground + y, z + k).isAir())
+            set(x + i, ground + y, z + k, Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, Math.max(1, Math.abs(i) + Math.abs(k) + Math.max(0, y - 5))));
+    }
+
     /** Sprout or well on everything flush with a block. The size sent says nothing: the server knows how wide the cover lets it be. */
     void whole(Page p, BlockPos at, Direction face, int amount) {
         page(p);

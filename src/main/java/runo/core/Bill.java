@@ -21,9 +21,9 @@ public final class Bill {
     public final Object2IntMap<Item> yield = new Object2IntOpenHashMap<>();
     /** Buried cells that take any filler block. */
     public int loose;
-    /** Things that cannot be made: no item, an owner, or no tool for them. */
     /** The plants that bone meal could stand in for: how many of each. */
     public final Object2IntOpenHashMap<Item> grown = new Object2IntOpenHashMap<>();
+    /** Things that cannot be made: no item, an owner, or no tool for them. */
     public int blocked;
     public int cuts, fills, moves;
     public long energy;

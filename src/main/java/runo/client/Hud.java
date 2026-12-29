@@ -36,7 +36,7 @@ final class Hud {
     private static double namedAt, barredAt;
     @Nullable private static Page hinted;
     private static double hintedAt;
-    private static boolean drawn, bared;
+    private static boolean drawn, bared, reaped;
 
     private Hud() {}
 
@@ -285,7 +285,7 @@ final class Hud {
         else if (p == Page.MOSS && aim != null) c = Gesture.seen(aim.getBlockPos()).getBlock().getName(); // many look the same from here
         if (c != null) center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
         if (p.mixes() && ClientBook.book != null) {
-            var pal = p == Page.COMPASS || p == Page.TRAIL ? Gesture.stuff() : ClientBook.mix();
+            var pal = p == Page.COMPASS || p == Page.TRAIL ? Gesture.stuff() : p == Page.SEED && Gesture.sown == runo.core.Op.FELL ? List.<net.minecraft.world.level.block.state.BlockState>of() : ClientBook.mix();
             for (int i = 0; i < pal.size(); i++) g.renderItem(new ItemStack(pal.get(i).getBlock()), w / 2 - pal.size() * 9 + i * 18, h / 2 + 24);
         }
     }
@@ -452,9 +452,11 @@ final class Hud {
         double t = ClientBook.seconds - hintedAt;
         boolean some = Minecraft.getInstance().player != null && ClientBook.draftAt(Minecraft.getInstance().player.blockPosition()) != null;
         boolean bare = ClientBook.book.bare();
-        if (p != hinted || some && !drawn || bare != bared) { // with the first thing drawn there is something new to tell
+        boolean reaping = Gesture.reaping();
+        if (p != hinted || some && !drawn || bare != bared || reaping != reaped) { // with the first thing drawn there is something new to tell
             hinted = p;
             bared = bare;
+            reaped = reaping;
             drawn = some;
             hintedAt = ClientBook.seconds;
             return;
@@ -464,7 +466,7 @@ final class Hud {
         if (p == null && !bare || a < 0.05f) return;
         int room = Math.min(170, w / 4);
         var rows = new ArrayList<net.minecraft.util.FormattedCharSequence>();
-        for (var part : Words.hints("runo.hint." + (bare ? "hand" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
+        for (var part : Words.hints("runo.hint." + (bare ? "hand" : reaping ? "reap" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
         if (p == Page.RIVER || p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.mode", key(Keys.MODE)), room));
         if (p == Page.MOSS) rows.addAll(f.split(Component.translatable("runo.hud.choose", key(Keys.MODE)), room));
         if (p == Page.SEED) rows.addAll(f.split(Component.translatable("runo.hud.choose", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));

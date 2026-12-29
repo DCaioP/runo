@@ -52,6 +52,16 @@ final class Gesture {
     static int way;
     /** How much is sown. */
     static int sown = Op.EVEN;
+
+    /** The seed is turned round, and cuts instead. */
+    static boolean reaping() {
+        return ClientBook.page() == Page.SEED && sown >= Op.MOW;
+    }
+
+    /** The tool in the hand has another side, and that is the one in use. */
+    static boolean turned() {
+        return ClientBook.page() == Page.SEED ? reaping() : dry;
+    }
     private static long pressedAt;
     static List<Vec3> middle = List.of();
     /** The face that would move, or null: what it was worked out from, and when. */

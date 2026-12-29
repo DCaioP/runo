@@ -384,6 +384,8 @@ MODES = {
     'bridge': {**{(x, round(3 - (x - 3) ** 2 / 4.5), z): 's' for x in range(7) for z in (2, 3, 4)}, **{(x, 0, z): 'w' for x in range(1, 6) for z in range(7)}, **{(x, y, z): 'g' for x in (0, 6) for y in (0, 1) for z in range(7) if not (y == 1 and z in (2, 3, 4))}},
     'tunnel': {(x, y, z): 's' for x in range(7) for y in range(6) for z in range(7) if (x - 3) ** 2 + max(0, y - 2) ** 2 >= 4.2},
     **{f'sow{i}': {**heights(lambda x, z: 2), **{(x, 2, z): 'mrv'[(x + z) % 3] for x in range(7) for z in range(7) if (x * 3 + z * 5) % 7 < n and (x + z * 2) % 3 != 1}} for i, n in enumerate((1, 3, 7))},
+    'mow': {**heights(lambda x, z: 2), **{(x, 2, z): 'mrv'[(x + z) % 3] for x in range(4, 7) for z in range(7) if (x + z * 2) % 3 != 1}, **{(x, 1, z): 'm' for x in range(4) for z in range(7) if (x * 3 + z) % 4 == 0}},
+    'fell': {**heights(lambda x, z: 1), **{(x, 1, 3): 'o' for x in range(3, 6)}, (6, 1, 0): 'o', **{(x, y, z): 'v' for x in (0, 1, 2) for y in (1, 2, 3) for z in (2, 3, 4)}},
 }
 known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
 assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'

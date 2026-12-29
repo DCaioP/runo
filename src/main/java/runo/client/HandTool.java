@@ -52,7 +52,7 @@ final class HandTool {
         MINE.steep = Gesture.steep();
         MINE.turn = Gesture.turn;
         MINE.mirror = Gesture.mirror;
-        MINE.dry = Gesture.dry;
+        MINE.dry = Gesture.turned();
         MINE.tied = ClientBook.book != null && ClientBook.book.link() != null;
         MINE.palette = ClientBook.mix();
         MINE.frame(Motion.dt, Motion.turning, Motion.nodding);

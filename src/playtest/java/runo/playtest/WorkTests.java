@@ -940,10 +940,59 @@ public final class WorkTests {
             for (int x = 0; x < Bench.SIZE; x++) for (int z = 0; z < Bench.SIZE; z++) for (int y = 9; y < 15; y++) if (Plants.isPlant(b.at(x, y, z))) b.set(x, y, z, Blocks.AIR);
             b.op(Page.SEED, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 0, 16);
             var trees = b.drawing().keySet().stream().map(BlockPos::of).toList();
-            b.check(trees.size() > 6 && trees.size() < 40, "a few trees: " + trees.size());
+            b.check(trees.size() > 2 && trees.size() < 20, "a few trees: " + trees.size());
             for (var x : trees) for (var y : trees) b.check(x == y || Math.max(Math.abs(x.getX() - y.getX()), Math.abs(x.getZ() - y.getZ())) > 1, "side by side: " + x + ", " + y);
             b.act(Action.CLEAR);
             b.done();
+        });
+    }
+
+    /** What grows goes, and a tree goes whole; a field and a cabin have an owner. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void what_is_cut_was_wild(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        b.tree(20, 8, 20);
+        b.set(16, 9, 20, Blocks.POPPY);
+        b.set(17, 9, 22, Blocks.GRASS);
+        b.set(23, 9, 18, Blocks.TALL_GRASS.defaultBlockState());
+        b.set(23, 10, 18, Blocks.TALL_GRASS.defaultBlockState().setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        for (int z = 14; z < 18; z++) {
+            b.set(18, 8, z, Blocks.FARMLAND);
+            b.set(18, 9, z, Blocks.WHEAT);
+        }
+        for (int x = 21; x < 26; x++) for (int y = 9; y < 12; y++) b.set(x, y, 24, Blocks.SPRUCE_LOG); // the wall of a cabin
+        var at = b.abs(20, 8, 20);
+        b.data.plants.add(Blocks.POPPY.defaultBlockState());
+        b.way(Page.SEED, Op.MOW, at, 8);
+        b.same(b.draftSize(), 1, "only what was picked");
+        b.act(Action.CLEAR);
+        b.data.plants.clear();
+        b.way(Page.SEED, Op.MOW, at, 8);
+        b.same(b.draftSize(), 4, "every plant, and nothing else");
+        b.act(Action.CLEAR);
+        b.way(Page.SEED, Op.FELL, at, 8);
+        int all = b.draftSize();
+        b.check(all > 60 && all < 90, "the tree with them: " + all);
+        for (long k : b.drawing().keySet()) b.check(!b.level.getBlockState(BlockPos.of(k)).is(Blocks.SPRUCE_LOG) && !b.level.getBlockState(BlockPos.of(k)).is(Blocks.WHEAT), "what has an owner stays: " + BlockPos.of(k));
+        b.rub(Page.SEED, at, Direction.UP, 1);
+        b.same(b.draftSize(), 4, "one touch and the whole tree stands again");
+        b.way(Page.SEED, Op.FELL, at, 8);
+        b.same(b.draftSize(), all, "and is felled again");
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            b.same(b.has(Items.OAK_LOG), 5, "logs in the bag");
+            b.same(b.has(Items.POPPY), 1, "and the flower");
+            b.same(b.litter(), 0, "blocks on the floor");
+            b.check(b.at(20, 13, 20).isAir() && b.at(18, 12, 18).isAir(), "nothing left in the air");
+            b.check(b.at(22, 10, 24).is(Blocks.SPRUCE_LOG) && b.at(18, 9, 15).is(Blocks.WHEAT), "the cabin and the field");
+            b.act(Action.UNDO);
+            b.whenDone(() -> {
+                b.check(b.at(20, 9, 20).is(Blocks.OAK_LOG) && b.at(16, 9, 20).is(Blocks.POPPY), "all of it stands again");
+                b.done();
+            });
         });
     }
 

@@ -455,6 +455,7 @@ final class LessonScene {
                 copy[i] = high[i].clone();
                 for (int k = 0; k < 9; k++) if (grown[i][k] != null) copy[i][k] += 100; // what grows there counts too
             }
+            if ((boolean) field(field(l, "land"), "tree")) copy[1][1] += 1000;
             return copy;
         });
     }
@@ -472,6 +473,10 @@ final class LessonScene {
     }
 
     private static void tried(String name, int least, Runnable stroke) {
+        tried(name, least, stroke, was -> {});
+    }
+
+    private static void tried(String name, int least, Runnable stroke, java.util.function.Consumer<int[][]> then) {
         rest(24);
         shot("field-" + name + "-0");
         var was = land();
@@ -484,6 +489,7 @@ final class LessonScene {
         rest(4);
         shot("field-" + name + "-3");
         check(name + " changes the land", changed(was) >= least, changed(was));
+        then.accept(was);
         tap(code("key.runo.undo"));
         rest(6);
         check(name + " can be undone", until(200, LessonScene::still) && changed(was) == 0, changed(was));
@@ -566,6 +572,19 @@ final class LessonScene {
         check("moss settles", until(200, LessonScene::still), null);
         other();
         tried("seed", 4, () -> drag(USE, () -> over(2, 3), () -> over(4, 4), () -> over(6, 5)));
+        for (int i = 0; i < 2; i++) {
+            tap(code("key.runo.mode"));
+            rest(4);
+        }
+        tried("reap", 2, () -> drag(USE, () -> over(2, 2), () -> over(4, 4), () -> over(6, 5)));
+        tap(code("key.runo.mode"));
+        rest(4);
+        Runnable crown = () -> {
+            var l = lesson();
+            var p = game(() -> (Vector3f) call(l, "where", 1.5f, ((int[][]) field(field(l, "land"), "high"))[1][1] + 2.8f, 1.5f));
+            to(p.x, p.y);
+        };
+        tried("fell", 1, () -> drag(USE, crown, crown), was -> check("the tree of the lesson falls when it is pointed at", was[1][1] - land()[1][1] == 1000, was[1][1] + " to " + land()[1][1]));
         rest(4);
         shot("field-moss-3");
         open("mountain");

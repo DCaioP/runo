@@ -77,7 +77,7 @@ final class Field extends Lesson {
 
     /** The runes that have more than one way to work here; the rest of them have theirs told in words. */
     private boolean ways() {
-        return page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS;
+        return page() == Page.PEBBLE || page() == Page.WIND || page() == Page.COMPASS || page() == Page.SEED;
     }
 
     private Page page() {
@@ -86,7 +86,7 @@ final class Field extends Lesson {
 
     /** Another rune: it starts in the way it has in a new book. */
     private void begin() {
-        way = page() == Page.WIND ? 2 : page() == Page.COMPASS ? runo.core.Shape.Kind.TOWER.ordinal() : 0;
+        way = page() == Page.WIND ? 2 : page() == Page.SEED ? Op.EVEN : page() == Page.COMPASS ? runo.core.Shape.Kind.TOWER.ordinal() : 0;
         reset();
     }
 
@@ -96,6 +96,7 @@ final class Field extends Lesson {
         land = switch (p) {
             case SLOPE -> new Plot((x, z) -> x + (z > 6 ? 1 : 0) < 3 ? 6 : 1 + (x * 5 + z * 3) % 7 / 6);
             case RIVER -> new Plot((x, z) -> 3 + (x * 5 + z * 7) % 11 / 9);
+            case SEED -> new Plot((x, z) -> x < 3 && z < 3 ? 2 : 2 + (x * 5 + z * 7) % 11 / 8); // low, for a tree stands on it
             case SPROUT -> Plot.flat(2);
             case WELL -> Plot.flat(5);
             case MOUNTAIN, PLATE, LINK, COMPASS -> Plot.flat(2);
@@ -103,6 +104,12 @@ final class Field extends Lesson {
             default -> Plot.rough();
         };
         land.rate = 40;
+        if (p == Page.SEED) { // something to cut from the start
+            land.tree = true;
+            land.treeX = land.treeZ = 1;
+            for (int i = 0; i < Plot.W; i++) land.grown[i][(i * 5 + 3) % Plot.W] = (i % 3 == 0 ? Blocks.FERN : Blocks.GRASS).defaultBlockState();
+            land.grown[1][1] = null;
+        }
         if (p == Page.COMPASS) land.stuff = Blocks.STONE_BRICKS.defaultBlockState();
         size = switch (p) {
             case SLOPE, RIVER, WELL, SPROUT, TRAIL -> 1;
@@ -126,7 +133,11 @@ final class Field extends Lesson {
 
     @Override
     String words() {
-        return "runo.hint." + page().name().toLowerCase(Locale.ROOT);
+        return "runo.hint." + (cuts() ? "reap" : page().name().toLowerCase(Locale.ROOT));
+    }
+
+    private boolean cuts() {
+        return page() == Page.SEED && way >= Op.MOW;
     }
 
     @Override
@@ -211,7 +222,7 @@ final class Field extends Lesson {
                 return false;
             }
             default -> {
-                Chime.stroke(page(), 0.6f);
+                Chime.stroke(page(), cuts(), 0.6f);
                 return true;
             }
         }
@@ -347,7 +358,10 @@ final class Field extends Lesson {
                 if (aim != start) land.shape(runo.core.Shape.Kind.of(way), x0, z0, x1, z1);
             }
             case RIVER -> land.river(x0, z0, x1, z1, size);
-            case SEED -> land.sow(x1, z1, size);
+            case SEED -> {
+                if (cuts()) land.reap(x1, z1, size, way == Op.FELL);
+                else land.sow(x1, z1, size, way);
+            }
             case SPROUT -> land.pull(x0, z0, size, Math.max(0, Math.round((fromY - my) / 6)));
             case WELL -> land.pull(x0, z0, size, -Math.max(0, Math.round((my - fromY) / 6)));
             case MOUNTAIN -> land.mountain(x0, z0, size, Math.max(0, Math.round((fromY - my) / 6)));

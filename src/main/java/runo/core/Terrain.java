@@ -79,7 +79,7 @@ public final class Terrain {
     public static void clearGrowth(View v, BlockMap out, int x, int ground, int z) {
         int y = ground + 1;
         if (v.get(x, y, z).is(BlockTags.LOGS)) {
-            fell(v, out, x, y, z);
+            fell(v, out, x, y, z, false);
             return;
         }
         for (; y <= v.maxY() && y < ground + 32; y++) {
@@ -92,7 +92,7 @@ public final class Terrain {
     /** Empties one place: a tree goes whole. Water stays, for nobody can dig it, unless the place has to be dry. */
     public static void clear(View v, BlockMap out, int x, int y, int z, boolean dry) {
         var s = v.get(x, y, z);
-        if (s.is(BlockTags.LOGS)) fell(v, out, x, y, z);
+        if (s.is(BlockTags.LOGS)) fell(v, out, x, y, z, false);
         else if (dry && !s.getFluidState().isEmpty()) out.put(x, y, z, BlockMap.DRY, false);
         else if (!s.isAir() && !(s.getBlock() instanceof LiquidBlock)) out.put(x, y, z, BlockMap.AIR, false);
     }
@@ -104,7 +104,8 @@ public final class Terrain {
         return s.is(BlockTags.LEAVES) && (!s.hasProperty(LeavesBlock.DISTANCE) || s.getValue(LeavesBlock.DISTANCE) >= steps || s.getValue(LeavesBlock.PERSISTENT));
     }
 
-    private static void fell(View v, BlockMap out, int x, int y, int z) {
+    /** The whole tree above that log. {@code grown}: only if it has leaves that nobody put there, for the wall of a cabin is made of logs as well. */
+    static void fell(View v, BlockMap out, int x, int y, int z, boolean grown) {
         var logs = new HashSet<BlockPos>();
         var queue = new ArrayDeque<BlockPos>();
         queue.add(new BlockPos(x, y, z));
@@ -132,6 +133,7 @@ public final class Terrain {
                 }
             edge = next;
         }
+        if (grown && leaves.stream().map(v::get).allMatch(s -> s.hasProperty(LeavesBlock.PERSISTENT) && s.getValue(LeavesBlock.PERSISTENT))) return;
         logs.forEach(p -> out.put(p.asLong(), BlockMap.AIR, false));
         leaves.forEach(p -> out.put(p.asLong(), BlockMap.AIR, false));
     }

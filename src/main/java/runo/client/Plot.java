@@ -38,6 +38,11 @@ final class Plot {
     private final int[][] built = new int[W][W];
     /** What grows on it. */
     BlockState[][] grown = new BlockState[W][W], sow = new BlockState[W][W];
+    /** Plants to be cut. */
+    boolean[][] reap = new boolean[W][W];
+    /** Where a tree stands, if there is one: 1 when it is there, and whether it is to go. */
+    int treeX = -1, treeZ;
+    boolean tree, axe;
     private final int[][] coming = new int[W][W];
     private final List<Flight> air = new ArrayList<>();
     private final ArrayDeque<Memory> past = new ArrayDeque<>();
@@ -52,7 +57,7 @@ final class Plot {
 
     private record Flight(float x0, float y0, float z0, float x1, float y1, float z1, double start, float time, BlockState what, boolean from, boolean to, Runnable land) {}
 
-    private record Memory(int[][] high, BlockState[][] skin, boolean[][] wet, BlockState[][] grown) {}
+    private record Memory(int[][] high, BlockState[][] skin, boolean[][] wet, BlockState[][] grown, boolean tree) {}
 
     Plot(Shape s) {
         for (int x = 0; x < W; x++)
@@ -103,7 +108,7 @@ final class Plot {
             s[i] = skin[i].clone();
             w[i] = wet[i].clone();
         }
-        return new Memory(copy(high), s, w, p);
+        return new Memory(copy(high), s, w, p, tree);
     }
 
     // ---- drawing on it
@@ -126,11 +131,19 @@ final class Plot {
 
     private static final BlockState[] WILD = {Blocks.GRASS.defaultBlockState(), Blocks.POPPY.defaultBlockState(), Blocks.FERN.defaultBlockState(), Blocks.CORNFLOWER.defaultBlockState(), Blocks.DANDELION.defaultBlockState()};
 
-    /** Here and there, where nothing grows yet. */
-    void sow(int cx, int cz, float r) {
+    /** What grows there is to go, and the tree with it if there is one. */
+    void reap(int cx, int cz, float r, boolean trees) {
+        around(cx, cz, r, (x, z) -> {
+            if (grown[x][z] != null) reap[x][z] = true;
+            if (trees && tree && x == treeX && z == treeZ) axe = true;
+        });
+    }
+
+    /** Here and there, where nothing grows yet; {@code much} from 0 to 2. */
+    void sow(int cx, int cz, float r, int much) {
         around(cx, cz, r, (x, z) -> {
             int n = x * 37 + z * 17 + x * z * 5;
-            if (n % 5 < 2 && grown[x][z] == null && !wet[x][z]) sow[x][z] = WILD[n / 3 % WILD.length];
+            if (n % 5 < (much == 0 ? 1 : 2 * much) && grown[x][z] == null && !wet[x][z] && !(tree && x == treeX && z == treeZ)) sow[x][z] = WILD[n / 3 % WILD.length];
         });
     }
 
@@ -228,8 +241,8 @@ final class Plot {
     }
 
     boolean drawn() {
-        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (want[x][z] != high[x][z] || paint[x][z] != null || sow[x][z] != null || soak[x][z] != wet[x][z]) return true;
-        return false;
+        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (want[x][z] != high[x][z] || paint[x][z] != null || sow[x][z] != null || reap[x][z] || soak[x][z] != wet[x][z]) return true;
+        return axe;
     }
 
     int[] bill() {
@@ -247,6 +260,8 @@ final class Plot {
         want = copy(high);
         paint = new BlockState[W][W];
         sow = new BlockState[W][W];
+        reap = new boolean[W][W];
+        axe = false;
         for (int i = 0; i < W; i++) soak[i] = wet[i].clone();
     }
 
@@ -264,7 +279,13 @@ final class Plot {
         var m = past.pop();
         want = m.high;
         paint = m.skin;
-        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (m.grown[x][z] == null) grown[x][z] = null;
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < W; z++) {
+                reap[x][z] = m.grown[x][z] == null && grown[x][z] != null;
+                if (grown[x][z] == null) sow[x][z] = m.grown[x][z];
+            }
+        axe = tree && !m.tree;
+        tree |= m.tree;
         for (int i = 0; i < W; i++) soak[i] = m.wet[i].clone();
         working = true;
         return true;
@@ -343,6 +364,15 @@ final class Plot {
                     return true;
                 }
                 paint[x][z] = null;
+                if (reap[x][z]) {
+                    reap[x][z] = false;
+                    if (grown[x][z] == null) continue;
+                    fly(x, high[x][z], z, storeX, storeY, storeZ, grown[x][z], true, false, () -> {});
+                    grown[x][z] = null;
+                    moved++;
+                    rustle(true);
+                    return true;
+                }
                 if (sow[x][z] != null) {
                     grown[x][z] = sow[x][z];
                     sow[x][z] = null;
@@ -355,7 +385,26 @@ final class Plot {
                     return true;
                 }
             }
+        if (axe) { // from the top
+            axe = tree = false;
+            moved++;
+            each((x, y, z, s) -> fly(x, y, z, storeX, storeY, storeZ, s, true, false, () -> {}));
+            Paper.play(SoundEvents.WOOD_BREAK, 0.9f, 0.5f);
+            return true;
+        }
         return false;
+    }
+
+    private interface Piece {
+        void at(int x, int y, int z, BlockState s);
+    }
+
+    private void each(Piece p) {
+        int h = high[treeX][treeZ];
+        BlockState log = Blocks.OAK_LOG.defaultBlockState(), leaf = Blocks.AZALEA_LEAVES.defaultBlockState();
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (in(treeX + x, treeZ + z)) p.at(treeX + x, h + 2, treeZ + z, leaf);
+        p.at(treeX, h + 3, treeZ, leaf);
+        for (int y = 1; y >= 0; y--) p.at(treeX, h + y, treeZ, log);
     }
 
     private void rustle(boolean off) {
@@ -402,6 +451,7 @@ final class Plot {
                 if (grown[x][z] != null) block(ps, buffers, grown[x][z], x, h, z, 1);
                 else if (sow[x][z] != null) block(ps, buffers, sow[x][z], x, h - 0.15f, z, 0.6f + 0.08f * Light.pulse(3, x + z));
             }
+        if (tree) each((x, y, z, s) -> block(ps, buffers, s, x, y, z, 1));
         for (var f : air) {
             float t = Mth.clamp((float) ((now - f.start) / f.time), 0, 1), e = t * t * (3 - 2 * t), size = 0.86f * Math.min(f.from ? 1 : 0.25f + 0.75f * t, f.to ? 1 : 1 - 0.75f * t);
             ps.pushPose();
@@ -438,8 +488,10 @@ final class Plot {
                 for (int y = h; y < w; y++) Pen.box(g, Light.FILL, Light.fade(0x5FB4FF, 0.8f * k), x + 0.03f, y + 0.03f, z + 0.03f, x + 0.97f, y + 0.97f, z + 0.97f);
                 if (paint[x][z] != null && paint[x][z] != skin[x][z]) top(g, x, z, Light.FILL, Light.fade(Light.GREEN, 0.8f * k));
                 if (sow[x][z] != null) top(g, x, z, Light.FILL, Light.fade(Light.GREEN, 0.8f * k));
+                if (reap[x][z]) Pen.box(g, Light.CUT, Light.fade(0xFF4030, 0.85f * k), x + 0.1f, h, z + 0.1f, x + 0.9f, h + 0.8f, z + 0.9f);
                 if (soak[x][z] && !wet[x][z]) top(g, x, z, Light.FILL, Light.fade(0x2F6FE0, 0.5f * k));
             }
+        if (axe) each((x, y, z, s) -> Pen.box(g, Light.CUT, Light.fade(0xFF4030, 0.85f * k), x - 0.02f, y - 0.02f, z - 0.02f, x + 1.02f, y + 1.02f, z + 1.02f));
         Pen.flush(g);
     }
 
@@ -468,6 +520,15 @@ final class Plot {
                     best = x * W + z;
                 }
             }
+        if (tree) { // its crown is what one points at
+            int h = high[treeX][treeZ], x0 = treeX - 1, z0 = treeZ - 1, x1 = treeX + 2, z1 = treeZ + 2;
+            float[] d = {hit(l, x0, h + 3, z0, x1, h + 3, z0, x1, h + 3, z1, x0, h + 3, z1), hit(l, x0, h + 3, z1, x1, h + 3, z1, x1, h + 2, z1, x0, h + 2, z1), hit(l, x1, h + 3, z1, x1, h + 3, z0, x1, h + 2, z0, x1, h + 2, z1),
+                    hit(l, treeX, h + 2, treeZ + 1, treeX + 1, h + 2, treeZ + 1, treeX + 1, h, treeZ + 1, treeX, h, treeZ + 1), hit(l, treeX + 1, h + 2, treeZ + 1, treeX + 1, h + 2, treeZ, treeX + 1, h, treeZ, treeX + 1, h, treeZ + 1)};
+            for (float q : d) if (q > near) {
+                near = q;
+                best = treeX * W + treeZ;
+            }
+        }
         return best;
     }
 

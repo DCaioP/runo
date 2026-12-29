@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,8 +38,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
     /** Ways of the trail: on the ground, over what is between its ends, or through it. */
     public static final int GROUND = 0, BRIDGE = 1, TUNNEL = 2;
-    /** How much the seed sows. */
-    public static final int THIN = 0, EVEN = 1, THICK = 2;
+    /** What the seed does: sow, so much of it; or take what grows, alone or with the trees. */
+    public static final int THIN = 0, EVEN = 1, THICK = 2, MOW = 3, FELL = 4;
     public static final int POLISH = 0, CARVE = 1, GROW = 2;
     public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PALETTE = 6, MAX_PATH = 24;
 
@@ -116,10 +117,12 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         } else for (var it = drawn.cells.keySet().iterator(); it.hasNext(); ) {
             long k = it.nextLong();
             int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
-            if (type == Type.SEED && !Plants.isPlant(drawn.get(k))) continue; // what was sown goes, and the ground under it stays
+            // What was sown goes and what was cut stands again, while the ground under it stays as it was drawn.
+            if (type == Type.SEED && !Plants.isPlant(drawn.get(k)) && !(drawn.get(k) == BlockMap.AIR && Terrain.isGrowth(v.real(x, y, z)))) continue;
             // These work with a ball, on any side of a shape; everything else shapes whole columns, and half a column would be left hanging.
             if (type == Type.MOSS || type == Type.PEBBLE || type == Type.COMPASS ? inBall(a, x, y, z) : inBrush(x, z)) gone.add(k);
         }
+        if (type == Type.SEED) stand(v, drawn, gone);
         for (var it = gone.iterator(); it.hasNext(); ) {
             long k = it.nextLong();
             var was = v.real(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k));
@@ -131,6 +134,19 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                 if (drawn.loose.contains(n) && !gone.contains(n)) out.put(n, drawn.get(n), false);
             }
         }
+    }
+
+    /** A tree stands again as it was felled: whole, whichever part of its trunk was touched, and not only what is under the brush. */
+    private static void stand(View v, BlockMap drawn, LongOpenHashSet gone) {
+        var real = new View(v.level, null);
+        var trees = new BlockMap();
+        for (long k : gone.toLongArray()) {
+            int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
+            if (!real.get(x, y, z).is(BlockTags.LOGS) || trees.cells.containsKey(k)) continue;
+            while (real.get(x, y - 1, z).is(BlockTags.LOGS)) y--;
+            Terrain.fell(real, trees, x, y, z, false);
+        }
+        for (long k : trees.cells.keySet()) if (drawn.get(k) == BlockMap.AIR) gone.add(k);
     }
 
     // ---- shaping
@@ -174,7 +190,10 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             case PEBBLE -> sculpt(v, out);
             case COMPASS -> build(v, out);
             case TRAIL -> trail(v, out);
-            case SEED -> sow(v, out);
+            case SEED -> {
+                if (mode >= MOW) reap(v, out);
+                else sow(v, out);
+            }
             default -> land(v, out);
         }
         return out;
@@ -391,6 +410,26 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                 if (low.isEmpty() || HeightMath.noise(x, z, 401) >= SOWN[how] * (0.35 + 1.3 * HeightMath.noise(x * 0.13, z * 0.13, 733))) continue;
                 plant(v, out, x, z, Plants.of(low, x, z));
             }
+    }
+
+    /** Takes what grows on the ground: with plants chosen only those, or all of it and the trees. */
+    private void reap(View v, BlockMap out) {
+        var r = reach();
+        for (int x = r.minX(); x <= r.maxX(); x++)
+            for (int z = r.minZ(); z <= r.maxZ(); z++) {
+                if (!usesSelection() && !inBrush(x, z)) continue;
+                int y = Terrain.surface(v, x, z, a.getY());
+                if (y == Terrain.NONE) continue;
+                if (mode == FELL && v.get(x, ++y, z).is(BlockTags.LOGS)) {
+                    if (!out.cells.containsKey(BlockPos.asLong(x, y, z))) Terrain.fell(v, out, x, y, z, true);
+                    continue;
+                }
+                for (y = mode == FELL ? y : y + 1; y <= v.maxY() && cuts(v.get(x, y, z)); y++) out.put(x, y, z, BlockMap.AIR, false);
+            }
+    }
+
+    private boolean cuts(BlockState s) {
+        return Plants.isWild(s) && (mode == FELL || palette.isEmpty() || palette.stream().anyMatch(p -> s.is(p.getBlock())));
     }
 
     /** Height of the ground where that plant would grow, or none. */

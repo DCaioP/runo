@@ -474,7 +474,7 @@ final class Lessons {
                 return true;
             }
             if (step == 3 && is(Minecraft.getInstance().options.keyHotbarSlots[0], key, scan)) {
-                Chime.stroke(Page.PLAIN, 0.8f);
+                Chime.stroke(Page.PLAIN, false, 0.8f);
                 finish();
                 return true;
             }
@@ -625,7 +625,7 @@ final class Lessons {
             rubs = button == HIT;
             // The height of the block that was pointed at: from a hill, the way to go down is to begin at its foot.
             level = land.high[c / Plot.W][c % Plot.W];
-            Chime.stroke(Page.PLAIN, 0.6f);
+            Chime.stroke(Page.PLAIN, false, 0.6f);
             return true;
         }
 
