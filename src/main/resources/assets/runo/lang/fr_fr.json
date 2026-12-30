@@ -526,7 +526,7 @@
   "runo.guide.path.6": "Il est plat d'un bord à l'autre et jamais trop raide pour marcher. Il est en terre battue, ou fait des blocs choisis avec le {hit} avant le premier poteau. Là où l'on n'a plus pied, il devient de lui-même un pont sur piles.",
   "runo.guide.path.7": "{mode} en fait un pont ou un tunnel, du premier poteau au dernier. Un pont droit repose sur des piliers ; la molette l'arque ou le laisse pendre. Un tunnel mure l'eau qu'il rencontre.",
   "runo.guide.path.2": "{mode} la fait en demi-marches : des dalles, et des escaliers là où c'est raide, pour monter sans sauter. {hit} choisit les blocs, pourvu qu'il en existe des dalles.",
-  "runo.guide.path.8": "Les deux derniers modes de {mode} sont le chemin et le pont en demi-marches, comme la rampe.",
+  "runo.guide.path.8": "Les deux derniers modes de {mode} sont le chemin et le pont en demi-marches. Les dalles et escaliers choisis vont toujours là où ils conviennent : les escaliers, seulement là où ça monte.",
   "runo.guide.path.9": "Une route à ton goût, avec bordure, rambarde et lanternes, se fait avec un moule :",
   "runo.guide.pull": "Élever et creuser",
   "runo.guide.pull.1": "Rune de la Pousse : vise une face, maintiens le {use} et regarde en haut ou sur le côté pour la tirer. La molette ajuste bloc par bloc.",

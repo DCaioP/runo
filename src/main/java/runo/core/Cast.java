@@ -12,6 +12,8 @@ import java.util.List;
  */
 final class Cast {
     private static final double NEAR = 1e-6;
+    /** How much more it has to go to the other side before it counts as going there. */
+    private static final double SLANT = 1.25;
 
     final int w;
     /** Height of the line beside each column; and how far outside of the way that is, 0 or less in it. */
@@ -51,6 +53,7 @@ final class Cast {
         all = gone[gone.length - 1];
         java.util.Arrays.fill(best, Double.MAX_VALUE);
         java.util.Arrays.fill(off, Double.MAX_VALUE);
+        var sides = sides(mid);
         for (int k = 0; k <= last; k++) {
             double[] a = mid.get(k), b = mid.get(k + 1);
             double dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz);
@@ -69,13 +72,33 @@ final class Cast {
                     end[i] = !loop && (run < 2 || run > all - 2);
                     side[i] = (int) Math.signum(right) * Mth.ceil(s - 0.5 - NEAR);
                     along[i] = (int) Math.floorMod(Math.round(run + NEAR), (long) mold.length);
-                    way[i] = Math.abs(dx) >= Math.abs(dz) - NEAR ? dx > 0 ? Direction.EAST : Direction.WEST : dz > 0 ? Direction.SOUTH : Direction.NORTH;
+                    way[i] = sides[k];
                 }
         }
         for (int i = 0; i < n; i++) if (in(i) && mold.alone(of(i), along[i])) along[i] = mold.calm(of(i));
         rails();
         pens(end);
         posts(mid, gone, loop ? all - 1 : all); // last, for they stand in the rail as it came to be
+    }
+
+    /**
+     * Which of the four sides of the world a line goes to, from each of its steps to the next. On a slant it stays with the one it had until the other is
+     * plainly more: a way that goes right between the two would have its pieces turned now here and now there.
+     */
+    static Direction[] sides(List<double[]> mid) {
+        var out = new Direction[Math.max(1, mid.size() - 1)];
+        Direction.Axis axis = null;
+        for (int k = 0; k < mid.size() - 1; k++) {
+            double dx = mid.get(k + 1)[0] - mid.get(k)[0], dz = mid.get(k + 1)[2] - mid.get(k)[2], x = Math.abs(dx), z = Math.abs(dz);
+            if (x + z < 1e-9) {
+                out[k] = k == 0 ? Direction.NORTH : out[k - 1];
+                continue;
+            }
+            if (axis == null ? x >= z - NEAR : axis == Direction.Axis.X ? z <= x * SLANT : x > z * SLANT) axis = Direction.Axis.X;
+            else axis = Direction.Axis.Z;
+            out[k] = axis == Direction.Axis.X ? dx > 0 ? Direction.EAST : Direction.WEST : dz > 0 ? Direction.SOUTH : Direction.NORTH;
+        }
+        return out;
     }
 
     boolean in(int i) {

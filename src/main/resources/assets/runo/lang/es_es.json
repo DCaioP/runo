@@ -526,7 +526,7 @@
   "runo.guide.path.6": "Es llano de lado a lado y nunca demasiado empinado para andar. Es de tierra pisada, o de los bloques que elijas con el {hit} antes del primer poste. Donde el agua cubre, se vuelve sola un puente con pilares.",
   "runo.guide.path.7": "{mode} lo convierte en puente o en túnel, del primer poste al último. El puente recto se apoya en pilares; la rueda lo arquea o lo deja colgar. El túnel tapia el agua que encuentra.",
   "runo.guide.path.2": "{mode} la hace en medios escalones: losas, y escaleras donde es empinada, para subir andando, sin saltar. {hit} elige los bloques, siempre que haya losas de ellos.",
-  "runo.guide.path.8": "Los dos últimos modos de {mode} son el camino y el puente en medios escalones, como la rampa.",
+  "runo.guide.path.8": "Los dos últimos modos de {mode} son el camino y el puente en medios escalones. Las losas y escaleras que elijas van siempre donde encajan: las escaleras, solo donde sube.",
   "runo.guide.path.9": "Un camino a tu gusto, con bordillo, baranda y farolas, se hace con un molde:",
   "runo.guide.pull": "Subir y excavar",
   "runo.guide.pull.1": "Runa del Brote: apunta a una cara, mantén el {use} y mira arriba o a un lado para sacarla. La rueda ajusta bloque a bloque.",
