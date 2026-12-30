@@ -972,5 +972,12 @@
   "runo.hint.tools": "{hit}: сломать   1-9, колесо: другой инструмент   {tools}: назад к рунам",
   "runo.hud.wield": "вручную, без энергии",
   "runo.hud.wield.any": "Лучший инструмент",
-  "runo.say.worn": "%s вот-вот сломается. Почини или возьми другой инструмент"
+  "runo.say.worn": "%s вот-вот сломается. Почини или возьми другой инструмент",
+  "runo.hud.click.rub": "%s: стереть",
+  "runo.hud.click.pick": "%s: %s в смесь",
+  "runo.hud.click.drop": "%s: %s из смеси",
+  "runo.hud.click.forget": "%s: очистить смесь",
+  "runo.hud.click.near": "%s: ничего, рядом черновик",
+  "runo.say.pick_undone": "Выбор отменён",
+  "runo.say.pick_redone": "Выбор возвращён"
 }

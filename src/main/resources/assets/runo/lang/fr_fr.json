@@ -972,5 +972,12 @@
   "runo.hint.tools": "{hit} : casser   1-9, molette : autre outil   {tools} : retour aux runes",
   "runo.hud.wield": "à la main, sans énergie",
   "runo.hud.wield.any": "Meilleur outil",
-  "runo.say.worn": "%s est sur le point de casser. Répare-le ou prends-en un autre"
+  "runo.say.worn": "%s est sur le point de casser. Répare-le ou prends-en un autre",
+  "runo.hud.click.rub": "%s : effacer",
+  "runo.hud.click.pick": "%s : %s dans le mélange",
+  "runo.hud.click.drop": "%s : %s hors du mélange",
+  "runo.hud.click.forget": "%s : vider le mélange",
+  "runo.hud.click.near": "%s : rien, le dessin est trop près",
+  "runo.say.pick_undone": "Choix annulé",
+  "runo.say.pick_redone": "Choix rétabli"
 }

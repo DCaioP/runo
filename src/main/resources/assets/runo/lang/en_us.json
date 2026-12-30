@@ -972,5 +972,12 @@
   "runo.lesson.molds.2": "Hold the {use} at one end of the land and let go at the other.",
   "runo.lesson.molds.3": "Your mold became a road. You can paint another and try again.",
   "runo.lesson.shard.small": "Too small: it gives nothing. Let it grow.",
-  "runo.lesson.shard.none": "Only amethyst this time. Try another big one."
+  "runo.lesson.shard.none": "Only amethyst this time. Try another big one.",
+  "runo.hud.click.rub": "%s: take back",
+  "runo.hud.click.pick": "%s: %s into the mix",
+  "runo.hud.click.drop": "%s: %s out of the mix",
+  "runo.hud.click.forget": "%s: empty the mix",
+  "runo.hud.click.near": "%s: nothing, the drawing is too close",
+  "runo.say.pick_undone": "Choice undone",
+  "runo.say.pick_redone": "Choice redone"
 }

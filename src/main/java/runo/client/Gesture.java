@@ -52,6 +52,8 @@ final class Gesture {
     private static final int[] TALL = {0, 4, 1, 4, 1, 6, 0, 0, 0, 0};
     /** How thick the outside of each is; 0 is full, as floors are for most. */
     private static final int[] THICK = {1, 1, 0, 1, 0, 1, 1, 1, 1, 1};
+    /** How far over the paint, or under it, there may be a roof that hides it. */
+    private static final int EAVES = 8;
     @Nullable private static BlockPos tip;
     /** The points the trail goes through so far; whether it is being drawn by hand, without letting go; and the middle of it, as it will be. */
     static final List<BlockPos> path = new java.util.ArrayList<>();
@@ -575,6 +577,7 @@ final class Gesture {
             case LINK -> Net.toServer(new ToServer.Point(ToServer.Use.LINK, at, aim.getDirection(), 0));
             default -> {
                 ahead = ahead(BlockPos.ZERO);
+                Deed.forget();
                 pressing = true;
                 start = at;
                 face = aim.getDirection();
@@ -642,8 +645,8 @@ final class Gesture {
         } else if (mixes(p)) {
             if (sneak) ClientBook.act(ToServer.Action.PALETTE_CLEAR);
             else {
-                var at = p == Page.SEED ? plant() : aim == null ? null : aim.getBlockPos();
-                if (at != null) Net.toServer(new ToServer.Point(ToServer.Use.PICK, at, Direction.UP, 0));
+                var at = picks(p);
+                if (at != null && !Deed.again(at, rubber(p)) && !near(p)) Net.toServer(new ToServer.Point(ToServer.Use.PICK, at, Direction.UP, 0));
             }
         } else Net.toServer(new ToServer.Point(sneak ? ToServer.Use.TAKE : ToServer.Use.COPY, mc.player.blockPosition(), Direction.UP, 0));
         return true;
@@ -652,6 +655,12 @@ final class Gesture {
     /** Whether the other button picks blocks now: a ramp of earth needs none, and one in half steps does; a trail with a mold has its own. */
     static boolean mixes(Page p) {
         return p.mixes() && (p != Page.TRAIL || ClientBook.mold() == null) || p == Page.SLOPE && ramp == Op.STEPS;
+    }
+
+    /** The block that a click of the other button would put into what the page works with. */
+    @Nullable
+    static BlockPos picks(Page p) {
+        return p == Page.SEED ? plant() : aim == null ? null : aim.getBlockPos();
     }
 
     /** The plant pointed at, which the pointer of the other tools goes through; or else whatever is there. */
@@ -667,22 +676,38 @@ final class Gesture {
 
     /** True when there was something under the brush to take back. Anywhere else the button does what it always did. */
     private static boolean rub(Page p) {
-        var mc = Minecraft.getInstance();
-        if (p.op == null || aim == null || pressing || mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) return false;
-        var at = aim.getBlockPos();
-        var d = ClientBook.draftAt(at);
-        if (d == null || mixes(p) && !d.map.cells.containsKey((p == Page.SEED ? at.above() : at).asLong())) return false; // beside the paint, the button picks a block
-        boolean wall = (p == Page.SPROUT || p == Page.WELL) && aim.getDirection().getAxis() != Direction.Axis.Y && !view(at).get(at).is(Terrain.NATURAL);
-        rubFace = wall ? aim.getDirection() : Direction.UP;
-        rubFrom = aim.getLocation();
-        rub = under(p);
-        if (rub == null || eraser(p).apply(view(rub)).isEmpty()) return false;
+        if (!rubs(p)) return false;
         rubbing = true;
         lastDab = null;
         id++;
         Motion.did(Motion.Act.HIT, -1);
         wipe(p);
         return true;
+    }
+
+    /** Whether there is something of the drawing in reach of it, however little: then the button is of the eraser, also for the runes that pick blocks with it. With the sneak key it forgets them, unless it is on the paint itself. */
+    static boolean rubs(Page p) {
+        var mc = Minecraft.getInstance();
+        if (p.op == null || aim == null || pressing || mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) return false;
+        var at = aim.getBlockPos();
+        var d = ClientBook.draftAt(at);
+        if (d == null || mixes(p) && mc.player.isShiftKeyDown() && !d.map.cells.containsKey((p == Page.SEED ? at.above() : at).asLong())) return false;
+        boolean wall = (p == Page.SPROUT || p == Page.WELL) && aim.getDirection().getAxis() != Direction.Axis.Y && !view(at).get(at).is(Terrain.NATURAL);
+        rubFace = wall ? aim.getDirection() : Direction.UP;
+        rubFrom = aim.getLocation();
+        rub = under(p);
+        return rub != null && !eraser(p).apply(view(rub)).isEmpty();
+    }
+
+    /** Whether there is something drawn right over what is pointed at or right under it: the eaves hang over the paint around a house, and seen from above they are only one block away from it. */
+    static boolean near(Page p) {
+        var at = aim == null ? null : aim.getBlockPos();
+        var d = at == null ? null : ClientBook.draftAt(at);
+        if (d == null || d.map.cells.isEmpty()) return false;
+        int r = Math.min(rubber(p), 6);
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (x * x + z * z <= (r + 0.5) * (r + 0.5))
+            for (int y = -EAVES; y <= EAVES; y++) if (d.map.cells.containsKey(BlockPos.asLong(at.getX() + x, at.getY() + y, at.getZ() + z))) return true;
+        return false;
     }
 
     private static Op eraser(Page p) {
@@ -719,6 +744,7 @@ final class Gesture {
         double step = Math.max(1, rubber(p) * 0.5);
         if (lastDab != null && lastDab.distSqr(at) < step * step) return;
         lastDab = at;
+        Deed.rubbed(at);
         var op = eraser(p);
         if (op.apply(view(at)).isEmpty()) return;
         Motion.did(Motion.Act.STROKE);
@@ -1008,6 +1034,7 @@ final class Gesture {
         sow();
         survey();
         preview(p);
+        Deed.tick(p);
         light(p);
         deep = deep();
     }

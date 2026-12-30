@@ -972,5 +972,12 @@
   "runo.hint.tools": "{hit}: abbauen   1-9, Mausrad: anderes Werkzeug   {tools}: zurück zu den Runen",
   "runo.hud.wield": "von Hand, ohne Energie",
   "runo.hud.wield.any": "Bestes Werkzeug",
-  "runo.say.worn": "%s ist fast kaputt. Repariere es oder nimm ein anderes"
+  "runo.say.worn": "%s ist fast kaputt. Repariere es oder nimm ein anderes",
+  "runo.hud.click.rub": "%s: wegnehmen",
+  "runo.hud.click.pick": "%s: %s in die Mischung",
+  "runo.hud.click.drop": "%s: %s aus der Mischung",
+  "runo.hud.click.forget": "%s: Mischung leeren",
+  "runo.hud.click.near": "%s: nichts, der Entwurf ist zu nah",
+  "runo.say.pick_undone": "Auswahl zurückgenommen",
+  "runo.say.pick_redone": "Auswahl wiederholt"
 }

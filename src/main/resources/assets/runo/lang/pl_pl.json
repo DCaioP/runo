@@ -972,5 +972,12 @@
   "runo.hint.tools": "{hit}: zniszcz   1-9, kółko: inne narzędzie   {tools}: wróć do run",
   "runo.hud.wield": "ręcznie, bez energii",
   "runo.hud.wield.any": "Najlepsze narzędzie",
-  "runo.say.worn": "%s zaraz się zepsuje. Napraw albo weź inne"
+  "runo.say.worn": "%s zaraz się zepsuje. Napraw albo weź inne",
+  "runo.hud.click.rub": "%s: zmaż",
+  "runo.hud.click.pick": "%s: %s do mieszanki",
+  "runo.hud.click.drop": "%s: %s z mieszanki",
+  "runo.hud.click.forget": "%s: opróżnij mieszankę",
+  "runo.hud.click.near": "%s: nic, szkic jest za blisko",
+  "runo.say.pick_undone": "Cofnięto wybór",
+  "runo.say.pick_redone": "Ponowiono wybór"
 }

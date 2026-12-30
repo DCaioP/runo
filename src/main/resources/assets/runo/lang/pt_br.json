@@ -972,5 +972,12 @@
   "runo.lesson.molds.2": "Segure o {use} numa ponta do terreno e solte na outra.",
   "runo.lesson.molds.3": "O seu molde virou estrada. Dá para pintar outro e tentar de novo.",
   "runo.lesson.shard.small": "Pequeno demais: não dá nada. Deixe crescer.",
-  "runo.lesson.shard.none": "Desta vez, só ametista. Tente outro grande."
+  "runo.lesson.shard.none": "Desta vez, só ametista. Tente outro grande.",
+  "runo.hud.click.rub": "%s: apagar",
+  "runo.hud.click.pick": "%s: põe %s na mistura",
+  "runo.hud.click.drop": "%s: tira %s da mistura",
+  "runo.hud.click.forget": "%s: esvazia a mistura",
+  "runo.hud.click.near": "%s: nada, o desenho está perto demais",
+  "runo.say.pick_undone": "Escolha desfeita",
+  "runo.say.pick_redone": "Escolha refeita"
 }

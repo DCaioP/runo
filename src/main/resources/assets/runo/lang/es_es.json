@@ -972,5 +972,12 @@
   "runo.hint.tools": "{hit}: romper   1-9, rueda: otra herramienta   {tools}: volver a las runas",
   "runo.hud.wield": "a mano, sin energía",
   "runo.hud.wield.any": "Mejor herramienta",
-  "runo.say.worn": "%s está a punto de romperse. Repárala o toma otra"
+  "runo.say.worn": "%s está a punto de romperse. Repárala o toma otra",
+  "runo.hud.click.rub": "%s: borrar",
+  "runo.hud.click.pick": "%s: pone %s en la mezcla",
+  "runo.hud.click.drop": "%s: saca %s de la mezcla",
+  "runo.hud.click.forget": "%s: vacía la mezcla",
+  "runo.hud.click.near": "%s: nada, el dibujo está muy cerca",
+  "runo.say.pick_undone": "Elección deshecha",
+  "runo.say.pick_redone": "Elección rehecha"
 }

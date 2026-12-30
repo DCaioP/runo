@@ -403,10 +403,13 @@ final class Hud {
         // The hints go away after a while, and the molds are easily missed: the way to them stays, for as long as no path is begun.
         int y = h / 2 + (Gesture.fades() ? Lines.plain() ? 25 : 45 : Gesture.stuff().isEmpty() || p == Page.RIVER ? 25 : 45);
         var does = Lines.strung(p) ? Lines.does() : Gesture.fades() && aim != null ? Component.translatable(Lines.plain() ? "runo.hud.fade.few" : Gesture.dragging() ? "runo.hud.fade.wheel" : "runo.hud.fade") : null;
+        var click = Deed.says(); // what the other button is about to do: nobody should find that out by doing it
         if (does != null) {
             if (said >= y + 11) center(g, mc.font, does, w / 2, y, 0xFFE08A, 0.9f);
-        } else if (p == Page.TRAIL && Config.HINTS.get() && Gesture.middle.size() <= 1 && !Modes.isOpen()) {
-            if ((saying() == 0 ? h - 78 : said) >= y + 11) center(g, mc.font, Component.translatable(ClientBook.mold() == null ? "runo.hud.mold.plain" : "runo.hud.mold", molds()), w / 2, y, 0xE6D8B4, 0.8f);
+            if (click != null && said >= y + 24) center(g, mc.font, click, w / 2, y + 13, Deed.color(), 0.85f);
+        } else {
+            var molds = p == Page.TRAIL && Config.HINTS.get() && Gesture.middle.size() <= 1 && !Modes.isOpen() ? Component.translatable(ClientBook.mold() == null ? "runo.hud.mold.plain" : "runo.hud.mold", molds()) : null;
+            if ((saying() == 0 ? h - 78 : said) >= y + 11) center(g, mc.font, click == null ? molds : molds == null ? click : click.copy().append("   ").append(molds.withStyle(ChatFormatting.GRAY)), w / 2, y, click == null ? 0xE6D8B4 : Deed.color(), 0.85f);
         }
         if ((Gesture.mixes(p) || p == Page.TRAIL) && ClientBook.book != null && (Gesture.dragging() || said >= h / 2 + 42)) { // what it says is not to be read through the blocks
             var pal = p == Page.COMPASS || p == Page.TRAIL || p == Page.SLOPE ? Gesture.stuff() : p == Page.SEED && Gesture.sown == runo.core.Op.FELL ? List.<net.minecraft.world.level.block.state.BlockState>of() : ClientBook.mix();

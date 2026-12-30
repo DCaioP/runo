@@ -972,5 +972,12 @@
   "runo.hint.tools": "{hit}：破坏   1-9、滚轮：换工具   {tools}：回到符文",
   "runo.hud.wield": "亲手破坏，不耗能量",
   "runo.hud.wield.any": "最合适的工具",
-  "runo.say.worn": "%s快要坏了。请修理，或换一把"
+  "runo.say.worn": "%s快要坏了。请修理，或换一把",
+  "runo.hud.click.rub": "%s：擦除",
+  "runo.hud.click.pick": "%s：把%s加入混合",
+  "runo.hud.click.drop": "%s：把%s移出混合",
+  "runo.hud.click.forget": "%s：清空混合",
+  "runo.hud.click.near": "%s：不选取，离草图太近",
+  "runo.say.pick_undone": "已撤销选择",
+  "runo.say.pick_redone": "已重做选择"
 }

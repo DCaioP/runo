@@ -972,5 +972,12 @@
   "runo.hint.tools": "{hit}: 부수기   1-9, 휠: 다른 도구   {tools}: 룬으로 돌아가기",
   "runo.hud.wield": "손으로, 에너지 없음",
   "runo.hud.wield.any": "가장 좋은 도구",
-  "runo.say.worn": "%s: 곧 부서집니다. 수리하거나 다른 도구를 쓰세요"
+  "runo.say.worn": "%s: 곧 부서집니다. 수리하거나 다른 도구를 쓰세요",
+  "runo.hud.click.rub": "%s: 지우기",
+  "runo.hud.click.pick": "%s: %s 섞기",
+  "runo.hud.click.drop": "%s: %s 빼기",
+  "runo.hud.click.forget": "%s: 섞은 재료 비우기",
+  "runo.hud.click.near": "%s: 아무 일 없음, 초안이 가까움",
+  "runo.say.pick_undone": "선택을 되돌렸습니다",
+  "runo.say.pick_redone": "선택을 다시 했습니다"
 }

@@ -787,6 +787,15 @@ leaves.sort(key=lambda c: order.index(c['id']))
 assert [c['id'] for c in leaves] == order, 'a chapter that is in the contents and not in the guide'
 assert all(to in order for c in leaves for x in c['body'] for to in x.get('to', [])), 'a line that leads nowhere'
 
+# ---- what the other button is about to do
+w('runo.hud.click.rub', '%s: take back', '%s: apagar')
+w('runo.hud.click.pick', '%s: %s into the mix', '%s: põe %s na mistura')
+w('runo.hud.click.drop', '%s: %s out of the mix', '%s: tira %s da mistura')
+w('runo.hud.click.forget', '%s: empty the mix', '%s: esvazia a mistura')
+w('runo.hud.click.near', '%s: nothing, the drawing is too close', '%s: nada, o desenho está perto demais')
+w('runo.say.pick_undone', 'Choice undone', 'Escolha desfeita')
+w('runo.say.pick_redone', 'Choice redone', 'Escolha refeita')
+
 # ---- the lessons, done on the leaf beside those words: one sentence for each thing to do, and one for when it is over
 w('runo.lesson.yours', 'Your turn', 'Sua vez')
 w('runo.lesson.done', 'Done!', 'Conseguiu!')
