@@ -1,7 +1,13 @@
 package runo.book;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import runo.Config;
+import runo.Runo;
 import runo.net.ToClient.Tone;
 import runo.registry.ModRegistry;
 
@@ -10,11 +16,14 @@ import runo.registry.ModRegistry;
  * game, a ring or an armour, is neither charged nor touched, and keeps it when the book closes. And whatever ends it in the air, the ground is
  * reached softly.
  */
+@Mod.EventBusSubscriber(modid = Runo.ID)
 public final class Wings {
     /** What the clients are told: the plume in the book could lift now, it is lifting, and it is setting somebody down. */
     public static final int LENT = 1, ALOFT = 2, SOFT = 4;
     /** In the player's own file, beside the place where they are: whoever left in the air, or whose server went down, comes back to a soft fall. */
     private static final String IN_THE_AIR = "runo_in_the_air";
+    /** How much slower the game breaks blocks for whoever has nothing under their feet. */
+    private static final float ADRIFT = 5;
     private static final int SECOND = 20, LOOK = 10, LOW = 15;
 
     private boolean lent, soft, warned, idle;
@@ -102,6 +111,17 @@ public final class Wings {
             shown = now;
             d.stamp++;
         }
+    }
+
+    /** Breaking by hand up there is as fast as on the ground, with whatever is in the hand, for as long as it is the plume that holds them up. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onSpeed(PlayerEvent.BreakSpeed e) {
+        if (e.getEntity() instanceof ServerPlayer p && !(p instanceof FakePlayer) && p.getAbilities().flying && BookStore.of(p).wings.lent) steady(e);
+    }
+
+    /** The client reckons the same for itself. What another mod has made up for already is not made up for twice. */
+    public static void steady(PlayerEvent.BreakSpeed e) {
+        if (!e.getEntity().onGround() && e.getEntity().getAbilities().flying && e.getNewSpeed() < e.getOriginalSpeed() * ADRIFT) e.setNewSpeed(e.getNewSpeed() * ADRIFT);
     }
 
     private void end(ServerPlayer p, boolean others) {

@@ -827,7 +827,7 @@
   "runo.guide.fly": "깃털로 날기",
   "runo.guide.fly.1": "페이지 장의 도구 칸에 깃털을 넣으세요 ({pages}).",
   "runo.guide.fly.2": "책을 펼친 채 {jump} 키를 두 번 누르면 납니다. {jump} 키로 오르고 {sneak} 키로 내려갑니다.",
-  "runo.guide.fly.3": "{places}칸 가운데 하나를 차지합니다. 공중에서는 초당 {flight} FE를 씁니다. 땅에서는 쓰지 않습니다.",
+  "runo.guide.fly.3": "{places}칸 가운데 하나를 차지합니다. 공중에서는 초당 {flight} FE를 씁니다. 땅에서는 쓰지 않습니다. 공중에서도 땅에서처럼 빠르게 블록을 부숩니다.",
   "runo.guide.fly.4": "에너지가 떨어지거나 책이 닫히면 천천히 내려 줍니다. 더 빨리 내려가려면 {sneak} 키를 누르고 있으세요.",
   "runo.guide.far": "멀리 놓기: 망원경",
   "runo.guide.far.1": "페이지 장의 도구 칸에 망원경을 넣으세요. 거기 있는 동안 작동합니다.",

@@ -111,6 +111,67 @@ public final class WingTests {
         b.done();
     }
 
+    /** The game makes it five times slower to break something with nothing under the feet. Whom the plume holds is spared that, and nobody else is. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void aloft_a_block_breaks_as_on_the_ground(GameTestHelper t) {
+        var b = bench(t, 2);
+        plume(b);
+        live(b.player, 1);
+        var p = b.player;
+        var at = b.abs(5, Bench.HIGH - 5, 5);
+        var stone = Blocks.STONE.defaultBlockState();
+        b.set(5, Bench.HIGH - 5, 5, Blocks.STONE);
+        p.getInventory().selected = 1;
+        java.util.function.Supplier<Float> speed = () -> stone.getDestroyProgress(p, b.level, at);
+        var own = new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
+        for (int way = 0; way < 2; way++) { // with a pick of one's own, and with the one in the book
+            String what = way == 0 ? "in the hand: " : "from the book: ";
+            p.getInventory().setItem(1, way == 0 ? own : ItemStack.EMPTY);
+            b.data.wield(way == 0 ? Rack.HAND : 0);
+            p.getAbilities().flying = false;
+            p.setOnGround(true);
+            float ground = speed.get();
+            b.check(ground > 0.01f, what + ground);
+            p.setOnGround(false);
+            near(b, speed.get(), ground / 5, what + "a jump is a jump");
+            rise(b);
+            live(p, 1);
+            p.setOnGround(false);
+            near(b, speed.get(), ground, what + "held by the plume");
+            p.setOnGround(true); // the game takes them for landed before they are, and then takes nothing away
+            near(b, speed.get(), ground, what + "and never more than that");
+            p.setOnGround(false);
+            PlayerEvents.with(e -> e.setNewSpeed(e.getNewSpeed() * 5), () -> near(b, speed.get(), ground, what + "somebody else had made up for it"));
+            RINGS.add(p.getUUID());
+            live(p, 1);
+            p.getAbilities().flying = true;
+            near(b, speed.get(), ground / 5, what + "a ring is not a plume");
+            RINGS.remove(p.getUUID());
+            p.getAbilities().mayfly = p.getAbilities().flying = false; // and whoever takes a ring off takes back what it gave
+            ground(b, true);
+            live(p, 2);
+        }
+        b.data.wield(Rack.HAND);
+        b.done();
+    }
+
+    private static void near(Bench b, float is, float want, String what) {
+        b.check(Math.abs(is - want) < want * 0.01f, what + ": " + is + ", not " + want);
+    }
+
+    /** Another mod that has its say on how fast a block breaks, for as long as something is tried. */
+    private static final class PlayerEvents {
+        static void with(java.util.function.Consumer<net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed> says, Runnable what) {
+            java.util.function.Consumer<net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed> all = says::accept;
+            MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, false, net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed.class, all);
+            try {
+                what.run();
+            } finally {
+                MinecraftForge.EVENT_BUS.unregister(all);
+            }
+        }
+    }
+
     @GameTest(template = T, timeoutTicks = 100)
     public static void only_the_air_is_paid(GameTestHelper t) {
         var b = bench(t, 2);

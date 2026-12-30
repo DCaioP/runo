@@ -827,7 +827,7 @@
   "runo.guide.fly": "Volar con la Pluma",
   "runo.guide.fly.1": "Pon la Pluma en Herramientas, en la hoja Páginas ({pages}).",
   "runo.guide.fly.2": "Con el libro abierto, pulsa {jump} dos veces y vuelas. {jump} sube y {sneak} baja.",
-  "runo.guide.fly.3": "Ocupa uno de los {places} huecos. En el aire gasta {flight} FE por segundo. En el suelo, nada.",
+  "runo.guide.fly.3": "Ocupa uno de los {places} huecos. En el aire gasta {flight} FE por segundo. En el suelo, nada. Allí arriba rompes bloques tan rápido como en el suelo.",
   "runo.guide.fly.4": "Si se acaba la energía o se cierra el libro, te baja despacio. Mantén {sneak} para bajar más rápido.",
   "runo.guide.far": "De lejos: el Catalejo",
   "runo.guide.far.1": "Pon el Catalejo en Herramientas, en la hoja Páginas. Funciona mientras esté ahí.",

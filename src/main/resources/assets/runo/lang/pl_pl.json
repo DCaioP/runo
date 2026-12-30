@@ -827,7 +827,7 @@
   "runo.guide.fly": "Latanie z piórem",
   "runo.guide.fly.1": "Włóż pióro do Narzędzi, na karcie Strony ({pages}).",
   "runo.guide.fly.2": "Przy otwartej księdze naciśnij {jump} dwa razy i lecisz. {jump} w górę, {sneak} w dół.",
-  "runo.guide.fly.3": "Zajmuje jedno z {places} miejsc. W powietrzu zużywa {flight} FE na sekundę. Na ziemi nic.",
+  "runo.guide.fly.3": "Zajmuje jedno z {places} miejsc. W powietrzu zużywa {flight} FE na sekundę. Na ziemi nic. W górze kopiesz bloki tak szybko jak na ziemi.",
   "runo.guide.fly.4": "Gdy skończy się energia albo zamkniesz księgę, opuści cię powoli. Trzymaj {sneak}, by opadać szybciej.",
   "runo.guide.far": "Z daleka: luneta",
   "runo.guide.far.1": "Włóż lunetę do Narzędzi, na karcie Strony. Działa, póki tam jest.",

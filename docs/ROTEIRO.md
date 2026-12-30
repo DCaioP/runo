@@ -51,6 +51,7 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
   voa tem um espaço a menos para ferramenta ou ampulheta. O Monólito não aceita, e o cadeado não o tranca.
 - **Voo:** a Pluma de Telurita. Livro aberto, pluma no livro e energia: voa-se como no criativo, e desenha-se do ar. Fechou o livro, tirou a pluma ou acabou a energia, a pessoa desce devagar até o
   chão, sem se machucar; um aviso vem 15 segundos antes de a energia acabar. É emprestado (`Wings`): quem já voa por outro meio (criativo, anel, armadura) não paga nem perde o voo ao fechar o livro.
+  Quem a Pluma leva quebra blocos à mão tão depressa quanto com o pé no chão (o jogo faz isso 5 vezes mais devagar para quem não pisa em nada, e continua assim para quem voa por outro meio).
   Começa com um pulo: os joelhos dobram num degrau de luz com runas e empurram, mais ou menos um bloco para cima. No ar, fitas de luz e runas giram em volta, e o corpo se inclina para onde vai; no chão, as asas ficam
   dobradas nas costas. Em primeira pessoa nada disso fica na frente do olho, e quem desenha vê menos ainda.
 - **Em cima da barra:** a runa, o tamanho, o modo e as ferramentas em uso com o desgaste. Vida, armadura, fome e XP sobem para dar lugar.

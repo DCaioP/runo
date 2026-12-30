@@ -791,7 +791,7 @@
   "runo.guide.fly": "Fly with the Plume",
   "runo.guide.fly.1": "Put the Plume in Tools, on the Pages leaf ({pages}).",
   "runo.guide.fly.2": "With the book open, press {jump} twice, and you fly. {jump} goes up and {sneak} goes down.",
-  "runo.guide.fly.3": "It takes one of the {places} places. In the air it spends {flight} FE per second; on the ground, nothing.",
+  "runo.guide.fly.3": "It takes one of the {places} places. In the air it spends {flight} FE per second; on the ground, nothing. Up there you break blocks as fast as with your feet on the ground.",
   "runo.guide.fly.4": "If the energy ends, or the book closes, it sets you down slowly. Hold {sneak} to come down faster.",
   "runo.guide.far": "From afar: Spyglass",
   "runo.guide.far.1": "Put the Spyglass in Tools, on the Pages leaf. It works while it is there.",

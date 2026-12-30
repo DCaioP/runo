@@ -791,7 +791,7 @@
   "runo.guide.fly": "Voar com a Pluma",
   "runo.guide.fly.1": "Ponha a Pluma em Ferramentas, na folha Páginas ({pages}).",
   "runo.guide.fly.2": "Com o livro aberto, aperte {jump} duas vezes e você voa. {jump} sobe e {sneak} desce.",
-  "runo.guide.fly.3": "Ela ocupa um dos {places} espaços. No ar gasta {flight} FE por segundo; no chão, nada.",
+  "runo.guide.fly.3": "Ela ocupa um dos {places} espaços. No ar gasta {flight} FE por segundo; no chão, nada. Lá em cima você quebra blocos tão depressa quanto com o pé no chão.",
   "runo.guide.fly.4": "Se a energia acabar, ou o livro fechar, ela desce com você devagar. Segure {sneak} para descer mais depressa.",
   "runo.guide.far": "De longe: a Luneta",
   "runo.guide.far.1": "Ponha a Luneta em Ferramentas, na folha Páginas. Ela vale enquanto estiver ali.",

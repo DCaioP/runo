@@ -827,7 +827,7 @@
   "runo.guide.fly": "Voler avec la Plume",
   "runo.guide.fly.1": "Mets la Plume dans Outils, sur la feuille Pages ({pages}).",
   "runo.guide.fly.2": "Livre ouvert, appuie deux fois sur {jump} et tu voles. {jump} monte, {sneak} descend.",
-  "runo.guide.fly.3": "Elle prend un des {places} emplacements. En l'air, elle dépense {flight} FE par seconde. Au sol, rien.",
+  "runo.guide.fly.3": "Elle prend un des {places} emplacements. En l'air, elle dépense {flight} FE par seconde. Au sol, rien. Là-haut, on casse les blocs aussi vite qu'au sol.",
   "runo.guide.fly.4": "Si l'énergie s'épuise ou si le livre se ferme, elle te dépose lentement. Maintiens {sneak} pour descendre plus vite.",
   "runo.guide.far": "De loin : Longue-vue",
   "runo.guide.far.1": "Mets la Longue-vue dans Outils, sur la feuille Pages. Elle agit tant qu'elle y est.",

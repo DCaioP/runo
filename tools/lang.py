@@ -668,7 +668,7 @@ GUIDE = [
         r('telurite_plume'),
         s('Put the Plume in Tools, on the Pages leaf ({pages}).', 'Ponha a Pluma em Ferramentas, na folha Páginas ({pages}).'),
         s('With the book open, press {jump} twice, and you fly. {jump} goes up and {sneak} goes down.', 'Com o livro aberto, aperte {jump} duas vezes e você voa. {jump} sobe e {sneak} desce.'),
-        t('It takes one of the {places} places. In the air it spends {flight} FE per second; on the ground, nothing.', 'Ela ocupa um dos {places} espaços. No ar gasta {flight} FE por segundo; no chão, nada.'),
+        t('It takes one of the {places} places. In the air it spends {flight} FE per second; on the ground, nothing. Up there you break blocks as fast as with your feet on the ground.', 'Ela ocupa um dos {places} espaços. No ar gasta {flight} FE por segundo; no chão, nada. Lá em cima você quebra blocos tão depressa quanto com o pé no chão.'),
         t('If the energy ends, or the book closes, it sets you down slowly. Hold {sneak} to come down faster.', 'Se a energia acabar, ou o livro fechar, ela desce com você devagar. Segure {sneak} para descer mais depressa.')]),
     ('far', 'telurite_spyglass', None, 'From afar: Spyglass', 'De longe: a Luneta', [
         r('telurite_spyglass'),

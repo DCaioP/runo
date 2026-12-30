@@ -827,7 +827,7 @@
   "runo.guide.fly": "Fliegen mit der Feder",
   "runo.guide.fly.1": "Leg die Feder unter Werkzeuge, auf dem Blatt Seiten ({pages}).",
   "runo.guide.fly.2": "Drück bei offenem Buch zweimal {jump}, und du fliegst. {jump} bringt dich hoch, {sneak} hinunter.",
-  "runo.guide.fly.3": "Sie belegt einen der {places} Plätze. In der Luft kostet das {flight} FE pro Sekunde. Am Boden nichts.",
+  "runo.guide.fly.3": "Sie belegt einen der {places} Plätze. In der Luft kostet das {flight} FE pro Sekunde. Am Boden nichts. Dort oben baust du so schnell ab wie am Boden.",
   "runo.guide.fly.4": "Ist die Energie zu Ende oder das Buch zu, setzt sie dich langsam ab. Halte {sneak}, um schneller zu sinken.",
   "runo.guide.far": "Von fern: Fernrohr",
   "runo.guide.far.1": "Leg das Fernrohr unter Werkzeuge, auf dem Blatt Seiten. Es wirkt, solange es dort liegt.",

@@ -827,7 +827,7 @@
   "runo.guide.fly": "用羽毛飞行",
   "runo.guide.fly.1": "把羽毛放进“页面”一页的“工具”({pages})。",
   "runo.guide.fly.2": "书翻开时按两次{jump}就能飞。{jump}上升，{sneak}下降。",
-  "runo.guide.fly.3": "它占用{places}个栏位中的一个。在空中每秒消耗{flight} FE。在地上不消耗。",
+  "runo.guide.fly.3": "它占用{places}个栏位中的一个。在空中每秒消耗{flight} FE。在地上不消耗。在空中破坏方块和在地上一样快。",
   "runo.guide.fly.4": "能量用完或书合上时，它会慢慢把你放下。按住{sneak}可以降得更快。",
   "runo.guide.far": "从远处：望远镜",
   "runo.guide.far.1": "把望远镜放进“页面”一页的“工具”。放在那里就有效。",

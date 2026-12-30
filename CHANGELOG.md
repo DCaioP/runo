@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Whoever the Telurite Plume holds up breaks blocks by hand as fast as on the ground, with what is in the hand or with the tools of the book. The game makes it five times slower in the air, and still does for any other flight.
+
 ## 1.1.0 for Minecraft 1.20.1 (Forge)
 
 The file has to be changed on the server and on every client at the same time: this version does not talk to 1.0.0. Worlds and books stay as they are.
