@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import runo.Runo;
 import runo.core.BlockMap;
 import runo.net.Net;
@@ -154,7 +155,8 @@ final class Plans {
         var ps = g.pose();
         ps.pushPose();
         ps.translate(x, y, 250);
-        ps.scale(k, -k, k);
+        ps.mulPoseMatrix(new Matrix4f().scaling(1, -1, 1)); // turned over as the game does with its items: the light still comes from above
+        ps.scale(k, k, k);
         ps.mulPose(Axis.XP.rotationDegrees(28));
         ps.mulPose(Axis.YP.rotationDegrees(turn));
         ps.translate(-size.getX() / 2f, -size.getY() / 2f, -size.getZ() / 2f);
