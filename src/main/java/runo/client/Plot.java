@@ -418,6 +418,22 @@ final class Plot {
         });
     }
 
+    /** A hut of planks on that corner of the land, two by two. */
+    void hut(int x0, int z0) {
+        stuff = Blocks.OAK_PLANKS.defaultBlockState();
+        int from = 1;
+        for (int i = 0; i < 4; i++) from = Math.max(from, high[x0 + i / 2][z0 + i % 2]);
+        for (int i = 0; i < 4; i++) {
+            built[x0 + i / 2][z0 + i % 2] = high[x0 + i / 2][z0 + i % 2];
+            high[x0 + i / 2][z0 + i % 2] = want[x0 + i / 2][z0 + i % 2] = from + 2;
+        }
+    }
+
+    /** How high the land is there, without what stands on it. */
+    int ground(int x, int z) {
+        return Math.min(high[x][z], built[x][z]);
+    }
+
     boolean drawn() {
         for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (want[x][z] != high[x][z] || paint[x][z] != null || sow[x][z] != null || reap[x][z] || soak[x][z] != wet[x][z] || pool[x][z] != wantPool[x][z]) return true;
         return axe;

@@ -93,6 +93,7 @@ final class Gesture {
         if (ClientBook.page() != Page.MOSS || aim == null || pressing) return;
         var at = aim.getBlockPos();
         touched = seen(at);
+        Masks.look(at, view(at));
         if (moss != Op.BY_HEIGHT || rangeAt != null && rangeAt.distManhattan(at) < 3 && ClientBook.ticks - rangeWhen < 20) return;
         rangeAt = at;
         rangeWhen = ClientBook.ticks;
@@ -577,6 +578,7 @@ final class Gesture {
             case LINK -> Net.toServer(new ToServer.Point(ToServer.Use.LINK, at, aim.getDirection(), 0));
             default -> {
                 ahead = ahead(BlockPos.ZERO);
+                survey(); // of what is pointed at now, and not a moment ago
                 Deed.forget();
                 pressing = true;
                 start = at;
@@ -1217,8 +1219,9 @@ final class Gesture {
         if (p == Page.MOUNTAIN) b = ahead(a);
         boolean high = p == Page.MOSS && moss == Op.BY_HEIGHT;
         if (high) b = a.atY(range[0]);
-        return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN ? List.of(Op.LEVEL, Op.SHAVE, Op.FILL, Op.TERRACES).get(Math.min(plain, 3)) : p == Page.MOUNTAIN ? heap : p == Page.SLOPE ? ramp : 0,
+        var op = new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN ? List.of(Op.LEVEL, Op.SHAVE, Op.FILL, Op.TERRACES).get(Math.min(plain, 3)) : p == Page.MOUNTAIN ? heap : p == Page.SLOPE ? ramp : 0,
                 p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, p == Page.RIVER ? BENDS : List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null, null, Lines.strung(p) ? new Line(Lines.dashes(p) ? Lines.style : Lines.style & ~Line.DASHED, 0, Lines.mix()) : Line.PLAIN);
+        return Masks.has(p) ? op.with(Masks.now()) : op;
     }
 
     private static void release(@Nullable Page p) {
@@ -1277,13 +1280,13 @@ final class Gesture {
                 boolean other = pressing && start != null && Lines.waits(); // the second line of a sheet, from one end to the other
                 now = other ? Lines.with(end() == null || end().equals(start) ? List.of(start) : List.of(start, end())) : path.size() + (more == null ? 0 : 1) < 2 ? null : Lines.op(more);
                 if (now == null) Lines.marks = path.stream().map(q -> new Vec3(q.getX() + 0.5, q.getY() + (p == Page.COMPASS ? 0.1 : 1.1), q.getZ() + 0.5)).toList();
-            } else if (goes(p)) now = pressing && start != null && end() != null && !end().equals(start) && !(p == Page.MOSS && ClientBook.book.palette().isEmpty()) ? make(p, start, end(), face) : null;
+            } else if (goes(p)) now = pressing && start != null && end() != null && !end().equals(start) && !(p == Page.MOSS && Masks.empty()) ? make(p, start, end(), face) : null;
             else if (p == Page.TRAIL) now = null;
             else if (p == Page.TIDE) {
                 var at = pressing ? start : aim == null ? null : aim.getBlockPos();
                 now = at == null ? null : make(p, at, at, Direction.UP);
             } else if (p.pulls()) now = pressing && start != null && amount() > 0 ? make(p, start, start, face) : null;
-            else if (aim != null && !(p == Page.MOSS && ClientBook.book.palette().isEmpty()) && !(pressing && p == Page.PEBBLE && sculpt == Op.CHIP)) { // chipped once in each gesture
+            else if (aim != null && !(p == Page.MOSS && Masks.empty()) && !(pressing && p == Page.PEBBLE && sculpt == Op.CHIP)) { // chipped once in each gesture
                 var at = aim.getBlockPos();
                 now = make(p, p == Page.PLAIN && pressing && start != null ? at.atY(start.getY()) : at, at, aim.getDirection());
             }
@@ -1297,12 +1300,16 @@ final class Gesture {
             if (ClientBook.ticks - soonAt < 3) return;
         }
         if (now != null) letGo = -1;
-        if (java.util.Objects.equals(now, op) && (now == null || ClientBook.changedAt + 1 < ClientBook.ticks)) return;
+        if ((now == null ? op == null : now.same(op)) && (now == null || ClientBook.changedAt + 1 < ClientBook.ticks)) {
+            if (now != null && Masks.has(p)) Masks.around(view(now.a()));
+            return;
+        }
         op = now;
         ghostMesh.touchAll(ghost);
         ghost.clear();
         middle = List.of();
         tide = null;
+        Masks.forget();
         if (now == null) return;
         var land = view(now.a());
         if (now.isLine()) {
@@ -1310,6 +1317,7 @@ final class Gesture {
             if (!path.isEmpty()) Lines.traced(now, land);
         }
         ghost.cells.putAll(cells(now, land).cells);
+        if (Masks.has(p)) Masks.around(land);
         ghostMesh.telling = now.line().mix() > 0 || now.isSheet() || now.type() == Op.Type.MOSS && now.mode() == Op.FADE;
         ghostMesh.touchAll(ghost);
     }
@@ -1323,7 +1331,8 @@ final class Gesture {
             tide = now.tide(land);
             tide.draw(land, got = new BlockMap());
             if (mirror(now.a()) != null) got = Flip.draw(now, land, ClientBook.flip(), ClientBook.side());
-        } else got = Flip.draw(now, land, Lines.own != null ? Lines.own.flip() : ClientBook.flip(), ClientBook.side());
+        } else if (now.type() == Op.Type.MOSS) got = Flip.draw(now.a(), v -> now.apply(v, v == land ? Masks.SPARED : null), land, ClientBook.flip(), ClientBook.side());
+        else got = Flip.draw(now, land, Lines.own != null ? Lines.own.flip() : ClientBook.flip(), ClientBook.side());
         var d = ClientBook.draftAt(now.a());
         if (Lines.own != null) Lines.own.dress().put(got, land, d == null ? new BlockMap() : d.map);
         for (var e : got.cells.long2ObjectEntrySet()) {

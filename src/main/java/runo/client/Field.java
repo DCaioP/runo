@@ -143,6 +143,7 @@ final class Field extends Lesson {
         if (p == Page.MOSS) {
             var sample = new BlockState[]{Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState(), Blocks.PODZOL.defaultBlockState(), Blocks.GRAVEL.defaultBlockState()};
             for (int i = 0; i < 4; i++) land.skin[1 + i * 2][8] = sample[i];
+            land.hut(5, 1); // the brush goes around it
         }
     }
 
@@ -429,7 +430,7 @@ final class Field extends Lesson {
                 land.mirror(way == 2);
             }
             case MOSS -> Plot.around(x1, z1, size, (x, z) -> {
-                if (land.paint[x][z] == null && z < 8 && (way != Op.ONLY || land.skin[x][z] == touched)) land.paint[x][z] = palette.get(belongs(x, z));
+                if (land.paint[x][z] == null && z < 8 && land.ground(x, z) == land.high[x][z] && (way != Op.ONLY || land.skin[x][z] == touched)) land.paint[x][z] = palette.get(belongs(x, z));
             });
             default -> { }
         }
@@ -448,9 +449,9 @@ final class Field extends Lesson {
     private int belongs(int x, int z) {
         int n = palette.size(), h = land.high[x][z], low = Plot.MOST, top = 0, step = 0;
         if (way == Op.BY_HEIGHT) {
-            for (var row : land.high) for (int y : row) {
-                low = Math.min(low, y);
-                top = Math.max(top, y);
+            for (int i = 0; i < Plot.W; i++) for (int k = 0; k < Plot.W; k++) {
+                low = Math.min(low, land.ground(i, k));
+                top = Math.max(top, land.ground(i, k));
             }
             return Math.min(n - 1, (h - low) * n / Math.max(1, top - low + 1));
         }

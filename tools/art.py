@@ -387,6 +387,7 @@ def bump(h, w=9.0): return lambda x, z: 1 + h * math.exp(-(x * x + z * z) / w)
 WALL = {(x, y, z): 's' for x in range(7) for y in range(5) for z in (2, 3)}
 STONE = solid(lambda x, y, z: abs(x) < 3 and abs(z) < 3 and y < 5)
 HOUSE = {**{(x, y, z): 'o' for x in range(1, 6) for z in range(2, 5) for y in range(3)}, **{(x, 3 + i, z): 'c' for x in range(1, 6) for i in range(2) for z in range(2 + i, 5 - i)}, (5, 0, 3): 'n', (5, 1, 3): 'n'}
+COTTAGE = {**{(x, y, z): 'o' for x in range(2, 6) for z in range(1, 5) for y in (1, 2)}, **{(x, 3 + i, z): 'c' for x in range(2, 6) for i in range(2) for z in range(1 + i, 5 - i)}}
 MODES = {
     'brush': {**WALL, **{(x, y, 3): 'm' for x in (2, 3, 4) for y in (1, 2, 3)}}, 'whole': {**WALL, **{(x, y, 3): 'm' for x in range(7) for y in range(5)}},
     'water': {**heights(lambda x, z: 1 if abs(z) < 1.5 else 3), **{(x, 1, z): 'w' for x in range(7) for z in (2, 3, 4)}}, 'dry': heights(lambda x, z: 1 if abs(z) < 1.5 else 3, 'g'),
@@ -438,6 +439,11 @@ MODES = {
     'blend': {**heights(lambda x, z: 1), **{(x, 0, z): 'esn'[min(2, max(0, int((x + (x * 5 + z * 3) % 3 * .8 - .8) * 3 / 7)))] for x in range(7) for z in (2, 3, 4)}},
     'mixed': {**heights(lambda x, z: 1), **{(x, 0, z): 'esn'[(x * 3 + z * 5 + x * z) % 3] for x in range(7) for z in (2, 3, 4)}},
     'sheet': {(x, round((6 - z) * .8), z): 'm' if z in (0, 6) else 's' for x in range(7) for z in range(7)},
+    'mask_auto': {**{(x, 0, z): 'm' for x in range(7) for z in range(7)}, **COTTAGE},
+    'mask_floor_only': {(x, y, z): ('m' if y == h - 1 else 's') for x in range(7) for z in range(7) for h in [5 if x < 2 else 3 if x < 4 else 1] for y in range(h)},
+    'mask_cliff_only': {(x, y, z): ('g' if y == h - 1 and x not in (1, 2, 3) else 'm') for x in range(7) for z in range(7) for h in [5 if x < 2 else 3 if x < 4 else 1] for y in range(h)},
+    'mask_all_of_it': {**{(x, 0, z): 'm' for x in range(7) for z in range(7)}, **{p: 'm' for p in COTTAGE}},
+    'pairs': {(x, y, z): ('s' if x < 3 else 'm') for x in (0, 1, 2, 4, 5, 6) for y in range(3) for z in (2, 3, 4)},
 }
 known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
 assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'

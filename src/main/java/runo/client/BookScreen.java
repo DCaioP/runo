@@ -92,6 +92,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     @Nullable private Choosing choosing;
     /** The ways of the trail, under what the drawing takes. */
     private final Shelf shelf = new Shelf();
+    /** Which block the moss makes of which, in the place of the bill. */
+    private final Pairing pairing = new Pairing();
     /** What else there is to change the blocks of. */
     private final Slips slips = new Slips();
     private List<Slips.Slip> slip = List.of();
@@ -188,6 +190,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         if (s.kind() == Slips.Kind.TOOL) shelf.here();
         search.setValue(""); // it was for the other one
         choosing(s.kind() == Slips.Kind.ALL ? null : asked());
+        pairing.back();
         scroll = 0;
         stood = null;
     }
@@ -591,9 +594,23 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     // ---- drafts and the bill
 
+    /** Whether the leaf on the right is of what the moss does, and not of what is drawn. */
+    private boolean pairs() {
+        return Pairing.there() && (Agenda.tool() || choosing != null && choosing.palette || Agenda.sheet() == null);
+    }
+
     private void drafts(GuiGraphics g, int mx, int my) {
-        if (choosing != null) search.visible = !choosing.idle();
-        if (choosing == null || choosing.idle()) {
+        boolean pairs = pairs();
+        if (!pairs) pairing.back();
+        search.visible = pairing.choosing() || choosing != null && !choosing.idle();
+        if (pairing.choosing()) {
+            pairing.choose(this, g, search, mx, my);
+            word(LEFT, 204, tr("screen.choose.back"), () -> true, () -> {
+                pairing.back();
+                search.setValue("");
+            });
+            word(LEFT + WIDE - font.width(tr("screen.undo")), 204, tr("screen.undo"), () -> true, () -> ClientBook.act(Action.UNDO));
+        } else if (choosing == null || choosing.idle()) {
             if (Agenda.any()) works(g, mx, my);
             else mine(g, mx, my);
         } else {
@@ -603,6 +620,11 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 else choosing(null);
             });
             word(LEFT + WIDE - font.width(tr("screen.undo")), 204, tr("screen.undo"), () -> true, () -> ClientBook.act(Action.UNDO));
+        }
+        if (pairs) {
+            bill.clear();
+            pairing.draw(this, g, mx, my);
+            return;
         }
         bill(g, mx, my);
         if (!Shelf.there()) return;
@@ -887,7 +909,13 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 if (Agenda.tool()) choosing(asked());
                 return true;
             }
-            if (choosing != null && !choosing.idle() && choosing.click(this, mx, my)) {
+            boolean was = pairing.choosing();
+            if (pairs() && pairing.click(this, mx, my, button)) {
+                if (was != pairing.choosing()) search.setValue("");
+                click();
+                return true;
+            }
+            if (!was && choosing != null && !choosing.idle() && choosing.click(this, mx, my)) {
                 click();
                 return true;
             }
@@ -959,6 +987,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         if (readings.containsKey(tab) && readings.get(tab).scroll((int) Math.signum(by))) return true;
         if (readings.containsKey(tab)) turned(readings.get(tab).turn(by > 0 ? -1 : 1));
         else if (tab == Tab.DRAFTS && Shelf.there() && shelf.scroll(this, mx, my, (int) Math.signum(by))) return true;
+        else if (tab == Tab.DRAFTS && pairs() && pairing.scroll(this, mx, my, (int) Math.signum(by))) return true;
         else if (choosing != null && choosing.weigh(this, mx, my, (int) Math.signum(by))) return true;
         else if (choosing != null && mx < leftPos + RIGHT - 4) choosing.scroll(-(int) Math.signum(by));
         else if (tab == Tab.DRAFTS && choosing == null && Agenda.any() && mx < leftPos + RIGHT - 4) Agenda.scroll(-(int) Math.signum(by));
@@ -980,6 +1009,11 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 box.keyPressed(key, scan, mods);
                 return true;
             }
+        if (key == GLFW.GLFW_KEY_ESCAPE && tab == Tab.DRAFTS && pairing.choosing()) {
+            pairing.back();
+            search.setValue("");
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_ESCAPE && choosing != null && !choosing.straight && !brief) {
             choosing(null);
             return true;

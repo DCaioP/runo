@@ -781,25 +781,34 @@
     "t": "runo.guide.paint.7"
    },
    {
-    "r": "rune_seed"
+    "t": "runo.guide.paint.8"
    },
    {
-    "t": "runo.guide.paint.9"
+    "s": "runo.guide.paint.9"
    },
    {
     "t": "runo.guide.paint.10"
    },
    {
-    "t": "runo.guide.paint.11"
+    "r": "rune_seed"
    },
    {
-    "l": "runo.guide.paint.12",
+    "t": "runo.guide.paint.12"
+   },
+   {
+    "t": "runo.guide.paint.13"
+   },
+   {
+    "t": "runo.guide.paint.14"
+   },
+   {
+    "l": "runo.guide.paint.15",
     "to": [
      "blocks"
     ]
    },
    {
-    "l": "runo.guide.paint.13",
+    "l": "runo.guide.paint.16",
     "to": [
      "gradient"
     ]

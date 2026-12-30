@@ -221,6 +221,7 @@ final class WorldView {
             case MOSS -> {
                 if (Gesture.fades()) along(p, shown);
                 else if (aim != null) brush(aim.getBlockPos(), Gesture.size(p), p, shown);
+                Masks.draw(shown);
             }
             case COMPASS -> compass(shown);
             case TRAIL -> brush(aim.getBlockPos(), Gesture.size(Page.TRAIL), Page.TRAIL, shown);

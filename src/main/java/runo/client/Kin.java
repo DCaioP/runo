@@ -75,6 +75,14 @@ final class Kin {
         family = null;
     }
 
+    /** The same, for whoever draws and cannot wait for it: null until it is there. */
+    @Nullable
+    static Family known() {
+        learn();
+        var f = family;
+        return f == null ? null : f.getNow(null);
+    }
+
     static Family family() {
         learn();
         var f = family;

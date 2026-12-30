@@ -640,6 +640,9 @@ GUIDE = [
         t('In that list, or in Drafts, turn the wheel over a block of the mix to have more or less of it: three parts of stone to one of moss, say.', 'Nessa lista, ou em Rascunhos, gire a roda em cima de um bloco da mistura para ter mais ou menos dele: três partes de pedra para uma de musgo, por exemplo.'),
         t('{mode} changes how the mix lies. By height, the first block you picked is at the foot of the land and the last at its top. By slope, the first is for the flat and the last for the cliffs.', '{mode} muda como a mistura se espalha. Por altura, o primeiro bloco escolhido fica no pé do terreno e o último no topo. Por inclinação, o primeiro fica no plano e o último nos paredões.'),
         t('And in place of one kind only: what you touch first is painted, and everything else stays.', 'E só no lugar de um tipo: o que você tocar primeiro é pintado, e todo o resto fica.'),
+        t('The brush keeps to what the stroke began on: on the land, it goes around the houses; on a house, it leaves the land. A thin line shows what stays. Hold {mode} to paint only the ground one walks on, only the slopes, or everything.', 'O pincel fica no que o traço começou: no terreno, ele contorna as casas; numa casa, ele deixa o terreno. Uma linha fina mostra o que fica como está. Segure {mode} para pintar só o chão que se pisa, só a encosta, ou tudo.'),
+        s('To say it block by block, open {blocks}. On the right is each block that is there: click it and choose what it turns into. What has nothing beside it is never painted. With an area marked by the Stake, one click paints all of it.', 'Para dizer bloco por bloco, abra {blocks}. À direita está cada bloco que existe ali: clique nele e escolha no que ele vira. O que não tem nada ao lado nunca é pintado. Com uma área marcada pela Estaca, um clique pinta tudo.'),
+        t('Near the paint, the {hit} only takes back. Far from it, it picks a block, and under the aim it says which one. If it was the wrong one, {undo}.', 'Perto da tinta, o {hit} só apaga. Longe dela, ele escolhe um bloco, e embaixo da mira aparece qual. Se escolheu o errado, {undo}.'),
         r('rune_seed'),
         t('Rune of the Seed: hold the {use} and sweep over bare earth. Grass and wild flowers come up, close together in one place and thin in the next. Each costs its own item, or bone meal.', 'Runa da Semente: segure o {use} e passe a mira na terra nua. Nascem mato e flores do campo, juntos num lugar e ralos no outro. Cada planta custa o item dela, ou farinha de osso.'),
         t('Press the {hit} on a plant to choose it, or {sneak} + {mode} for a list. Saplings keep their distance, so each has room to become a tree. {mode} changes how much is sown.', 'Aperte o {hit} numa planta para escolhê-la, ou {sneak} + {mode} para uma lista. As mudas guardam distância, para cada uma ter espaço de virar árvore. {mode} muda o quanto se semeia.'),
@@ -787,7 +790,38 @@ leaves.sort(key=lambda c: order.index(c['id']))
 assert [c['id'] for c in leaves] == order, 'a chapter that is in the contents and not in the guide'
 assert all(to in order for c in leaves for x in c['body'] for to in x.get('to', [])), 'a line that leads nowhere'
 
-# ---- what the other button is about to do
+# ---- where the moss paints, one block for another, and what the other button is about to do
+w('runo.mask.where', 'Paints: %s', 'Pinta: %s')
+w('runo.mask.0', 'automatic', 'automático')
+w('runo.mask.1', 'only the ground', 'só o chão')
+w('runo.mask.2', 'only the slopes', 'só a encosta')
+w('runo.mask.3', 'everything', 'tudo')
+w('runo.mask.told.0', 'Begun on the land, it leaves the houses alone; begun on a house, the land', 'Começou no terreno, não mexe nas casas; começou numa casa, não mexe no terreno')
+w('runo.mask.told.1', 'What one walks on, and no wall, roof or cliff', 'O que se pisa, sem parede, telhado nem paredão')
+w('runo.mask.told.2', 'Where the land is too steep to walk on', 'Onde o terreno é íngreme demais para andar')
+w('runo.mask.told.3', 'All that the brush touches, houses as well', 'Tudo que o pincel tocar, casas também')
+w('runo.mask.told.pairs', 'The pairs say it, block by block', 'Quem diz são os pares, bloco por bloco')
+w('runo.mask.spared', 'stays', 'fica')
+w('runo.mask.no_shape', 'no such shape: stays', 'não tem essa forma: fica')
+w('runo.pairs.title', 'This turns into that', 'Este vira este')
+w('runo.pairs.on', 'pairs: %s', 'pares: %s')
+w('runo.pairs.only', 'Paints only these', 'Só pinta estes')
+w('runo.pairs.off', 'Kept, not in use', 'Guardado, sem uso')
+w('runo.pairs.none', 'Click a block to begin', 'Clique num bloco para começar')
+w('runo.pairs.turn_on', 'Paint only the pairs', 'Pintar só os pares')
+w('runo.pairs.turn_off', 'Set the pairs aside', 'Deixar os pares de lado')
+w('runo.pairs.clear', 'Forget all the pairs', 'Esquecer todos os pares')
+w('runo.pairs.nothing', 'Nothing to paint here', 'Nada para pintar aqui')
+w('runo.pairs.not_here', 'none here', 'não tem aqui')
+w('runo.pairs.mix', 'the mix', 'a mistura')
+w('runo.pairs.mix.told', 'Some of the mix, as the moss always does', 'Um bloco da mistura, como o musgo sempre faz')
+w('runo.pairs.stays', 'stays', 'fica')
+w('runo.pairs.stays.told', 'It is not painted', 'Não é pintado')
+w('runo.pairs.becomes', 'It turns into', 'Ele vira')
+w('runo.pairs.row.change', 'Click: turn it into something else', 'Clique: virar outra coisa')
+w('runo.pairs.row.stays', 'It is not painted. Click: turn it into something', 'Não é pintado. Clique: virar alguma coisa')
+w('runo.pairs.row.new', 'Click: choose what it turns into', 'Clique: escolher no que ele vira')
+w('runo.pairs.row.drop', 'Right button: let it stay as it is', 'Botão direito: deixar como está')
 w('runo.hud.click.rub', '%s: take back', '%s: apagar')
 w('runo.hud.click.pick', '%s: %s into the mix', '%s: põe %s na mistura')
 w('runo.hud.click.drop', '%s: %s out of the mix', '%s: tira %s da mistura')

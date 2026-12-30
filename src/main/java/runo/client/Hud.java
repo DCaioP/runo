@@ -276,6 +276,7 @@ final class Hud {
         if (p == Page.MOUNTAIN) how = Component.translatable("runo.mode.mountain." + Gesture.heap).append(" · ").append(how);
         if (p == Page.PLAIN && Gesture.plain > 0) how = Modes.of(p).get(Gesture.plain).name().copy().append(" · ").append(how);
         if (p == Page.MOSS && Gesture.moss > 0) how = Component.translatable("runo.mode.moss." + Gesture.moss).append(" · ").append(how);
+        if (p == Page.MOSS && Masks.name() != null) how = how.copy().append(" · ").append(Masks.name());
         if (p == Page.PLUMB && Gesture.fold > 0) how = Component.translatable("runo.mode.plumb." + Gesture.fold);
         else if (Gesture.mirror(mc.player.blockPosition()) != null && (p.op != null || p == Page.PLATE)) { // as a picture: a word would not always have room
             at -= 15;
@@ -390,7 +391,7 @@ final class Hud {
                 yield Component.literal(String.valueOf((int) Math.round(Math.sqrt(Gesture.start().distSqr(aim.getBlockPos()))))).append("  ").append(mix());
             }
             case runo.core.Op.ONLY -> Component.translatable("runo.hud.only", (Gesture.touched == null ? Gesture.seen(aim.getBlockPos()) : Gesture.touched).getBlock().getName());
-            default -> Gesture.seen(aim.getBlockPos()).getBlock().getName(); // many look the same from here
+            default -> Gesture.seen(aim.getBlockPos()).getBlock().getName().append(Masks.says(aim.getBlockPos())); // many look the same from here
         };
         // How far down it goes, where one points: the ones that are pulled and the river say it already, and one layer needs no counting.
         if (Gesture.deep > 1 && !((p.pulls() || p == Page.RIVER) && Gesture.dragging())) {
