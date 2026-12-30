@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- The Trail looks like a way somebody walked. Its line is evened out between the posts, and a path drawn by hand loses the tremble of the hand, but both still begin and end where they were
+  told to. Worn earth grows wider and narrower a few steps at a time instead of being nibbled block by block; a paved path keeps a clean edge and its whole width, also where it goes aslant.
+- A bridge has a whole floor from one bank to the other, with straight ends that lie on the land. Between banks that are not of one height it stays level and comes down at the lower one,
+  without a lonely step in the middle. Its piers stand only where there is nothing under it, evenly, down to the bed, with a beam from one to the other; and an arch has no single block on top.
+- Fences and walls of a mold stay in one piece where the way goes up or down, and make no small pens on the inside of a bend.
+- The molds of the Trail are easy to find and to use. They stand as small models, ready to click, with three new ones: a garden path, a country lane and a town wall. Whatever is chosen can be
+  painted over at once, the place under the pointer shines in the model beside it, and one large button leads back to the world with the Trail set to it. A mold with pillars makes a bridge
+  without another word. Ready made ones take no place in the book until they are used. The way there is told under the pointer for as long as the Trail is in the hand, and is the last picture
+  of the fan of the mode key.
+
 ## 1.0.0 for Minecraft 1.20.1 (Forge)
 
 First release.

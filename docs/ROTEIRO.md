@@ -76,14 +76,20 @@ O material é o bloco em que se começou, ou a mistura escolhida com o botão es
 a viga de uma casa. Parede, caixa e torre descem até o chão onde o terreno cai. A forma para de crescer no lado que a capa aceita, em vez de ser recusada.
 **Trilhas:** a Runa da Trilha faz curva por vários pontos: cada clique finca um poste, clicar de novo no último termina, e segurar o botão desenha à mão livre. O esquerdo, ou o
 desfazer, tira o último poste. O chão fica plano de lado a lado, sobe no máximo meio bloco por bloco andado (nunca íngreme demais para andar) e o barranco vem ao encontro dela.
-Sem bloco escolhido é terra batida, com a borda comida pelo mato, e se paga com terra; ou a mistura do Musgo.
-Ela também vira **ponte** ou **túnel**, e aí só as pontas encostam no chão. A ponte reta fica sobre pilares, um a cada dez blocos; a roda a arqueia (e o arco engrossa onde apoia) ou a deixa
+Sem bloco escolhido é terra batida, com a borda comida pelo mato, e se paga com terra; ou a mistura do Musgo. A linha se suaviza sozinha: passa a até um bloco de cada poste, sem as quinas
+deles, e o traço à mão perde a tremida (`Curve.walked`, `Curve.soft`), mas começa e acaba onde se mandou. A trilha de terra engorda e afina devagar; a de blocos tem borda limpa e largura certa.
+Ela também vira **ponte** ou **túnel**, e aí só as pontas encostam no chão. O piso da ponte é inteiro de uma ponta à outra: deita na terra das margens
+(o que é construído fica) e, se uma margem é até dois blocos mais alta, a ponte vai no nível dela e desce logo na outra ponta, sem degrau solto no meio (`Curve.floor`). A ponte reta fica
+sobre pilares com uma viga por cima, a cada dez blocos no máximo, contados só onde há vão, e eles vão até o fundo; a roda a arqueia (e o arco engrossa onde apoia) ou a deixa
 pender, sem passar de um degrau por bloco. O túnel é uma abóbada: fecha a água, a lava e o cascalho que encontrar, tapa o chão onde houver caverna e, com blocos escolhidos, é revestido inteiro.
 Sem escolher, os dois usam pedregulho, ou o bloco em que o primeiro poste foi fincado, se não for do terreno.
 **Moldes:** como a trilha é feita também se desenha (`Mold`, `MoldScreen`; agachar + tecla de modo). O molde é um pedaço de caminho visto de trás, pintado bloco por bloco: até 11 de largura,
 9 de altura (6 acima do piso, 2 abaixo) e 16 de comprimento, e a trilha o repete do primeiro poste ao último, no chão, por cima ou por dentro, seguindo as curvas (`Cast`). Numa curva cada
 poste aparece uma vez só por repetição, o piso não fura e a cerca não se parte. O que está marcado como pilar desce até o chão embaixo da ponte. A roda alarga: o meio se repete e as bordas
-continuam as mesmas. O livro guarda doze, cinco já prontos, e lê um do mundo pela área da Estaca. Só entra bloco que um item paga e que não guarda nada dentro; cada um é cobrado.
+continuam as mesmas. O livro guarda doze, cinco já dentro dele e mais três prontos na tela (jardim, estrada de sítio, muralha), e lê um do mundo pela área da Estaca. Só entra bloco que um item paga e que não guarda nada dentro; cada um é cobrado.
+Onde o caminho sobe um degrau, a cerca ou o muro sobe junto e não se parte. A tela mostra todos em miniatura, com a trilha simples em primeiro; os prontos (`Mold.examples`) só ocupam lugar no
+livro quando são usados ou pintados por cima. Pintar vale na hora, e o que está escolhido quando ela fecha é o que a trilha faz dali em diante: quem tem pilar vira ponte sozinho, a mina vira
+túnel, e quem não tem volta ao chão, a não ser que a pessoa já tenha mexido no modo. Abre-se por agachar + tecla de modo, pela última figura do leque da tecla de modo, ou pelo livro.
 **Meio degrau:** a Ladeira, a Trilha no chão e a ponte têm um modo em meio degrau (`Steps`): laje onde o chão fica meio bloco mais alto e escada onde a laje não basta, para subir andando, sem pular. O material é o que foi escolhido, contanto que exista laje dele (o nome diz: `oak_planks`, `oak_slab`, `oak_stairs`, em qualquer mod); sem escolha, é o bloco onde a rampa começa, ou pedregulho se for terra. Lajes e escadas são pagas como qualquer bloco.
 **Semear:** a Runa da Semente planta onde a terra está nua e a planta pega: mato e flores em manchas, juntas num lugar e ralas no outro, e mudas com distância entre elas. O mesmo lugar recebe
 sempre a mesma planta, então passar duas vezes é igual a uma. Mato e flor comum se pagam com o próprio item ou com farinha de osso, que é como o jogo os faz nascer; mudas e plantas raras, só
