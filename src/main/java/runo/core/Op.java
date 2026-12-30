@@ -28,14 +28,15 @@ import java.util.List;
  * @param radius brush radius, when there is no selection around {@code a}; how thick a shape is, 0 when it is full
  * @param mode   which of the ways of the rune, for those with many: the {@link Shape.Kind} of the compass
  * @param alt    the rune's second mode
- * @param path   the points a trail goes through, from {@code a} to {@code b}
+ * @param path   the points a trail goes through, or a line or a wall of the compass, from {@code a} to {@code b}; for a river, those between them
  * @param erase  takes back what is drawn under the brush, instead of drawing
  * @param only   paint nothing but this kind of block; for the moss
  * @param mold   how the trail is made, when somebody said how; {@code radius} is then how much wider it is than that, to each side
+ * @param line   how it goes from point to point, for what is drawn along a line
  */
 public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt,
                  @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path, @Nullable BlockState only,
-                 @Nullable Mold mold) {
+                 @Nullable Mold mold, Line line) {
     public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL, SEED, RAIN, TIDE }
 
     /** What the plain does: brings all to one height, or to the nearest of many, so many blocks apart; or to one height, but only what is over it, or only what is under it. */
@@ -51,7 +52,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     /** How hard it rains; or, instead of rain, a landslide. */
     public static final int DRIZZLE = 0, SHOWER = 1, STORM = 2, SLIDE = 3;
     /** How the moss lays its mix: here and there, from the foot of the land to its top, from the flat to the cliffs, or here and there in place of one kind of block. */
-    public static final int MIXED = 0, BY_HEIGHT = 1, BY_SLOPE = 2, ONLY = 3;
+    public static final int MIXED = 0, BY_HEIGHT = 1, BY_SLOPE = 2, ONLY = 3, FADE = 4;
     /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
     public static final int POLISH = 0, CARVE = 1, GROW = 2, CHIP = 3;
     public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PATH = 24;
@@ -62,6 +63,10 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         palette = List.copyOf(palette.subList(0, Math.min(palette.size(), Mix.MOST)));
         path = List.copyOf(path.subList(0, Math.min(path.size(), MAX_PATH)));
         if (type != Type.TRAIL || mold != null && mold.isEmpty()) mold = null;
+    }
+
+    public Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt, @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path, @Nullable BlockState only, @Nullable Mold mold) {
+        this(type, a, b, face, amount, radius, mode, alt, selection, palette, erase, path, only, mold, Line.PLAIN);
     }
 
     public Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt, @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path, @Nullable BlockState only) {
@@ -94,13 +99,14 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         buf.writeCollection(path, FriendlyByteBuf::writeBlockPos);
         buf.writeVarInt(only == null ? -1 : Block.getId(only));
         buf.writeNullable(mold, (f, m) -> m.write(f));
+        buf.writeVarInt(line.style()).writeVarInt(line.held()).writeVarInt(line.mix()).writeVarInt(line.split());
     }
 
     public static Op read(FriendlyByteBuf buf) {
         return new Op(buf.readEnum(Type.class), buf.readBlockPos(), buf.readBlockPos(), buf.readEnum(Direction.class),
                 buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), readBox(buf),
                 buf.readCollection(n -> new ArrayList<>(Math.min(n, Mix.MOST)), f -> Block.stateById(f.readVarInt())), buf.readBoolean(),
-                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PATH)), FriendlyByteBuf::readBlockPos), readKind(buf), buf.readNullable(Mold::read));
+                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PATH)), FriendlyByteBuf::readBlockPos), readKind(buf), buf.readNullable(Mold::read), new Line(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
     }
 
     @Nullable
@@ -117,6 +123,54 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     @Nullable
     public static BoundingBox readBox(FriendlyByteBuf buf) {
         return buf.readBoolean() ? BoundingBox.fromCorners(buf.readBlockPos(), buf.readBlockPos()) : null;
+    }
+
+    /** Whether it is drawn along a line, whose points can be taken and moved afterwards. */
+    public boolean isLine() {
+        return !erase && (type == Type.TRAIL || type == Type.RIVER || type == Type.COMPASS && Shape.Kind.of(mode).strung());
+    }
+
+    /** All the points it goes through. */
+    public List<BlockPos> points() {
+        if (type != Type.RIVER) return path.size() > 1 ? path : List.of(a, b);
+        var all = new ArrayList<BlockPos>();
+        all.add(a);
+        all.addAll(path);
+        if (path.isEmpty() || path.get(path.size() - 1).distManhattan(b) > 1) all.add(b);
+        return all;
+    }
+
+    /** The same line through other points. */
+    public Op through(List<BlockPos> points, Line how) {
+        var a = points.get(0);
+        var b = points.get(points.size() - 1);
+        return new Op(type, a, b, face, amount, radius, mode, alt, selection, palette, erase, type == Type.RIVER ? points.subList(1, Math.max(1, points.size() - 1)) : points, only, mold, how);
+    }
+
+    private boolean loops() {
+        return line.loop() && (isSheet() ? line.split() : points().size()) > 2;
+    }
+
+    /** The middle of a line as it will be, {@code {x, height, z}} at each step, and at which of them its points are. */
+    public Curve.Run thread(View v) {
+        if (type == Type.TRAIL) return walk(v);
+        var points = points();
+        if (type == Type.COMPASS) {
+            var kind = Shape.Kind.of(mode);
+            var r = isSheet() ? Loft.lines(chain(), line) : Shape.trace(chain(), kind != Shape.Kind.LINE ? 0 : alt ? -amount : amount, line);
+            return new Curve.Run(r.line().stream().map(q -> new double[]{q[0] + a.getX(), q[2] + a.getY(), q[1] + a.getZ()}).toList(), r.at());
+        }
+        var course = bed();
+        var gone = Curve.gone(course.line());
+        var high = Curve.pass(java.util.Arrays.stream(course.at()).mapToDouble(i -> gone[i]).toArray(), points.stream().mapToDouble(BlockPos::getY).toArray(), gone, loops() ? gone[gone.length - 1] : 0, true);
+        var out = new ArrayList<double[]>();
+        for (int i = 0; i < gone.length; i++) out.add(new double[]{course.line().get(i)[0], high[i], course.line().get(i)[1]});
+        return new Curve.Run(out, course.at());
+    }
+
+    /** The points of a line of the compass, told from the first one. */
+    private List<double[]> chain() {
+        return points().stream().map(p -> new double[]{p.getX() - a.getX(), p.getZ() - a.getZ(), p.getY() - a.getY()}).toList();
     }
 
     /** The second mode of sprout and well: not what the brush covers, but the whole face, everything flush with the block that was grabbed. */
@@ -297,7 +351,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         }
         var of = type == Type.SLOPE && mode == STEPS ? stepped(v) : null;
         if (of != null) {
-            tread(v, out, p, p.now.clone(), p.in, of);
+            tread(v, out, p, p.now.clone(), p.in, of, null);
             return;
         }
         settle(v, out, p, type == Type.MOUNTAIN && mode != DUNE);
@@ -310,30 +364,35 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         return !of.isEmpty() ? of : palette.isEmpty() ? List.of(Steps.of(Blocks.COBBLESTONE.defaultBlockState())) : null;
     }
 
-    /** Brings the land to those heights and paves it: whole blocks, slabs where it is half a block higher, and stairs where a slab is not enough. */
-    private static void tread(View v, BlockMap out, Patch p, double[] high, boolean[] on, List<Steps> of) {
+    /**
+     * Brings the land to those heights and paves it: whole blocks, slabs where it is half a block higher, and stairs where a slab is not enough.
+     *
+     * @param part how far along the way each column is, from 0 to 1
+     */
+    private void tread(View v, BlockMap out, Patch p, double[] high, boolean[] on, List<Steps> of, @Nullable double[] part) {
         var f = new Steps.Floor(high, on, p.w);
         for (int i = 0; i < high.length; i++) if (on[i]) p.now[i] = f.ground(i);
         settle(v, out, p, false);
         for (int i = 0; i < high.length; i++) {
             if (!on[i] || p.old[i] == Terrain.NONE) continue;
             int x = p.x(i), z = p.z(i), y = f.at[i], low = f.ground(i);
+            double at = part == null ? 0 : part[i];
             if (low < v.minY() || y > v.maxY()) continue;
             if (low == p.old[i]) Terrain.clearGrowth(v, out, x, low, z);
             if (low < y) { // nobody sees what is under it: earth will do, but it has to be a whole block
                 var g = v.get(x, low, z);
                 long k = BlockPos.asLong(x, low, z);
                 if (Terrain.isGround(g) && Block.isShapeFullBlock(g.getCollisionShape(v.level, BlockPos.of(k)))) out.remove(k);
-                else if (out.get(k) == null) out.put(k, mixed(of, x, low, z).whole(), false);
+                else if (out.get(k) == null) out.put(k, pick(of, at, x, low, z).whole(), false);
                 else out.put(k, Terrain.under(out.get(k)), false);
             }
-            for (int r = f.before[i] + 1; r < y; r++) out.put(x, r, z, mixed(of, x, r, z).whole(), false);
-            piece(out, of, f, i, x, y, z);
+            for (int r = f.before[i] + 1; r < y; r++) out.put(x, r, z, pick(of, at, x, r, z).whole(), false);
+            piece(out, of, at, f, i, x, y, z);
         }
     }
 
-    private static void piece(BlockMap out, List<Steps> of, Steps.Floor f, int i, int x, int y, int z) {
-        var s = mixed(of, x, y, z);
+    private void piece(BlockMap out, List<Steps> of, double part, Steps.Floor f, int i, int x, int y, int z) {
+        var s = pick(of, part, x, y, z);
         out.put(x, y, z, f.half[i] ? s.slab() : f.rise[i] != null ? s.rising(f.rise[i]) : s.whole(), false);
     }
 
@@ -542,6 +601,10 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     private void paint(View v, BlockMap out) {
         if (palette.isEmpty()) return;
+        if (mode == FADE) {
+            fade(v, out);
+            return;
+        }
         boolean sel = selection != null && selection.isInside(a);
         var r = sel ? selection : new BoundingBox(a.getX() - radius, a.getY() - radius, a.getZ() - radius, a.getX() + radius, a.getY() + radius, a.getZ() + radius);
         var land = mode == BY_SLOPE ? new Patch(v, r.minX(), r.minZ(), r.maxX(), r.maxZ(), 2, a.getY()) : null;
@@ -558,6 +621,41 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                     if (s != pick) out.put(x, y, z, pick, false);
                 }
             }
+    }
+
+    /**
+     * From the first block of the mix to the last, on the way from one place to the other: what is as near to it as the brush is wide, or all that is marked.
+     * On the land it goes by columns, over bumps and down cliffs; and where it climbs more than it goes ahead, as up a wall, by what is near.
+     */
+    private void fade(View v, BlockMap out) {
+        double dx = b.getX() - a.getX(), dy = b.getY() - a.getY(), dz = b.getZ() - a.getZ(), all = dx * dx + dy * dy + dz * dz, wide = radius + 0.5;
+        if (all == 0) return;
+        boolean sel = selection != null && selection.isInside(a), wall = Math.abs(dy) > Math.hypot(dx, dz);
+        var r = sel ? selection : new BoundingBox(Math.min(a.getX(), b.getX()) - radius, Math.min(a.getY(), b.getY()) - radius, Math.min(a.getZ(), b.getZ()) - radius,
+                Math.max(a.getX(), b.getX()) + radius, Math.max(a.getY(), b.getY()) + radius, Math.max(a.getZ(), b.getZ()) + radius);
+        for (int x = r.minX(); x <= r.maxX(); x++)
+            for (int z = r.minZ(); z <= r.maxZ(); z++) {
+                if (!v.loaded(x, z)) continue;
+                if (sel || wall) {
+                    for (int y = Math.max(r.minY(), v.minY()); y <= Math.min(r.maxY(), v.maxY()); y++) {
+                        double t = Mth.clamp(((x - a.getX()) * dx + (y - a.getY()) * dy + (z - a.getZ()) * dz) / all, 0, 1);
+                        if (!sel && Curve.far(new double[]{x, y, z}, new double[]{a.getX() + t * dx, a.getY() + t * dy, a.getZ() + t * dz}) > wide) continue;
+                        if (Terrain.isGround(v.get(x, y, z)) && exposed(v, x, y, z)) shade(v, out, t, x, y, z);
+                    }
+                    continue;
+                }
+                double near = HeightMath.along(a.getX(), a.getZ(), b.getX(), b.getZ(), x, z);
+                if (Math.hypot(x - a.getX() - near * dx, z - a.getZ() - near * dz) > wide) continue;
+                int y = Terrain.surface(v, x, z, (int) Math.round(a.getY() + near * dy));
+                if (y == Terrain.NONE) continue;
+                for (; y >= r.minY() && Terrain.isGround(v.get(x, y, z)) && exposed(v, x, y, z); y--)
+                    shade(v, out, Mth.clamp(((x - a.getX()) * dx + (y - a.getY()) * dy + (z - a.getZ()) * dz) / all, 0, 1), x, y, z);
+            }
+    }
+
+    private void shade(View v, BlockMap out, double part, int x, int y, int z) {
+        var pick = Blend.pick(palette, part, amount, x, y, z);
+        if (v.get(x, y, z) != pick) out.put(x, y, z, pick, false);
     }
 
     /** In degrees, over a few blocks: a step of one is no cliff. */
@@ -632,6 +730,16 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     /** Which of the blocks of a mix goes there: always the same one for the same place, and the same ones close together. */
     private static <S> S mixed(List<S> of, int x, int y, int z) {
         return of.get((int) (HeightMath.noise(x * 0.71 + y * 0.37, z * 0.71 - y * 0.29, 977) * 7919) % of.size());
+    }
+
+    /** Whether both of the lines are there that a sheet goes between: then the points from {@link Line#split} on are of the second. */
+    public boolean isSheet() {
+        return type == Type.COMPASS && Shape.Kind.of(mode) == Shape.Kind.SHEET && line.split() > 0 && line.split() < path.size();
+    }
+
+    /** The same along a line: when it goes from one of them to the next, it is how far along it is that says which. Around a loop it goes there and comes back. */
+    private <S> S pick(List<S> of, double part, int x, int y, int z) {
+        return line.mix() == 0 ? mixed(of, x, y, z) : Blend.pick(of, loops() && !isSheet() ? 1 - Math.abs(2 * part - 1) : part, line.mix(), x, y, z);
     }
 
     private static boolean exposed(View v, int x, int y, int z) {
@@ -728,24 +836,30 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         var of = stuff(v);
         boolean stands = kind.stands() && face == Direction.UP;
         var foot = new java.util.HashMap<Long, Integer>();
-        Shape.each(kind, b.getX() - a.getX(), b.getY() - a.getY(), b.getZ() - a.getZ(), amount, radius, alt, (dx, dy, dz) -> {
+        var parts = new java.util.HashMap<Long, Double>();
+        Shape.Part cell = (dx, dy, dz, part) -> {
             int x = a.getX() + dx, y = a.getY() + dy, z = a.getZ() + dz;
             if (!v.loaded(x, z)) return;
-            put(v, out, of, x, y, z);
-            if (stands) foot.merge(BlockPos.asLong(x, 0, z), y, Math::min);
-        });
+            put(v, out, of, part, x, y, z);
+            if (!stands) return;
+            foot.merge(BlockPos.asLong(x, 0, z), y, Math::min);
+            parts.put(BlockPos.asLong(x, 0, z), part);
+        };
+        if (isSheet()) Loft.each(chain().subList(0, line.split()), chain().subList(line.split(), path.size()), alt ? -amount : amount, radius, line, cell);
+        else if (isLine() && (path.size() > 2 || line.dashed() || line.mix() > 0)) Shape.chain(kind == Shape.Kind.SHEET ? Shape.Kind.LINE : kind, chain(), kind == Shape.Kind.SHEET ? 0 : amount, radius, alt, line, cell);
+        else Shape.each(kind, b.getX() - a.getX(), b.getY() - a.getY(), b.getZ() - a.getZ(), amount, radius, alt, (x, y, z) -> cell.at(x, y, z, 0));
         foot.forEach((k, y) -> {
             int x = BlockPos.getX(k), z = BlockPos.getZ(k), low = y - 1;
             while (low > y - FOOT && low >= v.minY() && !Terrain.isGround(v.get(x, low, z))) low--;
-            if (Terrain.isGround(v.get(x, low, z))) for (int i = low + 1; i < y; i++) put(v, out, of, x, i, z);
+            if (Terrain.isGround(v.get(x, low, z))) for (int i = low + 1; i < y; i++) put(v, out, of, parts.get(k), x, i, z);
         });
     }
 
-    private static void put(View v, BlockMap out, List<BlockState> of, int x, int y, int z) {
+    private void put(View v, BlockMap out, List<BlockState> of, double part, int x, int y, int z) {
         if (y < v.minY() || y > v.maxY()) return;
         var there = v.get(x, y, z);
         if (!Terrain.isOpen(there) && !Terrain.isGrowth(there) || there.is(net.minecraft.tags.BlockTags.LOGS)) return;
-        out.put(x, y, z, mixed(of, x, y, z), false);
+        out.put(x, y, z, pick(of, part, x, y, z), false);
         // The other half of a tall plant goes with it, unless a block comes there too.
         for (int i = y + 1; i < y + 4 && v.get(x, i, z).getBlock() instanceof net.minecraft.world.level.block.BushBlock; i++) if (!out.cells.containsKey(BlockPos.asLong(x, i, z))) out.put(x, i, z, BlockMap.AIR, false);
     }
@@ -913,44 +1027,93 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     /** The middle of the trail, {@code {x, height of the ground, z}} at each step; over the ground there is one more, 1 where it is over deep water. */
     public List<double[]> middle(View v) {
-        var points = new ArrayList<double[]>();
-        for (var p : path.size() > 1 ? path : List.of(a, b)) points.add(new double[]{p.getX(), p.getZ()});
-        var line = Curve.walked(points);
-        if (span(mode) != GROUND) { // only its ends rest on something: from one to the other it goes straight, or in an arch
-            var out = new ArrayList<double[]>();
-            double all = Curve.length(line), gone = 0, arch = span(mode) == BRIDGE ? Math.min(amount, bend(all, b.getY() - a.getY())) * (alt ? -1 : 1) : 0;
+        return walk(v).line();
+    }
+
+    private Curve.Run walk(View v) {
+        var points = points();
+        boolean loop = loops();
+        var flat = points.stream().map(p -> new double[]{p.getX(), p.getZ()}).toList();
+        var way = line.straight() ? Curve.run(flat, true, loop) : Curve.walked(flat, loop);
+        var over = way.line();
+        double[] gone = Curve.gone(over), high = new double[gone.length];
+        double all = gone[gone.length - 1];
+        // What somebody raised is as high as they said, and so are the ends of whatever goes over nothing.
+        var at = new ArrayList<Double>();
+        var tall = new ArrayList<Double>();
+        boolean ground = span(mode) == GROUND, set = shaped();
+        var deep = new boolean[high.length];
+        if (!ground) for (int i = 0; i < points.size(); i++) {
+            if (i == 0 || i == points.size() - 1 || line.holds(i)) mark(at, tall, gone[way.at()[i]], points.get(i).getY());
+        }
+        if (!ground && set) high = Curve.pass(array(at), array(tall), gone, loop ? all : 0, line.straight());
+        else if (!ground) { // only its ends rest on something: from one to the other it goes straight, or in an arch
+            double arch = arched(all) * (alt ? -1 : 1);
             if (arch != 0) for (int pass = 0; pass < 3; pass++) { // its crest is as high as a whole block, or it would have a lonely one on top
                 double crest = arch(0, arch);
                 for (double u = 0; u <= 1; u += 0.01) crest = alt ? Math.min(crest, arch(u, arch)) : Math.max(crest, arch(u, arch));
                 arch += Math.round(crest) - crest;
             }
-            for (int i = 0; i < line.size(); i++) {
-                if (i > 0) gone += Curve.far(line.get(i - 1), line.get(i));
-                double h = arch == 0 && span(mode) == BRIDGE ? Curve.floor(a.getY(), b.getY(), gone, all) : arch(all == 0 ? 0 : gone / all, arch);
-                out.add(new double[]{line.get(i)[0], h, line.get(i)[1]});
+            for (int i = 0; i < high.length; i++) high[i] = arch == 0 && span(mode) == BRIDGE ? Curve.floor(a.getY(), b.getY(), gone[i], all) : arch(all == 0 ? 0 : gone[i] / all, arch);
+        } else {
+            var land = new double[over.size()];
+            int ref = a.getY();
+            for (int i = 0; i < land.length; i++) {
+                int x = (int) Math.round(over.get(i)[0]), z = (int) Math.round(over.get(i)[1]), y = Terrain.surface(v, x, z, ref);
+                if (y == Terrain.NONE) y = ref;
+                int bed = y;
+                while (y < v.maxY() && v.get(x, y + 1, z).getFluidState().is(net.minecraft.tags.FluidTags.WATER)) y++; // over water it goes at its height
+                deep[i] = y - bed >= DEEP;
+                land[i] = ref = y;
             }
-            return out;
+            banks(deep);
+            for (int i = 0; i < land.length; i++) if (deep[i]) land[i]++; // a floor is over the water, and not in it
+            high = Curve.around(over, land, loop, (l, h) -> Curve.grade(l, h, CLIMB));
+            if (line.held() != 0) { // the land comes up to what was raised, and goes down with what was sunk
+                for (int i = 0; i < points.size(); i++) mark(at, tall, gone[way.at()[i]], line.holds(i) ? points.get(i).getY() - high[way.at()[i]] : 0);
+                var more = Curve.pass(array(at), array(tall), gone, loop ? all : 0, line.straight());
+                for (int i = 0; i < high.length; i++) high[i] += more[i];
+                high = Curve.around(over, high, loop, (l, h) -> Curve.eased(l, h, 1));
+            }
+            // Level from bank to bank: what it has to climb it climbs before the water.
+            var least = new double[land.length];
+            for (int i = 0; i < least.length; i++) least[i] = deep[i] ? land[i] : Double.NEGATIVE_INFINITY;
+            for (int lap = 0; lap < (loop ? 2 : 1); lap++) {
+                if (loop) least[0] = least[least.length - 1] = Math.max(least[0], least[least.length - 1]);
+                for (int i = 1; i < least.length; i++) least[i] = Math.max(least[i], least[i - 1] - CLIMB * Curve.far(over.get(i - 1), over.get(i)));
+                for (int i = least.length - 2; i >= 0; i--) least[i] = Math.max(least[i], least[i + 1] - CLIMB * Curve.far(over.get(i), over.get(i + 1)));
+            }
+            for (int i = 0; i < high.length; i++) high[i] = Math.max(high[i], least[i]);
         }
-        var land = new double[line.size()];
-        var deep = new boolean[land.length];
-        int ref = a.getY();
-        for (int i = 0; i < land.length; i++) {
-            int x = (int) Math.round(line.get(i)[0]), z = (int) Math.round(line.get(i)[1]), y = Terrain.surface(v, x, z, ref);
-            if (y == Terrain.NONE) y = ref;
-            int bed = y;
-            while (y < v.maxY() && v.get(x, y + 1, z).getFluidState().is(net.minecraft.tags.FluidTags.WATER)) y++; // over water it goes at its height
-            deep[i] = y - bed >= DEEP;
-            land[i] = ref = y;
-        }
-        banks(deep);
-        for (int i = 0; i < land.length; i++) if (deep[i]) land[i]++; // a floor is over the water, and not in it
-        var high = Curve.grade(line, land, CLIMB);
-        for (int i = 0; i < land.length; i++) if (deep[i]) high[i] = Math.max(high[i], land[i]); // level from bank to bank: what it has to climb it climbs before the water
-        for (int i = 1; i < land.length; i++) high[i] = Math.max(high[i], high[i - 1] - CLIMB * Curve.far(line.get(i - 1), line.get(i)));
-        for (int i = land.length - 2; i >= 0; i--) high[i] = Math.max(high[i], high[i + 1] - CLIMB * Curve.far(line.get(i), line.get(i + 1)));
         var out = new ArrayList<double[]>();
-        for (int i = 0; i < land.length; i++) out.add(new double[]{line.get(i)[0], high[i], line.get(i)[1], deep[i] ? 1 : 0});
-        return out;
+        for (int i = 0; i < high.length; i++) out.add(ground ? new double[]{over.get(i)[0], high[i], over.get(i)[1], deep[i] ? 1 : 0} : new double[]{over.get(i)[0], high[i], over.get(i)[1]});
+        return new Curve.Run(out, way.at());
+    }
+
+    /** Whether a way that goes over nothing has more to say of its heights than its two ends. */
+    private boolean shaped() {
+        boolean some = loops();
+        for (int i = 1; i < path.size() - 1; i++) some |= line.holds(i);
+        return some;
+    }
+
+    /** How far the middle of a bridge that long is from straight, up or down. */
+    private int arched(double length) {
+        return span(mode) != BRIDGE || shaped() ? 0 : Math.min(amount, bend(length, b.getY() - a.getY()));
+    }
+
+    /** One more place where the height is known; none two times. */
+    private static void mark(List<Double> at, List<Double> tall, double gone, double high) {
+        if (!at.isEmpty() && gone - at.get(at.size() - 1) < 1e-6) {
+            if (high != 0) tall.set(tall.size() - 1, high);
+            return;
+        }
+        at.add(gone);
+        tall.add(high);
+    }
+
+    private static double[] array(List<Double> l) {
+        return l.stream().mapToDouble(Double::doubleValue).toArray();
     }
 
     /** The height of an arch from one end to the other, so far along it from 0 to 1, that is so much higher in its middle than a straight one. */
@@ -972,10 +1135,10 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         if ((long) (x1 - x0) * (z1 - z0) > 512 * 512) return; // no cover allows it, and it would be long work for nothing
         var p = new Patch(v, x0, z0, x1, z1, 1, a.getY());
         if (mold != null) {
-            cast(v, out, p, mid, new Cast(mold, radius, mid, pad, p.x0, p.z0, p.w, p.d));
+            cast(v, out, p, mid, new Cast(mold, radius, mid, pad, p.x0, p.z0, p.w, p.d, loops()));
             return;
         }
-        var l = new Lane(mid, pad, p.x0, p.z0, p.w, p.d);
+        var l = new Lane(mid, pad, p.x0, p.z0, p.w, p.d, loops());
         if (span(mode) == BRIDGE) {
             bridge(v, out, p, mid, l, null);
             return;
@@ -983,7 +1146,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         if (mode == TUNNEL) {
             var top = new int[l.far.length];
             for (int i = 0; i < top.length; i++) top[i] = vault(l.far[i], radius);
-            tunnel(v, out, p, l.high, top, stuff(v), !palette.isEmpty());
+            tunnel(v, out, p, l.high, top, stuff(v), !palette.isEmpty(), l.parts());
             return;
         }
         var steps = mode == STEPPED_GROUND ? stepped(v) : null;
@@ -991,6 +1154,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         var off = new double[l.far.length];
         for (int i = 0; i < off.length; i++) off[i] = l.far[i] - (earth ? worn(p.x(i), p.z(i)) : edge());
         var on = tidy(off, p.w);
+        if (line.dashed()) for (int i = 0; i < on.length; i++) on[i] &= line.on(l.gone[i], l.all, loops());
         var deep = new boolean[off.length];
         boolean wet = false;
         for (int i = 0; i < off.length; i++) {
@@ -1005,14 +1169,14 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             p.now[i] = Mth.clamp(p.old[i], h - beside, h + beside);
             p.in[i] = true;
         }
-        if (steps != null) tread(v, out, p, l.high, on, steps);
+        if (steps != null) tread(v, out, p, l.high, on, steps, l.parts());
         else {
             settle(v, out, p, false);
             for (int i = 0; i < off.length; i++) {
                 if (!on[i]) continue;
                 int x = p.x(i), z = p.z(i), y = (int) p.now[i];
                 if (y == p.old[i]) Terrain.clearGrowth(v, out, x, y, z);
-                out.put(x, y, z, earth ? Blocks.DIRT_PATH.defaultBlockState() : mixed(palette, x, y, z), false);
+                out.put(x, y, z, earth ? Blocks.DIRT_PATH.defaultBlockState() : pick(palette, l.part(i), x, y, z), false);
             }
         }
         if (wet) bridge(v, out, p, mid, l, deep);
@@ -1027,7 +1191,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         final double all;
         final boolean[] past;
 
-        Lane(List<double[]> mid, int pad, int x0, int z0, int w, int d) {
+        Lane(List<double[]> mid, int pad, int x0, int z0, int w, int d, boolean loop) {
             far = new double[w * d];
             high = new double[far.length];
             gone = new double[far.length];
@@ -1048,11 +1212,22 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                         high[i] = Mth.lerp(in, a[1], b[1]);
                         gone[i] = run + in * l;
                         step[i] = in > 0.5 ? k + 1 : k;
-                        past[i] = k == 0 && t * l < -0.5 - 1e-6 || k == last && (t - 1) * l > 0.5 + 1e-6;
+                        past[i] = !loop && (k == 0 && t * l < -0.5 - 1e-6 || k == last && (t - 1) * l > 0.5 + 1e-6);
                     }
                 run += l;
             }
             all = run;
+        }
+
+        /** How far along it a column is, from 0 to 1. */
+        double part(int i) {
+            return all < 1e-9 ? 0 : gone[i] / all;
+        }
+
+        double[] parts() {
+            var out = new double[gone.length];
+            for (int i = 0; i < out.length; i++) out[i] = part(i);
+            return out;
         }
     }
 
@@ -1085,14 +1260,23 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     private static final int ROOM = 3, SPAN = 10;
 
     /** Puts a block where there is nothing firm yet. */
-    private static void lay(View v, BlockMap out, List<BlockState> of, int x, int y, int z) {
-        if (y >= v.minY() && y <= v.maxY() && v.loaded(x, z) && !Terrain.isGround(v.get(x, y, z))) out.put(x, y, z, mixed(of, x, y, z), false);
+    private void lay(View v, BlockMap out, List<BlockState> of, double part, int x, int y, int z) {
+        if (y >= v.minY() && y <= v.maxY() && v.loaded(x, z) && !Terrain.isGround(v.get(x, y, z))) out.put(x, y, z, pick(of, part, x, y, z), false);
     }
 
     /** What does not fall, of what a floor over nothing is to be made of. */
-    private static List<BlockState> firm(List<BlockState> of) {
-        var firm = of.stream().filter(s -> !(s.getBlock() instanceof net.minecraft.world.level.block.FallingBlock)).toList();
-        return firm.isEmpty() ? List.of(Blocks.COBBLESTONE.defaultBlockState()) : firm;
+    private List<BlockState> firm(List<BlockState> of) {
+        var firm = of.stream().filter(s -> !falls(s)).toList();
+        if (firm.isEmpty()) return List.of(Blocks.COBBLESTONE.defaultBlockState());
+        if (line.mix() == 0 || firm.size() == of.size()) return firm;
+        var out = new ArrayList<BlockState>(); // each has its stretch of the way: the one of what falls goes to its neighbour
+        for (int i = 0; i < of.size(); i++)
+            for (int far = 0; out.size() <= i; far++) for (int n : new int[]{i - far, i + far}) if (out.size() <= i && n >= 0 && n < of.size() && !falls(of.get(n))) out.add(of.get(n));
+        return out;
+    }
+
+    private static boolean falls(BlockState s) {
+        return s.getBlock() instanceof net.minecraft.world.level.block.FallingBlock;
     }
 
     /**
@@ -1102,12 +1286,12 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
      */
     private void bridge(View v, BlockMap out, Patch p, List<double[]> mid, Lane l, @Nullable boolean[] only) {
         var of = firm(stuff(v));
-        int arch = only != null ? 0 : Math.min(amount, bend(l.all, b.getY() - a.getY()));
+        int arch = only != null ? 0 : arched(l.all);
         var steps = mode == STEPPED_BRIDGE || mode == STEPPED_GROUND ? stepped(v) : null;
         var off = new double[l.far.length];
         for (int i = 0; i < off.length; i++) off[i] = l.past[i] ? BANK : l.far[i] - edge();
         var on = tidy(off, p.w);
-        for (int i = 0; i < on.length; i++) on[i] &= !l.past[i] && v.loaded(p.x(i), p.z(i)) && (only == null || only[i]);
+        for (int i = 0; i < on.length; i++) on[i] &= !l.past[i] && line.on(l.gone[i], l.all, loops()) && v.loaded(p.x(i), p.z(i)) && (only == null || only[i]);
         var f = steps == null ? null : new Steps.Floor(l.high, on, p.w);
         if (f != null) of = steps.stream().map(Steps::whole).toList();
         var floor = new int[off.length];
@@ -1117,16 +1301,17 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             if (!on[i]) continue;
             double u = l.all < 1e-9 ? 0 : l.gone[i] / l.all;
             int x = p.x(i), z = p.z(i), h = f == null ? floor[i] : f.ground(i), under = alt ? 0 : (int) Math.round(0.7 * arch * (1 - 4 * u * (1 - u))); // an arch is thicker where it rests
-            for (int y = h - under; y < h; y++) lay(v, out, of, x, y, z);
+            if (line.held() != 0) for (int n : new int[]{i - 1, i + 1, i - p.w, i + p.w}) if (n >= 0 && n < on.length && on[n]) under = Math.max(under, floor[i] - floor[n] - 1); // where it climbs faster than one can walk there is no hole
+            for (int y = h - under; y < h; y++) lay(v, out, of, u, x, y, z);
             boolean half = f != null && h < floor[i];
             if (half && h >= v.minY() && h < v.maxY()) {
-                if (!Terrain.isGround(v.get(x, h, z))) out.put(x, h, z, under > 0 || !f.half[i] ? mixed(of, x, h, z) : mixed(steps, x, h, z).hung(), false);
-                piece(out, steps, f, i, x, h + 1, z);
+                if (!Terrain.isGround(v.get(x, h, z))) out.put(x, h, z, under > 0 || !f.half[i] ? pick(of, u, x, h, z) : pick(steps, u, x, h, z).hung(), false);
+                piece(out, steps, u, f, i, x, h + 1, z);
             } else if (h >= v.minY() && h <= v.maxY()) { // on the land too, or it would begin with a hole here and a plank there
                 var there = v.get(x, h, z);
-                if (!Terrain.isGround(there) || there.is(Terrain.NATURAL)) out.put(x, h, z, mixed(of, x, h, z), false);
+                if (!Terrain.isGround(there) || there.is(Terrain.NATURAL)) out.put(x, h, z, pick(of, u, x, h, z), false);
             }
-            rest(v, out, x, h - under - 1, z, mixed(of, x, h - under - 1, z));
+            rest(v, out, x, h - under - 1, z, pick(of, u, x, h - under - 1, z));
         }
         if (arch == 0) piers(v, out, mid, l.all, of, radius);
     }
@@ -1156,16 +1341,17 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     }
 
     /** One on each side, and a beam from one to the other that the floor lies on. */
-    private static void pier(View v, BlockMap out, List<double[]> mid, int k, List<BlockState> of, int wide) {
+    private void pier(View v, BlockMap out, List<double[]> mid, int k, List<BlockState> of, int wide) {
         var m = mid.get(k);
         double dx = mid.get(k + 1)[0] - mid.get(k - 1)[0], dz = mid.get(k + 1)[2] - mid.get(k - 1)[2], l = Math.max(1e-6, Math.hypot(dx, dz));
         int top = (int) Math.floor(m[1] + 0.01) - 1;
-        for (double side = -wide; side <= wide; side += 0.5) lay(v, out, of, (int) Math.round(m[0] - dz / l * side), top, (int) Math.round(m[2] + dx / l * side));
+        double part = k / (mid.size() - 1.0);
+        for (double side = -wide; side <= wide; side += 0.5) lay(v, out, of, part, (int) Math.round(m[0] - dz / l * side), top, (int) Math.round(m[2] + dx / l * side));
         for (int side = wide == 0 ? 0 : -1; side <= (wide == 0 ? 0 : 1); side += 2) {
             int x = (int) Math.round(m[0] - dz / l * wide * side), z = (int) Math.round(m[2] + dx / l * wide * side), low = top;
             if (!v.loaded(x, z)) continue;
             while (low > top - 2 * FOOT && low >= v.minY() && !Terrain.isGround(v.get(x, low, z))) low--;
-            if (Terrain.isGround(v.get(x, low, z))) for (int y = low + 1; y <= top; y++) lay(v, out, of, x, y, z);
+            if (Terrain.isGround(v.get(x, low, z))) for (int y = low + 1; y <= top; y++) lay(v, out, of, part, x, y, z);
         }
     }
 
@@ -1199,7 +1385,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                 top[i] = own >= ROOM ? own : vault(Math.min(Math.abs(c.side[i]), mold.half() + radius), mold.half() + radius);
             }
             var wall = mold.at(0, 0, mold.calm(0));
-            tunnel(v, out, p, c.high, top, List.of(wall != null && wall.canOcclude() ? wall : Blocks.COBBLESTONE.defaultBlockState()), false);
+            tunnel(v, out, p, c.high, top, List.of(wall != null && wall.canOcclude() ? wall : Blocks.COBBLESTONE.defaultBlockState()), false, null);
         }
         var laid = new it.unimi.dsi.fastutil.longs.LongArrayList();
         for (int i = 0; i < n; i++) if (on[i]) clear(v, out, p.x(i), floor[i], p.z(i), Math.max(ROOM, mold.top(c.of(i))), spans[i]);
@@ -1253,7 +1439,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             }
             out.put(x, y, z, s, false);
             laid.add(BlockPos.asLong(x, y, z));
-            if (span == BRIDGE && s.getBlock() instanceof net.minecraft.world.level.block.FallingBlock && mold.at(side, up - 1, along) == null) lay(v, out, List.of(Blocks.COBBLESTONE.defaultBlockState()), x, y - 1, z); // gravel over nothing would not stay
+            if (span == BRIDGE && s.getBlock() instanceof net.minecraft.world.level.block.FallingBlock && mold.at(side, up - 1, along) == null) lay(v, out, List.of(Blocks.COBBLESTONE.defaultBlockState()), 0, x, y - 1, z); // gravel over nothing would not stay
         }
         int low = mold.bottom(side, along);
         if (span != BRIDGE || low > 0) return;
@@ -1284,7 +1470,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
      * @param top   how high it is over each column
      * @param lined with the blocks that were picked the whole of it is lined
      */
-    private void tunnel(View v, BlockMap out, Patch p, double[] high, int[] top, List<BlockState> of, boolean lined) {
+    private void tunnel(View v, BlockMap out, Patch p, double[] high, int[] top, List<BlockState> of, boolean lined, @Nullable double[] part) {
         var hollow = new LongOpenHashSet();
         for (int i = 0; i < top.length; i++) {
             if (top[i] <= 0 || !v.loaded(p.x(i), p.z(i))) continue;
@@ -1297,11 +1483,12 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                 long k = BlockPos.offset(c, d);
                 if (hollow.contains(k)) continue;
                 int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
+                double at = part == null ? 0 : part[(BlockPos.getZ(c) - p.z0) * p.w + BlockPos.getX(c) - p.x0];
                 var s = v.get(x, y, z);
                 boolean firm = Terrain.isGround(s), floor = d == Direction.DOWN;
                 if (!firm && floor || !s.getFluidState().isEmpty() && !firm || !floor && s.getBlock() instanceof net.minecraft.world.level.block.FallingBlock) {
-                    out.put(k, mixed(of, x, y, z), false);
-                } else if (lined && (firm ? s.is(Terrain.NATURAL) : roofed(p, x, y, z))) out.put(k, mixed(of, x, y, z), false);
+                    out.put(k, pick(of, at, x, y, z), false);
+                } else if (lined && (firm ? s.is(Terrain.NATURAL) : roofed(p, x, y, z))) out.put(k, pick(of, at, x, y, z), false);
             }
         });
     }
@@ -1314,13 +1501,14 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     /** Where the middle of the river goes, {@code {x, z}} at each step: through every bend it was given, or, with none, wandering as it likes. */
     public List<double[]> course() {
+        return bed().line();
+    }
+
+    private Curve.Run bed() {
         double length = Math.sqrt(a.distSqr(b)), width = Math.max(1, radius);
-        if (!path.isEmpty()) {
-            var points = new ArrayList<double[]>();
-            points.add(new double[]{a.getX(), a.getZ()});
-            for (var q : path) points.add(new double[]{q.getX(), q.getZ()});
-            if (a.distManhattan(b) > 0 && path.get(path.size() - 1).distManhattan(b) > 1) points.add(new double[]{b.getX(), b.getZ()});
-            return Curve.through(points);
+        if (!path.isEmpty() || line.straight()) {
+            var points = points().stream().map(q -> new double[]{q.getX(), q.getZ()}).toList();
+            return Curve.run(points, line.straight(), loops());
         }
         long seed = a.asLong() ^ b.asLong();
         double ux = length == 0 ? 1 : (b.getX() - a.getX()) / length, uz = length == 0 ? 0 : (b.getZ() - a.getZ()) / length;
@@ -1330,7 +1518,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             double t = (double) i / steps, off = HeightMath.meander(t, length, width, seed);
             out.add(new double[]{Mth.lerp(t, a.getX(), b.getX()) - uz * off, Mth.lerp(t, a.getZ(), b.getZ()) + ux * off});
         }
-        return out;
+        return new Curve.Run(out, new int[]{0, steps});
     }
 
     private void river(View v, BlockMap out) {

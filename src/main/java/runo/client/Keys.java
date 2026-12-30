@@ -162,6 +162,7 @@ final class Keys {
         while (REDO.consumeClick()) step(false);
         while (CLEAR.consumeClick()) {
             if (Gesture.path.isEmpty()) ClientBook.act(Action.CLEAR);
+            else Lines.drop();
             Gesture.settle();
             Motion.did(Motion.Act.CLEAR);
         }

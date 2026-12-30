@@ -111,6 +111,7 @@ w('runo.mode.moss.0', 'mixed', 'misturado')
 w('runo.mode.moss.1', 'by height', 'por altura')
 w('runo.mode.moss.2', 'by slope', 'por inclinação')
 w('runo.mode.moss.3', 'one kind only', 'só um tipo')
+w('runo.mode.moss.4', 'gradient', 'gradiente')
 w('runo.mode.rain.0', 'drizzle', 'garoa')
 w('runo.mode.rain.1', 'rain', 'chuva')
 w('runo.mode.rain.2', 'storm', 'tempestade')
@@ -142,12 +143,37 @@ w('runo.mode.compass.5', 'tower', 'torre')
 w('runo.mode.compass.6', 'dome', 'cúpula')
 w('runo.mode.compass.7', 'sphere', 'esfera')
 w('runo.mode.compass.8', 'cone', 'cone')
+w('runo.mode.compass.9', 'surface', 'superfície')
 w('runo.hud.trail', '%s long', '%s de comprimento')
 w('runo.hud.trail.piers', 'on piers', 'sobre pilares')
 w('runo.hud.trail.arch', 'arch %s', 'arco %s')
 w('runo.hud.trail.hangs', 'hangs %s', 'pende %s')
 w('runo.hud.bend', 'Wheel: arch it or let it hang', 'Roda: arquear ou deixar pender')
 w('runo.hud.trail.end', 'click: done', 'clique: pronto')
+w('runo.hud.sheet.next', 'click: this line is done', 'clique: esta linha está pronta')
+w('runo.hud.sheet.other', 'now the other line', 'agora a outra linha')
+w('runo.hud.sheet.out', 'swells %s', 'estufa %s')
+w('runo.hud.sheet.in', 'sinks %s', 'afunda %s')
+w('runo.hud.point', 'hold: move it   wheel: height', 'segurar: levar   roda: altura')
+w('runo.hud.point.river', 'hold: move it   wheel: depth', 'segurar: levar   roda: profundidade')
+w('runo.hud.point.new', 'click: one more point here', 'clique: mais um ponto aqui')
+w('runo.hud.point.loop', 'click: close the loop', 'clique: fechar em laço')
+w('runo.hud.point.open', 'click: open the loop', 'clique: abrir o laço')
+w('runo.mode.line.blend', 'gradient along it', 'gradiente ao longo dela')
+w('runo.mode.line.mixed', 'blocks mixed', 'blocos misturados')
+w('runo.hud.mix', 'mix %s of %s', 'mistura %s de %s')
+w('runo.hud.fade', 'hold and drag: from the first block to the last', 'segurar e arrastar: do primeiro bloco ao último')
+w('runo.hud.fade.wheel', 'wheel: how much they mix', 'roda: quanto se misturam')
+w('runo.hud.fade.few', 'pick two blocks or more', 'escolha dois blocos ou mais')
+w('runo.hint.fade', '{use} and drag: from the first block to the last   Wheel, while dragging: how much they mix   {hit}: pick a block   {sneak} + wheel: size', '{use} e arrastar: do primeiro bloco ao último   Roda, arrastando: quanto se misturam   {hit}: escolher um bloco   {sneak} + roda: tamanho')
+w('runo.hint.points', 'Hold {use} on a point: move it   Wheel on a point: height   {use} on the line: one more point   {hit} on a point: take it away   {hit} elsewhere: take the last away', 'Segurar {use} num ponto: levar   Roda num ponto: altura   {use} na linha: mais um ponto   {hit} num ponto: tirar   {hit} fora deles: tirar o último')
+w('runo.hint.sheet', '{use}: a point of the first line   Again on the last: now the other   On the first: all around   Wheel: swell or sink   {hit}: take the last back', '{use}: um ponto da primeira linha   De novo no último: agora a outra   No primeiro: em volta   Roda: estufar ou afundar   {hit}: tirar o último')
+w('runo.mode.line.bent', 'curved', 'com curvas')
+w('runo.mode.line.corner', 'straight, with corners', 'reta, com cantos')
+w('runo.mode.line.dashed', 'in pieces', 'tracejada')
+w('runo.mode.line.unbroken', 'in one piece', 'inteira')
+w('runo.mode.line.loop', 'closed in a loop', 'fechada em laço')
+w('runo.mode.line.open', 'open again', 'aberta de novo')
 w('runo.hud.full', 'full', 'cheia')
 w('runo.hud.thick', 'hollow, wall of %s', 'oca, parede de %s')
 w('runo.hud.wide', '%s thick', 'grossura %s')
@@ -438,9 +464,9 @@ def c(en, pt): return 'c', en, pt  # only in creative, before all the rest: it c
 # The contents: all of it is on the first two leaves, so that nothing has to be looked for, and this is also the order of the chapters.
 GROUPS = [
     ('first', 'First steps', 'Primeiros passos', 'start shard book rune energy draw work'),  # to be done in this order
-    ('book', 'What goes in the book', 'O que vai no livro', 'tools fly far faster stock covers'),
-    ('runes', 'Runes', 'Runas', 'measure level path molds pull sculpt shape paint mountain copy'),
-    ('work', 'Work, base and help', 'Obra, base e ajuda', 'queue blocks monolith farm keys trouble'),
+    ('book', 'The book and the work', 'O livro e a obra', 'tools fly far faster stock covers measure blocks queue'),
+    ('runes', 'Runes', 'Runas', 'level path line molds pull sculpt shape loft paint gradient mountain copy'),
+    ('work', 'Base and help', 'Base e ajuda', 'monolith farm keys trouble'),
 ]
 GUIDE = [
     # (id, icon, advancement that ticks it off, English, Portuguese, what is on it)
@@ -556,10 +582,21 @@ GUIDE = [
         r('rune_river'),
         t('Rune of the River: hold the {use} where the river begins and let go where it ends. Before letting go, the wheel changes the depth.', 'Runa do Rio: segure o {use} onde o rio começa e solte onde ele termina. Antes de soltar, a roda muda a profundidade.'),
         t('It wanders as rivers do. To choose the way yourself, press the {hit} while you hold: it bends there and goes on to where you aim.', 'Ele faz curvas sozinho, como rio de verdade. Para escolher o caminho, aperte o {hit} enquanto segura: ele dobra ali e segue até onde você mira.'),
+        l('It also goes from point to point, one click for each, like the Trail. And every point can still be moved:', 'Ele também vai de ponto em ponto, um clique em cada, como a Trilha. E todo ponto ainda pode mudar de lugar:', 'line'),
         t('{mode} chooses between water and a dry bed.', '{mode} escolhe entre água e leito seco.'),
         r('rune_tide'),
         t('Rune of the Tide: aim at the side of a hollow and click the {use}. The water rises to that height and lies still. Hold and look up to raise it further. One bucket of water in the bag is enough.', 'Runa da Maré: mire na encosta de um buraco e clique o {use}. A água sobe até aquela altura e fica parada. Segure e olhe para cima para subir mais. Basta um balde de água na bolsa.'),
         t('It never spills: it stops at the lowest place of the rim, and a golden light shows you where that is. Aim at the bottom of a lake and it dries. In the open sea it walls off a round piece; {sneak} and the wheel change its size.', 'Ela nunca transborda: para no ponto mais baixo da borda, e uma luz dourada mostra onde é. Mire no fundo de um lago e ele seca. No mar aberto, ela cerca um pedaço redondo; {sneak} e a roda mudam o tamanho.')]),
+    ('line', 'minecraft:lead', None, 'Lines with points', 'Linhas com pontos', [
+        t('A trail, a river, and the lines and walls of the Compass go from point to point. Until you press {execute}, every point can be changed, even after the line is drawn.', 'Uma trilha, um rio, e as linhas e paredes do Compasso vão de ponto em ponto. Até você apertar {execute}, qualquer ponto pode mudar, mesmo com a linha já desenhada.'),
+        s('Aim at a point: it lights up. Hold the {use} and drag it to another place.', 'Mire num ponto: ele acende. Segure o {use} e arraste para outro lugar.'),
+        s('Turn the wheel over it, and it goes up or down. The line passes through the air, and a trail takes its land along. In a river, the wheel is how deep it goes.', 'Gire a roda em cima dele, e ele sobe ou desce. A linha passa pelo ar, e a trilha leva a terra junto. No rio, a roda é a profundidade.'),
+        s('While it is in your hand, a click on the line itself, between two points, puts one more there. The {hit} takes away the one that is lit.', 'Com ela na mão, um clique na própria linha, entre dois pontos, põe mais um ali. O {hit} tira o que estiver aceso.'),
+        s('Click the last point again to end the line. Click the first one, and it closes in a loop: a moat, or a wall around the house. To take a line that is drawn into your hand again, click on any of its points.', 'Clique de novo no último ponto para terminar a linha. Clique no primeiro, e ela se fecha em volta: um fosso, ou um muro em torno da casa. Para pegar de novo na mão uma linha já desenhada, clique em qualquer ponto dela.'),
+        t('A ruler goes along the line, with a knot at every five blocks and a number at every ten. Under the aim are its length and the height of the point.', 'Uma régua acompanha a linha, com um nó a cada cinco blocos e um número a cada dez. Embaixo da mira ficam o comprimento dela e a altura do ponto.'),
+        t('Hold {mode} over a line: at the end of the list it changes to corners or curves, to pieces with gaps between them, and to open or closed.', 'Segure {mode} em cima de uma linha: no fim da lista, ela passa para cantos ou curvas, para pedaços com vão entre eles, e para aberta ou fechada.'),
+        t('{undo} takes back one step at a time. {clear} lets go of the line that is in your hand.', '{undo} volta um passo de cada vez. {clear} solta a linha que está na sua mão.'),
+        l('And the blocks can change along the way:', 'E os blocos podem mudar pelo caminho:', 'gradient')]),
     ('pull', 'rune_sprout', None, 'Raise and dig', 'Erguer e cavar', [
         r('rune_sprout'),
         t('Rune of the Sprout: aim at a face, hold the {use} and look up or aside to pull it out. The wheel adjusts block by block.', 'Runa do Broto: mire numa face, segure o {use} e mova o olhar para puxar para fora. A roda acerta bloco por bloco.'),
@@ -576,10 +613,21 @@ GUIDE = [
     ('shape', 'rune_compass', None, 'Build shapes', 'Erguer formas', [
         r('rune_compass'),
         t('Rune of the Compass: hold the {use} where the shape begins, or at its centre, and drag. It is as wide as you open it.', 'Runa do Compasso: segure o {use} onde a forma começa, ou no centro dela, e arraste. Ela fica da largura que você abrir.'),
-        t('{mode} changes the shape; held, it shows all nine: line, wall, floor, box, disc, tower, dome, sphere and cone.', '{mode} muda a forma; segurada, mostra as nove: linha, parede, piso, caixa, disco, torre, cúpula, esfera e cone.'),
+        t('{mode} changes the shape; held, it shows all ten: line, wall, floor, box, disc, tower, dome, sphere, cone and surface.', '{mode} muda a forma; segurada, mostra as dez: linha, parede, piso, caixa, disco, torre, cúpula, esfera, cone e superfície.'),
         t('While you drag, the wheel changes the height. A line bends with it: up is an arch, down is a hanging rope.', 'Enquanto arrasta, a roda muda a altura. A linha se curva com ela: para cima vira arco, para baixo vira corda pendurada.'),
         t('{sneak} + wheel makes it full, or hollow with walls as thick as you like.', '{sneak} + roda deixa a forma cheia, ou oca com a parede da grossura que você quiser.'),
+        l('A line or a wall can also go from point to point, one click for each:', 'A linha e a parede também vão de ponto em ponto, um clique em cada:', 'line'),
+        l('A surface is stretched between two lines:', 'A superfície se estica entre duas linhas:', 'loft'),
         t('It is made of the block you began on. To choose others, press the {hit} on them: the mix is the same one of the Moss.', 'Ela é feita do bloco em que você começou. Para escolher outros, aperte o {hit} neles: a mistura é a mesma do Musgo.')]),
+    ('loft', 'minecraft:oak_stairs', None, 'Surfaces', 'Superfícies', [
+        t('A roof between the eave and the ridge, a hull, a sail, a tent, a slope: mark two lines, and Runo stretches blocks from one to the other, without a hole.', 'Um telhado entre o beiral e a cumeeira, um casco, uma vela, uma tenda, uma encosta: marque duas linhas, e o Runo estica blocos de uma até a outra, sem buraco.'),
+        s('With the Rune of the Compass, hold {mode} and pick surface. Mark the first line, one click for each point, and click on its last one again.', 'Com a Runa do Compasso, segure {mode} e escolha superfície. Marque a primeira linha, um clique em cada ponto, e clique de novo no último.'),
+        s('Now the other line, the same way. What will be there is seen all along, and it follows the aim. A click on its last point, and it is drawn.', 'Agora a outra linha, do mesmo jeito. O que vai ficar aparece o tempo todo, e acompanha a mira. Um clique no último ponto dela, e está desenhado.'),
+        t('With the {use} held, one stroke is a whole line, from one end to the other: two strokes make a roof.', 'Com o {use} segurado, um traço é uma linha inteira, de uma ponta à outra: dois traços fazem um telhado.'),
+        t('When the second line is a single point, it all runs to a tip. A click on the first point of a line closes both all around: a tent, a funnel, a tower that gets narrower.', 'Quando a segunda linha é um ponto só, tudo termina em ponta. Um clique no primeiro ponto de uma linha fecha as duas em volta: uma tenda, um funil, uma torre que afina.'),
+        s('Away from the points, the wheel makes it swell or sink. Over a point, it is the height of that point. {sneak} + wheel is how thick it is.', 'Fora dos pontos, a roda a faz estufar ou afundar. Em cima de um ponto, é a altura dele. {sneak} + roda é a grossura.'),
+        t('At the end of the list of {mode} are corners instead of curves, and the gradient, from the first line to the second.', 'No fim da lista de {mode} estão os cantos em vez de curvas, e o gradiente, da primeira linha até a segunda.'),
+        l('Like those of any line, its points can be moved, raised and taken away until {execute}:', 'Como os de qualquer linha, os pontos dela podem mudar de lugar, subir e sair até o {execute}:', 'line')]),
     ('paint', 'rune_moss', None, 'Paint and sow', 'Pintar e semear', [
         r('rune_moss'),
         s('With the Rune of the Moss, press the {hit} on each block you want in the mix.', 'Com a Runa do Musgo, aperte o {hit} em cada bloco que você quer na mistura.'),
@@ -593,7 +641,15 @@ GUIDE = [
         t('Rune of the Seed: hold the {use} and sweep over bare earth. Grass and wild flowers come up, close together in one place and thin in the next. Each costs its own item, or bone meal.', 'Runa da Semente: segure o {use} e passe a mira na terra nua. Nascem mato e flores do campo, juntos num lugar e ralos no outro. Cada planta custa o item dela, ou farinha de osso.'),
         t('Press the {hit} on a plant to choose it, or {sneak} + {mode} for a list. Saplings keep their distance, so each has room to become a tree. {mode} changes how much is sown.', 'Aperte o {hit} numa planta para escolhê-la, ou {sneak} + {mode} para uma lista. As mudas guardam distância, para cada uma ter espaço de virar árvore. {mode} muda o quanto se semeia.'),
         t('The last two ways of {mode} let out a blade: one cuts what grows, the other whole trees as well. All that falls is yours. Crops, and logs with no leaves, stay where they are.', 'Os dois últimos modos do {mode} soltam uma lâmina: um corta o que cresce, o outro também a árvore inteira. Tudo que cai é seu. Lavoura e tronco sem folha ficam onde estão.'),
-        l('You can also use another block in what is already drawn:', 'Também dá para usar outro bloco no que já está desenhado:', 'blocks')]),
+        l('You can also use another block in what is already drawn:', 'Também dá para usar outro bloco no que já está desenhado:', 'blocks'),
+        l('To go from one block to another little by little:', 'Para passar de um bloco a outro aos poucos:', 'gradient')]),
+    ('gradient', 'minecraft:gravel', None, 'Gradients', 'Gradientes', [
+        t('From one block to another, little by little: sand that turns into grass, a wall that gets darker towards its foot. Where two of them meet there is no stripe, they run into each other.', 'De um bloco a outro, aos poucos: areia que vira grama, um muro que escurece perto do pé. Onde dois se encontram não há faixa, um entra no outro.'),
+        s('Pick the blocks with the {hit}, in the order in which they are to come. Under the aim is that order.', 'Escolha os blocos com o {hit}, na ordem em que eles devem vir. Embaixo da mira fica essa ordem.'),
+        s('With the Rune of the Moss, {mode} until it says gradient. Hold the {use} where the first block belongs and drag to where the last one belongs.', 'Com a Runa do Musgo, {mode} até aparecer gradiente. Segure o {use} onde vai o primeiro bloco e arraste até onde vai o último.'),
+        t('It paints the land, a wall, and what is only drawn, as wide as the brush. Begun inside an area marked with the Stake, it takes all of the area.', 'Pinta o chão, uma parede e o que está só desenhado, na largura do pincel. Começado dentro de uma área marcada com a Estaca, pega a área toda.'),
+        s('While you hold, the wheel says how much they mix: only where they meet, or all the way. A block with more parts takes a longer stretch.', 'Enquanto você segura, a roda diz quanto eles se misturam: só onde se encontram, ou o caminho todo. Um bloco com mais partes ocupa um trecho maior.'),
+        t('Trails, and the lines and walls of the Compass, can do it too: hold {mode}, and the gradient is at the end of the list. It goes from the first point to the last, in a loop it goes and comes back, and the wheel on the line mixes more or less.', 'Trilhas, e as linhas e paredes do Compasso, também fazem isso: segure {mode}, e o gradiente está no fim da lista. Ele vai do primeiro ponto ao último, na linha fechada vai e volta, e a roda em cima da linha mistura mais ou menos.')]),
     ('mountain', 'rune_mountain', None, 'Mountains and rain', 'Montanhas e chuva', [
         r('rune_mountain'),
         t('Hold the {use} on the ground and look up: a hill rises, with slopes worn by the rain.', 'Segure o {use} no chão e olhe para cima: nasce um morro, com encostas gastas pela chuva.'),
@@ -786,6 +842,20 @@ LESSONS = {
     'blocks': [('This wall is drawn, and you have no bricks. Press {blocks}.', 'Este muro está desenhado, e você não tem tijolos. Aperte {blocks}.'),
                ('Click one that you have enough of, in green. Its stairs and slabs go along.', 'Clique num que você tem de sobra, em verde. A escada e a laje dele vão junto.'),
                ('The whole drawing changed, each piece turned as it was, and nothing was paid yet.', 'O desenho inteiro trocou, cada peça virada como estava, e nada foi pago ainda.')],
+    'loft': [('A roof from the low wall to the tall one. Click on both ends of the low wall.', 'Um telhado do muro baixo até o alto. Clique nas duas pontas do muro baixo.'),
+             ('Click on the last point once more: this line is done.', 'Clique mais uma vez no último ponto: esta linha está pronta.'),
+             ('Now the other one: click on both ends of the tall wall, and see what follows the aim.', 'Agora a outra: clique nas duas pontas do muro alto, e veja o que acompanha a mira.'),
+             ('Turn the wheel, if you like: it swells. Then one more click on the last point.', 'Gire a roda, se quiser: ela estufa. Depois, mais um clique no último ponto.'),
+             ('From one line to the other, without a hole. {execute} builds it.', 'De uma linha até a outra, sem buraco. {execute} constrói.')],
+    'gradient': [('Snow, stone and deepslate are picked already, in that order. Hold the {use} on the lit place and drag to the other one.', 'Neve, pedra e ardosiabissal já estão escolhidas, nessa ordem. Segure o {use} no lugar aceso e arraste até o outro.'),
+                 ('Do not let go: turn the wheel. They mix more, or only where they meet.', 'Não solte: gire a roda. Eles se misturam mais, ou só onde se encontram.'),
+                 ('Let go, and it is drawn.', 'Solte, e está desenhado.'),
+                 ('The first block at the start, the last one at the end, and no stripe between them.', 'O primeiro bloco no começo, o último no fim, e nenhuma faixa entre eles.')],
+    'line': [('Three clicks made this trail. Hold the {use} on the lit point and drag it.', 'Três cliques fizeram esta trilha. Segure o {use} no ponto aceso e arraste.'),
+             ('Now turn the wheel over it. It goes up, and the trail with it.', 'Agora gire a roda em cima dele. Ele sobe, e a trilha vai junto.'),
+             ('Click on the line, between two points.', 'Clique na linha, entre dois pontos.'),
+             ('One more point! To end the line, click on the last one.', 'Mais um ponto! Para terminar a linha, clique no último.'),
+             ('It is drawn, and still alive: every point can be changed until {execute}.', 'Está desenhada, e continua viva: todo ponto pode mudar até o {execute}.')],
     'molds': [('A road, seen from behind. Paint the floor with the {hit}, on the lit places.', 'Uma estrada, vista de trás. Pinte o piso com o {hit}, nas casas acesas.'),
               ('Now choose the fence, beside it, and paint one at the edge.', 'Agora escolha a cerca, ao lado, e pinte uma na beirada.'),
               ('Hold the {use} at one end of the land and let go at the other.', 'Segure o {use} numa ponta do terreno e solte na outra.'),

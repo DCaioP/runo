@@ -25,7 +25,7 @@ final class CompassScene {
     }
 
     /** With the key held and a number, as anybody would. */
-    private static void choose(Shape.Kind k) {
+    static void choose(Shape.Kind k) {
         down(code("key.runo.mode"));
         rest(9);
         tap(MC.options.keyHotbarSlots[k.ordinal()]);
@@ -64,6 +64,7 @@ final class CompassScene {
         up(code("key.runo.mode"));
         rest(4);
         for (var k : Shape.Kind.values()) {
+            if (k == Shape.Kind.SHEET) break; // it takes two lines, and has a scene of its own: loft
             choose(k);
             var name = k.name().toLowerCase(Locale.ROOT);
             draw(-2.5, -2.5, 3.5, 0.5, k == Shape.Kind.LINE ? 4 : 0, name);

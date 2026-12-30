@@ -160,8 +160,14 @@ public final class BookData {
     /** What there is to build with, as the open book was told. */
     @Nullable public Object stores;
 
-    /** One stroke, kept so it can be taken back. A null state means the cell was not part of the draft. */
-    public record Stroke(Draft draft, BlockMap had, long[] added, java.util.Map<Long, Draft.Move> moves, int mountain, int gesture) {
+    /** A line that somebody has in their hands: it is not in its drawing until they put it back, and if they never do it goes back as it was. */
+    @Nullable Held held;
+    int strand;
+
+    record Held(Draft draft, runo.core.Strand.Taken line, int gesture) {}
+
+    /** One stroke, kept so it can be taken back. A null state means the cell was not part of the draft. {@code strands} are the lines there were before. */
+    public record Stroke(Draft draft, BlockMap had, long[] added, java.util.Map<Long, Draft.Move> moves, int mountain, int gesture, List<runo.core.Strand> strands) {
         /** Puts the draft as it was before, and gives the stroke that does the opposite. */
         public Stroke swap() {
             var map = draft.map;
@@ -189,7 +195,9 @@ public final class BookData {
             moves.forEach(draft::addMove);
             draft.mountain = Math.max(0, draft.mountain - mountain);
             draft.version++;
-            return new Stroke(draft, was, none.toLongArray(), moved, -mountain, 0);
+            var lines = draft.strands;
+            draft.strands = strands;
+            return new Stroke(draft, was, none.toLongArray(), moved, -mountain, 0, lines);
         }
     }
 

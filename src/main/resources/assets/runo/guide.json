@@ -397,7 +397,7 @@
  },
  {
   "id": "measure",
-  "group": "runes",
+  "group": "book",
   "icon": "runo:plumb",
   "body": [
    {
@@ -426,6 +426,44 @@
    },
    {
     "t": "runo.guide.measure.8"
+   }
+  ]
+ },
+ {
+  "id": "blocks",
+  "group": "book",
+  "icon": "minecraft:bricks",
+  "body": [
+   {
+    "t": "runo.guide.blocks.0"
+   },
+   {
+    "t": "runo.guide.blocks.1"
+   },
+   {
+    "t": "runo.guide.blocks.2"
+   },
+   {
+    "t": "runo.guide.blocks.3"
+   }
+  ]
+ },
+ {
+  "id": "queue",
+  "group": "book",
+  "icon": "minecraft:writable_book",
+  "body": [
+   {
+    "t": "runo.guide.queue.0"
+   },
+   {
+    "t": "runo.guide.queue.1"
+   },
+   {
+    "t": "runo.guide.queue.2"
+   },
+   {
+    "t": "runo.guide.queue.3"
    }
   ]
  },
@@ -505,16 +543,59 @@
     "t": "runo.guide.path.12"
    },
    {
-    "t": "runo.guide.path.13"
+    "l": "runo.guide.path.13",
+    "to": [
+     "line"
+    ]
+   },
+   {
+    "t": "runo.guide.path.14"
    },
    {
     "r": "rune_tide"
    },
    {
-    "t": "runo.guide.path.15"
+    "t": "runo.guide.path.16"
    },
    {
-    "t": "runo.guide.path.16"
+    "t": "runo.guide.path.17"
+   }
+  ]
+ },
+ {
+  "id": "line",
+  "group": "runes",
+  "icon": "minecraft:lead",
+  "body": [
+   {
+    "t": "runo.guide.line.0"
+   },
+   {
+    "s": "runo.guide.line.1"
+   },
+   {
+    "s": "runo.guide.line.2"
+   },
+   {
+    "s": "runo.guide.line.3"
+   },
+   {
+    "s": "runo.guide.line.4"
+   },
+   {
+    "t": "runo.guide.line.5"
+   },
+   {
+    "t": "runo.guide.line.6"
+   },
+   {
+    "t": "runo.guide.line.7"
+   },
+   {
+    "l": "runo.guide.line.8",
+    "to": [
+     "gradient"
+    ]
    }
   ]
  },
@@ -620,7 +701,53 @@
     "t": "runo.guide.shape.4"
    },
    {
-    "t": "runo.guide.shape.5"
+    "l": "runo.guide.shape.5",
+    "to": [
+     "line"
+    ]
+   },
+   {
+    "l": "runo.guide.shape.6",
+    "to": [
+     "loft"
+    ]
+   },
+   {
+    "t": "runo.guide.shape.7"
+   }
+  ]
+ },
+ {
+  "id": "loft",
+  "group": "runes",
+  "icon": "minecraft:oak_stairs",
+  "body": [
+   {
+    "t": "runo.guide.loft.0"
+   },
+   {
+    "s": "runo.guide.loft.1"
+   },
+   {
+    "s": "runo.guide.loft.2"
+   },
+   {
+    "t": "runo.guide.loft.3"
+   },
+   {
+    "t": "runo.guide.loft.4"
+   },
+   {
+    "s": "runo.guide.loft.5"
+   },
+   {
+    "t": "runo.guide.loft.6"
+   },
+   {
+    "l": "runo.guide.loft.7",
+    "to": [
+     "line"
+    ]
    }
   ]
  },
@@ -670,6 +797,37 @@
     "to": [
      "blocks"
     ]
+   },
+   {
+    "l": "runo.guide.paint.13",
+    "to": [
+     "gradient"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gradient",
+  "group": "runes",
+  "icon": "minecraft:gravel",
+  "body": [
+   {
+    "t": "runo.guide.gradient.0"
+   },
+   {
+    "s": "runo.guide.gradient.1"
+   },
+   {
+    "s": "runo.guide.gradient.2"
+   },
+   {
+    "t": "runo.guide.gradient.3"
+   },
+   {
+    "s": "runo.guide.gradient.4"
+   },
+   {
+    "t": "runo.guide.gradient.5"
    }
   ]
  },
@@ -742,44 +900,6 @@
    },
    {
     "t": "runo.guide.copy.10"
-   }
-  ]
- },
- {
-  "id": "queue",
-  "group": "work",
-  "icon": "minecraft:writable_book",
-  "body": [
-   {
-    "t": "runo.guide.queue.0"
-   },
-   {
-    "t": "runo.guide.queue.1"
-   },
-   {
-    "t": "runo.guide.queue.2"
-   },
-   {
-    "t": "runo.guide.queue.3"
-   }
-  ]
- },
- {
-  "id": "blocks",
-  "group": "work",
-  "icon": "minecraft:bricks",
-  "body": [
-   {
-    "t": "runo.guide.blocks.0"
-   },
-   {
-    "t": "runo.guide.blocks.1"
-   },
-   {
-    "t": "runo.guide.blocks.2"
-   },
-   {
-    "t": "runo.guide.blocks.3"
    }
   ]
  },

@@ -23,6 +23,8 @@ final class Light {
     static final ResourceLocation SHEET = Runo.id("textures/misc/light.png");
     /** Cells of the sheet. The runes start at GLYPH, in the order of the pages. */
     static final int SOLID = 0, BEAM = 1, DOT = 2, RING = 3, CUT = 4, FILL = 5, CRACK = 6, FACE = 10, GEM = 11, PUFF = 12, CURTAIN = 13, ARROW = 14, FEATHER = 15, GLYPH = 16;
+    /** The ten digits, one after the other, and a cross. */
+    static final int DIGIT = 40, PLUS = 50;
     static final int GOLD = 0xFFC94A, PALE = 0xFFF0C0, RED = 0xFF4B3A, BLUE = 0x6FC3FF, GREEN = 0x8FE88A, VIOLET = 0xB893DC, AMETHYST = 0xC45CFF;
 
     private static final int PER = 9;
@@ -164,6 +166,12 @@ final class Light {
         var x = r.scale(k).add(up.scale(s));
         var y = up.scale(k).add(r.scale(-s));
         quad(cell, c.subtract(x).add(y), c.add(x).add(y), c.add(x).subtract(y), c.subtract(x).subtract(y), argb);
+    }
+
+    /** A number that is always turned to the viewer; {@code size} is half as high as it is. */
+    static void number(Vec3 c, String n, float size, int argb) {
+        var r = new Vec3(-LEFT.x, -LEFT.y, -LEFT.z);
+        for (int i = 0; i < n.length(); i++) if (Character.isDigit(n.charAt(i))) billboard(c.add(r.scale((i - (n.length() - 1) / 2.0) * size * 1.5)), size, 0, DIGIT + n.charAt(i) - '0', argb);
     }
 
     /** Lying on the ground. */

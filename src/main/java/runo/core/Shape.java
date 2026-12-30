@@ -6,11 +6,16 @@ import java.util.BitSet;
 public final class Shape {
     /** In the order of the fan and of the words {@code runo.mode.compass.N}. */
     public enum Kind {
-        LINE, WALL, FLOOR, BOX, DISC, TOWER, DOME, SPHERE, CONE;
+        LINE, WALL, FLOOR, BOX, DISC, TOWER, DOME, SPHERE, CONE, SHEET;
 
         /** Drawn around a centre: the other point says how far the edge is. */
         public boolean round() {
-            return ordinal() >= DISC.ordinal();
+            return ordinal() >= DISC.ordinal() && this != SHEET;
+        }
+
+        /** Goes from point to point, along a line or, for a sheet, along two. */
+        public boolean strung() {
+            return this == LINE || this == WALL || this == SHEET;
         }
 
         /** Stands on the ground: where the land goes down under it, it goes down too. */
@@ -25,6 +30,11 @@ public final class Shape {
 
     public interface Cell {
         void at(int x, int y, int z);
+    }
+
+    /** The same, with how far along a line it is, from 0 to 1. */
+    public interface Part {
+        void at(int x, int y, int z, double part);
     }
 
     /** Farthest a point can be from the other on each axis, and most blocks there can be. Past that a cover would refuse it anyway. */
@@ -57,8 +67,8 @@ public final class Shape {
         dx = clamp(dx);
         dy = clamp(dy);
         dz = clamp(dz);
-        if (k == Kind.LINE) {
-            line(dx, dy, dz, hangs ? -high : high, thick, out);
+        if (k == Kind.LINE || k == Kind.SHEET) { // of a sheet there is only the first line yet
+            line(dx, dy, dz, k == Kind.SHEET ? 0 : hangs ? -high : high, thick, out);
             return;
         }
         int h = Math.max(1, high), r = radius(dx, dz), t = Math.max(1, thick);
@@ -127,6 +137,107 @@ public final class Shape {
                     for (int c = -reach; c <= reach; c++)
                         if (a * a + b * b + c * c <= r * r && seen.add((long) (x + a + 1024) << 40 | (long) (y + b + 1024) << 20 | z + c + 1024)) out.at(x + a, y + b, z + c);
         }
+    }
+
+    /**
+     * The middle of a line that goes through many points, {@code {x, z, height}} at each step.
+     *
+     * @param points the same three of each
+     * @param bend   how far the middle of each span is from straight, and below zero when it hangs
+     */
+    public static Curve.Run trace(java.util.List<double[]> points, int bend, Line how) {
+        boolean loop = how.loop() && points.size() > 2;
+        var r = Curve.run(points, how.straight() || points.size() == 2, loop);
+        if (bend == 0) return r;
+        var gone = Curve.gone(r.line());
+        var out = new java.util.ArrayList<double[]>();
+        int n = r.line().size(), spans = points.size() - (loop ? 0 : 1);
+        for (int s = 0, k = 0; s < spans; s++) {
+            int from = r.at()[s], to = s + 1 < points.size() ? r.at()[s + 1] : n - 1;
+            for (; k < n && (k <= to || s == spans - 1); k++) {
+                double t = to > from ? Math.min(1, (gone[k] - gone[from]) / (gone[to] - gone[from])) : 0;
+                var q = r.line().get(k);
+                out.add(new double[]{q[0], q[1], q[2] + bend * 4 * t * (1 - t)});
+            }
+        }
+        return new Curve.Run(out, r.at());
+    }
+
+    /** Every block of a line, or of a wall, that goes through many points. They are told from the one it began at, as {@code {x, z, height}}. */
+    public static void chain(Kind k, java.util.List<double[]> points, int high, int thick, boolean hangs, Line how, Part out) {
+        boolean wall = k == Kind.WALL, loop = how.loop() && points.size() > 2;
+        var way = trace(points, wall ? 0 : hangs ? -high : high, how);
+        var line = way.line();
+        var marked = new BitSet();
+        for (int i : way.at()) marked.set(i);
+        // Which blocks it passes, one after the other: where it steps from one to the next across a corner, the one it only grazed is left out.
+        var all = new java.util.ArrayList<int[]>();
+        var gone = new java.util.ArrayList<double[]>(); // where the line comes into each, and where it leaves
+        double run = 0;
+        for (int i = 0; i < line.size(); i++) {
+            var q = line.get(i);
+            if (i > 0) {
+                var b = line.get(i - 1);
+                run += wall ? Math.hypot(q[0] - b[0], q[1] - b[1]) : Curve.far(b, q);
+                int more = (int) Math.ceil(Curve.far(b, q)); // a deep bend goes down fast
+                for (int s = 1; s < more; s++) step(all, gone, wall, new double[]{b[0] + (q[0] - b[0]) * s / more, b[1] + (q[1] - b[1]) * s / more, b[2] + (q[2] - b[2]) * s / more}, run, false);
+            }
+            step(all, gone, wall, q, run, marked.get(i));
+        }
+        var seen = new java.util.HashSet<Long>();
+        double r = (Math.max(1, thick) - 1) / 2.0 + 0.5;
+        int pad = (int) r;
+        if (!wall) {
+            for (int i = 0; i < all.size() && seen.size() < MOST; i++) {
+                double at = (gone.get(i)[0] + gone.get(i)[1]) / 2, part = i == 0 ? 0 : i == all.size() - 1 ? 1 : at / run;
+                if (!how.on(at, run, loop)) continue;
+                var c = all.get(i);
+                for (int a = -pad; a <= pad; a++)
+                    for (int b = -pad; b <= pad; b++)
+                        for (int e = -pad; e <= pad; e++) if (a * a + b * b + e * e <= r * r && seen.add(key(c[0] + a, c[1] + b, c[2] + e))) out.at(c[0] + a, c[1] + b, c[2] + e, part);
+            }
+            return;
+        }
+        var foot = new java.util.LinkedHashMap<Long, double[]>(); // how high it stands there, and how far along it is
+        pad = (int) Math.ceil(r);
+        for (int ring = 0; ring <= (thick == 1 ? 0 : pad); ring++) // the middle first: beside it a wall is as high as where it is closest
+            for (int i = 0; i < all.size(); i++) {
+                double at = (gone.get(i)[0] + gone.get(i)[1]) / 2, part = i == 0 ? 0 : i == all.size() - 1 ? 1 : at / run;
+                if (!how.on(at, run, loop)) continue;
+                var c = all.get(i);
+                for (int a = -ring; a <= ring; a++)
+                    for (int e = -ring; e <= ring; e++) if (Math.max(Math.abs(a), Math.abs(e)) == ring && (ring == 0 || a * a + e * e <= r * r)) foot.putIfAbsent(key(c[0] + a, 0, c[2] + e), new double[]{c[1], part});
+            }
+        int n = 0;
+        for (int y = 0; y < Math.max(1, high); y++)
+            for (var e : foot.entrySet()) {
+                if (n++ >= MOST) return;
+                out.at((int) (e.getKey() >> 40) - 4096, (int) e.getValue()[0] + y, (int) (e.getKey() & 0xFFFFF) - 4096, e.getValue()[1]);
+            }
+    }
+
+    private static long key(int x, int y, int z) {
+        return (long) (x + 4096) << 40 | (long) (y + 4096) << 20 | z + 4096;
+    }
+
+    private static void step(java.util.List<int[]> all, java.util.List<double[]> gone, boolean wall, double[] q, double run, boolean point) {
+        var c = new int[]{(int) Math.round(q[0]), (int) Math.round(q[2]), (int) Math.round(q[1]), point ? 1 : 0};
+        int n = all.size();
+        var last = n == 0 ? c : all.get(n - 1);
+        if (n > 0 && last[0] == c[0] && last[1] == c[1] && last[2] == c[2]) {
+            last[3] |= c[3];
+            gone.get(n - 1)[1] = run;
+            return;
+        }
+        if (n > 1 && last[3] == 0) {
+            var b = all.get(n - 2);
+            if (Math.abs(b[0] - c[0]) <= 1 && Math.abs(b[2] - c[2]) <= 1 && Math.abs(b[1] - c[1]) <= (wall ? 0 : 1)) {
+                all.remove(n - 1);
+                gone.remove(n - 1);
+            }
+        }
+        all.add(c);
+        gone.add(new double[]{run, run});
     }
 
     /** Its foot goes from one point to the other, also when one is higher. */

@@ -44,7 +44,7 @@ final class Arts {
             case "queue" -> new Queue();
             case "blocks" -> new Change();
             case "molds" -> new Road();
-            default -> null;
+            default -> Crafts.of(id);
         };
     }
 

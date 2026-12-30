@@ -166,6 +166,7 @@ public final class Grimoire {
 
     private static void setOpen(ServerPlayer p, BookData d, boolean open) {
         if (d.open == open) return;
+        putBack(p, d);
         d.open = open;
         d.bare = false;
         d.wield(Rack.HAND);
@@ -232,11 +233,19 @@ public final class Grimoire {
         var draft = d.drafts[slot];
         if (draft == null) {
             Net.to(p, new ToClient.DraftPart(slot, p.level().dimension().location(), true, new BlockMap(), new long[0], new long[0]));
+            sendLines(p, d, slot);
             return;
         }
         var parts = draft.map.split(BlockMap.PART);
         for (int i = 0; i < parts.size(); i++)
             Net.to(p, new ToClient.DraftPart(slot, draft.dim.location(), i == 0, parts.get(i), new long[0], i == 0 ? draft.sources.toLongArray() : new long[0]));
+        sendLines(p, d, slot);
+    }
+
+    /** The lines of a drawing whose points can be taken. */
+    private static void sendLines(ServerPlayer p, BookData d, int slot) {
+        var draft = d.drafts[slot];
+        Net.to(p, new ToClient.Lines(slot, draft == null ? List.of() : draft.strands.stream().map(s -> new ToClient.Strung(s.id(), s.op(), s.flip())).toList()));
     }
 
     public static void keep(ServerPlayer p, int at, @Nullable Mold m) {
@@ -495,6 +504,7 @@ public final class Grimoire {
         var d = BookStore.of(p);
         var book = find(p);
         if (book.isEmpty()) return;
+        putBack(p, d);
         switch (a) {
             case FLOAT -> {
                 if (d.inHand || d.floating) return;
@@ -572,10 +582,17 @@ public final class Grimoire {
 
     /** A trail is begun in one place and ended in another, with whoever draws it on the way: it is its end that has to be near. */
     private static boolean near(ServerPlayer p, Op op) {
-        if (op.type() == Op.Type.TIDE || op.type() == Op.Type.MOSS || op.type() == Op.Type.MOUNTAIN) return near(p, op.a());
+        if (op.type() == Op.Type.TIDE || op.type() == Op.Type.MOSS && op.mode() != Op.FADE || op.type() == Op.Type.MOUNTAIN) return near(p, op.a());
         if (op.type() != Op.Type.TRAIL) return near(p, op.a()) && near(p, op.b()) && op.path().stream().allMatch(q -> near(p, q));
         int far = Config.REACH.get() + 8 + Config.SIDE[2].get();
         return near(p, op.b()) && op.a().closerThan(op.b(), far) && op.path().stream().allMatch(q -> q.closerThan(op.b(), far));
+    }
+
+    /** Of a line that is moved it is the point in the hand that is near; the others are no farther from each other than a drawing can be. */
+    private static boolean nearSome(ServerPlayer p, Op op) {
+        int far = Config.REACH.get() + 8 + Config.SIDE[2].get();
+        var all = op.points();
+        return all.stream().anyMatch(q -> near(p, q)) && all.stream().allMatch(q -> q.closerThan(op.a(), far) && q.closerThan(op.b(), far));
     }
 
     // ---- drawing
@@ -583,7 +600,13 @@ public final class Grimoire {
     public static void stroke(ServerPlayer p, Op op, int gesture) {
         var d = BookStore.of(p);
         var page = d.current();
-        if (!ready(p, d, null) || page == null || page.op != op.type() || op.radius() > page.max && !op.whole() || !near(p, op)) return;
+        if (!ready(p, d, null) || page == null || page.op != op.type() || op.radius() > page.max && !op.whole()) return;
+        if (d.held != null && d.held.gesture() == gesture && op.isLine()) {
+            relay(p, d, op, gesture);
+            return;
+        }
+        putBack(p, d);
+        if (op.isLine() && op.path().size() > 2 ? !nearSome(p, op) : !near(p, op)) return;
         var sel = op.selection() == null ? null : selectionHere(p, d);
         // The selection and the palette are the server's own, never the ones sent.
         if (op.erase()) {
@@ -592,7 +615,7 @@ public final class Grimoire {
         }
         int radius = op.whole() ? (Config.SIDE[cover(p)].get() - 1) / 2 : op.radius(); // a whole face is as wide as the cover allows
         var b = op.type() == Op.Type.TIDE ? op.a().east(Config.SIDE[cover(p)].get() - 1) : op.b(); // so is a lake
-        op = new Op(op.type(), op.a(), b, op.face(), op.amount(), radius, op.mode(), op.alt(), sel, op.type() == Op.Type.SEED ? d.plants : d.palette, false, op.path(), op.only(), op.mold());
+        op = new Op(op.type(), op.a(), b, op.face(), op.amount(), radius, op.mode(), op.alt(), sel, op.type() == Op.Type.SEED ? d.plants : d.palette, false, op.path(), op.only(), op.mold(), op.line());
         if (op.type() == Op.Type.MOSS && d.palette.isEmpty()) {
             say(p, Tone.BAD, "no_palette");
             return;
@@ -601,8 +624,101 @@ public final class Grimoire {
         if (draft == null) return;
         boolean chips = op.type() == Op.Type.PEBBLE && op.amount() == Op.CHIP;
         if (!chips) d.forget();
+        if (op.isLine()) {
+            var map = draft.map.copy();
+            var line = Strand.draw(++d.strand, op, flipHere(p, d), map, hand(p, draft));
+            var lines = new ArrayList<>(draft.strands);
+            lines.add(line);
+            merge(p, d, draft, change(p, draft.map, map), null, op, gesture, List.copyOf(lines.subList(Math.max(0, lines.size() - Strand.MOST), lines.size())));
+            return;
+        }
         var got = Flip.draw(op, new View(p.level(), chips ? d.before(draft, gesture) : draft.map, ahead(p)), flipHere(p, d), Config.SIDE[cover(p)].get());
         merge(p, d, draft, got, null, op, gesture);
+    }
+
+    // ---- lines whose points are moved
+
+    /** How a line is drawn on a drawing: the same as any stroke, on both sides of a mirror, and without what would not be kept. */
+    private static Strand.Hand hand(ServerPlayer p, Draft draft) {
+        var level = p.serverLevel();
+        var ahead = ahead(p);
+        var world = new View(level, null, ahead);
+        return (op, flip, on, set, gone) -> {
+            var got = Flip.draw(op, new View(level, on, ahead), flip, Config.SIDE[cover(p)].get());
+            for (var e : got.cells.long2ObjectEntrySet()) {
+                long k = e.getLongKey();
+                var at = BlockPos.of(k);
+                var real = world.real(at.getX(), at.getY(), at.getZ());
+                if (level.isOutsideBuildHeight(at.getY()) || draft.isPinned(k) || Terrain.isOwned(level, at, real)) continue;
+                if (real == e.getValue()) {
+                    if (on.cells.containsKey(k)) gone.add(k);
+                } else if (on.get(k) != e.getValue() || on.loose.contains(k) != got.loose.contains(k)) set.put(k, e.getValue(), got.loose.contains(k));
+            }
+        };
+    }
+
+    /** What makes one drawing of another: where there is nothing in it any more, it is as in the world. */
+    private static BlockMap change(ServerPlayer p, BlockMap from, BlockMap to) {
+        var world = new View(p.serverLevel(), null, ahead(p));
+        var out = new BlockMap();
+        for (var e : to.cells.long2ObjectEntrySet()) if (from.get(e.getLongKey()) != e.getValue() || from.loose.contains(e.getLongKey()) != to.loose.contains(e.getLongKey())) out.put(e.getLongKey(), e.getValue(), to.loose.contains(e.getLongKey()));
+        for (var it = from.cells.keySet().iterator(); it.hasNext(); ) {
+            long k = it.nextLong();
+            if (!to.cells.containsKey(k)) out.put(k, world.real(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k)), false);
+        }
+        return out;
+    }
+
+    /** Takes a line out of its drawing and into the hand: the drawing is as if it had never been there, until it is put back. */
+    public static void lift(ServerPlayer p, int id, int gesture) {
+        var d = BookStore.of(p);
+        putBack(p, d);
+        if (gesture == 0 || !ready(p, d, null) || d.current() == null) return;
+        for (var draft : d.drafts) {
+            if (draft == null || draft.dim != p.level().dimension()) continue;
+            var line = draft.strands.stream().filter(s -> s.id() == id).findFirst().orElse(null);
+            if (line == null || line.op().type() != d.current().op) continue;
+            var t = Strand.take(draft.map, draft.strands, id, hand(p, draft));
+            if (t == null || !merge(p, d, draft, change(p, draft.map, t.map()), null, null, gesture, t.rest())) return;
+            d.held = new BookData.Held(draft, t, gesture);
+            return;
+        }
+    }
+
+    /** Lays the line that is in the hand through other points. When it cannot be, it is again where it was. */
+    private static void relay(ServerPlayer p, BookData d, Op op, int gesture) {
+        var h = d.held;
+        var was = h.line().line().op();
+        if (d.slotOf(h.draft()) < 0 || h.draft().dim != p.level().dimension() || op.type() != was.type() || !nearSome(p, op)) {
+            putBack(p, d);
+            return;
+        }
+        // Of what is sent only how it goes counts; what it is made of is what it was made of.
+        op = new Op(was.type(), op.a(), op.b(), was.face(), op.amount(), op.radius(), op.mode(), op.alt(), was.selection(), was.palette(), false, op.path(), null, was.mold(), op.line());
+        var map = h.draft().map.copy();
+        var line = h.line().lay(op, map, hand(p, h.draft()));
+        var lines = new ArrayList<>(h.draft().strands);
+        lines.add(line);
+        d.held = null;
+        d.forget();
+        if (!op.isLine() || !merge(p, d, h.draft(), change(p, h.draft().map, map), null, op, gesture, List.copyOf(lines))) {
+            d.held = h;
+            putBack(p, d);
+        }
+    }
+
+    /** Whatever line is in the hand goes back to its drawing as it was. */
+    public static void putBack(ServerPlayer p, BookData d) {
+        var h = d.held;
+        if (h == null) return;
+        d.held = null;
+        if (!(d.undo.peek() instanceof BookData.Stroke s) || s.draft() != h.draft() || s.gesture() != h.gesture()) return;
+        d.undo.pop();
+        s.swap();
+        d.changed();
+        d.billNow = true;
+        int slot = d.slotOf(h.draft());
+        if (slot >= 0) sendDraft(p, d, slot);
     }
 
     /** The other button: what the brush touches goes back to how it was before the drawing. */
@@ -635,6 +751,11 @@ public final class Grimoire {
 
     /** Adds changes to a draft, if they fit the cover, and remembers how to take them back. */
     private static boolean merge(ServerPlayer p, BookData d, Draft draft, BlockMap got, @Nullable java.util.Map<Long, Draft.Move> moves, @Nullable Op op, int gesture) {
+        return merge(p, d, draft, got, moves, op, gesture, null);
+    }
+
+    /** @param strands the lines there are in it then, when they are not the same as before */
+    private static boolean merge(ServerPlayer p, BookData d, Draft draft, BlockMap got, @Nullable java.util.Map<Long, Draft.Move> moves, @Nullable Op op, int gesture, @Nullable List<Strand> strands) {
         boolean erase = op != null && op.erase(), mountain = op != null && !erase && op.type() == Op.Type.MOUNTAIN;
         var level = p.serverLevel();
         var world = new View(level, null, ahead(p));
@@ -657,7 +778,7 @@ public final class Grimoire {
             } else if (e.getValue() != draft.map.get(k) || got.loose.contains(k) != draft.map.loose.contains(k)) set.put(k, e.getValue(), got.loose.contains(k));
         }
         var last = gesture != 0 && d.undo.peek() instanceof BookData.Stroke s && s.draft() == draft && s.gesture() == gesture ? s : null;
-        if (set.isEmpty() && gone.isEmpty()) {
+        if (set.isEmpty() && gone.isEmpty() && (strands == null || op != null && last == null)) {
             if (last == null && !erase) say(p, Tone.PLAIN, owned > 0 ? "owned" : "nothing");
             return false;
         }
@@ -698,6 +819,8 @@ public final class Grimoire {
         draft.mountain += raised;
         if (moves != null) moves.forEach(draft::addMove);
         draft.version++;
+        var lines = draft.strands;
+        if (strands != null) draft.strands = strands;
         d.halts.remove(draft);
         if (d.cancelled != draft) d.cancelled = null; // something else is being looked at
         if (op != null && !erase && d.current() != null) draft.rune = d.current().ordinal();
@@ -707,13 +830,14 @@ public final class Grimoire {
             for (var e : had.cells.long2ObjectEntrySet())
                 if (!first.contains(e.getLongKey()) && !last.had().cells.containsKey(e.getLongKey())) last.had().put(e.getLongKey(), e.getValue(), had.loose.contains(e.getLongKey()));
             for (long k : added) if (!last.had().cells.containsKey(k)) first.add(k);
-            d.remember(new BookData.Stroke(draft, last.had(), first.toLongArray(), dropped.isEmpty() ? last.moves() : dropped, last.mountain() + raised, gesture), Config.UNDO_STEPS.get());
-        } else d.remember(new BookData.Stroke(draft, had, added.stream().mapToLong(Long::longValue).toArray(), dropped, raised, gesture), Config.UNDO_STEPS.get());
+            d.remember(new BookData.Stroke(draft, last.had(), first.toLongArray(), dropped.isEmpty() ? last.moves() : dropped, last.mountain() + raised, gesture, last.strands()), Config.UNDO_STEPS.get());
+        } else d.remember(new BookData.Stroke(draft, had, added.stream().mapToLong(Long::longValue).toArray(), dropped, raised, gesture, lines), Config.UNDO_STEPS.get());
         d.fresh();
         d.changed();
         d.billNow = true;
         if (dropped.isEmpty()) sendChange(p, d, draft, set, gone.stream().mapToLong(Long::longValue).toArray());
         else sendDraft(p, d, d.slotOf(draft));
+        if (strands != null) sendLines(p, d, d.slotOf(draft));
         sound(p, ModRegistry.SOUND_DRAW, last == null ? 0.6f : 0.25f, erase ? 0.7f : 0.9f + p.getRandom().nextFloat() * 0.2f);
         if (owned > 0 && last == null) say(p, Tone.PLAIN, "some_owned", owned);
         chapter(p, "first_draft");
@@ -940,6 +1064,7 @@ public final class Grimoire {
     public static void swap(ServerPlayer p, @Nullable UUID work, boolean loose, java.util.Map<net.minecraft.world.level.block.Block, BlockState> with) {
         if (with.isEmpty()) return;
         var d = BookStore.of(p);
+        putBack(p, d);
         if (find(p).isEmpty()) return;
         var job = work == null ? null : Works.of(p.server).find(p.getUUID(), work);
         int slot = d.slotAt(p.level().dimension(), p.blockPosition(), Config.DRAFT_DISTANCE.get());
@@ -977,6 +1102,7 @@ public final class Grimoire {
     /** Draws the remembered building, once or many times. */
     public static void lay(ServerPlayer p, Row row) {
         var d = BookStore.of(p);
+        putBack(p, d);
         if (!ready(p, d, Page.PLATE) || !near(p, row.from()) || !near(p, row.to())) return;
         var plan = d.plan;
         if (plan == null) {
@@ -1022,6 +1148,7 @@ public final class Grimoire {
     /** The same building all over the brush. */
     public static void sow(ServerPlayer p, Grove grove, int gesture) {
         var d = BookStore.of(p);
+        putBack(p, d);
         if (!ready(p, d, Page.PLATE) || !near(p, grove.at()) || grove.radius() < 0 || grove.radius() > Page.PLATE.max) return;
         var plan = d.plan;
         if (plan == null || plan.move) {
@@ -1126,6 +1253,7 @@ public final class Grimoire {
         var draft = d.drafts[slot];
         d.drafts[slot] = null;
         d.drop(draft);
+        draft.strands = List.of(); // what was handed over is as it is
         d.undo.removeIf(u -> u instanceof BookData.Stroke s && s.draft() == draft);
         d.fresh();
         d.bill = null;
@@ -1229,6 +1357,7 @@ public final class Grimoire {
     /** Hands the closest draft to a monolith. */
     public static boolean deliver(ServerPlayer p, MonolithBlockEntity m) {
         var d = BookStore.of(p);
+        putBack(p, d);
         if (find(p).isEmpty()) return false;
         var works = Works.of(p.server);
         int ahead = works.waiting(p.serverLevel(), m.getBlockPos());

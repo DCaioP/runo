@@ -221,6 +221,15 @@ public final class Playtest {
                 var along = Class.forName("runo.client.Kin").getDeclaredField("along");
                 along.setAccessible(true);
                 along.set(null, true);
+                var way = Class.forName("runo.client.Lines").getDeclaredField("style");
+                way.setAccessible(true);
+                way.setInt(null, 0);
+                var fades = Class.forName("runo.client.Lines").getDeclaredField("fades");
+                fades.setAccessible(true);
+                fades.setBoolean(null, false);
+                var drop = Class.forName("runo.client.Lines").getDeclaredMethod("drop"); // nor a line that was only half marked
+                drop.setAccessible(true);
+                drop.invoke(null);
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e);
             }
@@ -356,6 +365,11 @@ public final class Playtest {
         m.put("compass", CompassScene::run);
         m.put("trail", TrailScene::run);
         m.put("span", TrailScene::spans);
+        m.put("lines", LinesScene::run);
+        m.put("lines_walls", LinesScene::others);
+        m.put("lines_lake", LinesScene::lake);
+        m.put("gradient", GradientScene::run);
+        m.put("loft", LoftScene::run);
         m.put("mold", MoldScene::run);
         m.put("molds", PathScene::molds);
         m.put("paths", PathScene::ground);
@@ -411,6 +425,7 @@ public final class Playtest {
         m.put("lessons_b", LessonScene::lessonsB);
         m.put("arts_a", LessonScene::artsA);
         m.put("arts_b", LessonScene::artsB);
+        m.put("crafts", LessonScene::crafts);
         m.put("lean", LessonScene::grimoire);
         m.put("words", LessonScene::words);
         m.put("help", HelpScene::run);

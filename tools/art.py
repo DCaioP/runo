@@ -351,6 +351,15 @@ for i, p in enumerate(PAGES):
     big.paste(cut.resize((cut.width * k, cut.height * k), 0), ((32 - cut.width * k) // 2, (32 - cut.height * k) // 2))
     glow = np.array(big.filter(ImageFilter.GaussianBlur(2)), dtype=float) / 255
     cell(16 + i, np.maximum(np.array(big, dtype=float) / 255, glow * .7))
+# The ten digits, for what is measured where it is, and a cross for one point more.
+DIGITS = ['.###.#...##...##...##...##...#.###.', '..#...##....#....#....#....#...###.', '.###.#...#....#...#...#...#...#####', '#####...#...#...###.....##...#.###.', '...#...##..#.#.#..#.#####...#....#.',
+          '######....####.....#....##...#.###.', '..##..#...#....####.#...##...#.###.', '#####....#...#...#...#....#....#...', '.###.#...##...#.###.#...##...#.###.', '.###.#...##...#.####....#...#..##..', '.......#....#..#####..#....#.......']
+for i, d in enumerate(DIGITS):
+    big = Image.new('L', (32, 32))
+    for n, ch in enumerate(d):
+        if ch == '#': ImageDraw.Draw(big).rectangle((6 + n % 5 * 4, 2 + n // 5 * 4, 9 + n % 5 * 4, 5 + n // 5 * 4), fill=255)
+    glow = np.array(big.filter(ImageFilter.GaussianBlur(1.6)), dtype=float) / 255
+    cell(40 + i, np.maximum(np.array(big, dtype=float) / 255, glow * .6))
 save(Image.fromarray((sheet * [255, 255, 255, 255]).round().astype(np.uint8)), 'misc/light')
 
 
@@ -419,10 +428,20 @@ MODES = {
     'treads': {**{(x, 1 + x // 2 if x < 4 else 1 + (6 - x) // 2, z): 's' if x % 2 else 't' for x in range(7) for z in (2, 3, 4)}, **{(x, 0, z): 'w' for x in range(1, 6) for z in range(7)}, **{(x, 0, z): 'g' for x in (0, 6) for z in range(7)}},
     'shave': {**heights(lambda x, z: 2 if x > 1 else 1), **{(x, y, z): 'r' for x in range(2, 7) for z in range(7) for y in (2, 3) if abs(x - 4.5) + abs(z - 3) + (y - 2) * 1.5 < 3.6}},
     'fill': {**heights(lambda x, z: 1 if 1 < x < 6 and 0 < z else 3), **{(x, 1, z): 'b' for x in range(2, 6) for z in range(1, 7)}, **{(x, 2, z): 'b' for x in range(2, 6) for z in range(1, 7)}},
+    'bent': {**heights(lambda x, z: 1), **{(x, 0, z): 'm' for x in range(7) for z in range(7) if 3 <= math.hypot(x - 6, z - 6) < 5}, (0, 1, 6): 'c', (2, 1, 2): 'c', (6, 1, 1): 'c'},
+    'corner': {**heights(lambda x, z: 1), **{(x, 0, z): 'm' for x in range(7) for z in range(7) if x in (1, 2) and z > 0 or z in (1, 2) and x > 0}, (1, 1, 6): 'c', (1, 1, 1): 'c', (6, 1, 1): 'c'},
+    'dashed': {**heights(lambda x, z: 1), **{(x, 0, z): 'm' for x in (0, 1, 3, 4, 6) for z in (2, 3, 4)}},
+    'unbroken': {**heights(lambda x, z: 1), **{(x, 0, z): 'm' for x in range(7) for z in (2, 3, 4)}},
+    'loop': {**heights(lambda x, z: 1), **{(x, 0, z): 'm' for x in range(7) for z in range(7) if 1.6 < math.hypot(x - 3, z - 3) < 3.4}},
+    'open': {**heights(lambda x, z: 1), **{(x, 0, z): 'm' for x in range(7) for z in range(7) if 1.6 < math.hypot(x - 3, z - 3) < 3.4 and not (x > 3 and z > 2)}},
+    'fade': {(x, y, z): 'egn'[min(2, max(0, int((x + (x * 7 + z * 5 + x * z) % 4 * .7 - 1) * 3 / 7)))] if y == h - 1 else 'e' for x in range(7) for z in range(7) for h in [max(1, round(bump(1.8, 8)(x - 3, z - 3)))] for y in range(h)},
+    'blend': {**heights(lambda x, z: 1), **{(x, 0, z): 'esn'[min(2, max(0, int((x + (x * 5 + z * 3) % 3 * .8 - .8) * 3 / 7)))] for x in range(7) for z in (2, 3, 4)}},
+    'mixed': {**heights(lambda x, z: 1), **{(x, 0, z): 'esn'[(x * 3 + z * 5 + x * z) % 3] for x in range(7) for z in (2, 3, 4)}},
+    'sheet': {(x, round((6 - z) * .8), z): 'm' if z in (0, 6) else 's' for x in range(7) for z in range(7)},
 }
 known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
 assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'
-sheet = Image.new('RGBA', (256, 256))
+sheet = Image.new('RGBA', (256, 384))
 for i, at in enumerate(MODES.values()): sheet.paste(cubes(at), (i % 8 * 32, i // 8 * 32))
 save(sheet, 'gui/modes')
 

@@ -92,6 +92,22 @@ public final class ToServer {
         }
     }
 
+    /** Takes a line that is drawn into the hand, to move its points: the stroke of the same gesture puts it back. With 0, it goes back as it was. */
+    public record Lift(int line, int gesture) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeVarInt(line).writeVarInt(gesture);
+        }
+
+        static Lift read(FriendlyByteBuf b) {
+            return new Lift(b.readVarInt(), b.readVarInt());
+        }
+
+        void handle(ServerPlayer p) {
+            Grimoire.lift(p, line, gesture);
+        }
+    }
+
     public record Select(@Nullable BoundingBox box) implements Net.Packet {
         @Override
         public void write(FriendlyByteBuf b) {

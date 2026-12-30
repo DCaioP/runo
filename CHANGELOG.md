@@ -4,6 +4,23 @@
 
 The file has to be changed on the server and on every client at the same time.
 
+- Lines have points that can be taken again. A trail, a river, and the lines and walls of the Compass stay alive after they are drawn, until the work is ordered: aim at a point and it lights up; hold the button and drag it,
+  also while flying, and the line is drawn again through where it is; turn the wheel over it and it goes up or down. A line passes through the air, and a trail takes its land along, as an embankment or a cut.
+  While a line is in the hand, a click on the line itself puts one more point there and the left button takes away the one that is lit. A click on a point of a drawn line takes that line into the hand again.
+  Blocks that were changed for others on the leaf of the blocks stay changed, where the line was and where it goes.
+- Lines and walls of the Compass, and rivers, can now be made from point to point as well: click instead of dragging. To drag from one end to the other works as always.
+- A click on the first point closes a line in a loop: a moat, a wall around a house, a trail with no end. What is shown while the pointer is on it is what the click makes.
+- Hold the mode key over a line and at the end of the list are its other ways: with corners instead of curves, in pieces with gaps between them, closed or open.
+- A ruler goes along every line, with a knot at every five blocks and a number at every ten, and says how long it is and how high the point under the pointer stands.
+- Undo goes back one step of a line at a time: a point that was put, moved, raised or taken away. What was done to a line that was drawn already is one step in the drawing.
+- Gradients. The Rune of the Moss has one more way: hold the button where the first of the picked blocks belongs and drag to where the last one belongs, and the land goes from one to the other, with all the others in between.
+  Where two of them meet there is no stripe: grains of the one come up in the other. While the button is down, the wheel says how much they mix, from only where they meet to all the way. It paints land, cliffs, walls and what is
+  only drawn, as wide as the brush, or the whole area of the Stake.
+- A trail, and the lines and walls of the Compass, can do the same from their first point to their last: it is at the end of the list of the mode key. The wheel on the line says how much, and a loop goes there and comes back.
+- A surface between two lines: a roof between the eave and the ridge, a hull, a sail, a tent, a slope. It is one more shape of the Rune of the Compass. Mark the first line, one click for each point, and click on its last one again;
+  then mark the other, and blocks are stretched from the one to the other, without a hole, following the aim. Held and dragged, the button makes a whole line at once: two strokes make a roof. A second line of one point runs to a
+  tip, and a click on the first point of a line closes both all around. The wheel makes it swell or sink, its points can be moved and raised like those of any line, and a gradient goes from the first line to the second.
+- Three new chapters in the guide, Lines with points, Gradients and Surfaces, each with its own small scene. The contents are still on two leaves: what is about the work stands beside what goes in the book.
 - Changing a block of what is drawn takes its whole family along: stairs, slabs, walls, fences, gates, doors, trapdoors, buttons, plates, panes and trunks of that material, each turned as it was, with its water, its half
   and its corner, in one step of undo. A strip on the leaf shows those pieces and how many there are, and with the pointer over a block on offer each of them is already what it would become, before any click.
   What the new material has not got becomes the nearest thing (a fence of wood is a wall of stone, and back) or stays as it is, and the strip says so. One click on the strip, and only that one block changes, as before.

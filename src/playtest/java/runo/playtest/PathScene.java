@@ -156,17 +156,22 @@ final class PathScene {
         }
     }
 
-    /** Over the ground, with a lake in the way: where the water is deep it is a bridge by itself, and nobody asked for one. */
-    static void lake() {
-        fresh(BAR);
-        page(Page.TRAIL);
-        int g = Land.height(0, 0);
+    /** A lake from north to south, with a shore on each side. */
+    static void water(int g) {
         server(() -> { // shallow at its edge, and too deep to stand in after a few steps
             for (int x = -24; x <= 24; x++) for (int z = -26; z <= 26; z++) {
                 int deep = (int) Math.round(Mth.clamp((13 - Math.abs(x + 1.5 * Math.sin(z * 0.25))) * 0.9, 0, 6)), bed = g - deep;
                 for (int y = g - 9; y <= g + 14; y++) level().setBlock(new BlockPos(x, y, z), (y < bed - 2 ? Blocks.STONE : y < bed ? Blocks.DIRT : y == bed ? deep > 0 ? Blocks.SAND : Blocks.GRASS_BLOCK : y <= g ? Blocks.WATER : Blocks.AIR).defaultBlockState(), 2);
             }
         });
+    }
+
+    /** Over the ground, with a lake in the way: where the water is deep it is a bridge by itself, and nobody asked for one. */
+    static void lake() {
+        fresh(BAR);
+        page(Page.TRAIL);
+        int g = Land.height(0, 0);
+        water(g);
         rest(10);
         var names = List.of("earth", "gravel", "garden");
         double[][][] at = {{{-19.5, -15.5}, {0.5, -9.5}, {19.5, -14.5}}, {{-19.5, 2.5}, {19.5, 0.5}}, {{-19.5, 17.5}, {2.5, 13.5}, {19.5, 18.5}}};

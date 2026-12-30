@@ -27,6 +27,8 @@ public final class ClientBook {
         final BlockMap map = new BlockMap();
         final it.unimi.dsi.fastutil.longs.LongOpenHashSet sources = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
         final Mesh mesh = new Mesh(false);
+        /** Those of its lines whose points can be taken. */
+        List<ToClient.Strung> lines = List.of();
         /** Grows with every change. */
         int version;
 
@@ -130,7 +132,9 @@ public final class ClientBook {
             if (taken != UNASKED && (taken == Rack.HAND || rack().wields(taken))) book = with(book, taken);
             if (page() != before) Gesture.settle();
         } else if (m instanceof ToClient.DraftPart d) draft(d);
-        else if (m instanceof ToClient.Bills b) bills = b;
+        else if (m instanceof ToClient.Lines l) {
+            if (l.slot() >= 0 && l.slot() < drafts.length) drafts[l.slot()].lines = l.all();
+        } else if (m instanceof ToClient.Bills b) bills = b;
         else if (m instanceof ToClient.Stores s) stores = s;
         else if (m instanceof ToClient.Queue q) queue(q);
         else if (m instanceof ToClient.Layer l) layer(l);
@@ -285,6 +289,7 @@ public final class ClientBook {
             d.map.clear();
             d.sources.clear();
             d.mesh.clear();
+            d.lines = List.of();
             d.dim = null;
         }
         plan = new BlockMap();
@@ -292,6 +297,7 @@ public final class ClientBook {
         molds.clear();
         molded = -1;
         Gesture.forget();
+        Lines.forget();
         Floating.HOLDERS.clear();
         Flight.clear();
         Plumes.clear();
@@ -428,6 +434,7 @@ public final class ClientBook {
     /** What the trail is made by, or null when it is made of the blocks that were picked. */
     @Nullable
     static Mold mold() {
+        if (Lines.own != null) return Lines.own.op().mold(); // that one is made as it was
         return molded < 0 || molded >= molds.size() || molds.get(molded).isEmpty() ? null : molds.get(molded);
     }
 

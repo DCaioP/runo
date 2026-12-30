@@ -920,6 +920,101 @@ final class LessonScene {
         end();
     }
 
+    /** What a line can do once it is drawn. */
+    static void crafts() {
+        begin();
+        open("line");
+        rest(34);
+        shot("lesson-line-0");
+        rest(56);
+        shot("lesson-line-0-hint");
+        drag(USE, () -> over(4, 6), () -> over(4, 5), () -> over(4, 3), () -> over(3, 1), () -> rest(3), () -> shot("lesson-line-0-dragged"));
+        expect("a point of a line is dragged", 1);
+        rest(12);
+        shot("lesson-line-1");
+        for (int i = 0; i < 3; i++) wheel(1);
+        expect("and raised", 2);
+        rest(10);
+        shot("lesson-line-2");
+        rest(70);
+        shot("lesson-line-2-hint");
+        var l = lesson();
+        var p = game(() -> {
+            var line = (List<double[]>) field(l, "line");
+            var at = (int[]) field(l, "at");
+            var q = line.get((at[1] + at[2]) / 2);
+            return (Vector3f) call(l, "where", (float) q[0], 2 + (float) q[1], (float) q[2]);
+        });
+        to(p.x, p.y);
+        rest(4);
+        shot("lesson-line-2-between");
+        click(USE);
+        expect("a click between two points puts one more", 3);
+        rest(10);
+        shot("lesson-line-3");
+        over(8, 5);
+        click(USE);
+        finished("line");
+        tap(code("key.runo.undo"));
+        rest(4);
+        check("and one more can be taken back", game(() -> ((List<?>) field(l, "points")).size()) == 3, game(() -> ((List<?>) field(l, "points")).size()));
+        tap(code("key.runo.execute"));
+        rest(40);
+        shot("lesson-line-9-made");
+
+        open("gradient");
+        rest(34);
+        shot("lesson-gradient-0");
+        rest(56);
+        shot("lesson-gradient-0-hint");
+        drag(USE, () -> over(1, 4), () -> over(3, 4), () -> over(5, 4), () -> over(7, 4), () -> expect("dragged to the other place", 1), () -> rest(8), () -> shot("lesson-gradient-1"),
+                () -> wheel(1), () -> wheel(1), () -> wheel(1), () -> expect("mixed more", 2), () -> rest(8), () -> shot("lesson-gradient-2"));
+        finished("gradient");
+        tap(code("key.runo.execute"));
+        rest(40);
+        shot("lesson-gradient-9-made");
+
+        open("loft");
+        rest(34);
+        shot("lesson-loft-0");
+        rest(56);
+        shot("lesson-loft-0-hint");
+        over(1, 7);
+        click(USE);
+        rest(3);
+        over(7, 7);
+        rest(4);
+        click(USE);
+        expect("the first line has two ends", 1);
+        rest(8);
+        shot("lesson-loft-1");
+        click(USE);
+        expect("and is done", 2);
+        over(1, 1);
+        rest(8);
+        shot("lesson-loft-2-tip");
+        click(USE);
+        rest(3);
+        over(7, 1);
+        rest(8);
+        shot("lesson-loft-2-other");
+        click(USE);
+        expect("it is stretched to the other line", 3);
+        rest(8);
+        wheel(1);
+        wheel(1);
+        rest(6);
+        shot("lesson-loft-3-swollen");
+        wheel(-1);
+        wheel(-1);
+        click(USE);
+        finished("loft");
+        tap(code("key.runo.execute"));
+        rest(70);
+        shot("lesson-loft-9-made");
+        end();
+    }
+
     /** From the runes to the tools: when the keys for it change, only here. */
     static void toTools() {
         tap(code("key.runo.tools"));

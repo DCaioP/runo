@@ -90,12 +90,16 @@ desenhado. Lascar é o contrário de polir: mordidas e saliências que são do l
 continua morro e a borda segue as curvas de nível. Passar de novo não muda o que já está no degrau.
 **Montanhas:** pico, serra, mesa, duna e cratera, todas na altura pedida e dentro do tamanho do pincel. A serra vai da esquerda à direita de quem ergue e a duna tem o lado íngreme à frente;
 a direção é a do momento em que se começa, e uma linha no chão a mostra antes. A cratera cava uma bacia abaixo do terreno, e essa terra paga parte da borda.
-**Pintar:** a Runa do Musgo espalha a mistura de quatro jeitos: ao acaso; por altura, do pé do morro apontado (ou da área marcada) até o topo; por inclinação, do plano
-aos paredões; ou só no lugar do tipo de bloco tocado primeiro. A ordem é a ordem em que os blocos foram escolhidos. Onde dois se encontram, a borda é irregular.
+**Pintar:** a Runa do Musgo espalha a mistura de cinco jeitos: ao acaso; por altura, do pé do morro apontado (ou da área marcada) até o topo; por inclinação, do plano
+aos paredões; só no lugar do tipo de bloco tocado primeiro; ou em **gradiente**. A ordem é a ordem em que os blocos foram escolhidos. Onde dois se encontram, a borda é irregular.
+**Gradiente:** do primeiro bloco escolhido ao último, de um lugar a outro: segurar onde vai o primeiro e arrastar até onde vai o último. Onde dois se encontram não há faixa, os grãos de um aparecem no outro (`Blend`), e a
+roda, arrastando, diz quanto: de "só onde se encontram" até "o caminho todo". As pontas são puras, e quem tem mais partes ocupa um trecho maior. Pinta a terra, o paredão e o que está só desenhado, na largura do pincel; quando
+sobe mais do que anda, como numa parede, pega tudo que está perto da linha, e começado dentro da área da Estaca pega a área inteira. As linhas também o têm, no fim do leque do modo: a trilha, a linha e a parede do Compasso vão do
+primeiro ponto ao último, e a linha fechada vai e volta. No que fica no ar, areia e cascalho cedem o trecho ao vizinho que não cai. Molde e rio não têm gradiente.
 **Espelho:** o Prumo também é espelho, um ou dois. O traço é feito de novo do outro lado, sobre o terreno de lá, e cada lado paga a própria conta. Mudar de lugar continua um só.
 **Marcar:** arrastar a Estaca marca uma área; um clique numa construção ou numa árvore marca ela inteira (`Whole`): tudo que encosta no bloco e não é terreno. Folha que nasceu fica com o tronco dela, então a árvore do lado não vem junto. Outro clique marca só o bloco.
 **Mistura:** até seis blocos, cada um com uma a nove partes (`Mix`): a roda em cima do bloco, no livro, muda a parte dele. Vale para tudo que usa mistura (Musgo, Compasso, Trilha, Semente); por altura e por inclinação, quem tem mais partes fica com a faixa mais larga.
-**Formas:** a Runa do Compasso ergue linha, parede, piso, caixa, disco, torre, cúpula, esfera e cone. Aperta-se num ponto (o centro, nas redondas) e arrasta-se até o outro;
+**Formas:** a Runa do Compasso ergue linha, parede, piso, caixa, disco, torre, cúpula, esfera, cone e a superfície entre duas linhas. Aperta-se num ponto (o centro, nas redondas) e arrasta-se até o outro;
 a roda, arrastando, muda a altura, e na linha a curva: arco para cima, corda para baixo. Agachar + roda deixa cheia ou oca, e cada forma lembra a sua espessura e a sua altura.
 O material é o bloco em que se começou, ou a mistura escolhida com o botão esquerdo, a mesma do Musgo. Ela só ocupa ar, folha e mato: nunca cava e não troca tronco, que pode ser
 a viga de uma casa. Parede, caixa e torre descem até o chão onde o terreno cai. A forma para de crescer no lado que a capa aceita, em vez de ser recusada.
@@ -109,6 +113,19 @@ Ela também vira **ponte** ou **túnel**, e aí só as pontas encostam no chão.
 sobre pilares com uma viga por cima, a cada dez blocos no máximo, contados só onde há vão, e eles vão até o fundo; a roda a arqueia (e o arco engrossa onde apoia) ou a deixa
 pender, sem passar de um degrau por bloco. O túnel é uma abóbada: fecha a água, a lava e o cascalho que encontrar, tapa o chão onde houver caverna e, com blocos escolhidos, é revestido inteiro.
 Sem escolher, os dois usam pedregulho, ou o bloco em que o primeiro poste foi fincado, se não for do terreno.
+**Superfície entre duas linhas** (`Loft`): telhado, casco, vela, tenda, encosta. Marca-se a primeira linha ponto a ponto, um clique no último a encerra e ela fica na mão; marca-se a segunda, e a prévia já estica blocos de uma até a
+outra, acompanhando o ponteiro. Segurar e arrastar faz uma linha inteira de uma vez: dois traços, um telhado. A segunda com um ponto só termina em ponta; clicar no primeiro ponto fecha as duas em volta. A roda a faz estufar ou afundar,
+agachar + roda é a grossura, para dentro. Com o mesmo número de pontos nas duas, cada um puxa o seu par; com cantos, dobra como um telhado de quatro águas; com curvas, vai em passo igual. A conta garante que não há buraco nem bloco
+solto. Os pontos das duas linhas continuam vivos, como os de qualquer linha, e o gradiente vai da primeira à segunda.
+**Linhas com pontos:** a trilha, o rio, e a linha e a parede do Compasso são linhas que passam por pontos (`Line`, `Lines`), e cada ponto continua vivo até a obra ser mandada, mesmo com a linha já desenhada. O que está
+embaixo da mira decide o que o botão faz, e acende: num ponto, segurar e arrastar o leva para outro lugar, e a roda o ergue ou afunda (no rio, a roda é a profundidade; com a tecla de agachar, a largura); na própria linha,
+quando ela está na mão, um clique põe mais um ponto ali; o esquerdo tira o ponto aceso, ou o último. Clicar no último termina, clicar no primeiro fecha em volta, e um clique num ponto de uma linha já desenhada a põe de novo
+na mão. Longe de um ponto, nada muda: o clique finca, segurar desenha à mão. Clicar em cima de uma linha desenhada começa outra dali, que é como se faz um desvio. Um ponto erguido vale para a linha toda: a trilha no chão
+leva a terra junto, em aterro ou em corte, ainda sem passar do que se anda; a ponte, a linha e a parede passam por aquela altura. No leque do modo, depois dos jeitos da runa, a linha passa para reta com cantos, tracejada
+(começa e acaba com um traço) e fechada. A régua anda com ela: um nó a cada cinco blocos, um número a cada dez, e embaixo da mira o comprimento e a altura. O desfazer volta um passo por vez.
+No servidor (`Strand`), cada rascunho guarda as últimas dezesseis linhas, com o que cada uma pôs e o que havia antes. Mudar um ponto é tirar a linha (`Lift`) e traçar de novo por outros pontos, num passo só: o que veio depois
+dela é refeito por cima, e o que foi pintado ou apagado nela fica. Linha que está na mão de alguém que vira a página, sai ou guarda o livro volta como era. As linhas não se guardam em disco: depois de reabrir o mundo, ou
+de mandar a obra, o que está desenhado é só desenho.
 **Moldes:** como a trilha é feita também se desenha (`Mold`, `MoldScreen`; agachar + tecla de modo). O molde é um pedaço de caminho visto de trás, pintado bloco por bloco: até 11 de largura,
 9 de altura (6 acima do piso, 2 abaixo) e 16 de comprimento, e a trilha o repete do primeiro poste ao último, no chão, por cima ou por dentro, seguindo as curvas (`Cast`). Numa curva cada
 poste aparece uma vez só por repetição, o piso não fura e a cerca não se parte. O que está marcado como pilar desce até o chão embaixo da ponte. A roda alarga: o meio se repete e as bordas
@@ -279,7 +296,7 @@ Vale a régua do Natureza Viva: bonito com e sem shader, sem esconder a visão, 
 - **Monólito:** miniatura da obra se completando; anéis giram conforme a energia.
 - **Voar:** um sopro de penas de luz nos pés de quem sobe, asas pequenas de luz nas costas, uma pena que se solta de vez em quando, e a descida em espiral quando acaba. Quem voa não vê nada na
   frente dos olhos. O ar só se ouve em movimento: parado para construir, silêncio.
-- **Guia:** o índice inteiro cabe nas duas folhas em que ele abre, em quatro grupos (primeiros passos; o que vai no livro; runas; obra, base e ajuda), com o ícone de cada coisa. Tudo que o mod faz tem linha
+- **Guia:** o índice inteiro cabe nas duas folhas em que ele abre, em quatro grupos (primeiros passos; o livro e a obra; runas; base e ajuda; 16 linhas em cada folha, e está cheio), com o ícone de cada coisa. Tudo que o mod faz tem linha
   ali: função nova ganha capítulo e aula curta, e o capítulo que toca noutro assunto tem uma linha que leva até ele.
 - **Faltou recurso:** luz vermelha apaga, o que estava no ar pousa. "A terra não vende fiado."
 
