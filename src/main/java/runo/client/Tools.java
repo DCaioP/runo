@@ -98,7 +98,7 @@ final class Tools {
 
     /** Once a frame: everything that has weight moves on. {@code turning} and {@code nodding} are degrees a second of whoever holds it. */
     void frame(float dt, float turning, float nodding) {
-        float[] want = showing != null ? pose(showing) : EMPTY;
+        float[] want = showing != null ? pose(showing) : this == MINE && Wielded.about() ? Wielded.pose() : EMPTY;
         for (int i = 0; i < 6; i++) {
             if (!seen) place[i].set(want[i] - (i == 1 ? 0.5f : 0));
             place[i].to(want[i], 25, 0.62f, dt);

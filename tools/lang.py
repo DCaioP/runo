@@ -60,6 +60,7 @@ w('key.runo.book', 'Open or close the grimoire (sneak: put away)', 'Abrir ou fec
 w('key.runo.leaves', 'Grimoire screen, while the book is open', 'Tela do grimório, com o livro aberto')
 w('key.runo.blocks', 'Blocks of the drawing: see and change', 'Blocos do desenho: ver e trocar')
 w('key.runo.bar', 'Other page bar', 'Outra barra de páginas')
+w('key.runo.tools', 'Break blocks with the tools of the book', 'Quebrar blocos com as ferramentas do livro')
 w('key.runo.execute', 'Do the work, or put it in the queue', 'Executar a obra, ou pôr na fila')
 w('key.runo.cancel', 'Cancel the work that is going on', 'Cancelar a obra que está andando')
 w('key.runo.undo', 'Undo', 'Desfazer')
@@ -194,6 +195,9 @@ w('runo.hud.pick', '%s: block to the hand', '%s: bloco para a mão')
 w('runo.hud.by_hand', 'by hand', 'à mão')
 w('runo.hud.strength', '%s: stronger, %s: softer', '%s: mais forte, %s: mais fraco')
 w('runo.hint.hand', '{use}: place   {hit}: break   {pick}: another block   1-9, wheel: back to the rune', '{use}: colocar   {hit}: quebrar   {pick}: outro bloco   1-9, roda: voltar à runa')
+w('runo.hint.tools', '{hit}: break   1-9, wheel: another tool   {tools}: back to the runes', '{hit}: quebrar   1-9, roda: outra ferramenta   {tools}: voltar às runas')
+w('runo.hud.wield', 'by hand, no energy', 'à mão, sem energia')
+w('runo.hud.wield.any', 'Best tool', 'Melhor ferramenta')
 w('runo.hud.close', '%s close', '%s fechar')
 w('runo.hud.height', 'height %s', 'altura %s')
 w('runo.hud.far', 'distance %s', 'distância %s')
@@ -240,6 +244,7 @@ SAY = {
     'taken': ('Ready to move: %s blocks. Point at the new place', 'Pronto para mudar: %s blocos. Aponte o lugar novo'),
     'skipped': ('Left behind: %s', 'Ficam para trás: %s'),
     'none_of': ('You have no %s', 'Você não tem %s'),
+    'worn': ('%s is about to break. Repair it, or take another one', '%s está para quebrar. Conserte, ou pegue outra'),
     'bad_plant': ('That is not something to be sown', 'Isso não é coisa de semear'),
     'bad_palette': ('This block cannot be used to paint', 'Esse bloco não serve para pintar'),
     'picked': ('Chosen: %s', 'Escolhido: %s'), 'unpicked': ('No longer painting with %s', 'Não pinta mais com %s'),
@@ -494,7 +499,7 @@ GUIDE = [
     # ---- from here on, to look up
     ('keys', 'minecraft:lever', None, 'Keys', 'Teclas', [
         ('k', [('use', 'draw with the tool', 'desenhar com a ferramenta'), ('hit', 'take back, choose or copy', 'subtrair, escolher ou copiar'), ('sneakwheel', 'size of the brush', 'tamanho do pincel'), ('numbers', 'choose the page', 'escolher a página'), ('bar', 'the other page bar', 'a outra barra de páginas'),
-               ('book', 'open or close the book', 'abrir ou fechar o livro'), ('pages', 'this screen', 'esta tela'), ('blocks', 'blocks of the drawing', 'blocos do desenho'), ('pick', 'block to put by hand', 'bloco para colocar à mão'), ('sneakbook', 'put the book away', 'guardar o livro'), ('execute', 'do the work, or put it in the queue', 'executar a obra, ou pôr na fila'), ('cancel', 'cancel the work going on', 'cancelar a obra que está andando'),
+               ('book', 'open or close the book', 'abrir ou fechar o livro'), ('pages', 'this screen', 'esta tela'), ('blocks', 'blocks of the drawing', 'blocos do desenho'), ('pick', 'block to put by hand', 'bloco para colocar à mão'), ('tools', 'break with a tool of the book', 'quebrar com uma ferramenta do livro'), ('sneakbook', 'put the book away', 'guardar o livro'), ('execute', 'do the work, or put it in the queue', 'executar a obra, ou pôr na fila'), ('cancel', 'cancel the work going on', 'cancelar a obra que está andando'),
                ('undo', 'undo', 'desfazer'), ('redo', 'redo', 'refazer'), ('clear', 'erase the draft', 'apagar o rascunho'), ('mode', 'mode of the rune; hold it to see all', 'modo da runa; segure para ver todos')]),
         t('You can change them in Options, Controls, Runo.', 'Dá para trocar em Opções, Controles, Runo.'),
         t('Try it: press one, and its line lights up.', 'Experimente: aperte uma delas e a linha acende.')]),
@@ -619,7 +624,9 @@ GUIDE = [
         t('Tools count too: with diamond, netherite and Efficiency the cutting goes faster than with iron. Point at the pace, over the places, to see the reckoning.', 'A ferramenta também conta: com diamante, netherita e Eficiência o corte vai mais rápido que com ferro. Aponte para o ritmo, em cima dos espaços, para ver a conta.'),
         r('telurite_spyglass'),
         t('Telurite Spyglass: a power. It takes a place among the tools, and works while it is there. Aim at a block, press the {pick} to have one like it in your hand, and the {use} puts it up to {handreach} blocks away, for the block and {place} FE.', 'Luneta de Telurita: um poder. Ela ocupa um lugar entre as ferramentas e vale enquanto estiver ali. Mire num bloco, aperte o {pick} para ter um igual na mão, e o {use} coloca a até {handreach} blocos de distância, pelo bloco e {place} FE.'),
-        t('From afar the {hit} only takes back what you placed that way, until the book is closed. It breaks nothing else, and opens no door or chest.', 'De longe, o {hit} só tira de volta o que você colocou assim, até o livro fechar. Não quebra mais nada, nem abre porta ou baú.')]),
+        t('From afar the {hit} only takes back what you placed that way, until the book is closed. It breaks nothing else, and opens no door or chest.', 'De longe, o {hit} só tira de volta o que você colocou assim, até o livro fechar. Não quebra mais nada, nem abre porta ou baú.'),
+        t('The tools of the book also break blocks by hand. {tools} goes up from the runes to them: the wheel or 1-9 takes one, or the best one for each block, and the {hit} breaks as if it were really in your hand, with no energy. {tools} again, and the rune is back.',
+          'As ferramentas do livro também quebram blocos à mão. {tools} sobe das runas para elas: a roda ou 1-9 pega uma, ou a melhor para cada bloco, e o {hit} quebra como se ela estivesse mesmo na sua mão, sem energia. {tools} de novo, e a runa volta.')]),
     ('monolith', 'monolith', 'delivered', 'The Monolith', 'O Monólito', [
         r('monolith'),
         t('The Monolith does the big works alone, even when you leave.', 'O Monólito faz as obras grandes sozinho, mesmo quando você sai.'),

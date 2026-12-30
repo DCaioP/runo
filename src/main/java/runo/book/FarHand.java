@@ -40,6 +40,7 @@ import org.jetbrains.annotations.Nullable;
 import runo.Config;
 import runo.Runo;
 import runo.core.Cost;
+import runo.core.Rack;
 import runo.core.Stock;
 import runo.core.Terrain;
 import runo.net.Net;
@@ -123,7 +124,7 @@ public final class FarHand {
     }
 
     private static boolean ready(ServerPlayer p, BookData d) {
-        return d.open && d.bare && d.holds(ModRegistry.SPYGLASS.get()) && p.isAlive() && !p.isSpectator();
+        return d.open && d.bare && d.wield == Rack.HAND && d.holds(ModRegistry.SPYGLASS.get()) && p.isAlive() && !p.isSpectator();
     }
 
     /** What is seen from there, past the reach of the player. The client asks the same, and has to have found the same. */

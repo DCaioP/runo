@@ -248,7 +248,8 @@ final class Floating {
             var work = o.h.working() ? Flight.toolAt(o.h.entity(), i) : null;
             float down = Flight.reach(o.h.entity(), i, work != null, partial);
             var at = work == null || down <= 0 ? home : home.lerp(work, down);
-            float size = Mth.lerp(down, mine ? 0.2f : 0.32f, 0.95f);
+            float size = Mth.lerp(down, (mine ? 0.2f : 0.32f) * (1 - Wielded.gone(o.h, i, partial)), 0.95f);
+            if (size < 0.01f) continue;
             var ps = new PoseStack();
             ps.last().pose().set(base.last().pose());
             ps.last().normal().set(base.last().normal());

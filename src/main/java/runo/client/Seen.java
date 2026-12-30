@@ -12,6 +12,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import runo.book.BookItem;
@@ -64,6 +65,14 @@ public final class Seen {
     static boolean holds(@Nullable LivingEntity who) {
         var t = of(who);
         return t != null && t.showing != null;
+    }
+
+    /** The real tool of the book that is in the main hand, in the place of whatever is there; or nothing. */
+    static ItemStack wields(@Nullable LivingEntity who) {
+        if (who == null) return ItemStack.EMPTY;
+        if (who == Minecraft.getInstance().player) return Wielded.shown();
+        var o = Floating.HOLDERS.get(who.getId());
+        return o == null || !o.h.open() || o.h.wield() < 0 || o.h.wield() >= o.h.tools().size() ? ItemStack.EMPTY : o.h.tools().get(o.h.wield());
     }
 
     /** Whether the hand that is not the main one has an open book in it. */
@@ -157,6 +166,9 @@ public final class Seen {
         if (holds(p)) {
             if (right) model.rightArmPose = holding;
             else model.leftArmPose = holding;
+        } else if (!wields(p).isEmpty()) { // the game only knows what is really there
+            if (right) model.rightArmPose = HumanoidModel.ArmPose.ITEM;
+            else model.leftArmPose = HumanoidModel.ArmPose.ITEM;
         }
         if (reads(p) > 0) {
             if (right) model.leftArmPose = holding;

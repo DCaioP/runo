@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The tools of the book break blocks by hand. `H`, or sprint and the wheel up, goes from the runes to the tools over them; the wheel or a number takes one, or whichever is best for the block that is looked at.
+  It is then in the hand, and the left button breaks as if it really were: as fast, with its level and its enchantments, with the same drops and the same wear, for no energy. It never leaves the book, stops one use
+  before it would break, and leaves what is drawn alone. A page, `H` again or the middle button puts it down.
+- Sprint and the wheel up, on the first bar, now goes to the tools instead of the other bar; down still goes to the other bar, and so does `V`.
 - The empty hand beside the open book is a hand again: up, in line with the arm, the fingers ahead, for either hand. It is also there on an empty place of the hotbar.
 - Fixed: a sword among the tools could be destroyed by the book, for it wears by two with each block.
 - Fixed: with the book itself in the hand, breaking a block by hand began again each time its energy changed, as it does all the time in flight.

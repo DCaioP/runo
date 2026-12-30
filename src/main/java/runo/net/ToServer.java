@@ -51,7 +51,9 @@ public final class ToServer {
         /** Give up the work that is going on: what is left of it is a drawing again. */
         CANCEL,
         /** The same of everything there is to be done. */
-        CANCEL_ALL
+        CANCEL_ALL,
+        /** Break blocks with the tool in that place, with the best of them, or with none: back to the rune. */
+        WIELD
     }
 
     public record Act(Action action, int arg) implements Net.Packet {

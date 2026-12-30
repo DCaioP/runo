@@ -152,6 +152,7 @@ public final class Words {
             case "pages" -> key(Keys.PAGES);
             case "blocks" -> key(Keys.BLOCKS);
             case "bar" -> key(Keys.BAR);
+            case "tools" -> key(Keys.TOOLS);
             case "pick" -> key(o.keyPickItem);
             case "sprint" -> key(o.keySprint);
             case "jump" -> key(o.keyJump);

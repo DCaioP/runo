@@ -33,7 +33,7 @@ final class HandTool {
     @Nullable
     private static Page wanted() {
         var mc = Minecraft.getInstance();
-        if (mc.gameMode == null || mc.gameMode.isDestroying()) return null;
+        if (mc.gameMode == null || mc.gameMode.isDestroying() || Wielded.about()) return null;
         return ClientBook.page();
     }
 
@@ -43,6 +43,7 @@ final class HandTool {
 
     static void clear() {
         MINE.clear();
+        Wielded.clear();
         HeldBook.clear();
         seen = false;
         Motion.forget();
@@ -61,8 +62,9 @@ final class HandTool {
         MINE.dry = Gesture.turned();
         MINE.tied = ClientBook.book != null && ClientBook.book.link() != null;
         MINE.palette = ClientBook.mix();
+        Wielded.frame(Motion.dt);
         MINE.frame(Motion.dt, Motion.turning, Motion.nodding);
-        var to = Tools.held(MINE.showing);
+        var to = Tools.held(MINE.showing != null ? MINE.showing : Wielded.about() ? Page.STAKE : null);
         float k = seen ? 1 - (float) Math.exp(-Motion.dt * 20) : 1;
         TURNED.slerp(to.getNormalizedRotation(new Quaternionf()), k);
         MOVED.lerp(to.getTranslation(new Vector3f()), k);
@@ -76,7 +78,7 @@ final class HandTool {
         boolean away = ClientBook.book != null && ClientBook.book.floating(); // the book left the hand to float; it is not in two places
         int cover = BookItemRenderer.cover(e.getItemStack());
         away &= e.getItemStack().getItem() instanceof BookItem;
-        if (main && (MINE.showing != null || away || ClientBook.open() && e.getItemStack().isEmpty())) {
+        if (main && (MINE.showing != null || Wielded.about() || away || ClientBook.open() && e.getItemStack().isEmpty())) {
             e.setCanceled(true);
             if (Late.solid()) tool(e, right);
         } else if (cover >= 0) {
@@ -89,8 +91,8 @@ final class HandTool {
 
     private static void tool(RenderHandEvent e, boolean right) {
         var showing = MINE.showing;
-        boolean empty = showing == null;
-        float in = MINE.whole(e.getPartialTick()), much = Motion.much(), hit = empty ? Mth.sin(e.getSwingProgress() * Mth.PI) : 0;
+        boolean real = showing == null && Wielded.about(), empty = showing == null && !real;
+        float in = real ? Wielded.whole(e.getPartialTick()) : MINE.whole(e.getPartialTick()), much = Motion.much(), hit = empty ? Mth.sin(e.getSwingProgress() * Mth.PI) : 0;
         double t = Light.time();
         float[] a = new float[6];
         for (int i = 0; i < 6; i++) a[i] = MINE.place[i].x;
@@ -103,13 +105,14 @@ final class HandTool {
 
         var at = Tools.at(a);
         // The hand closes around the tool as it takes shape.
-        var grip = empty ? Grip.READY.alive(t, much).to(Grip.FIST, hit) : Grip.LOOSE.to(MINE.grip(showing), Motion.ease(in * 1.1f));
+        var grip = empty ? Grip.READY.alive(t, much).to(Grip.FIST, hit) : (real ? Grip.READY : Grip.LOOSE).to(real ? Grip.FIST.alive(t, 0.3f * much) : MINE.grip(showing), Motion.ease(in * 1.1f));
         var hand = new Matrix4f(at).translate(MOVED).rotate(TURNED);
         var elbow = new Vector3f(0.86f + (a[0] - 0.55f) * 0.5f, -1.3f + (a[1] + 0.44f) * 0.35f, -0.02f);
         PoseStack ps = e.getPoseStack();
         var buffers = e.getMultiBufferSource();
         if (!right) elbow.x = -elbow.x;
         Arm.draw(ps, buffers, e.getPackedLight(), right, right ? hand : HeldBook.mirror(hand), elbow, grip);
+        if (real) Wielded.draw(ps, buffers, e.getPackedLight(), at, right, in);
         if (showing == null || in < 0.02f) return;
 
         int light = LightTexture.pack(Math.max(LightTexture.block(e.getPackedLight()), 8), LightTexture.sky(e.getPackedLight()));

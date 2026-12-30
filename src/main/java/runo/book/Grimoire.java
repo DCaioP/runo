@@ -129,6 +129,7 @@ public final class Grimoire {
             if (worn != d.worn) d.stamp++;
             d.worn = worn;
         }
+        if (d.wield != Rack.HAND && !d.rack().wields(d.wield)) d.wield(d.rack().hasTools() ? Rack.ANY : Rack.HAND); // it was taken out of its place
         if (d.stamp != d.sent) {
             d.sent = d.stamp;
             sendBook(p, d, book);
@@ -144,6 +145,7 @@ public final class Grimoire {
         if (d.open == open) return;
         d.open = open;
         d.bare = false;
+        d.wield(Rack.HAND);
         FarHand.forget(p.getUUID());
         d.stamp++;
         if (open) {
@@ -166,7 +168,7 @@ public final class Grimoire {
         for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
         boolean settled = settled(p);
         boolean here = d.selection != null && p.level().dimension().location().toString().equals(d.selectionDim);
-        Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.bare, d.page, pages, tools, d.wings.shown(), d.locked(), d.link == null ? null : d.link.pos(),
+        Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.bare, d.wield, d.page, pages, tools, d.wings.shown(), d.locked(), d.link == null ? null : d.link.pos(),
                 d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, flipHere(p, d), List.copyOf(d.palette), List.copyOf(d.plants), cover(book), Config.SIDE[cover(book)].get(), chapters(p), settled));
         Net.watching(p, holder(p, d, book));
     }
@@ -174,7 +176,7 @@ public final class Grimoire {
     public static ToClient.Holder holder(ServerPlayer p, BookData d, ItemStack book) {
         var tools = new ArrayList<ItemStack>();
         for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
-        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.bare ? ItemStack.EMPTY : d.pages.getStackInSlot(d.page).copy(), tools, d.wings.shown(), List.copyOf(d.mix()), d.link != null, Works.busy(p), settled(p));
+        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.bare || d.wield != Rack.HAND ? ItemStack.EMPTY : d.pages.getStackInSlot(d.page).copy(), d.wield == Rack.HAND ? Rack.HAND : d.wielded, tools, d.wings.shown(), List.copyOf(d.mix()), d.link != null, Works.busy(p), settled(p));
     }
 
     private static boolean settled(ServerPlayer p) {
@@ -465,11 +467,18 @@ public final class Grimoire {
                 openPages(p, book);
             }
             case PAGE -> {
-                if (arg < 0 || arg >= BookData.PAGES || arg == d.page && !d.bare) return;
+                if (arg < 0 || arg >= BookData.PAGES || arg == d.page && !d.bare && d.wield == Rack.HAND) return;
                 d.page = arg;
                 d.bare = false;
+                d.wield(Rack.HAND);
                 d.stamp++;
                 sound(p, ModRegistry.SOUND_PAGE, 0.5f, 0.95f + p.getRandom().nextFloat() * 0.15f);
+            }
+            case WIELD -> {
+                d.stamp++; // told anyway: what the client took for granted may not be so
+                if (!d.open || arg == d.wield || arg != Rack.HAND && !d.rack().wields(arg)) return;
+                d.wield(arg);
+                sound(p, ModRegistry.SOUND_PAGE, 0.4f, 1.2f + p.getRandom().nextFloat() * 0.1f);
             }
             case EXECUTE -> execute(p, d);
             case UNDO -> step(p, d, true);
@@ -827,7 +836,7 @@ public final class Grimoire {
         }
         p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(inv.selected));
         d.bare = true;
-        d.stamp++;
+        d.wield(Rack.HAND);
         p.level().playSound(null, p.getX(), p.getY() + 1, p.getZ(), net.minecraft.sounds.SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.25f, 0.8f + p.getRandom().nextFloat() * 0.3f);
     }
 

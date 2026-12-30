@@ -30,7 +30,7 @@ import java.util.Locale;
 /** The page bar in the place of the hotbar, what is in use over it, the bill beside it, and what the book has to say. */
 final class Hud {
     static final ResourceLocation TEX = Runo.id("textures/gui/hud.png");
-    private static final int STEP = 21, ROW = 21, STRIP = 16, LIFT = STRIP + 2, TOOL = 16, PANEL = 0xC0201512, EDGE = 0xFF7D3A22;
+    private static final int STEP = 21, ROW = 21, STRIP = 16, LIFT = STRIP + 2, TOOL = 16, TAKEN = 20, PANEL = 0xC0201512, EDGE = 0xFF7D3A22;
     static final List<net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item>> COVERS = List.of(ModRegistry.GRIMOIRE, ModRegistry.GRIMOIRE_DIAMOND, ModRegistry.GRIMOIRE_NETHERITE);
     /** One page of the bar that is not in use. */
     private static final int SMALL = 10;
@@ -38,7 +38,7 @@ final class Hud {
     private static double namedAt, barredAt;
     @Nullable private static Page hinted;
     private static double hintedAt;
-    private static boolean drawn, bared, turned;
+    private static boolean drawn, bared, turned, wielded;
 
     private Hud() {}
 
@@ -94,12 +94,14 @@ final class Hud {
             // The pages open one after the other, from the middle.
             float k = Mth.clamp(shown * 2.2f - Math.abs(i - 4) * 0.28f, 0, 1) * Mth.clamp(risen * 2.2f - Math.abs(i - 4) * 0.28f, 0, 1);
             if (k <= 0) continue;
-            boolean on = from + i == ClientBook.book.page() && !ClientBook.book.bare();
+            boolean on = from + i == ClientBook.book.page() && !ClientBook.book.bare() && !ClientBook.wields();
             int x = x0 + 6 + i * STEP, py = y - (on ? 3 : 0) + (int) ((1 - k) * 12);
+            if (ClientBook.wields()) g.setColor(0.6f, 0.58f, 0.56f, 1); // the wheel and the numbers are of the tools now
             g.blit(TEX, x, py, on ? 24 : 0, 0, 22, 22, 128, 64);
             var s = ClientBook.stackOf(from + i);
             if (!s.isEmpty()) g.renderItem(s, x + 3, py + 3);
-            else g.drawString(mc.font, String.valueOf(i + 1), x + 11 - mc.font.width(String.valueOf(i + 1)) / 2, py + 7, 0x9A7A5232, false);
+            g.setColor(1, 1, 1, 1);
+            if (s.isEmpty() && !ClientBook.wields()) g.drawString(mc.font, String.valueOf(i + 1), x + 11 - mc.font.width(String.valueOf(i + 1)) / 2, py + 7, 0x9A7A5232, false);
         }
     }
 
@@ -191,7 +193,7 @@ final class Hud {
             at -= 3;
         }
         int[] tools = Floating.places(b.tools(), Rack::isTool), gifts = Floating.places(b.tools(), Rack::isGift);
-        boolean many = tools.length + gifts.length > 3; // a little closer together, or the rune would have no room for its name
+        boolean wields = ClientBook.wields(), many = tools.length + gifts.length + (wields ? 1 : 0) > 3; // a little closer together, or the rune would have no room for its name
         int step = many ? TOOL - 3 : TOOL;
         for (int k = gifts.length - 1; k >= 0; k--) {
             at -= step;
@@ -208,23 +210,46 @@ final class Hud {
             int room = Math.min(84, f.width(c));
             fit(g, f, c, at -= room, y + 4, room, 1, 0xFF9A80);
         } else {
-            at -= tools.length * step;
-            for (int k = 0; k < tools.length; k++) {
-                int i = tools[k], tx = at + k * step;
+            at -= tools.length * step + (wields ? TAKEN : 0);
+            for (int k = wields ? -1 : 0, tx = at; k < tools.length; k++) { // whichever is best goes before them, and the one that is taken up has more room
+                int i = k < 0 ? Rack.ANY : tools[k];
+                if (wields && i == b.wield()) {
+                    taken(g, b.tools(), tools, k, tx, y);
+                    tx += TAKEN;
+                    continue;
+                }
+                if (k < 0) {
+                    g.fill(tx, y + 1, tx + step - 1, y + STRIP - 1, 0x30E6D8B4);
+                    fan(g, b.tools(), tools, tx + (step - 1) / 2f, y + STRIP / 2f, 0.8f);
+                    tx += step;
+                    continue;
+                }
                 var s = b.tools().get(i);
-                boolean off = b.lock() >= 0 && b.lock() != i, worn = Rack.isWorn(s);
+                boolean off = !wields && b.lock() >= 0 && b.lock() != i, worn = Rack.isWorn(s);
                 float busy = ClientBook.working() ? Flight.reach(mc.player.getId(), i, true, partial) : 0;
-                g.fill(tx, y + 1, tx + step - 1, y + STRIP - 1, worn ? 0x80A02018 : busy > 0 ? Light.fade(0xFFC94A, 0.1f + 0.5f * busy) : 0x30E6D8B4);
+                g.fill(tx, y + 1, tx + step - 1, y + STRIP - 1, worn ? 0x80A02018 : busy > 0 ? Light.fade(0xFFC94A, 0.1f + 0.5f * busy) : wields && i == ClientBook.inHand() ? 0x80FFC94A : 0x30E6D8B4);
                 if (off) g.setColor(0.35f, 0.33f, 0.32f, 1);
                 if (many) small(g, s, tx, y + 2, 0.75f);
                 else small(g, s, tx + 1, y + 1, 0.875f);
                 g.setColor(1, 1, 1, 1);
                 if (b.lock() == i) g.fill(tx, y + STRIP - 2, tx + step - 1, y + STRIP - 1, 0xFFFFC94A);
+                tx += step;
+            }
+            if (!Keys.TOOLS.isUnbound()) { // up to them, and down again
+                var up = key(Keys.TOOLS);
+                g.drawString(f, up, at -= f.width(up) + 4, y + 4, 0xFFE6A0, false);
             }
         }
         at -= 5;
 
         var rune = ClientBook.stackOf(b.page());
+        if (wields) {
+            var s = ClientBook.inHand() < 0 ? ItemStack.EMPTY : b.tools().get(ClientBook.inHand());
+            small(g, s, x + 3, y + 2, 0.75f);
+            fit(g, f, b.wield() == Rack.ANY ? Component.translatable("runo.hud.wield.any") : s.getHoverName(), x + 18, y, at - x - 18, 0.8f, 0xFFE6A0);
+            fit(g, f, Component.translatable("runo.hud.wield"), x + 18, y + 7, at - x - 18, 0.7f, 0xCDB688);
+            return;
+        }
         if (p == null) {
             var held = mc.player.getMainHandItem();
             if (held.isEmpty() || held.getItem() instanceof runo.book.BookItem) {
@@ -262,6 +287,26 @@ final class Hud {
             fit(g, f, rune.getHoverName(), tx, y, room, 0.8f, 0xFFE6A0);
             fit(g, f, how, tx, y + 7, room, 0.7f, 0xCDB688);
         }
+    }
+
+    /** All the tools in the room of one, or the first three: whichever of them is best. */
+    private static void fan(GuiGraphics g, List<ItemStack> all, int[] tools, float x, float y, float k) {
+        int n = Math.min(3, tools.length);
+        for (int i = 0; i < n; i++) {
+            g.pose().pushPose();
+            g.pose().translate(x + (i - (n - 1) / 2f) * 4 * k, y + (n == 3 && i == 1 ? -2.5f : 1.5f) * k, i);
+            g.pose().scale(0.6f * k, 0.6f * k, 1);
+            g.renderItem(all.get(tools[i]), -8, -8);
+            g.pose().popPose();
+        }
+    }
+
+    /** The one that is taken up, larger than the others, in a frame like the one of the page in use; {@code k} -1 for whichever is best. */
+    private static void taken(GuiGraphics g, List<ItemStack> all, int[] tools, int k, int x, int y) {
+        g.fill(x, y - 1, x + TAKEN - 1, y + STRIP + 2, 0xFFFFC94A);
+        g.fill(x + 1, y, x + TAKEN - 2, y + STRIP + 1, 0xFF4A3020);
+        if (k < 0) fan(g, all, tools, x + TAKEN / 2f - 0.5f, y + STRIP / 2f + 0.5f, 1.15f);
+        else small(g, all.get(tools[k]), x + 1, y, 1);
     }
 
     /** An item smaller than a place for one, with how worn it is. */
@@ -737,11 +782,12 @@ final class Hud {
         var p = ClientBook.page();
         double t = ClientBook.seconds - hintedAt;
         boolean some = Minecraft.getInstance().player != null && ClientBook.draftAt(Minecraft.getInstance().player.blockPosition()) != null;
-        boolean bare = ClientBook.book.bare();
+        boolean wields = ClientBook.wields(), bare = ClientBook.book.bare() || wields;
         boolean reaping = Gesture.reaping() || p == Page.PLUMB && Gesture.fold > 0; // turned round, it is another tool
-        if (p != hinted || some && !drawn || bare != bared || reaping != turned) { // with the first thing drawn there is something new to tell
+        if (p != hinted || some && !drawn || bare != bared || wields != wielded || reaping != turned) { // with the first thing drawn there is something new to tell
             hinted = p;
             bared = bare;
+            wielded = wields;
             turned = reaping;
             drawn = some;
             hintedAt = ClientBook.seconds;
@@ -752,7 +798,7 @@ final class Hud {
         if (p == null && !bare || a < 0.05f) return;
         int room = Math.min(170, w / 4);
         var rows = new ArrayList<net.minecraft.util.FormattedCharSequence>();
-        for (var part : Words.hints("runo.hint." + (bare ? "hand" : reaping ? p == Page.PLUMB ? "mirror" : "reap" : p == Page.PLATE && Gesture.grove > 0 ? "grove" : p == Page.SLOPE && Gesture.ramp > 0 ? "steps" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
+        for (var part : Words.hints("runo.hint." + (wields ? "tools" : bare ? "hand" : reaping ? p == Page.PLUMB ? "mirror" : "reap" : p == Page.PLATE && Gesture.grove > 0 ? "grove" : p == Page.SLOPE && Gesture.ramp > 0 ? "steps" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
         if (bare && Spyglass.ready()) for (var part : Words.hints("runo.hint.far")) rows.addAll(f.split(Component.literal(part), room));
         if (p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.plate", key(Keys.MODE)), room));
         if (p == Page.MOSS || p == Page.SEED) rows.addAll(f.split(Component.translatable("runo.hud.choose", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));

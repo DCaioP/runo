@@ -26,12 +26,12 @@ public final class ToClient {
     private ToClient() {}
 
     /** Everything of the player's own grimoire except the drafts. {@code wings}, here and below, is what {@link runo.book.Wings} has to say. */
-    public record Book(boolean present, boolean open, boolean floating, boolean inHand, boolean bare, int page, List<ItemStack> pages, List<ItemStack> tools, int wings, int lock,
+    public record Book(boolean present, boolean open, boolean floating, boolean inHand, boolean bare, int wield, int page, List<ItemStack> pages, List<ItemStack> tools, int wings, int lock,
                        @Nullable BlockPos link, String linkDim, @Nullable BoundingBox selection, @Nullable runo.core.Flip flip, List<BlockState> palette, List<BlockState> plants, int cover, int side, int chapters, boolean settled) implements Net.Packet {
         @Override
         public void write(FriendlyByteBuf b) {
             b.writeBoolean(present).writeBoolean(open).writeBoolean(floating).writeBoolean(inHand).writeBoolean(bare);
-            b.writeVarInt(page);
+            b.writeVarInt(wield + 1).writeVarInt(page);
             b.writeCollection(pages, FriendlyByteBuf::writeItem);
             b.writeCollection(tools, FriendlyByteBuf::writeItem);
             b.writeVarInt(wings).writeVarInt(lock + 1);
@@ -46,7 +46,7 @@ public final class ToClient {
         }
 
         static Book read(FriendlyByteBuf b) {
-            return new Book(b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readList(FriendlyByteBuf::readItem), b.readList(FriendlyByteBuf::readItem),
+            return new Book(b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readVarInt() - 1, b.readVarInt(), b.readList(FriendlyByteBuf::readItem), b.readList(FriendlyByteBuf::readItem),
                     b.readVarInt(), b.readVarInt() - 1, b.readNullable(FriendlyByteBuf::readBlockPos), b.readUtf(), Op.readBox(b), b.readNullable(runo.core.Flip::read), b.readList(f -> Block.stateById(f.readVarInt())), b.readList(f -> Block.stateById(f.readVarInt())), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean());
         }
     }
@@ -223,13 +223,14 @@ public final class ToClient {
         }
     }
 
-    /** How somebody's grimoire looks from outside. */
-    public record Holder(int entity, boolean floating, boolean open, boolean inHand, int cover, ItemStack page, List<ItemStack> tools, int wings, List<BlockState> palette, boolean tied, boolean working, boolean settled) implements Net.Packet {
+    /** How somebody's grimoire looks from outside. {@code wield} is the place of the tool that is in the hand instead of a rune, or -1. */
+    public record Holder(int entity, boolean floating, boolean open, boolean inHand, int cover, ItemStack page, int wield, List<ItemStack> tools, int wings, List<BlockState> palette, boolean tied, boolean working, boolean settled) implements Net.Packet {
         @Override
         public void write(FriendlyByteBuf b) {
             b.writeVarInt(entity).writeBoolean(floating).writeBoolean(open).writeBoolean(inHand);
             b.writeByte(cover);
             b.writeItem(page);
+            b.writeVarInt(wield + 1);
             b.writeCollection(tools, FriendlyByteBuf::writeItem);
             b.writeVarInt(wings);
             b.writeCollection(palette, (f, s) -> f.writeVarInt(Block.getId(s)));
@@ -237,7 +238,7 @@ public final class ToClient {
         }
 
         static Holder read(FriendlyByteBuf b) {
-            return new Holder(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readByte(), b.readItem(), b.readList(FriendlyByteBuf::readItem), b.readVarInt(),
+            return new Holder(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readByte(), b.readItem(), b.readVarInt() - 1, b.readList(FriendlyByteBuf::readItem), b.readVarInt(),
                     b.readList(f -> Block.stateById(f.readVarInt())), b.readBoolean(), b.readBoolean(), b.readBoolean());
         }
     }
