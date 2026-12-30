@@ -462,8 +462,9 @@ final class LinesScene {
         var plan = drawing();
         tap(code("key.runo.execute"));
         check("the wall is built", finish(1500), "still working");
-        int off = server(() -> (int) plan.entrySet().stream().filter(e -> level().getBlockState(BlockPos.of(e.getKey())) != e.getValue()).count());
-        check("as it was drawn", off == 0 && drawn() == 0, off + " are not, " + drawn() + " left");
+        var off = server(() -> plan.entrySet().stream().filter(e -> !runo.core.Cost.sameGround(level().getBlockState(BlockPos.of(e.getKey())), e.getValue())) // it is of earth, and grass grows on it
+                .map(e -> BlockPos.of(e.getKey()).toShortString() + " " + level().getBlockState(BlockPos.of(e.getKey())) + " for " + e.getValue()).toList());
+        check("as it was drawn", off.isEmpty() && drawn() == 0, off + " are not, " + drawn() + " left");
         rest(10);
         shot("wall-2-built");
     }
