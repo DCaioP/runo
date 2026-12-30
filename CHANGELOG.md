@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The empty hand beside the open book is a hand again: up, in line with the arm, the fingers ahead, for either hand. It is also there on an empty place of the hotbar.
 - Fixed: a sword among the tools could be destroyed by the book, for it wears by two with each block.
 - Fixed: with the book itself in the hand, breaking a block by hand began again each time its energy changed, as it does all the time in flight.
 

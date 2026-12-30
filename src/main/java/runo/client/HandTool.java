@@ -10,6 +10,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraftforge.client.event.RenderHandEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import runo.book.BookItem;
 import runo.book.Page;
@@ -21,6 +22,10 @@ import java.util.List;
 /** The player's hands while the grimoire is about: the tool a page turns into, the book over the palm, or the hand it has just left. */
 final class HandTool {
     private static final Tools MINE = Tools.MINE;
+    /** How the hand is on what it holds, on its way from one thing to the next. */
+    private static final Quaternionf TURNED = new Quaternionf();
+    private static final Vector3f MOVED = new Vector3f();
+    private static boolean seen;
 
     private HandTool() {}
 
@@ -39,6 +44,7 @@ final class HandTool {
     static void clear() {
         MINE.clear();
         HeldBook.clear();
+        seen = false;
         Motion.forget();
     }
 
@@ -56,6 +62,11 @@ final class HandTool {
         MINE.tied = ClientBook.book != null && ClientBook.book.link() != null;
         MINE.palette = ClientBook.mix();
         MINE.frame(Motion.dt, Motion.turning, Motion.nodding);
+        var to = Tools.held(MINE.showing);
+        float k = seen ? 1 - (float) Math.exp(-Motion.dt * 20) : 1;
+        TURNED.slerp(to.getNormalizedRotation(new Quaternionf()), k);
+        MOVED.lerp(to.getTranslation(new Vector3f()), k);
+        seen = true;
     }
 
     static void render(RenderHandEvent e) {
@@ -65,7 +76,7 @@ final class HandTool {
         boolean away = ClientBook.book != null && ClientBook.book.floating(); // the book left the hand to float; it is not in two places
         int cover = BookItemRenderer.cover(e.getItemStack());
         away &= e.getItemStack().getItem() instanceof BookItem;
-        if (main && (MINE.showing != null || away)) {
+        if (main && (MINE.showing != null || away || ClientBook.open() && e.getItemStack().isEmpty())) {
             e.setCanceled(true);
             if (Late.solid()) tool(e, right);
         } else if (cover >= 0) {
@@ -78,7 +89,8 @@ final class HandTool {
 
     private static void tool(RenderHandEvent e, boolean right) {
         var showing = MINE.showing;
-        float in = MINE.whole(e.getPartialTick()), much = Motion.much(), hit = showing == null ? Mth.sin(e.getSwingProgress() * Mth.PI) : 0;
+        boolean empty = showing == null;
+        float in = MINE.whole(e.getPartialTick()), much = Motion.much(), hit = empty ? Mth.sin(e.getSwingProgress() * Mth.PI) : 0;
         double t = Light.time();
         float[] a = new float[6];
         for (int i = 0; i < 6; i++) a[i] = MINE.place[i].x;
@@ -91,8 +103,8 @@ final class HandTool {
 
         var at = Tools.at(a);
         // The hand closes around the tool as it takes shape.
-        var grip = showing == null ? Grip.LOOSE.alive(t, much).to(Grip.FIST, hit) : Grip.LOOSE.to(MINE.grip(showing), Motion.ease(in * 1.1f));
-        var hand = new Matrix4f(at).mul(showing == null ? Tools.held(Page.STAKE) : Tools.held(showing));
+        var grip = empty ? Grip.READY.alive(t, much).to(Grip.FIST, hit) : Grip.LOOSE.to(MINE.grip(showing), Motion.ease(in * 1.1f));
+        var hand = new Matrix4f(at).translate(MOVED).rotate(TURNED);
         var elbow = new Vector3f(0.86f + (a[0] - 0.55f) * 0.5f, -1.3f + (a[1] + 0.44f) * 0.35f, -0.02f);
         PoseStack ps = e.getPoseStack();
         var buffers = e.getMultiBufferSource();

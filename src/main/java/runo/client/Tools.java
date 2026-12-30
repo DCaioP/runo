@@ -28,7 +28,9 @@ final class Tools {
     /** The one in this player's own hand. Everybody else in sight has another. */
     static final Tools MINE = new Tools();
     /** The hand the book flew out of. */
-    private static final float[] EMPTY = {0.58f, -0.47f, -0.84f, -24, 16, 14};
+    private static final float[] EMPTY = {0.53f, -0.36f, -0.88f, 0, 0, 0};
+    /** An empty hand and how it is turned: the fingers ahead, in the line of the forearm, and the palm in and a little down. */
+    private static final Matrix4f OPEN = turned(new Vector3f(-0.10f, 0.70f, -0.70f), new Vector3f(-0.75f, -0.50f, -0.30f));
 
     // ---- what its owner is doing, as far as is known
     private final double[] at = new double[Act.values().length];
@@ -96,7 +98,7 @@ final class Tools {
 
     /** Once a frame: everything that has weight moves on. {@code turning} and {@code nodding} are degrees a second of whoever holds it. */
     void frame(float dt, float turning, float nodding) {
-        float[] want = showing == null ? EMPTY : pose(showing);
+        float[] want = showing != null ? pose(showing) : EMPTY;
         for (int i = 0; i < 6; i++) {
             if (!seen) place[i].set(want[i] - (i == 1 ? 0.5f : 0));
             place[i].to(want[i], 25, 0.62f, dt);
@@ -107,9 +109,17 @@ final class Tools {
 
     // ---- how it is held
 
-    /** From the hand to the tool, in blocks. */
-    static Matrix4f held(Page p) {
+    private static Matrix4f turned(Vector3f fingers, Vector3f palm) {
+        var y = fingers.normalize();
+        var z = palm.sub(new Vector3f(y).mul(palm.dot(y))).normalize();
+        var x = new Vector3f(y).cross(z);
+        return new Matrix4f(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, 0, 0, 0, 1);
+    }
+
+    /** From the hand to the tool, in blocks; of the hand by itself, when there is none. */
+    static Matrix4f held(@Nullable Page p) {
         float u = Arm.PX;
+        if (p == null) return new Matrix4f(OPEN);
         return switch (p) {
             // Over a bar, palm down.
             case PLAIN -> new Matrix4f(-1, 0, 0, 0, 0, 0, -1, 0, 0, -1, 0, 0, 0, 0.8f * u, 0.1f * u, 1);

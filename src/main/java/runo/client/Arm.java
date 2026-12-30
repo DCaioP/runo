@@ -33,6 +33,8 @@ final class Arm {
         static final Grip FLAT = new Grip(6, 6, 6, 6, 8, 8, 8, 8, 3, 38, 6, 0);
         /** Under the book: open, a little hollow, the tips up. */
         static final Grip OFFER = new Grip(14, 8, 12, 22, 26, 24, 28, 34, 9, 52, 26, -14);
+        /** With nothing in it, ready for anything: the fingers a little bent, the thumb along the index. */
+        static final Grip READY = new Grip(16, 21, 28, 35, 25, 29, 35, 40, 4, 24, 31, 15);
         static final Grip LOOSE = new Grip(32, 38, 44, 50, 34, 38, 42, 46, 2, 30, 34, 12);
         /** Around a handle. */
         static final Grip FIST = new Grip(78, 82, 84, 86, 96, 98, 98, 96, 0, 8, 82, 84);
