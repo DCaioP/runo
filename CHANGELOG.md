@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 for Minecraft 1.20.1 (Forge)
+
+The file has to be changed on the server and on every client at the same time: this version does not talk to 1.0.0. Worlds and books stay as they are.
 
 - In creative the book asks for nothing. Take any grimoire, open it and draw: every rune is there, lent, on both bars and on the Pages leaf, where one click takes it. A work needs no block, no tool and no energy, gives
   nothing back, goes at one high pace and may be as large as with the best cover, and the panel in the corner only says how much goes out and how much comes in. The far hand of the Spyglass is there as well.

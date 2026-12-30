@@ -191,6 +191,9 @@ dentro.
 </tr>
 </table>
 
+**No criativo** não há o que juntar: abra qualquer grimório e todas as runas já estão lá, emprestadas, e as obras não gastam nada nem devolvem nada.
+O que você tinha posto no livro espera pelo survival.
+
 Teclas de fábrica, todas configuráveis: `G` abre e fecha o livro, `B` abre a tela dele, `N` abre a lista de blocos do desenho, `V` passa para a outra barra de páginas,
 `X` executa ou põe na fila, `Shift+X` cancela a que está andando, `Z` desfaz e `Ctrl+Shift+Z` refaz, `R` muda o modo (segure para ver todos), `C` apaga o rascunho. O botão esquerdo em cima do desenho subtrai aquela parte.
 O botão do meio põe na sua mão o bloco da mira, para você colocar, da mochila ou da rede; escolher uma página traz a runa de volta.
