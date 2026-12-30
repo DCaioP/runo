@@ -49,8 +49,10 @@ public final class Job {
 
     /** Ticks a block spends in the air before it lands. */
     public static final int FLIGHT = 14;
-    /** Ticks a building spends in the air while it moves. */
+    /** Ticks a building spends in the air while it moves, with nothing to hurry it. */
     public static final int LIFT = 70;
+    /** Seconds in a tick, and the most of them that are kept from ticks in which there was no time for all. */
+    private static final double TICK = 1 / 20.0, KEPT = 4 * TICK;
 
     private record Landing(long pos, BlockState state, ItemStack paid, int cost, int due) {}
 
@@ -119,9 +121,10 @@ public final class Job {
     private final ArrayDeque<Landing> air = new ArrayDeque<>();
     private final List<Held> held = new ArrayList<>();
     private long moveBill = -1;
-    private int liftedAt = -1;
-    private double budget;
-    /** How fast the last block that was broken came out, for the tool that took it: what it costs of the time there is. */
+    private int liftedAt = -1, lift = LIFT;
+    /** Seconds it has to work with. A cut takes as long as its tool does, and all the rest what the hourglasses say. What was begun is finished, and what it took too much is owed to the next tick. */
+    private double time;
+    /** How fast the last block that was broken came out, for the tool that took it. */
     private double bite = 1;
     private int clock;
 
@@ -268,9 +271,9 @@ public final class Job {
         if (status != Status.WORKING && ++waited % 10 != 0) return t;
         var before = status;
         status = Status.WORKING;
-        budget = Math.min(budget + w.speed() / 20, Math.max(4, w.speed() / 5));
+        time = Math.min(time + TICK, KEPT);
         boolean moving = !todo.moves.isEmpty() || !held.isEmpty();
-        while (budget >= 1 && status == Status.WORKING) {
+        while (time > 0 && status == Status.WORKING) {
             boolean any = false;
             if (cutAt < cuts.length) {
                 any = true;
@@ -279,7 +282,7 @@ public final class Job {
             }
             var cutStatus = status;
             boolean put = false;
-            if (!moving && fillAt < fills.length && budget >= 1) {
+            if (!moving && fillAt < fills.length && time > 0) {
                 any = true;
                 status = Status.WORKING;
                 long p = fills[fillAt];
@@ -312,7 +315,7 @@ public final class Job {
         else if (cutAt >= cuts.length && fillAt >= fills.length && later.isEmpty() && air.isEmpty()) {
             if (quiet == 0 && looks == 0 && !frail.isEmpty() && dried.isEmpty()) dry.sort((a, b) -> Integer.compare(BlockPos.getY(b), BlockPos.getY(a)));
             int done = 0;
-            while (done < dry.size() && budget >= 1 && (done == 0 || System.nanoTime() < until) && stepDry(w, t, dry.getLong(done))) done++;
+            while (done < dry.size() && time > 0 && (done == 0 || System.nanoTime() < until) && stepDry(w, t, dry.getLong(done))) done++;
             dry.removeElements(0, done); // all at once: each one by itself would move a whole lake up one place
             if (dry.isEmpty() && !dams.isEmpty()) openDams();
             else if (dry.isEmpty() && !dried.isEmpty() && quiet < QUIET_FOR) {
@@ -323,7 +326,7 @@ public final class Job {
                 fillAt = 0;
             }
         }
-        for (int i = cutAt; i < Math.min(cuts.length, cutAt + Math.min(SOON, (int) Math.ceil(w.speed() / 3))); i++) t.soon.add(cuts[i]);
+        for (int i = cutAt; i < Math.min(cuts.length, cutAt + Math.min(SOON, (int) Math.ceil(w.tempo().cutting() / 3))); i++) t.soon.add(cuts[i]);
         if (status == Status.WORKING) waited = 0;
         else if (before == Status.WORKING) waited = 0;
         return t;
@@ -398,7 +401,7 @@ public final class Job {
             if (!journal.before.cells.containsKey(p)) journal.before.put(p, there, false);
             w.level().setBlock(pos, BlockMap.AIR, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             journal.after.put(p, BlockMap.AIR, false);
-            budget--;
+            time -= 1 / w.tempo().placing();
         }
         dried.add(p);
         if (todo.map.get(p) == BlockMap.DRY) settle(p);
@@ -423,7 +426,7 @@ public final class Job {
         settle(p);
         journal.after.put(p, BlockMap.AIR, false);
         cut++;
-        budget -= 1 / (undo ? Math.max(1, bite) : bite); // the land remembers as fast as it did, whatever the tools are
+        time -= 1 / (w.tempo().cutting() * (undo ? Math.max(1, bite) : bite)); // the land remembers as fast as it did, whatever the tools are
         return true;
     }
 
@@ -489,7 +492,7 @@ public final class Job {
             journal.after.put(p, want, false);
             settle(p);
             if (bill != null) bill.spent(Config.CUT.get());
-            budget--;
+            time -= 1 / w.tempo().placing();
             return true;
         }
         var price = Cost.of(want);
@@ -552,7 +555,7 @@ public final class Job {
         flying.put(p, found.state, false);
         t.fillAt.add(p);
         t.fillState.add(found.state);
-        budget--;
+        time -= 1 / w.tempo().placing();
         return true;
     }
 
@@ -689,14 +692,14 @@ public final class Job {
 
     private void stepMove(Worker w, Tick t) {
         if (liftedAt >= 0) {
-            if (clock - liftedAt >= LIFT) {
+            if (clock - liftedAt >= lift) {
                 letDown(w);
                 t.landed = true;
             }
             return;
         }
         if (moveBill < 0) moveBill = undo ? 0 : (long) todo.moves.size() * Config.MOVE.get();
-        int slice = (int) Math.min(moveBill, Math.max(1000, (long) (w.speed() * Config.MOVE.get())));
+        int slice = (int) Math.min(moveBill, Math.max(1000, (long) (w.tempo().placing() * Config.MOVE.get())));
         if (slice > 0) {
             if (!w.power().pay(slice)) {
                 stop(Status.NO_ENERGY);
@@ -713,6 +716,7 @@ public final class Job {
             }
         lift(w);
         liftedAt = clock;
+        lift = w.tempo().lift(); // whoever watches is told now how long it will be up there
         t.lifted = true;
     }
 
@@ -788,6 +792,11 @@ public final class Job {
         var m = new BlockMap();
         for (var h : held) m.put(h.src, h.was, false);
         return m;
+    }
+
+    /** Ticks it will be in the air. */
+    public int lift() {
+        return lift;
     }
 
     /** How the lifted building turns, read from the way back. */

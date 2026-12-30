@@ -54,13 +54,13 @@ final class FinaleScene {
             });
         }
 
-        /** The one in the middle, and the one that only one in twenty is slower than, in milliseconds. */
+        /** The one in the middle, and the one that only one in twenty is slower than, and the slowest of all, in milliseconds. */
         static double[] stop() {
             return game(() -> {
                 on = false;
                 TOOK.sort(null);
                 int n = TOOK.size();
-                return n == 0 ? new double[2] : new double[]{TOOK.getLong(n / 2) / 1e6, TOOK.getLong(n * 19 / 20) / 1e6};
+                return n == 0 ? new double[3] : new double[]{TOOK.getLong(n / 2) / 1e6, TOOK.getLong(n * 19 / 20) / 1e6, TOOK.getLong(n - 1) / 1e6};
             });
         }
     }
@@ -326,10 +326,9 @@ final class FinaleScene {
             up(sneak());
             rest(3);
             pull(0.5, g + 1, 0.5, 16);
-            int was = Config.SPEED[2].get();
-            Config.SPEED[2].set(900);
+            speed(2, 900);
             end("mountain", 1500, () -> bag(Items.COBBLESTONE, Items.DIRT), () -> hover(-28, g + 18, -28, 0.5, g + 6, 0.5));
-            Config.SPEED[2].set(was);
+            speed(2, -1);
             down(sneak());
             rest(3);
             for (int i = 0; i < 9; i++) wheel(-1);

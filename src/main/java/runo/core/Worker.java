@@ -9,6 +9,6 @@ import net.minecraft.server.level.ServerPlayer;
  *
  * @param actor who other mods see breaking and placing, so claims work as if it were done by hand
  * @param home  where blocks fly to and from: the book or the monolith
- * @param speed blocks per second
+ * @param tempo how fast it goes
  */
-public record Worker(ServerLevel level, ServerPlayer actor, Stock stock, Power power, Rack rack, BlockPos home, double speed) {}
+public record Worker(ServerLevel level, ServerPlayer actor, Stock stock, Power power, Rack rack, BlockPos home, Tempo tempo) {}

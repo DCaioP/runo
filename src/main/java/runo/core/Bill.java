@@ -29,7 +29,7 @@ public final class Bill {
     public long energy;
     /** Places where something has to be done: what the time it takes goes by. */
     public int steps;
-    /** Of those, where something is only cut; and how many blocks' worth of time the tools save there, or lose, when they are worse than iron. */
+    /** Of those, where something is only cut, which goes by the tools; and how many blocks' worth of time they save there, or lose, when they are worse than iron. */
     private int bare;
     private double saved;
 
@@ -139,9 +139,9 @@ public final class Bill {
         else of.removeInt(item);
     }
 
-    /** How long it takes at that many blocks a second, in seconds. The land remembers as fast as it did, whatever the tools are, so {@code undo} never loses for them. */
-    public int seconds(double speed, boolean undo) {
-        return (int) Math.ceil(Math.max(0, steps - (undo ? Math.max(0, saved) : saved)) / speed + (moves == 0 ? 0 : moves / speed / 20 + Job.LIFT / 20.0));
+    /** How long it takes, in seconds. The land remembers as fast as it did, whatever the tools are, so {@code undo} never loses for them. */
+    public int seconds(Tempo t, boolean undo) {
+        return (int) Math.ceil(Math.max(0, bare - (undo ? Math.max(0, saved) : saved)) / t.cutting() + Math.max(0, steps - bare) / t.placing() + (moves == 0 ? 0 : moves / t.placing() / 20 + t.lift() / 20.0));
     }
 
     /** On which line of the bill a block is. */

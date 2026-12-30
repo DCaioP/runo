@@ -274,8 +274,12 @@ public final class Grimoire {
         if (book.isEmpty()) return null;
         var d = BookStore.of(p);
         var rack = d.rack();
-        double speed = Config.speed(Config.SPEED[cover(book)].get(), rack.glasses());
-        return new Worker(level, p, stock(p, d), new BookPower(p, d, book), rack, p.blockPosition().above(), undo ? speed * 2 : speed);
+        var tempo = tempo(book, rack);
+        return new Worker(level, p, stock(p, d), new BookPower(p, d, book), rack, p.blockPosition().above(), undo ? tempo.back() : tempo);
+    }
+
+    private static Tempo tempo(ItemStack book, Rack rack) {
+        return Tempo.of(Config.CUTTING[cover(book)].get(), Config.PLACING[cover(book)].get(), rack.glasses());
     }
 
     // ---- the bill
@@ -293,7 +297,7 @@ public final class Grimoire {
         d.wants.clear();
         tellLayers(p, d, mine);
         var tasks = new ArrayList<ToClient.Task>();
-        double speed = Config.speed(Config.SPEED[cover(book)].get(), d.rack().glasses());
+        var tempo = tempo(book, d.rack());
         long left = power;
         boolean counted = false;
         for (var j : mine) {
@@ -307,7 +311,7 @@ public final class Grimoire {
             var lacks = lines.stream().filter(l -> l.missing() > 0).toList();
             if (at || BookData.ALL.equals(d.looking)) lacks.forEach(l -> d.wants.merge(l.item().getItem(), l.missing(), Long::sum));
             tasks.add(new ToClient.Task(j.id, j.todo.rune, j.undo, j.aside, j.kept, j.status.ordinal(), Math.max(0, j.total - j.remaining()), j.total, j.bill.cuts, j.bill.fills, j.bill.moves, energy,
-                    j.bill.seconds(j.undo ? speed * 2 : speed, j.undo), energy > 0 && left < 0, works.beside(j, true) != null, works.beside(j, false) != null,
+                    j.bill.seconds(j.undo ? tempo.back() : tempo, j.undo), energy > 0 && left < 0, works.beside(j, true) != null, works.beside(j, false) != null,
                     lacks.isEmpty() ? Items.AIR : lacks.get(0).item().getItem(), lacks.stream().mapToLong(ToClient.Line::missing).sum(), lacks.size(), list ? first(lines) : j.aside ? List.copyOf(lacks.subList(0, Math.min(3, lacks.size()))) : List.of()));
         }
         var queue = new ToClient.Queue(tasks, Config.BOOK_QUEUE.get());
@@ -382,7 +386,7 @@ public final class Grimoire {
             var b = j.bill == null ? new Bill() : j.bill;
             var lines = purse.pay(b, i -> false);
             var lacks = lines.stream().filter(l -> l.missing() > 0).toList();
-            tasks.add(new ToClient.Task(j.id, j.todo.rune, false, false, j != mine.get(0), j.status.ordinal(), Math.max(0, j.total - j.remaining()), j.total, b.cuts, b.fills, b.moves, b.energy, b.seconds(m.speed(), false), false, false, false,
+            tasks.add(new ToClient.Task(j.id, j.todo.rune, false, false, j != mine.get(0), j.status.ordinal(), Math.max(0, j.total - j.remaining()), j.total, b.cuts, b.fills, b.moves, b.energy, b.seconds(m.tempo(), false), false, false, false,
                     lacks.isEmpty() ? Items.AIR : lacks.get(0).item().getItem(), lacks.stream().mapToLong(ToClient.Line::missing).sum(), lacks.size(), lines.size() > 8 ? List.copyOf(lines.subList(0, 8)) : lines));
         }
         return tasks;

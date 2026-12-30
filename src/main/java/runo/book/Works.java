@@ -287,7 +287,7 @@ public final class Works extends SavedData {
             var back = job.journal.movedBack.moves.get(src.asLong());
             var parts = blocks.split(BlockMap.PART);
             for (int i = 0; i < parts.size(); i++)
-                Net.near(level, src, SEEN_FROM * 2, new ToClient.Lift(i == 0, i == parts.size() - 1, parts.get(i), src, dst, job.liftTurn(back), back.mirror(), Job.LIFT));
+                Net.near(level, src, SEEN_FROM * 2, new ToClient.Lift(i == 0, i == parts.size() - 1, parts.get(i), src, dst, job.liftTurn(back), back.mirror(), job.lift()));
         }
     }
 

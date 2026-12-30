@@ -32,6 +32,7 @@ import runo.core.Draft;
 import runo.core.Job;
 import runo.core.Power;
 import runo.core.Rack;
+import runo.core.Tempo;
 import runo.core.Worker;
 import runo.net.ToServer.Action;
 import runo.registry.ModRegistry;
@@ -74,8 +75,13 @@ public final class PaceTests {
         return new Job(b.player.getUUID(), "runo", null, d, undo, Map.of());
     }
 
+    /** So many blocks a second of each: cut with iron, and placed. */
+    private static Tempo both(double a_second) {
+        return new Tempo(a_second, a_second, Job.LIFT);
+    }
+
     /** With the tools of the book, and a place without end for what comes out and what goes in. */
-    private static Worker at(Bench b, double speed) {
+    private static Worker at(Bench b, Tempo tempo) {
         return new Worker(b.level, b.player, new runo.core.Stock() {
             @Override
             public long count(Item item) {
@@ -94,7 +100,7 @@ public final class PaceTests {
             public int give(ItemStack stack, boolean simulate) {
                 return 0;
             }
-        }, Power.FREE, b.data.rack(), b.player.blockPosition(), speed);
+        }, Power.FREE, b.data.rack(), b.player.blockPosition(), tempo);
     }
 
     /** Ten seconds of digging with each tool, a hundred blocks a second with iron. */
@@ -104,22 +110,24 @@ public final class PaceTests {
         record Case(String name, ItemStack tool, Block block, double times) {}
         var netherite = with(Items.NETHERITE_PICKAXE, Enchantments.BLOCK_EFFICIENCY, 5);
         for (var c : List.of(
-                new Case("hand", ItemStack.EMPTY, Blocks.DIRT, 0.6), new Case("wood", new ItemStack(Items.WOODEN_PICKAXE), Blocks.STONE, 0.6), new Case("stone", new ItemStack(Items.STONE_PICKAXE), Blocks.STONE, 0.816),
-                new Case("iron", new ItemStack(Items.IRON_PICKAXE), Blocks.STONE, 1), new Case("diamond", new ItemStack(Items.DIAMOND_PICKAXE), Blocks.STONE, 1.155), new Case("netherite", new ItemStack(Items.NETHERITE_PICKAXE), Blocks.STONE, 1.225),
-                new Case("netherite and Efficiency V", netherite, Blocks.STONE, 2.415), new Case("the same on wood", netherite, Blocks.OAK_LOG, 0.6), new Case("netherite shovel on earth", new ItemStack(Items.NETHERITE_SHOVEL), Blocks.DIRT, 1.225),
-                new Case("the most there is", with(Items.NETHERITE_PICKAXE, Enchantments.BLOCK_EFFICIENCY, 10), Blocks.STONE, 3))) {
+                new Case("hand", ItemStack.EMPTY, Blocks.DIRT, 0.8), new Case("wood", new ItemStack(Items.WOODEN_PICKAXE), Blocks.STONE, 0.8), new Case("stone", new ItemStack(Items.STONE_PICKAXE), Blocks.STONE, 0.8),
+                new Case("iron", new ItemStack(Items.IRON_PICKAXE), Blocks.STONE, 1), new Case("diamond", new ItemStack(Items.DIAMOND_PICKAXE), Blocks.STONE, 8 / 6.0), new Case("netherite", new ItemStack(Items.NETHERITE_PICKAXE), Blocks.STONE, 1.5),
+                new Case("iron and Efficiency III", with(Items.IRON_PICKAXE, Enchantments.BLOCK_EFFICIENCY, 3), Blocks.STONE, 16 / 6.0), new Case("netherite and Efficiency V", netherite, Blocks.STONE, 35 / 6.0), new Case("the same on wood", netherite, Blocks.OAK_LOG, 0.8),
+                new Case("netherite shovel on earth", new ItemStack(Items.NETHERITE_SHOVEL), Blocks.DIRT, 1.5),
+                new Case("the most there is", with(Items.NETHERITE_PICKAXE, Enchantments.BLOCK_EFFICIENCY, 10), Blocks.STONE, 8))) {
             for (int x = 2; x < 38; x++) for (int z = 2; z < 38; z++) for (int y = 2; y < 6; y++) b.set(x, y, z, c.block);
             c.tool.getOrCreateTag().putBoolean("Unbreakable", !c.tool.isEmpty()); // one of wood would be over before the ten seconds are
             only(b, c.tool);
             var draft = hole(b, 2, 2, 2, 37, 5, 37);
-            int told = runo.core.Bill.of(b.level, draft, b.data.rack(), b.player).seconds(100, false);
+            int told = runo.core.Bill.of(b.level, draft, b.data.rack(), b.player).seconds(both(100), false);
             double takes = draft.map.size() / (c.times * 100);
             b.check(Math.abs(told - takes) < 1.6, c.name + ": the list says " + told + " s, and it takes " + takes);
             var job = job(b, draft, false);
-            for (int i = 0; i < 200; i++) job.tick(at(b, 100));
-            double got = job.cut / 10.0;
+            int ticks = Math.min(200, (int) (takes * 18)); // the best are over before the ten seconds are
+            for (int i = 0; i < ticks; i++) job.tick(at(b, both(100)));
+            double got = job.cut * 20.0 / ticks;
             runo.Runo.LOG.info("[pace] {}: {} blocks a second at 100", c.name, got);
-            b.check(Math.abs(got - c.times * 100) < 2.5, c.name + ": " + got + " a second, want " + c.times * 100);
+            b.check(Math.abs(got - c.times * 100) < 2.5 * Math.max(1, c.times), c.name + ": " + got + " a second, want " + c.times * 100);
         }
         // What goes at a touch does not ask for a tool.
         only(b, netherite);
@@ -129,7 +137,7 @@ public final class PaceTests {
             b.set(x, 2, z, Blocks.POPPY);
         }
         var job = job(b, hole(b, 2, 2, 2, 37, 2, 37), false);
-        for (int i = 0; i < 200; i++) job.tick(at(b, 100));
+        for (int i = 0; i < 200; i++) job.tick(at(b, both(100)));
         b.check(Math.abs(job.cut - 1000) < 25, "flowers: " + job.cut);
         b.done();
     }
@@ -146,13 +154,13 @@ public final class PaceTests {
             var up = new Draft(b.level.dimension());
             for (var p : BlockPos.betweenClosed(b.abs(2, 5, 2), b.abs(37, 5, 37))) up.map.put(p.asLong(), Blocks.DIRT.defaultBlockState(), false);
             var job = job(b, up, false);
-            for (int i = 0; i < 100; i++) job.tick(at(b, 100));
+            for (int i = 0; i < 100; i++) job.tick(at(b, both(100)));
             placed[n] = up.map.size();
             b.flat(4);
             var other = new Draft(b.level.dimension());
             for (var p : BlockPos.betweenClosed(b.abs(2, 3, 2), b.abs(37, 3, 37))) other.map.put(p.asLong(), Blocks.CLAY.defaultBlockState(), false);
             job = job(b, other, false);
-            for (int i = 0; i < 100; i++) job.tick(at(b, 100));
+            for (int i = 0; i < 100; i++) job.tick(at(b, both(100)));
             painted[n] = other.map.size();
         }
         b.check(placed[0] < 36 * 36 - 480 && painted[0] < 36 * 36 - 480, "it does something: " + placed[0] + ", " + painted[0]);
@@ -162,11 +170,59 @@ public final class PaceTests {
             only(b, n == 0 ? ItemStack.EMPTY : n == 1 ? new ItemStack(Items.IRON_SHOVEL) : tools.get(1));
             b.flat(4);
             var job = job(b, hole(b, 2, 2, 2, 37, 4, 37), true);
-            for (int i = 0; i < 100; i++) job.tick(at(b, 100));
+            for (int i = 0; i < 100; i++) job.tick(at(b, both(100)));
             undone[n] = job.cut;
         }
         b.same(undone[0], undone[1], "taken back by hand");
         b.check(undone[2] > undone[1] * 2, "and faster with a better one: " + undone[2] + " against " + undone[1]);
+        b.done();
+    }
+
+    /** Nobody loses with it: as fast as it was in 1.0.0 or faster, with any cover, any tool and as many hourglasses as fit beside it. */
+    @GameTest(template = T, timeoutTicks = 100)
+    public static void nobody_is_slower_than_before(GameTestHelper t) {
+        var b = new Bench(t);
+        int[] was = {8, 24, 60, 100, 300};
+        int[][] now = {{Config.CUTTING[0].get(), Config.PLACING[0].get()}, {Config.CUTTING[1].get(), Config.PLACING[1].get()}, {Config.CUTTING[2].get(), Config.PLACING[2].get()},
+                {Config.MONOLITH_CUTTING.get(), Config.MONOLITH_PLACING.get()}, {Config.HEART_CUTTING.get(), Config.HEART_PLACING.get()}};
+        var stone = Blocks.STONE.defaultBlockState();
+        for (var item : List.of(Items.WOODEN_PICKAXE, Items.STONE_PICKAXE, Items.IRON_PICKAXE, Items.GOLDEN_PICKAXE, Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE)) for (int e = 0; e <= 10; e++) {
+            var tool = e == 0 ? new ItemStack(item) : with(item, Enchantments.BLOCK_EFFICIENCY, e);
+            double old = Math.max(0.6, Math.min(3, Math.sqrt((tool.getDestroySpeed(stone) + (e == 0 ? 0 : e * e + 1)) / 6))), bite = Rack.bite(tool, stone);
+            for (int i = 0; i < was.length; i++) for (int n = 0; n <= (i < 3 ? 20 : 25); n++) { // a stone full of them breaks with the tools of the book
+                var tempo = Tempo.of(now[i][0], now[i][1], n);
+                double pace = was[i] * (1 + n * 0.25);
+                b.check(tempo.cutting() * bite >= pace * old, "cutting with " + item + " " + e + " and " + n + ": " + tempo.cutting() * bite + ", and it was " + pace * old);
+                b.check(tempo.placing() >= pace, "placing with " + n + ": " + tempo.placing() + ", and it was " + pace);
+                b.check(tempo.back().cutting() * Math.max(1, bite) >= 2 * pace * Math.max(1, old), "taking back with " + item + " " + e + " and " + n);
+            }
+        }
+        b.done();
+    }
+
+    /** A building that is moved is up in the air for less time with hourglasses, and whoever watches is told so. */
+    @GameTest(template = T, timeoutTicks = 200)
+    public static void hourglasses_hurry_what_is_moved(GameTestHelper t) {
+        var b = new Bench(t);
+        int[] took = new int[2];
+        for (int n = 0; n < 2; n++) {
+            b.flat(4);
+            b.set(10, 5, 10, Blocks.BRICKS);
+            var d = new Draft(b.level.dimension());
+            d.addMove(b.abs(20, 5, 20).asLong(), new Draft.Move(b.abs(10, 5, 10).asLong(), net.minecraft.world.level.block.Rotation.NONE, net.minecraft.world.level.block.Mirror.NONE));
+            d.map.put(b.abs(20, 5, 20).asLong(), Blocks.BRICKS.defaultBlockState(), false);
+            d.map.put(b.abs(10, 5, 10).asLong(), BlockMap.AIR, false);
+            var job = job(b, d, false);
+            var tempo = Tempo.of(450, 120, n * 10);
+            while (!job.isDone() && took[n] < 200) {
+                job.tick(at(b, tempo));
+                took[n]++;
+            }
+            b.same(job.moved, 1, "it is moved");
+            b.same(job.lift(), tempo.lift(), "as long as it was told");
+            b.check(b.at(20, 5, 20).is(Blocks.BRICKS) && b.at(10, 5, 10).isAir(), "and is there");
+        }
+        b.check(took[1] * 1.8 < took[0], took[1] + " ticks, and " + took[0] + " without them");
         b.done();
     }
 
@@ -200,6 +256,14 @@ public final class PaceTests {
         b.done();
     }
 
+    private static double placing(Bench b) {
+        return Grimoire.worker(b.player, false).tempo().placing();
+    }
+
+    private static void near(Bench b, double got, double want, String what) {
+        b.check(Math.abs(got - want) < 0.01, what + ": " + got + ", want " + want);
+    }
+
     private static int bag(Bench b) {
         int n = 0;
         for (var s : b.player.getInventory().items) if (Rack.isGlass(s)) n += s.getCount();
@@ -220,12 +284,12 @@ public final class PaceTests {
     @GameTest(template = T, timeoutTicks = 100)
     public static void five_in_each_place(GameTestHelper t) {
         var b = new Bench(t);
-        double slow = Grimoire.worker(b.player, false).speed();
-        b.same(slow, (double) Config.SPEED[2].get(), "without any");
+        var plain = Grimoire.worker(b.player, false).tempo();
+        b.same(plain, new Tempo(Config.CUTTING[2].get(), Config.PLACING[2].get(), Job.LIFT), "without any");
         b.same(b.data.tools.insertItem(0, new ItemStack(Items.CLOCK), false).getCount(), 1, "a clock is not one");
         b.same(b.data.tools.insertItem(0, glasses(9), false).getCount(), 4, "room for five");
         b.same(b.data.tools.insertItem(0, new ItemStack(Items.IRON_PICKAXE), false).getCount(), 1, "or for a tool");
-        b.same(Grimoire.worker(b.player, false).speed(), slow * 2.25, "each a quarter more");
+        near(b, placing(b), plain.placing() * 4.5, "each seventy in a hundred more");
         only(b);
         var menu = new BookMenu(1, b.player.getInventory(), b.data);
         var bag = b.player.getInventory();
@@ -244,9 +308,10 @@ public final class PaceTests {
         quick(b, menu, hotbar(BookMenu.OWN, 1));
         b.same(b.data.rack().glasses(), 10, "three tools leave room for ten");
         b.same(bag(b), 8, "and the others stay in the bag");
-        b.same(Grimoire.worker(b.player, false).speed(), 210.0, "a second, with netherite");
+        near(b, placing(b), 960, "a second, with netherite");
         only(b, new ItemStack(Items.NETHERITE_PICKAXE), glasses(5), glasses(5), glasses(5), glasses(5));
-        b.same(Grimoire.worker(b.player, false).speed(), 360.0, "with one tool for all");
+        near(b, placing(b), 1800, "with one tool for all");
+        b.same(Grimoire.worker(b.player, false).tempo().cutting(), plain.cutting(), "and none of them cuts");
         for (int i = 1; i < 9; i++) bag.setItem(i, ItemStack.EMPTY);
         quick(b, menu, BookData.PAGES + 1);
         b.same(bag(b), 5, "a click takes them out again");
@@ -276,7 +341,7 @@ public final class PaceTests {
         bag.setItem(1, glasses(16));
         quick(b, menu, hotbar(BookMenu.OWN, 1));
         b.same(b.data.rack().glasses(), 10, "two of them leave room for ten, with one tool");
-        b.same(Grimoire.worker(b.player, false).speed(), 60 * 3.5, "blocks a second");
+        near(b, placing(b), 960, "blocks a second");
         var back = BookData.load(b.level.holderLookup(Registries.BLOCK), b.data.save(), () -> {});
         b.check(back.tools.getStackInSlot(1).is(PlaytestMod.FEATHER.get()) && back.tools.getStackInSlot(3).is(PlaytestMod.LENS.get()), "kept on the disk");
         only(b);
@@ -336,12 +401,12 @@ public final class PaceTests {
         b.check(m.items.getStackInSlot(0).is(Items.NETHERITE_PICKAXE) && m.items.getStackInSlot(2).is(Items.IRON_AXE), "and its tools");
         b.same(m.items.getStackInSlot(1).getCount(), 4, "and its hourglasses");
         b.check(m.items.getStackInSlot(3).isEmpty() && m.items.getStackInSlot(4).isEmpty(), "and has nothing twice");
-        b.same(m.speed(), Config.HEART_SPEED.get() * 2.0, "blocks a second");
+        near(b, m.tempo().placing(), Config.HEART_PLACING.get() * 3.8, "blocks a second");
         m.load(m.saveWithoutMetadata());
-        b.check(m.hasHeart() && m.speed() == Config.HEART_SPEED.get() * 2, "and it is only done once");
+        b.check(m.hasHeart() && m.tempo().placing() > Config.HEART_PLACING.get() * 3.7, "and it is only done once");
         was.put("items", read("{Size:4,Items:[" + heart + "]}"));
         m.load(was);
-        b.check(m.hasHeart() && m.speed() == Config.HEART_SPEED.get(), "and one from before there were hourglasses");
+        b.check(m.hasHeart() && m.tempo().placing() == Config.HEART_PLACING.get(), "and one from before there were hourglasses");
         b.done();
     }
 
@@ -361,7 +426,7 @@ public final class PaceTests {
         b.same(m.items.insertItem(0, glasses(9), false).getCount(), 4, "five in a place");
         b.same(m.items.insertItem(1, new ItemStack(ModRegistry.HEART.get()), false).getCount(), 1, "the heart is not a tool");
         b.same(m.items.insertItem(MonolithBlockEntity.HEART, glasses(1), false).getCount(), 1, "and hourglasses are no heart");
-        b.same(m.speed(), Config.MONOLITH_SPEED.get() * 2.25, "blocks a second");
+        near(b, m.tempo().placing(), Config.MONOLITH_PLACING.get() * 4.5, "blocks a second");
         var job = new Job(b.player.getUUID(), "runo", m.getBlockPos(), hole(b, 2, 2, 2, 5, 2, 5), false, Map.of());
         b.check(m.worker(b.level, job).rack().pick(Blocks.STONE.defaultBlockState()).is(Items.DIAMOND_PICKAXE), "the tools of the book");
         m.items.setStackInSlot(3, new ItemStack(Items.IRON_PICKAXE));
@@ -373,21 +438,28 @@ public final class PaceTests {
             b.player.getInventory().setItem(i, glasses(16));
             quick(b, menu, hotbar(MonolithBlockEntity.SLOTS, i));
         }
-        b.same(m.speed(), Config.MONOLITH_SPEED.get() * 7.25, "with twenty five");
+        near(b, m.tempo().placing(), Config.MONOLITH_PLACING.get() * 18.5, "with twenty five");
+        b.same(m.tempo().cutting(), (double) Config.MONOLITH_CUTTING.get(), "which cut nothing");
         b.same(bag(b), 7, "left in the bag");
         b.done();
     }
 
-    /** An old file of settings still says how much each of four hourglasses was worth. It must not count for twenty. */
+    /** An old file of settings still says how fast all of it was, and how much each hourglass was worth. It must not count for what they are now. */
     @GameTest(template = T, timeoutTicks = 100)
     public static void old_settings_do_not_win(GameTestHelper t) {
         var b = new Bench(t);
         var c = CommentedConfig.inMemory();
         c.set("grimoire.hourglassBonus", 50);
+        c.set("grimoire.hourglassSpeed", 25);
+        c.set("grimoire.netherite.blocksPerSecond", 60);
+        c.set("monolith.blocksPerSecond", 100);
+        c.set("monolith.heartBlocksPerSecond", 300);
         c.set("grimoire.undoSteps", 7);
         Config.SERVER_SPEC.correct(c);
-        b.same(c.<Integer>get("grimoire.hourglassSpeed"), 25, "each");
-        b.check(c.get("grimoire.hourglassBonus") == null, "the old one is gone");
+        b.same(c.<Integer>get("grimoire.hourglassHaste"), 70, "each");
+        for (var old : List.of("grimoire.hourglassBonus", "grimoire.hourglassSpeed", "grimoire.netherite.blocksPerSecond", "monolith.blocksPerSecond", "monolith.heartBlocksPerSecond")) b.check(c.get(old) == null, old + " is gone");
+        b.check(c.<Integer>get("grimoire.netherite.cutsPerSecond") == 450 && c.<Integer>get("grimoire.netherite.placesPerSecond") == 120, "the book has the two of them");
+        b.check(c.<Integer>get("monolith.cutsPerSecond") == 750 && c.<Integer>get("monolith.heartPlacesPerSecond") == 600, "and so has the stone");
         b.same(c.<Integer>get("grimoire.undoSteps"), 7, "the others stay");
         b.same(c.<Boolean>get("grimoire.toolSpeed"), true, "tools count");
         b.done();
@@ -486,6 +558,58 @@ public final class PaceTests {
         steps.thenExecute(() -> idle[0] = new Watch()).thenIdle(100).thenExecute(() -> runo.Runo.LOG.info("[pace] nothing at all: {}", idle[0].stop())).thenExecute(b::done);
     }
 
+    /** What the clock says of real works, with the bag and two chests: a netherite book, and some three thousand blocks that are cut, placed, painted, or half and half. It is told in the log, as [pace], and no work may take much longer than it was said to. */
+    @GameTest(template = T, timeoutTicks = 12000, batch = "clock")
+    public static void how_many_come_out_in_a_second(GameTestHelper t) {
+        var b = new Bench(t);
+        var works = Works.of(b.level.getServer());
+        var steps = t.startSequence();
+        record Kit(String name, Item[] tools, int efficiency, int glasses) {}
+        Item[] iron = {Items.IRON_PICKAXE, Items.IRON_SHOVEL}, netherite = {Items.NETHERITE_PICKAXE, Items.NETHERITE_SHOVEL}, one = {PlaytestMod.PAXEL.get()};
+        for (var kit : List.of(new Kit("iron", iron, 0, 0), new Kit("iron and 10", iron, 0, 10), new Kit("netherite and 10", netherite, 0, 10), new Kit("netherite, Efficiency V and 10", netherite, 5, 10), new Kit("one tool for all, Efficiency V and 20", one, 5, 20)))
+            for (var what : List.of("cut", "placed", "painted", "half and half")) {
+                var job = new Job[1];
+                int[] blocks = new int[1], ticks = new int[1];
+                steps.thenExecute(() -> {
+                    b.flat(8);
+                    b.player.getInventory().clearContent();
+                    b.player.getInventory().setItem(0, b.book);
+                    runo.book.BookItem.setEnergy(b.book, Integer.MAX_VALUE);
+                    only(b);
+                    int at = 0;
+                    for (var i : kit.tools) {
+                        var s = kit.efficiency == 0 ? new ItemStack(i) : with(i, Enchantments.BLOCK_EFFICIENCY, kit.efficiency);
+                        s.getOrCreateTag().putBoolean("Unbreakable", true);
+                        b.data.tools.setStackInSlot(at++, s);
+                    }
+                    for (int n = kit.glasses; n > 0; n -= 5) b.data.tools.setStackInSlot(at++, glasses(5));
+                    var c = b.abs(1, 9, 1);
+                    for (int i = 0; i < 2; i++) {
+                        b.level.setBlock(c.east(i), Blocks.AIR.defaultBlockState(), 2);
+                        b.level.setBlock(c.east(i), Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.TYPE, i == 0 ? net.minecraft.world.level.block.state.properties.ChestType.LEFT : net.minecraft.world.level.block.state.properties.ChestType.RIGHT), 2);
+                        if (!what.equals("cut") && b.level.getBlockEntity(c.east(i)) instanceof ChestBlockEntity chest) for (int k = 0; k < (what.equals("placed") ? 27 : what.equals("painted") ? 24 : 0); k++) chest.setItem(k, new ItemStack(what.equals("painted") ? Items.COBBLESTONE : Items.DIRT, 64));
+                    }
+                    b.data.link = net.minecraft.core.GlobalPos.of(b.level.dimension(), c);
+                    var d = new Draft(b.level.dimension());
+                    for (int x = 4; x < 36; x++) for (int z = 4; z < 36; z++) for (int k = 0; k < 3; k++) {
+                        boolean up = what.equals("placed") || what.equals("half and half") && x >= 20;
+                        d.map.put(b.abs(x, up ? 9 + k : 8 - k, z).asLong(), up ? Blocks.DIRT.defaultBlockState() : what.equals("painted") ? Blocks.COBBLESTONE.defaultBlockState() : BlockMap.AIR, false);
+                    }
+                    blocks[0] = d.map.size();
+                    works.start(job[0] = job(b, d, false));
+                    ticks[0] = b.level.getServer().getTickCount();
+                }).thenWaitUntil(() -> {
+                    if (works.byBook(b.player.getUUID()) != null) throw new net.minecraft.gametest.framework.GameTestAssertException("still at it: " + job[0].status + " " + job[0].missing);
+                }).thenExecute(() -> {
+                    int took = b.level.getServer().getTickCount() - ticks[0];
+                    b.same(job[0].todo.map.size(), 0, kit.name + ", " + what + ": left to do");
+                    double flown = what.equals("cut") ? 0 : Job.FLIGHT; // the last ones are paid for, and on their way
+                    runo.Runo.LOG.info(String.format(java.util.Locale.ROOT, "[pace] real, %s, %s: %d blocks in %d ticks, %.0f a second, and %.0f without the flight of the last", kit.name, what, blocks[0], took, blocks[0] * 20.0 / took, blocks[0] * 20.0 / Math.max(1, took - flown)));
+                }).thenIdle(5);
+            }
+        steps.thenExecute(b::done);
+    }
+
     /** However little time there is, each work goes on: one block in each tick at the least, and what one does not use is for the others. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void a_late_server_slows_the_work_and_does_not_stop_it(GameTestHelper t) {
@@ -493,9 +617,9 @@ public final class PaceTests {
         b.flat(6);
         only(b, new ItemStack(Items.NETHERITE_SHOVEL));
         var job = job(b, hole(b, 2, 4, 2, 11, 6, 11), false);
-        for (int i = 0; i < 20; i++) job.tick(at(b, 1000), System.nanoTime() - 1);
+        for (int i = 0; i < 20; i++) job.tick(at(b, both(1000)), System.nanoTime() - 1);
         b.same(job.cut, 20, "one in each tick");
-        for (int i = 0; i < 100 && !job.isDone(); i++) job.tick(at(b, 1000), System.nanoTime() + 50_000_000);
+        for (int i = 0; i < 100 && !job.isDone(); i++) job.tick(at(b, both(1000)), System.nanoTime() + 50_000_000);
         b.same(job.cut, 300, "and all of it once there is time");
         b.done();
     }

@@ -17,7 +17,7 @@ import runo.registry.ModRegistry;
 import static runo.playtest.Hands.*;
 import static runo.playtest.Playtest.*;
 
-/** The five places for tools, hourglasses and gifts, filled with the pointer: three tools against one that does for all of them, and how much faster the same work goes. */
+/** The five places for tools, hourglasses and gifts, filled with the pointer: three tools against one that does for all of them, and what of the same work goes faster. */
 final class PaceScene {
     private PaceScene() {}
 
@@ -45,8 +45,9 @@ final class PaceScene {
         rest(2);
     }
 
-    private static double pace() {
-        return server(() -> runo.book.Grimoire.worker(me(), false).speed());
+    /** Blocks placed a second. */
+    private static long pace() {
+        return Math.round(server(() -> runo.book.Grimoire.worker(me(), false).tempo().placing()));
     }
 
     private static void open() {
@@ -62,6 +63,9 @@ final class PaceScene {
         until(60, () -> MC.screen == null);
         rest(6);
     }
+
+    /** How many ticks the last well took to be filled again. */
+    private static int back;
 
     /** The same wide well, dug and given back: ticks for the first. */
     private static int dig(String name) {
@@ -96,9 +100,11 @@ final class PaceScene {
         check(name + ": all of it is dug", drawn() == 0, drawn() + " left of " + most); // a work that gave up ends as well, and hands back what it did not do
         System.out.println("[playtest] " + name + ": " + most + " blocks in " + took + " ticks, " + Math.round(most * 20.0 / took) + " a second");
         rest(20);
+        t = level().getGameTime();
         tap(code("key.runo.undo"));
-        rest(4);
-        finish(1200);
+        check(name + ": it is given back", until(40, () -> server(() -> Works.of(level().getServer()).byBook(me().getUUID()) != null)) && finish(1200), "still working");
+        back = (int) (level().getGameTime() - t);
+        System.out.println("[playtest] " + name + ": given back in " + back + " ticks");
         rest(10);
         return took;
     }
@@ -128,7 +134,7 @@ final class PaceScene {
         carry(Items.NETHERITE_SHOVEL, 1);
         carry(Items.NETHERITE_AXE, 2);
         check("three tools with the pointer", server(() -> data().tools.getStackInSlot(0).is(Items.NETHERITE_PICKAXE) && data().tools.getStackInSlot(1).is(Items.NETHERITE_SHOVEL) && data().tools.getStackInSlot(2).is(Items.NETHERITE_AXE)), "no");
-        check("at the pace of the cover", pace() == 60, pace());
+        check("at the pace of the cover", pace() == 120, pace());
         slot(bag(glass), false);
         rest(3);
         shot("pace-1-carrying");
@@ -140,7 +146,7 @@ final class PaceScene {
         rest(3);
         slot(BookMenu.OWN + 26, false); // the others go back to the bag
         rest(3);
-        check("three tools and ten", pace() == 210, pace());
+        check("three tools and ten", pace() == 960, pace());
         over(270, 16);
         rest(16);
         shot("pace-2-three");
@@ -148,14 +154,14 @@ final class PaceScene {
         look(0, Land.GROUND + 14, 30);
         rest(20);
         film("pace-3-floating", 3, 8);
-        int three = dig("4-three");
+        int three = dig("4-three"), threeBack = back;
 
         // One tool for all, and four places for hourglasses.
         open();
         for (int i = 0; i < 3; i++) slot(BookData.PAGES + i, true);
         carry(PlaytestMod.PAXEL.get(), 0);
         for (int k = 0; k < 6 && bag(glass) >= 0 && server(() -> data().rack().glasses()) < 20; k++) slot(bag(glass), true);
-        check("one tool and twenty", pace() == 360, pace());
+        check("one tool and twenty", pace() == 1800, pace());
         over(4, 4);
         rest(16);
         shot("pace-5-one");
@@ -192,7 +198,8 @@ final class PaceScene {
         rest(20);
         film("pace-7-floating", 3, 8);
         int one = dig("8-one");
-        check("one tool for all goes faster than three", one * 1.25 < three, one + " against " + three);
+        check("one tool for all digs as fast as three: the hourglasses have no part in it", Math.abs(one - three) <= 8, one + " against " + three);
+        check("and with twice the hourglasses it fills faster", back < threeBack, back + " against " + threeBack);
 
         // What gives a power takes the place of five of them.
         open();
@@ -200,7 +207,7 @@ final class PaceScene {
         slot(BookData.PAGES + 4, true);
         slot(bag(PlaytestMod.FEATHER.get()), true);
         carry(PlaytestMod.LENS.get(), 4);
-        check("two gifts leave room for ten", pace() == 210, pace());
+        check("two gifts leave room for ten", pace() == 960, pace());
         over(4, 4);
         rest(16);
         shot("pace-9-gifts");

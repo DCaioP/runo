@@ -12,6 +12,7 @@ import runo.block.MonolithBlockEntity;
 import runo.block.MonolithMenu;
 import runo.core.Job;
 import runo.core.Rack;
+import runo.core.Tempo;
 
 import java.util.Locale;
 
@@ -147,10 +148,11 @@ public final class MonolithScreen extends AbstractContainerScreen<MonolithMenu> 
         list(g, mx, my);
         supply(g, mx, my);
         boolean heart = menu.slots.get(MonolithBlockEntity.HEART).hasItem();
-        int base = heart ? Config.HEART_SPEED.get() : Config.MONOLITH_SPEED.get();
-        int wide = pace.draw(g, font, x + 167, y + 5, Config.speed(base, own.glasses()), Component.translatable("runo.screen.speed", "%s").getString(), GRAY, GOLD);
-        if (isHovering(167 - wide, 3, wide, 11, mx, my))
-            setTooltipForNextRenderPass(Pace.why(font, heart ? Component.translatable("runo.screen.monolith.heart") : title, base, own, own.hasTools() || ClientBook.book == null ? own : new Rack(ClientBook.book.tools(), ClientBook.book.lock())));
+        int base = heart ? Config.HEART_PLACING.get() : Config.MONOLITH_PLACING.get();
+        var tempo = Tempo.of(heart ? Config.HEART_CUTTING.get() : Config.MONOLITH_CUTTING.get(), base, own.glasses());
+        var tools = own.hasTools() || ClientBook.book == null ? own : new Rack(ClientBook.book.tools(), ClientBook.book.lock());
+        int wide = pace.draw(g, font, x + 167, y + 6, true, tempo, tools, GRAY, GOLD);
+        if (isHovering(167 - wide, 3, wide, 11, mx, my)) setTooltipForNextRenderPass(Pace.why(font, heart ? Component.translatable("runo.screen.monolith.heart") : title, tempo, base, own, tools));
         if (working()) {
             var s = stop();
             boolean over = overStop(mx, my);
