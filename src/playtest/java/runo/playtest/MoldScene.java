@@ -329,9 +329,7 @@ final class MoldScene {
         point(4, 4);
         rest(2);
         shot("mold-8-book");
-        press(14 + 10, 149 + 4);
-        check("the leaf of the drafts leads to the molds", until(20, MoldScene::open), MC.screen);
-        rest(4);
+        ShelfScene.door();
         shot("mold-8-over");
         tap(GLFW.GLFW_KEY_ESCAPE);
         check("and escape back to the book", until(20, () -> MC.screen instanceof runo.client.BookScreen), MC.screen);

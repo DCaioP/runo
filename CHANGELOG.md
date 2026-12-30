@@ -9,6 +9,8 @@ The file has to be changed on the server and on every client at the same time.
   flying, with a line in the hand, and right after another screen.
 - A key that is still held no longer closes the screen it has just opened.
 - The mode key says why nothing happens where there is no rune to do it: a tool is in the hand, the rune is put away, or its place in the bar is empty.
+- The molds of the Trail are also on the leaf of the blocks. With its rune in the hand, the key of the blocks shows them all as small models at the foot of the leaf, whether a block is missing or not: one click, and the next
+  trail is made like that. The one in use is marked, a trail that is still being marked follows it, and what is drawn already stays as it is. The words under them open the leaf where they are painted.
 - Lines have points that can be taken again. A trail, a river, and the lines and walls of the Compass stay alive after they are drawn, until the work is ordered: aim at a point and it lights up; hold the button and drag it,
   also while flying, and the line is drawn again through where it is; turn the wheel over it and it goes up or down. A line passes through the air, and a trail takes its land along, as an embankment or a cut.
   While a line is in the hand, a click on the line itself puts one more point there and the left button takes away the one that is lit. A click on a point of a drawn line takes that line into the hand again.
