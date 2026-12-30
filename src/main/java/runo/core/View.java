@@ -18,6 +18,10 @@ public final class View {
     /** Seen in a mirror: every place is the one across from it. */
     @Nullable private final Flip flip;
     @Nullable private BlockMap overThere;
+    /** Whether something under the drawing was raised with nothing in it. */
+    private final boolean husks;
+    /** What a place counts as that is left empty inside of what is raised: it is as solid as if it had been filled. */
+    private static final BlockState FULL = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
 
     public View(Level level, @Nullable BlockMap over) {
         this(level, over, Layers.NONE);
@@ -32,6 +36,7 @@ public final class View {
         this.over = over;
         this.under = under;
         this.flip = flip;
+        husks = under.isHollowed();
     }
 
     /** The same land, as a mirror shows it. */
@@ -68,21 +73,46 @@ public final class View {
         return (flip == null ? chunk(x, z) : chunk(flip.x(x), flip.z(z))) != null;
     }
 
+    /** The land for whoever draws on it. What is hollow inside counts as if it were not: so a hill is a hill, and not the floor of a cave with a roof over it. */
     public BlockState get(int x, int y, int z) {
-        if (over != null && flip != null) {
-            var s = over.get(BlockPos.asLong(flip.x(x), y, flip.z(z)));
-            if (s != null) return flip.at(s);
-        } else if (over != null) {
-            var s = over.get(BlockPos.asLong(x, y, z));
-            if (s != null) return s;
+        if (over != null) {
+            var s = over.get(key(x, y, z));
+            if (s == BlockMap.HOLLOW) return FULL;
+            if (s != null) return flip == null ? s : flip.at(s);
         }
-        return real(x, y, z);
+        return husks && under.isHollow(key(x, y, z)) ? FULL : real(x, y, z);
+    }
+
+    /** The same for the eyes: where nothing is going to be put, there is what there is. */
+    public BlockState seen(int x, int y, int z) {
+        var s = over == null ? null : over.get(key(x, y, z));
+        return s == null || s == BlockMap.HOLLOW ? real(x, y, z) : flip == null ? s : flip.at(s);
+    }
+
+    /** Whether that place is left empty inside of something that is drawn, or that is still to be done. */
+    public boolean isHollow(int x, int y, int z) {
+        var s = over == null || !over.isHollowed() && !husks ? null : over.get(key(x, y, z));
+        return s != null ? s == BlockMap.HOLLOW : husks && under.isHollow(key(x, y, z));
+    }
+
+    /** The same without the draft: whether a work before it leaves that place empty inside of something. */
+    public boolean isHollowAhead(int x, int y, int z) {
+        return husks && under.isHollow(key(x, y, z));
+    }
+
+    /** Whether there is any such place. */
+    public boolean isHollowed() {
+        return husks || over != null && over.isHollowed();
+    }
+
+    private long key(int x, int y, int z) {
+        return flip == null ? BlockPos.asLong(x, y, z) : BlockPos.asLong(flip.x(x), y, flip.z(z));
     }
 
     /** What is there without the draft: what the works before it will leave, or else what is there now. */
     public BlockState real(int x, int y, int z) {
         if (!under.isEmpty()) {
-            var s = under.get(flip == null ? BlockPos.asLong(x, y, z) : BlockPos.asLong(flip.x(x), y, flip.z(z)));
+            var s = under.get(key(x, y, z));
             if (s != null) return flip == null ? s : flip.at(s);
         }
         return now(x, y, z);

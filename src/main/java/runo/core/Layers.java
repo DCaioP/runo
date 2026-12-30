@@ -26,8 +26,22 @@ public final class Layers {
     public BlockState get(long pos) {
         for (int i = maps.size() - 1; i >= 0; i--) {
             var s = maps.get(i).get(pos);
-            if (s != null) return s == BlockMap.DRY ? BlockMap.AIR : s;
+            if (s != null && s != BlockMap.HOLLOW) return s == BlockMap.DRY ? BlockMap.AIR : s;
         }
         return null;
+    }
+
+    public boolean isHollowed() {
+        for (var m : maps) if (m.isHollowed()) return true;
+        return false;
+    }
+
+    /** Whether that place is inside of what one of them raises with nothing in it. */
+    public boolean isHollow(long pos) {
+        for (int i = maps.size() - 1; i >= 0; i--) {
+            var s = maps.get(i).get(pos);
+            if (s != null) return s == BlockMap.HOLLOW;
+        }
+        return false;
     }
 }

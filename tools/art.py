@@ -364,7 +364,7 @@ save(Image.fromarray((sheet * [255, 255, 255, 255]).round().astype(np.uint8)), '
 
 
 # ---- how a rune can work, one picture for each way: little cubes seen from a corner, 32 x 32, eight to a row, in the order of runo.client.Modes
-STUFF = dict(g=(118, 172, 72), e=(134, 96, 67), s=(139, 139, 147), t=(98, 98, 108), m=(255, 200, 76), r=(226, 78, 58), b=(104, 186, 246), w=(58, 118, 214), n=(240, 246, 252), o=(168, 122, 74), v=(74, 128, 52), p=(214, 160, 214), c=(201, 104, 63))
+STUFF = dict(g=(118, 172, 72), e=(134, 96, 67), s=(139, 139, 147), t=(98, 98, 108), m=(255, 200, 76), r=(226, 78, 58), b=(104, 186, 246), w=(58, 118, 214), n=(240, 246, 252), o=(168, 122, 74), v=(74, 128, 52), p=(214, 160, 214), c=(201, 104, 63), d=(62, 50, 78))
 
 
 def cubes(at, big=7):
@@ -381,7 +381,20 @@ def cubes(at, big=7):
 
 def heights(f, top='g', under='e', side=7): return {(x, y, z): top if y == h - 1 else under for x in range(side) for z in range(side) for h in [max(1, round(f(x - (side - 1) / 2, z - (side - 1) / 2)))] for y in range(h)}
 def solid(f, k='s', high=7): return {(x, y, z): k for x in range(7) for y in range(high) for z in range(7) if f(x - 3, y, z - 3)}
+def hill(x, z): return max(1, round(6.6 * math.sqrt(max(0, 1 - ((x - 3) ** 2 + (z - 3) ** 2) / 12.5))))
 def bump(h, w=9.0): return lambda x, z: 1 + h * math.exp(-(x * x + z * z) / w)
+
+
+def opened(core):
+    """A hill with a quarter of it cut away, to see what there is inside."""
+    at = {}
+    for x, z, y in ((x, z, y) for x in range(7) for z in range(7) for y in range(hill(x, z)) if y == 0 or x < 4 or z < 4):
+        top, cut = y == hill(x, z) - 1, x == 3 and z >= 3 or z == 3 and x >= 3
+        skin = top or min(hill(x + a, z + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))) <= y
+        if y == 0: at[x, y, z] = 'g' if top else 'e' if core else 'd'
+        elif skin: at[x, y, z] = 'm' if cut else 'g' if top else 'e' if core else 'd'
+        elif core: at[x, y, z] = 'e'
+    return at
 
 
 WALL = {(x, y, z): 's' for x in range(7) for y in range(5) for z in (2, 3)}
@@ -438,6 +451,7 @@ MODES = {
     'blend': {**heights(lambda x, z: 1), **{(x, 0, z): 'esn'[min(2, max(0, int((x + (x * 5 + z * 3) % 3 * .8 - .8) * 3 / 7)))] for x in range(7) for z in (2, 3, 4)}},
     'mixed': {**heights(lambda x, z: 1), **{(x, 0, z): 'esn'[(x * 3 + z * 5 + x * z) % 3] for x in range(7) for z in (2, 3, 4)}},
     'sheet': {(x, round((6 - z) * .8), z): 'm' if z in (0, 6) else 's' for x in range(7) for z in range(7)},
+    'hollow': opened(False), 'full': opened(True),
 }
 known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
 assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'
@@ -597,6 +611,34 @@ for k in range(2):
 for x, s in ((50, 1), (58, -1)):
     d.rectangle([x, 0, x + 5, 21], fill=C['c']); d.rectangle([x, 0, x + 5, 21], outline=C['d']); d.line([(x + (1 if s > 0 else 4), 2), (x + (1 if s > 0 else 4), 19)], fill=C['C'])
 save(hud, 'gui/hud')
+# ---- what the hands do, for the lines beside the view: 128 x 32. The mouse is 11 x 12, whole and then one lit button at a time, resting and pressed
+MOUSE = '..#######..,.#lll#rrr#.,#lll###rrr#,#lll#w#rrr#,#lll#w#rrr#,#lll###rrr#,###########,#bbbbbbbbb#,#bbbbbbbbb#,#bbbbbbbbb#,.#bbbbbbb#.,..#######..'.split(',')
+# held, dragged, pulled up, pushed down, and the wheel: up and down. White, for the game gives them their colour
+SIGNS = ['..###..,.#.#.#.,#..#..#,#..##.#,#.....#,.#...#.,..###..', '.......,....#..,....##.,#######,....##.,....#..,.......', '...#...,..###..,.#####.,...#...,...#...,...#...,...#...',
+         '...#...,...#...,...#...,...#...,.#####.,..###..,...#...', '...#...,..###..,.#####.,.......,.......,.......,.......', '.......,.......,.......,.......,.#####.,..###..,...#...']
+# where: on a point, on the line, on its last point, on the first one, beside them all, on what is drawn. 9 x 9
+SPOTS = ['....o....,...oMo...,..oMWMo..,...oMo...,....o....,....P....,....P....,...PPP...,.........', '.........,....o....,...oMo...,PPoMWMoPP,...oMo...,....o....,.........,.........,.........',
+         '....o....,...oMo...,..oMWMo..,...oMo...,....o....,.MMM.MMM.,M.......M,M.......M,.MMMMMMM.', '..PPPPP..,.P.....P.,P...o...P,P..oMo..P,P.oMWMo..,P..oMo...,....o..P.,......PPP,.......P.',
+         '.PP.PP.PP,P.......P,P.......P,....P....,P..PPP..P,P...P...P,.........,P.......P,PP.PP.PP.', 'vvvvvvvvv,v.......v,v.VVVVV.v,v.VVVVV.v,v.VVVVV.v,v.VVVVV.v,v.VVVVV.v,v.......v,vvvvvvvvv']
+
+
+def dots(im, x, y, rows, ink):
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            if ink.get(ch): im.putpixel((x + i, y + j), ink[ch])
+
+
+keys = Image.new('RGBA', (128, 32))
+dots(keys, 0, 0, MOUSE, {'#': C['P'], 'l': C['n'], 'r': C['n'], 'b': C['n'], 'w': C['B']})
+for i, lit in enumerate('lrw'):
+    for k, warm in enumerate((C['m'], C['W'])):
+        if lit == 'w':
+            for px in range(3):
+                for py in range(4): keys.putpixel((12 * (3 + 3 * k) + 4 + px, 2 + py), warm)
+        else: dots(keys, 12 * (1 + i + 3 * k), 0, MOUSE, {lit: warm})
+for i, sign in enumerate(SIGNS): dots(keys, i * 8, 14, sign.split(','), {'#': (255, 255, 255, 255)})
+for i, spot in enumerate(SPOTS): dots(keys, i * 10, 22, spot.split(','), C)
+save(keys, 'gui/keys')
 bg = ramp(noise(16, 16, 4, 41) * .5 + noise(16, 16, 8, 42) * .5, ['q', 'q', 'r', 'r', 'r'])
 save(bg, 'gui/advancements')
 print('ok')

@@ -25,8 +25,8 @@ import static runo.playtest.Playtest.*;
 
 /** Plays with the ears open: which sound answers each thing, how high it is, and whether the game can read every file. With HEAR=file.wav, play.sh keeps what is heard. */
 final class SoundScene {
-    /** What reached the ears. */
-    private record Heard(String name, float pitch, boolean own) {}
+    /** What reached the ears: how high, whether around the head, how loud, and from how far it could have come. */
+    private record Heard(String name, float pitch, boolean own, float loud, int reach) {}
 
     /** Everything that was heard and when, to find it again in the recording. */
     private static final List<String> TOLD = Collections.synchronizedList(new ArrayList<>());
@@ -34,7 +34,7 @@ final class SoundScene {
     private static final List<Heard> HEARD = Collections.synchronizedList(new ArrayList<>());
     private static final SoundEventListener EAR = (s, all) -> {
         if (!s.getLocation().getNamespace().equals(Runo.ID)) return;
-        var h = new Heard(s.getLocation().getPath(), s instanceof TickableSoundInstance ? 1 : s.getPitch(), s.isRelative());
+        var h = new Heard(s.getLocation().getPath(), s instanceof TickableSoundInstance ? 1 : s.getPitch(), s.isRelative(), s.getVolume(), s.getSound().getAttenuationDistance());
         HEARD.add(h);
         TOLD.add(System.nanoTime() / 1000 + " " + h.name + " " + h.pitch); // in microseconds
     };
@@ -434,6 +434,142 @@ final class SoundScene {
         leave("heard.txt");
     }
 
+    private static List<Float> louds(String name) {
+        synchronized (HEARD) {
+            return HEARD.stream().filter(h -> h.name.startsWith(name)).map(Heard::loud).toList();
+        }
+    }
+
+    /** The bar of that number, from 1, of the sounds or of the music. */
+    private static void bar(int row, int n) {
+        press(14 + (n - 1) * 11 + 3, 140 + 35 * row + 20);
+        rest(3);
+    }
+
+    private static String chosen() {
+        return runo.Config.SOUNDS.get() + " " + runo.Config.SOUND_VOLUME.get() + " " + runo.Config.MUSIC.get() + " " + runo.Config.MUSIC_VOLUME.get();
+    }
+
+    /** How loud it is: as it comes, after a while of the same, and as the player wants it. */
+    static void volume() {
+        listen();
+        int[] was = {runo.Config.SOUND_VOLUME.get(), runo.Config.MUSIC_VOLUME.get()};
+        game(() -> {
+            runo.Config.SOUND_VOLUME.set(runo.Config.SOUND_VOLUME.getDefault());
+            runo.Config.MUSIC_VOLUME.set(runo.Config.MUSIC_VOLUME.getDefault());
+        });
+        try {
+            fresh(BAR);
+            page(Page.PLAIN);
+            hover(-1, Land.GROUND + 16, -10, 0, Land.GROUND, 0);
+            rest(16);
+            HEARD.clear();
+            look(0.5, Land.height(0, 0) + 1, 0.5);
+            click(USE);
+            rest(10);
+            check("it comes softer than it was recorded", louds("grimoire.draw").size() == 1 && louds("grimoire.draw").get(0) < 0.4f, louds("grimoire.draw"));
+            HEARD.clear();
+            for (int i = 0; i < 12; i++) {
+                tap(code("key.runo.undo"));
+                rest(6);
+                LinesScene.redo();
+                rest(6);
+            }
+            var all = louds("grimoire.draw");
+            check("what comes again and again steps back", all.size() > 10 && all.get(all.size() - 1) < 0.75f * all.get(0), all);
+            check("but never away", !all.isEmpty() && all.get(all.size() - 1) > 0.4f * all.get(0), all);
+            rest(700);
+            HEARD.clear();
+            tap(code("key.runo.undo"));
+            rest(8);
+            check("and after some silence it is itself again", !louds("grimoire.draw").isEmpty() && louds("grimoire.draw").get(0) > 0.93f * all.get(0), louds("grimoire.draw") + " of " + all);
+            HEARD.clear();
+            server(() -> level().playSound(null, me().blockPosition().offset(24, 0, 0), ModRegistry.SOUND_FINISH.get(), SoundSource.BLOCKS, 2, 1));
+            check("a softer one is heard from as far as before", until(20, () -> HEARD.stream().anyMatch(h -> h.name.equals("work.finish") && h.loud < 0.7f && h.reach >= 32)), HEARD);
+
+            pages();
+            until(30, () -> MC.screen instanceof runo.client.BookScreen);
+            rest(6);
+            press(-10, 140);
+            rest(14);
+            shot("volume-1-comes");
+            HEARD.clear();
+            bar(0, 3);
+            check("a click on a bar is how loud it gets", chosen().equals("true 30 true 70"), chosen());
+            check("and it is heard at once", louds("grimoire.note").equals(List.of(0.9f * 0.3f)), HEARD);
+            for (int i = 0; i < 4; i++) { // also with the file being written, and read again, on the way
+                wheel(1);
+                rest(i == 2 ? 17 : 1);
+            }
+            check("the wheel goes on from there, and loses nothing on the way", chosen().equals("true 70 true 70"), chosen());
+            bar(0, 4);
+            bar(1, 5);
+            check("the music has its own", chosen().equals("true 40 true 50") && louds("grimoire.tone_bow_wide").equals(List.of(0.5f)), chosen() + " " + HEARD);
+            point(-30, 60);
+            rest(4);
+            shot("volume-2-chosen");
+            bar(0, 1);
+            bar(0, 1);
+            check("the last bar goes out", chosen().equals("false 10 true 50"), chosen());
+            point(-30, 60);
+            rest(16);
+            shot("volume-3-off");
+            HEARD.clear();
+            press(-10, 92);
+            rest(10);
+            press(-10, 140);
+            rest(10);
+            check("and then there is silence", HEARD.isEmpty(), HEARD);
+            bar(0, 9);
+            check("which any other bar ends", chosen().equals("true 90 true 50") && !HEARD.isEmpty(), chosen());
+            rest(30);
+            var kept = game(() -> java.nio.file.Files.readString(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve("runo-client.toml")));
+            check("it is kept", kept.contains("soundVolume = 90") && kept.contains("musicVolume = 50"), kept.lines().filter(l -> l.contains("Volume")).toList());
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
+        } finally {
+            game(() -> {
+                runo.Config.SOUNDS.set(true);
+                runo.Config.SOUND_VOLUME.set(was[0]);
+                runo.Config.MUSIC_VOLUME.set(was[1]);
+                runo.Config.MUSIC_VOLUME.save();
+            });
+            leave("volume.txt");
+        }
+    }
+
+    /** The leaf in every language, in the size that asks the most of it. */
+    static void volumeWords() {
+        int was = game(() -> MC.options.guiScale().get());
+        fresh(BAR);
+        game(() -> {
+            MC.options.guiScale().set(4);
+            MC.resizeDisplay();
+        });
+        rest(6);
+        try {
+            for (var code : runo.client.Words.all()) {
+                game(() -> runo.client.Words.choose(code));
+                rest(2);
+                pages();
+                until(30, () -> MC.screen instanceof runo.client.BookScreen);
+                rest(4);
+                press(-10, 140);
+                rest(14);
+                point(-10, 140);
+                rest(6);
+                shot("volume-tongue-" + code);
+                tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
+                rest(4);
+            }
+        } finally {
+            game(() -> {
+                runo.client.Words.choose("game");
+                MC.options.guiScale().set(was);
+                MC.resizeDisplay();
+            });
+        }
+    }
+
     /** Draws a hill in front of where it stands, five steps wider than the brush is at first. */
     private static void hill() {
         hill(0);
@@ -763,7 +899,7 @@ final class SoundScene {
             var f = Class.forName("runo.client.Music").getDeclaredField("LAYERS");
             f.setAccessible(true);
             var l = ((net.minecraft.client.resources.sounds.SoundInstance[]) f.get(null))[layer];
-            return l == null ? -1f : l.getVolume();
+            return l == null ? -1f : l.getVolume() / (runo.Config.MUSIC_VOLUME.get() / 100f); // of what was chosen
         });
     }
 

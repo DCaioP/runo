@@ -51,7 +51,7 @@ public final class Props {
     public static void fall(View land, LongFunction<BlockState> drawn, LongPredicate firm, Long2ObjectMap<Block> out) {
         Function<BlockPos, BlockState> before = p -> {
             var s = drawn.apply(p.asLong());
-            return s != null ? s : land.real(p.getX(), p.getY(), p.getZ());
+            return s != null && s != BlockMap.HOLLOW ? s : land.real(p.getX(), p.getY(), p.getZ());
         };
         var was = new Shown(land.level, before);
         var is = new Shown(land.level, p -> out.containsKey(p.asLong()) ? land.real(p.getX(), p.getY(), p.getZ()) : before.apply(p));
@@ -78,7 +78,7 @@ public final class Props {
             long k = p.asLong();
             var s = not.contains(k) ? null : back.get(k);
             if (s == null) s = drawn.apply(k);
-            return s != null ? s : land.real(p.getX(), p.getY(), p.getZ());
+            return s != null && s != BlockMap.HOLLOW ? s : land.real(p.getX(), p.getY(), p.getZ());
         });
         for (boolean any = true; any; ) {
             any = false;

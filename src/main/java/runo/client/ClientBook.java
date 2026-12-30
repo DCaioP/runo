@@ -54,7 +54,16 @@ public final class ClientBook {
         }
 
         @Nullable private net.minecraft.world.level.levelgen.structure.BoundingBox bounds;
-        private int bounded = -1;
+        private int bounded = -1, spared, counted = -1;
+
+        /** How many blocks it does without, for being hollow. */
+        int spared() {
+            if (counted != version) {
+                spared = map.hollows();
+                counted = version;
+            }
+            return spared;
+        }
 
         /** Asked for many times in every frame, and a large one takes a while to be gone over. */
         @Nullable

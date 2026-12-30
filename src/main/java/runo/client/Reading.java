@@ -74,6 +74,11 @@ final class Reading {
 
         /** Whether the click was for it. */
         boolean click(int x, int y, double mx, double my);
+
+        /** Whether the wheel was for it. */
+        default boolean scroll(int x, int y, double mx, double my, int by) {
+            return false;
+        }
     }
 
     Reading(int spread) {
@@ -270,6 +275,15 @@ final class Reading {
 
     Reading items(List<ItemStack> all) {
         for (int i = 0; i < all.size(); i += 6) put(new Row(22, 0, 0, null, null, all.subList(i, Math.min(all.size(), i + 6)), null, false, false, false, null, null, null));
+        return this;
+    }
+
+    /** On the line that is not of words, but a small picture that moves. */
+    private static final String SECTION = "section";
+
+    /** A hill that is hollow inside, cut through. */
+    Reading section() {
+        put(new Row(Section.HIGH + 4, 0, 0, null, null, List.of(), null, false, false, false, null, SECTION, null));
         return this;
     }
 
@@ -492,6 +506,7 @@ final class Reading {
         }
         for (int i = 0; i < r.items.size(); i++) item(g, screen, r.items.get(i), x + i * 19, y, mx, my);
         if (r.recipe != null) recipe(g, screen, r.recipe, x, y, mx, my);
+        if (SECTION.equals(r.mark)) Section.draw(g, x, y, WIDE, pen.thing(4));
     }
 
     /** What is done is done. */
@@ -587,11 +602,16 @@ final class Reading {
         if (l != null) l.let();
     }
 
-    /** Whether the wheel was for the lesson. */
-    boolean scroll(int by) {
+    /** Whether the wheel was for the lesson, or for what is at the foot of a leaf. */
+    boolean scroll(int ox, int oy, double mx, double my, int by) {
         Lesson.wheeled();
         var l = lesson();
-        return l != null && l.scroll(by);
+        if (l != null && l.scroll(by)) return true;
+        for (int side = 0; side < 2; side++) {
+            var foot = feet.get(spread * 2 + side);
+            if (foot != null && foot.scroll(ox + (side == 0 ? LEFT : RIGHT) + WIDE / 2, oy + TALL - 18, mx, my, by)) return true;
+        }
+        return false;
     }
 
     /** Whether the key was for what is being read: a lesson, or the table that lights up under whatever is pressed. */

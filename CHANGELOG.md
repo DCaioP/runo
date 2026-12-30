@@ -4,6 +4,16 @@
 
 The file has to be changed on the server and on every client at the same time.
 
+- What each button does, beside the view, can be read at a glance. There is one line for each thing, and none of them goes on to a second one, in any of the ten languages. The gesture is a picture: a mouse with the button that
+  counts lit, or the cap of the key, with a sign for holding, dragging, pulling, pushing and turning, and a small mark where it matters what it is done on (a point, the line, its last point, beside them, what is drawn). The words
+  after it all begin in the same place. What every rune has in common (modes, undo, close) is one small line at the foot. Redo is no longer listed there: the guide has it.
+- The button that is pressed goes down and lights up in the line of what it is doing, the wheel turns there as it is turned, and a new line slides in when there is something new that can be done. With `effects` at 0 nothing slides.
+- Only what can be done at that moment is there: no way to move an area before there is one, none to place a copy before it is taken. Some that nobody was told of are there now: the wheel while a hill is pulled up, the depth of
+  a river, the space between the buildings of a row, and rivers, lines and walls from point to point.
+- The same pictures are under the crosshair, beside the bar, on the keys of the bill, and in the scenes of the guide. The key is always the one of the settings, and a button of the mouse that was put on a key shows that key.
+- The sounds and the music are softer, and how loud they are is chosen in the book: on the leaf of the language there are ten bars for each of the two. Click one or turn the wheel over them, and it is heard at once; the
+  last bar goes out for silence. All ten are as loud as it was before. They are `soundVolume` and `musicVolume` in the client config.
+- A sound that comes again and again steps back a little each time, and is itself again after half a minute without it. The tune over the brush is silent for longer the more it was heard.
 - The keys of the open book work while the key to sneak or the key to sprint is held. With Ctrl or Shift down, whichever they are on, the game let most of them go by: the mode key with the sneak key opened the molds of the
   Trail, or the blocks of the Moss, only when it went down a hair before the other one, and whoever flew fast had no fan and no list of blocks. Now it opens as the key goes down, in any order of the two fingers, on foot or
   flying, with a line in the hand, and right after another screen.
@@ -48,6 +58,12 @@ The file has to be changed on the server and on every client at the same time.
   even with the land; a slab makes the half step; and stairs lie only where it climbs, turned the way it goes up, with their corners. This holds in every mode, also in the plain ones. What was not picked and is needed comes
   from the same material, and the bill says so before anything is paid. With stairs and no slabs there are no half steps, and grass is only ever walked on: it is no beam and no pillar. In a mold, a slab or stairs painted
   into the floor stay as they were painted.
+- Hollow inside. Whatever the Mountain and the Sprout raise, and what the Plain fills, can be made with nothing in it: hold the mode key, and it is at the end of the list, for each of those runes by itself. Only a skin two
+  blocks thick is put, closed on every side, also where the land falls away under it, at a corner, at the edge of the brush and inside the area of the Stake; what lay there before stays as it is and is never dug. While the
+  button is held the pointer says how many blocks that saves, the bill does too, and light runs along the inside for a moment when it is turned on, and while something is being raised. A hill of the largest brushes costs a
+  third or less of what it did. Sand and what else falls gets a layer of something firm under it (sandstone, for sand), so a dune stands. What is drawn over it later, or cut into before it is built, is closed again. Once it is
+  built it is a cave like any other, dark and with room for monsters. A cover's limit counts the blocks that are put, up to four times as many places in all.
+- A mountain raised over a tree has no more holes where its leaves were.
 - Whoever the Telurite Plume holds up breaks blocks by hand as fast as on the ground, with what is in the hand or with the tools of the book. The game makes it five times slower in the air, and still does for any other flight.
 - A door put into a wall no longer wipes out the block over its foot: it is broken first, comes back to the stock like any other, and stands there again after an undo. And a door, a bed or a tall plant is one block in the
   bill, with the energy of one, as it always was in the work.

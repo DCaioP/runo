@@ -44,7 +44,7 @@ final class Slips {
         var b = ClientBook.bills;
         if (Agenda.drawn()) {
             long lacks = ClientBook.free() ? 0 : b.lines().stream().mapToLong(ToClient.Line::missing).sum();
-            var says = lacks > 0 ? missing(lacks) : tr("hud.blocks.few", Hud.number(ClientBook.drafts[b.slot()].map.size()));
+            var says = lacks > 0 ? missing(lacks) : tr("hud.blocks.few", Hud.number(ClientBook.drafts[b.slot()].map.built()));
             all.add(new Slip(Kind.DRAWING, null, 0, page(Page.STAKE), tr("screen.draft.slot", b.slot() + 1), says, lacks > 0));
         }
         if (Agenda.owns()) {

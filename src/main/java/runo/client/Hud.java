@@ -36,9 +36,6 @@ final class Hud {
     private static final int SMALL = 10;
     private static int namedPage = -1, namedSize = -1, barred;
     private static double namedAt, barredAt;
-    @Nullable private static Page hinted;
-    private static double hintedAt;
-    private static boolean drawn, bared, turned, wielded;
 
     private Hud() {}
 
@@ -71,7 +68,7 @@ final class Hud {
                 Spyglass.pointer(g, mc, w, h);
                 bill(g, mc.font, w, h);
                 Modes.draw(g, mc.font, partial, w, h);
-                if (Config.HINTS.get()) hints(g, mc.font, w, h);
+                if (Config.HINTS.get()) Hints.draw(g, mc.font, w, h, billTop);
             }
         }
         said(g, mc.font, w, h);
@@ -120,13 +117,10 @@ final class Hud {
             g.renderItem(s, 0, 0);
             g.pose().popPose();
         }
-        var k = Keys.BAR.isUnbound() ? Words.key(Minecraft.getInstance().options.keySprint).copy().append(" + ").append(Component.translatable("runo.button.wheel")).getString() : key(Keys.BAR);
-        var says = Component.literal(capital(k)).append(": ").append(Component.translatable("runo.guide.keys.bar"));
-        int end = x + 9 * SMALL - 1;
-        if (Config.HINTS.get() && end - f.width(says) > 4) {
-            g.fill(end - f.width(says) - 3, y - 14, end + 1, y - 2, 0x70140C0A);
-            g.drawString(f, says, end - f.width(says), y - 12, 0xE6D8B4, true);
-        } else g.drawString(f, capital(k), x, y - 11, 0xFFE6A0, true);
+        var to = new Hints.Row("other_bar", Keys.BAR.isUnbound() ? new Cue(false, null, Cue.How.WHEEL, Minecraft.getInstance().options.keySprint, null, false) : Cue.of(Keys.BAR, Cue.How.CLICK), Component.literal(capital(Component.translatable("runo.guide.keys.bar").getString())), 0);
+        int end = x + 9 * SMALL - 1, wide = Hints.stripWide(f, List.of(to));
+        if (Config.HINTS.get() && end - wide > 6) Hints.strip(g, f, List.of(to), end - wide / 2 - 3, y - 17, 0.9f);
+        else to.cue().draw(g, f, x, y - 15, false, 9, 0, 1, Cue.Ink.NIGHT);
     }
 
     /** At the end of the bar, always: how to get into the book. With a rune on every page the mouse belongs to the tools, and nobody would guess. */
@@ -135,22 +129,24 @@ final class Hud {
         int x = w / 2 + (STEP * 9 + 12) / 2 + 5, y = h - 22 + (int) ((1 - shown) * 26);
         g.blit(TEX, x, y, 0, 0, 22, 22, 128, 64);
         g.renderItem(new ItemStack(COVERS.get(Mth.clamp(ClientBook.book.cover(), 0, 2)).get()), x + 3, y + 3);
-        boolean wheel = Keys.PAGES.matchesMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
+        int keys = Cue.keys(f, Keys.PAGES);
         g.pose().pushPose();
         g.pose().translate(0, 0, 200);
-        if (wheel) {
-            g.pose().translate(x + 20, y + 14, 0);
-            g.pose().scale(0.75f, 0.75f, 1);
-            Lesson.mouse(g, 0, 0, Lesson.WHEEL, false, 1);
-        } else g.drawString(f, key(Keys.PAGES), x + 21 - f.width(key(Keys.PAGES)), y + 13, 0xFFE6A0, true);
+        Cue.keys(g, f, Keys.PAGES, x + 24 - keys, y + 11, false, 1, Cue.Ink.NIGHT);
         g.pose().popPose();
-        int room = Math.min(84, w - x - 36);
-        if (!Config.HINTS.get() || room <= 40) return;
-        var rows = new ArrayList<>(f.split(Component.translatable("runo.hud.open", capital(key(Keys.PAGES))), room));
-        if (!Minecraft.getInstance().options.keyPickItem.isUnbound()) rows.addAll(f.split(Component.translatable("runo.hud.pick", capital(key(Minecraft.getInstance().options.keyPickItem))), room));
-        int wide = rows.stream().mapToInt(f::width).max().orElse(0), top = Math.min(y + 11 - rows.size() * 5, h - 1 - rows.size() * 10);
-        g.fill(x + 28, top - 2, x + 34 + wide, top + rows.size() * 10, 0x70140C0A);
-        for (int i = 0; i < rows.size(); i++) g.drawString(f, rows.get(i), x + 31, top + i * 10, 0xE6D8B4, true);
+        if (!Config.HINTS.get()) return;
+        var rows = new ArrayList<>(List.of(new Hints.Row("open_book", Cue.of(Keys.PAGES, Cue.How.CLICK)), new Hints.Row("to_hand", Cue.of(Minecraft.getInstance().options.keyPickItem, Cue.How.CLICK))));
+        rows.removeIf(r -> !r.cue().works());
+        keys = rows.stream().mapToInt(r -> r.cue().wide(f)).max().orElse(0);
+        int words = rows.stream().mapToInt(r -> f.width(r.says())).max().orElse(0), left = x + 28, room = w - left - 3, top = h - 1 - rows.size() * 14;
+        if (room < keys + 34) return;
+        words = Math.min(words, room - keys - 10);
+        g.fill(left, top, left + keys + words + 10, h - 1, 0x70140C0A);
+        for (int i = 0; i < rows.size(); i++) {
+            var c = rows.get(i).cue();
+            c.draw(g, f, left + 3 + keys - c.wide(f), top + 1 + i * 14, false, 9, 0, 1, Cue.Ink.NIGHT);
+            fit(g, f, rows.get(i).says(), left + 6 + keys, top + 3 + i * 14, words, 1, 0xE6D8B4);
+        }
     }
 
     /** How far what the game shows over the bar goes up, to leave room for what is in use. */
@@ -236,8 +232,8 @@ final class Hud {
                 tx += step;
             }
             if (!Keys.TOOLS.isUnbound()) { // up to them, and down again
-                var up = key(Keys.TOOLS);
-                g.drawString(f, up, at -= f.width(up) + 4, y + 4, 0xFFE6A0, false);
+                at -= Cue.keys(f, Keys.TOOLS) + 3;
+                Cue.keys(g, f, Keys.TOOLS, at, y + 2, Hints.down(Keys.TOOLS), 1, Cue.Ink.NIGHT);
             }
         }
         at -= 5;
@@ -275,6 +271,7 @@ final class Hud {
         if (p == Page.WIND) how = how.copy().append(" · ").append(Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST));
         if (p == Page.MOUNTAIN) how = Component.translatable("runo.mode.mountain." + Gesture.heap).append(" · ").append(how);
         if (p == Page.PLAIN && Gesture.plain > 0) how = Modes.of(p).get(Gesture.plain).name().copy().append(" · ").append(how);
+        if (Gesture.hollow(p)) how = how.copy().append(" · ").append(Component.translatable("runo.hud.hollow"));
         if (p == Page.MOSS && Gesture.moss > 0) how = Component.translatable("runo.mode.moss." + Gesture.moss).append(" · ").append(how);
         if (p == Page.PLUMB && Gesture.fold > 0) how = Component.translatable("runo.mode.plumb." + Gesture.fold);
         else if (Gesture.mirror(mc.player.blockPosition()) != null && (p.op != null || p == Page.PLATE)) { // as a picture: a word would not always have room
@@ -333,7 +330,7 @@ final class Hud {
             int by = Gesture.stretched();
             if (by != 0) c = c.copy().append(Component.literal("  " + (by > 0 ? "+" : "") + by).withStyle(ChatFormatting.LIGHT_PURPLE));
         } else if (p == Page.TIDE) c = Gesture.tide == null ? null : tide(Gesture.tide);
-        else if (p.pulls() && Gesture.dragging()) c = Component.translatable("runo.hud.pull", (p == Page.WELL ? "-" : "+") + Gesture.amount());
+        else if (p.pulls() && Gesture.dragging()) c = Component.translatable("runo.hud.pull", (p == Page.WELL ? "-" : "+") + Gesture.amount()).append(spared());
         else if (p == Page.PLUMB && Gesture.fold > 0) {
             var f = Gesture.folded();
             c = Component.translatable(Gesture.unfolds(f) ? "runo.hud.mirror.off" : f != null ? "runo.hud.mirror.set" : "runo.mode.plumb." + Gesture.fold);
@@ -381,6 +378,7 @@ final class Hud {
         } else if (p == Page.PLAIN && aim != null) {
             c = Component.literal("y " + (Gesture.dragging() && Gesture.start() != null ? Gesture.start() : aim.getBlockPos()).getY());
             if (Gesture.plain > 0) c = Modes.of(p).get(Gesture.plain).name().copy().append(Component.literal("  ").append(c).withStyle(ChatFormatting.GRAY));
+            c = c.copy().append(spared());
         }
         else if (p == Page.MOSS && aim != null) c = switch (Gesture.moss) {
             case runo.core.Op.BY_HEIGHT -> Component.translatable("runo.mode.moss.1").append(Component.literal("  y " + Gesture.range[0] + " – " + Gesture.range[1]).withStyle(ChatFormatting.GRAY));
@@ -401,12 +399,15 @@ final class Hud {
         int said = h - 86 - LIFT - 13 * (saying() - 1);
         if (c != null && (Gesture.dragging() || said >= h / 2 + 24)) center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
         // The hints go away after a while, and the molds are easily missed: the way to them stays, for as long as no path is begun.
-        int y = h / 2 + (Gesture.fades() ? Lines.plain() ? 25 : 45 : Gesture.stuff().isEmpty() || p == Page.RIVER ? 25 : 45);
-        var does = Lines.strung(p) ? Lines.does() : Gesture.fades() && aim != null ? Component.translatable(Lines.plain() ? "runo.hud.fade.few" : Gesture.dragging() ? "runo.hud.fade.wheel" : "runo.hud.fade") : null;
-        if (does != null) {
-            if (said >= y + 11) center(g, mc.font, does, w / 2, y, 0xFFE08A, 0.9f);
+        int y = h / 2 + (Gesture.fades() ? Lines.plain() ? 26 : 46 : Gesture.stuff().isEmpty() || p == Page.RIVER ? 26 : 46);
+        var none = Lines.strung(p) && Lines.turnsOver() ? "runo.hud.sheet.other" : Gesture.fades() && aim != null && Lines.plain() ? "runo.hud.fade.few" : null;
+        var does = Lines.strung(p) ? Lines.does() : Gesture.fades() && aim != null ? List.of(Hints.of("fade").get(Gesture.dragging() ? 1 : 0)) : List.<Hints.Row>of();
+        if (none != null) {
+            if (said >= y + 11) center(g, mc.font, Component.translatable(none), w / 2, y, 0xFFE08A, 0.9f);
+        } else if (!does.isEmpty()) {
+            if (said >= y + 13) Hints.strip(g, mc.font, does, w / 2, y, 0.95f);
         } else if (p == Page.TRAIL && Config.HINTS.get() && Gesture.middle.size() <= 1 && !Modes.isOpen()) {
-            if ((saying() == 0 ? h - 78 : said) >= y + 11) center(g, mc.font, Component.translatable(ClientBook.mold() == null ? "runo.hud.mold.plain" : "runo.hud.mold", molds()), w / 2, y, 0xE6D8B4, 0.8f);
+            if ((saying() == 0 ? h - 78 : said) >= y + 13) Hints.strip(g, mc.font, List.of(new Hints.Row(ClientBook.mold() == null ? "molds" : "other_mold", Cue.of(Keys.MODE, Cue.How.CLICK).sneaking())), w / 2, y, 0.8f);
         }
         if ((Gesture.mixes(p) || p == Page.TRAIL) && ClientBook.book != null && (Gesture.dragging() || said >= h / 2 + 42)) { // what it says is not to be read through the blocks
             var pal = p == Page.COMPASS || p == Page.TRAIL || p == Page.SLOPE ? Gesture.stuff() : p == Page.SEED && Gesture.sown == runo.core.Op.FELL ? List.<net.minecraft.world.level.block.state.BlockState>of() : ClientBook.mix();
@@ -424,6 +425,11 @@ final class Hud {
                 g.renderItemDecorations(mc.font, one, w / 2 - kinds.size() * 9 + i * 18, h / 2 + 24);
             }
         }
+    }
+
+    /** How many blocks what is about to be drawn does without, for being hollow. */
+    private static Component spared() {
+        return Gesture.spared == 0 ? Component.empty() : Component.literal("  ").append(Component.translatable("runo.hud.spared", number(Gesture.spared))).withStyle(ChatFormatting.GREEN);
     }
 
     /** What a click does without pulling. */
@@ -497,7 +503,7 @@ final class Hud {
         var b = ClientBook.bills;
         int foot = billTop = h * 11 / 20;
         if (b == null) return;
-        var list = Component.translatable("runo.hud.blocks", key(Keys.BLOCKS));
+        var list = Hints.Keyed.of(Keys.BLOCKS, "runo.hud.blocks");
         var tasks = ClientBook.queue.tasks();
         least = 0;
         if (b.slot() < 0) {
@@ -529,41 +535,46 @@ final class Hud {
         strip(g, f, w, low, tasks, brief, true);
     }
 
+    /** Where the bill begins, for whatever goes above it. */
+    private static int billTop;
+
     /** How wide the panel has to be at least, for there is another one under it; and then how wide it is. */
     private static int least;
 
     /** The drawing at hand: what it will take, and what can be done with it. With at most that many blocks by name. Returns how high it is. */
-    private static int drawing(GuiGraphics g, Font f, int w, int foot, ToClient.Bills b, Component list, boolean alone, int most, boolean paint) {
+    private static int drawing(GuiGraphics g, Font f, int w, int foot, ToClient.Bills b, Hints.Keyed list, boolean alone, int most, boolean paint) {
         boolean free = ClientBook.free(); // then nothing is asked for, so there is only how much goes out and comes in
         var missing = free ? List.<ToClient.Line>of() : b.lines().stream().filter(l -> l.missing() > 0).toList();
         list = list(missing, list);
         if (b.halted() >= 0) { // it was a work until now: what matters is what it lacks, and how it goes on
-            return going(g, f, w, foot, Component.translatable("runo.hud.halted", b.halted()), true, b.halted() / 100f, "", "", Component.translatable("runo.hud.resume", key(Keys.EXECUTE)), missing, null, null, list, Math.min(most, 3), paint);
+            return going(g, f, w, foot, Component.translatable("runo.hud.halted", b.halted()), true, b.halted() / 100f, "", "", Hints.Keyed.of(Keys.EXECUTE, "runo.hud.resume"), missing, null, null, list, Math.min(most, 3), paint);
         }
         // As wide as the names ask for, and with no more of them than there is room for above the bar.
         int rows = Math.min(most, missing.size()), more = rows == 0 ? 0 : missing.size() - rows;
         boolean bad = !missing.isEmpty();
         var lacks = lacks(missing);
-        var go = Component.translatable(alone ? "runo.hud.execute" : "runo.hud.enqueue", key(Keys.EXECUTE));
-        var drop = Component.translatable("runo.hud.clear", key(Keys.CLEAR));
-        var few = Component.translatable("runo.hud.blocks.few", key(Keys.BLOCKS));
+        var go = Hints.Keyed.of(Keys.EXECUTE, alone ? "runo.hud.execute" : "runo.hud.enqueue");
+        var drop = Hints.Keyed.of(Keys.CLEAR, "runo.hud.clear");
+        var few = Hints.Keyed.of(Keys.BLOCKS, "runo.hud.blocks.few");
         var cuts = Component.translatable("runo.bill.cuts", number(b.cuts()));
         var fills = Component.translatable("runo.bill.fills", number(b.fills()));
-        int pw = least = Math.max(least, bad ? wide(f, w, missing, rows, list, lacks) : 108), x = w - pw - 6;
-        boolean oneRow = f.width(go) + f.width(drop) + 18 <= pw, side = f.width(cuts) + f.width(fills) + 38 <= pw;
-        int ph = (free ? 9 : 28) + (side ? 11 : 22) + (b.moves() > 0 ? 10 : 0) + (bad ? 31 + rows * ROW + (more > 0 ? 9 : 0) : free && b.lines().isEmpty() ? 0 : 10) + (oneRow ? 14 : 24), y = Math.max(4, foot - ph);
+        int spared = ClientBook.drafts[b.slot()].spared();
+        var saves = Component.translatable("runo.hud.spared", number(spared));
+        int pw = least = Math.max(Math.max(least, spared == 0 ? 0 : Math.min(f.width(saves) + 22, w / 3)), bad ? wide(f, w, missing, rows, list.wide(f), f.width(lacks)) : 108), x = w - pw - 6;
+        boolean oneRow = go.wide(f) + drop.wide(f) + 18 <= pw, side = f.width(cuts) + f.width(fills) + 38 <= pw;
+        int ph = (free ? 9 : 28) + (side ? 11 : 22) + (b.moves() > 0 ? 10 : 0) + (spared > 0 ? 10 : 0) + (bad ? 32 + rows * ROW + (more > 0 ? 9 : 0) : free && b.lines().isEmpty() ? 0 : 10) + (oneRow ? 16 : 29), y = Math.max(4, foot - ph);
         if (!paint) return ph;
         billTop = y;
         panel(g, x, y, pw, ph);
-        g.drawString(f, go, x + 6, y + ph - (oneRow ? 12 : 22), 0xFFC94A, false);
-        g.drawString(f, drop, oneRow ? x + pw - 6 - f.width(drop) : x + 6, y + ph - 12, 0xB89A5A, false);
+        go.draw(g, f, x + 6, y + ph - (oneRow ? 13 : 26), pw - 12, 0xFFC94A);
+        drop.draw(g, f, oneRow ? x + pw - 6 - drop.wide(f) : x + 6, y + ph - 13, pw - 12, 0xB89A5A);
         int cy = y + 6;
         if (bad) { // the first thing to be seen is what is not there, and what can be done about it
             fit(g, f, lacks, x + 6, cy, pw - 12, 1, 0xFF9A80);
             cy = rows == 0 ? cy + 15 : missing(g, f, missing, rows, x, cy + 12, pw);
-            fit(g, f, list, x + 6, cy, pw - 12, 1, 0xFFC94A);
-            g.fill(x + 6, cy + 11, x + pw - 6, cy + 12, 0x40B89A5A);
-            cy += 16;
+            list.draw(g, f, x + 6, cy, pw - 12, 0xFFC94A);
+            g.fill(x + 6, cy + 12, x + pw - 6, cy + 13, 0x40B89A5A);
+            cy += 17;
         }
         square(g, x + 6, cy, 0xFFFF4B3A);
         g.drawString(f, cuts, x + 16, cy, 0xEFE0BD, false);
@@ -577,8 +588,14 @@ final class Hud {
             g.drawString(f, Component.translatable("runo.bill.moves", number(b.moves())), x + 16, cy, 0xEFE0BD, false);
             cy += 10;
         }
+        if (spared > 0) { // a square with nothing in it
+            square(g, x + 6, cy, 0xFF9BE07A);
+            g.fill(x + 8, cy + 2, x + 11, cy + 5, 0xFF241810);
+            fit(g, f, saves, x + 16, cy, pw - 22, 1, 0x9BE07A);
+            cy += 10;
+        }
         if (free) {
-            if (!b.lines().isEmpty()) fit(g, f, few, x + 6, cy, pw - 12, 1, 0xB89A5A);
+            if (!b.lines().isEmpty()) few.draw(g, f, x + 6, cy + 1, pw - 12, 0xB89A5A);
             return ph;
         }
         boolean poor = b.power() < b.energy();
@@ -590,7 +607,7 @@ final class Hud {
         cy += 19;
         var ok = Component.translatable("runo.bill.ok");
         g.drawString(f, ok, x + 6, cy, 0x9BE07A, false);
-        if (!b.lines().isEmpty()) fit(g, f, few, x + pw - 6 - Math.min(f.width(few), pw - 20 - f.width(ok)), cy, pw - 20 - f.width(ok), 1, 0xB89A5A);
+        if (!b.lines().isEmpty()) few.draw(g, f, x + pw - 6 - Math.min(few.wide(f), pw - 20 - f.width(ok)), cy, pw - 20 - f.width(ok), 0xB89A5A);
         return ph;
     }
 
@@ -615,14 +632,14 @@ final class Hud {
     }
 
     /** What is being done and what waits, with no drawing at hand. */
-    private static void works(GuiGraphics g, Font f, int w, int foot, List<ToClient.Task> tasks, Component blocks) {
+    private static void works(GuiGraphics g, Font f, int w, int foot, List<ToClient.Task> tasks, Hints.Keyed list) {
         var now = ClientBook.task();
         var t = now == null ? tasks.get(0) : now;
         boolean stands = now == null || t.status() != Job.Status.WORKING.ordinal();
         var missing = stands ? t.lines().stream().filter(l -> l.missing() > 0).limit(3).toList() : List.<ToClient.Line>of();
-        var list = list(missing, blocks);
+        list = list(missing, list);
         int which = shortOf(tasks, stands ? t : null);
-        var act = Component.translatable("runo.hud.cancel", key(Keys.CANCEL));
+        var act = Hints.Keyed.of(Keys.CANCEL, "runo.hud.cancel");
         var lacks = which < 0 ? null : new Lacking(tasks.get(which), which + 1);
         for (int rows = 3; ; rows--) {
             boolean fits = rows == 1 || going(g, f, w, foot, stands(t), stands, 0, " ", number(t.total()) + " / " + number(t.total()), act, missing, more(tasks), lacks, list, rows, false) <= foot - 4;
@@ -641,12 +658,12 @@ final class Hud {
         boolean stands = now == null || t.status() != Job.Status.WORKING.ordinal();
         var says = stands(t);
         var more = more(tasks);
-        var act = Component.translatable("runo.hud.cancel", key(Keys.CANCEL));
+        var act = Hints.Keyed.of(Keys.CANCEL, "runo.hud.cancel");
         int which = shortOf(tasks, stands && t.kinds() == 0 ? t : null), widest = Mth.clamp(w / 4 + 8, 108, 168);
         if (more != null && (brief || 20 + f.width(says) + f.width(more) > Math.max(least, widest))) more = Component.literal("+" + (tasks.size() - 1) + " (" + key(Keys.BLOCKS) + ")");
         int side = more == null ? 0 : f.width(more) + 8;
         var lacks = which < 0 ? null : new Lacking(tasks.get(which), which + 1);
-        int pw = Math.max(least, Math.min(12 + Math.max(brief ? 0 : f.width(act), Math.max(f.width(says) + side, brief || lacks == null ? 0 : lacks.wide(f))), widest)), ph = brief ? 23 : 36 + (lacks == null ? 0 : 11);
+        int pw = Math.max(least, Math.min(12 + Math.max(brief ? 0 : act.wide(f), Math.max(f.width(says) + side, brief || lacks == null ? 0 : lacks.wide(f))), widest)), ph = brief ? 23 : 37 + (lacks == null ? 0 : 11);
         least = pw;
         if (!paint) return ph;
         int x = w - pw - 6, y = foot - ph;
@@ -656,7 +673,7 @@ final class Hud {
         meter(g, x + 6, y + 16, pw - 12, (float) t.done() / t.total(), 0xFFFFC94A);
         if (brief) return ph;
         if (lacks != null) lacks.draw(g, f, x + 6, y + 23, pw - 12);
-        fit(g, f, act, x + 6, y + ph - 12, pw - 12, 1, 0xB89A5A);
+        act.draw(g, f, x + 6, y + ph - 13, pw - 12, 0xB89A5A);
         return ph;
     }
 
@@ -699,15 +716,15 @@ final class Hud {
     }
 
     /** A work under way, or one that had to stop: how far it is, what it lacks, and what its key does now. And, under it, what comes after it. Returns how high it is. */
-    private static int going(GuiGraphics g, Font f, int w, int foot, Component says, boolean bad, float k, String at, String end, Component act, List<ToClient.Line> missing, @Nullable Component more, @Nullable Lacking lacks, Component list, int most, boolean paint) {
+    private static int going(GuiGraphics g, Font f, int w, int foot, Component says, boolean bad, float k, String at, String end, Hints.Keyed act, List<ToClient.Line> missing, @Nullable Component more, @Nullable Lacking lacks, Hints.Keyed list, int most, boolean paint) {
         int rows = Math.min(most, missing.size()), notes = 0;
-        int pw = Math.max(missing.isEmpty() ? 108 : wide(f, w, missing, rows, list, says), 12 + Math.max(f.width(says), f.width(end) + 10 + f.width(act))); // as wide as at the end, not to grow on the way
+        int pw = Math.max(missing.isEmpty() ? 108 : wide(f, w, missing, rows, list.wide(f), f.width(says)), 12 + Math.max(f.width(says), f.width(end) + 10 + act.wide(f))); // as wide as at the end, not to grow on the way
         if (more != null || lacks != null) {
             notes = (more == null ? 0 : 1) + (lacks == null ? 0 : 1);
             pw = Math.max(pw, Math.min(12 + Math.max(more == null ? 0 : f.width(more), lacks == null ? 0 : lacks.wide(f)), Mth.clamp(w / 4 + 8, 108, 168)));
         }
         pw = least = Math.max(pw, least);
-        int x = w - pw - 6, ph = 38 + (missing.isEmpty() ? 0 : 16 + rows * ROW + (missing.size() > rows ? 9 : 0)) + (notes == 0 ? 0 : 3 + notes * 10), y = Math.max(4, foot - ph);
+        int x = w - pw - 6, ph = 39 + (missing.isEmpty() ? 0 : 17 + rows * ROW + (missing.size() > rows ? 9 : 0)) + (notes == 0 ? 0 : 3 + notes * 10), y = Math.max(4, foot - ph);
         if (!paint) return ph;
         billTop = y;
         panel(g, x, y, pw, ph);
@@ -722,29 +739,29 @@ final class Hud {
         }
         if (!missing.isEmpty()) {
             int cy = missing(g, f, missing, rows, x, y + 27, pw);
-            fit(g, f, list, x + 6, cy, pw - 12, 1, 0xFFC94A);
+            list.draw(g, f, x + 6, cy, pw - 12, 0xFFC94A);
         }
-        g.drawString(f, act, at.isEmpty() ? x + 6 : x + pw - 6 - f.width(act), y + ph - 12, 0xFFC94A, false);
+        act.draw(g, f, at.isEmpty() ? x + 6 : x + pw - 6 - act.wide(f), y + ph - 13, pw - 12, 0xFFC94A);
         if (!at.isEmpty()) {
             g.drawString(f, at, x + 6, y + ph - 12, 0xCDB688, false);
             return ph;
         }
-        var drop = Component.translatable("runo.hud.clear", key(Keys.CLEAR));
-        if (f.width(act) + f.width(drop) + 18 <= pw) g.drawString(f, drop, x + pw - 6 - f.width(drop), y + ph - 12, 0xB89A5A, false);
+        var drop = Hints.Keyed.of(Keys.CLEAR, "runo.hud.clear");
+        if (act.wide(f) + drop.wide(f) + 18 <= pw) drop.draw(g, f, x + pw - 6 - drop.wide(f), y + ph - 13, pw - 12, 0xB89A5A);
         return ph;
     }
 
     /** As wide as the names of the blocks ask for, up to a quarter of the screen. */
-    private static int wide(Font f, int w, List<ToClient.Line> missing, int rows, Component... more) {
+    private static int wide(Font f, int w, List<ToClient.Line> missing, int rows, int... more) {
         int pw = 108;
         for (int i = 0; i < rows; i++) pw = Math.max(pw, f.width(called(missing.get(i).item())) + 31);
-        for (var c : more) pw = Math.max(pw, f.width(c) + 12);
+        for (int one : more) pw = Math.max(pw, one + 12);
         return Math.min(pw, Mth.clamp(w / 4 + 8, 108, 168));
     }
 
     /** What the key of the blocks is good for: where one is missing that is seen, that it can be another, or none at all. */
-    private static Component list(List<ToClient.Line> missing, Component blocks) {
-        return missing.stream().anyMatch(l -> !l.item().isEmpty() && Choosing.of(l.item(), null) != null) ? Component.translatable("runo.hud.blocks.lacks", key(Keys.BLOCKS)) : blocks;
+    private static Hints.Keyed list(List<ToClient.Line> missing, Hints.Keyed blocks) {
+        return missing.stream().anyMatch(l -> !l.item().isEmpty() && Choosing.of(l.item(), null) != null) ? Hints.Keyed.of(Keys.BLOCKS, "runo.hud.blocks.lacks") : blocks;
     }
 
     /** How many blocks are missing, and of how many kinds when it is not only one. */
@@ -817,71 +834,12 @@ final class Hud {
         g.fill(x + 2, y + h - 1, x + w - 2, y + h, EDGE);
     }
 
-    // ---- what the buttons do
-
-    private static String capital(String s) {
+    static String capital(String s) {
         return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(Locale.ROOT) + s.substring(1);
     }
 
     private static String key(KeyMapping k) {
         return Words.key(k).getString();
-    }
-
-    /** The keys that open the molds of the trail. */
-    private static String molds() {
-        return capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE);
-    }
-
-    /** Xaero's minimap lives in the upper left corner: the hints go to the other side, above the bill. */
-    private static final boolean MINIMAP = net.minecraftforge.fml.ModList.get().isLoaded("xaerominimap") || net.minecraftforge.fml.ModList.get().isLoaded("xaerominimapfair");
-    private static int billTop;
-
-    /** What this page does, beside the view and away from the chat and the book. It leaves once it had time to be read. */
-    private static void hints(GuiGraphics g, Font f, int w, int h) {
-        var p = ClientBook.page();
-        double t = ClientBook.seconds - hintedAt;
-        boolean some = Minecraft.getInstance().player != null && ClientBook.draftAt(Minecraft.getInstance().player.blockPosition()) != null;
-        boolean wields = ClientBook.wields(), bare = ClientBook.book.bare() || wields;
-        boolean points = !bare && Lines.strung(p) && (Lines.inHand() || Lines.lit != null);
-        boolean reaping = Gesture.reaping() || p == Page.PLUMB && Gesture.fold > 0 || points || Gesture.fades(); // turned round, it is another tool
-        if (p != hinted || some && !drawn || bare != bared || wields != wielded || reaping != turned) { // with the first thing drawn there is something new to tell
-            hinted = p;
-            bared = bare;
-            wielded = wields;
-            turned = reaping;
-            drawn = some;
-            hintedAt = ClientBook.seconds;
-            return;
-        }
-        drawn = some;
-        float a = (float) Math.min(1, Math.min(t * 5, (14 - t) * 1.5));
-        if (p == null && !bare || a < 0.05f) return;
-        int room = Math.min(170, w / 4);
-        var rows = new ArrayList<net.minecraft.util.FormattedCharSequence>();
-        for (var part : Words.hints("runo.hint." + (wields ? "tools" : bare ? "hand" : p == Page.COMPASS && Lines.sheet() ? "sheet" : points ? "points" : Gesture.fades() ? "fade" : reaping ? p == Page.PLUMB ? "mirror" : "reap" : p == Page.PLATE && Gesture.grove > 0 ? "grove" : p == Page.SLOPE && Gesture.ramp > 0 ? "steps" : p.name().toLowerCase(Locale.ROOT)))) rows.addAll(f.split(Component.literal(part), room));
-        if (bare && Spyglass.ready()) for (var part : Words.hints("runo.hint.far")) rows.addAll(f.split(Component.literal(part), room));
-        if (p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.plate", key(Keys.MODE)), room));
-        if (p == Page.MOSS || p == Page.SEED) rows.addAll(f.split(Component.translatable("runo.hud.choose", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
-        if (p == Page.TRAIL && !points) rows.addAll(f.split(Component.translatable("runo.hud.molds", molds()), room));
-        if (p == Page.TRAIL && runo.core.Op.span(Gesture.way) == runo.core.Op.BRIDGE) rows.addAll(f.split(Component.translatable("runo.hud.bend"), room));
-        if (p == Page.COMPASS && !points) rows.addAll(f.split(Component.translatable("runo.hud.shape", key(Keys.MODE)), room));
-        if (p == Page.PEBBLE) rows.addAll(f.split(Component.translatable("runo.hud.sculpt", key(Keys.MODE)), room));
-        if (p == Page.SPROUT || p == Page.WELL) rows.addAll(f.split(Component.translatable(Gesture.whole(p) ? "runo.hud.brush" : "runo.hud.whole", key(Keys.MODE)), room));
-        if (p == Page.WIND) rows.addAll(f.split(Component.translatable("runo.hud.strength", key(Keys.MODE), capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
-        if (Modes.of(p).size() > 1) rows.addAll(f.split(Component.translatable("runo.hud.modes", key(Keys.MODE)), room));
-        if (p != null && p.op != null && some) rows.addAll(f.split(Component.translatable("runo.hud.rub", capital(key(Minecraft.getInstance().options.keyAttack))), room));
-        rows.addAll(f.split(Component.translatable("runo.hud.undo", key(Keys.UNDO)).append("  ").append(Component.translatable("runo.hud.redo", Words.redo())), room));
-        rows.addAll(f.split(Component.translatable("runo.hud.close", key(Keys.BOOK)), room));
-        int wide = rows.stream().mapToInt(f::width).max().orElse(0), y = Math.max(20, h * 2 / 5 - rows.size() * 10), o = (int) (a * 255) << 24;
-        int x = MINIMAP ? w - wide - 18 : 4;
-        if (MINIMAP && (y = billTop - 6 - rows.size() * 10) < 18) return; // a long bill has more to say
-        g.fill(x, y - 16, x + wide + 10, y + rows.size() * 10 + 2, (int) (a * 0x70) << 24 | 0x140C0A);
-        g.fill(x, y - 16, x + 1, y + rows.size() * 10 + 2, o | 0xFFC94A);
-        g.drawString(f, bare ? Component.literal(capital(Component.translatable("runo.hud.by_hand").getString())) : ClientBook.stackOf(ClientBook.book.page()).getHoverName(), x + 5, y - 12, o | 0xFFE6A0, true);
-        for (var r : rows) {
-            g.drawString(f, r, x + 5, y, o | 0xE6D8B4, true);
-            y += 10;
-        }
     }
 
     // ---- words

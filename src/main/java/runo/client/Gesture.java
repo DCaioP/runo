@@ -70,6 +70,25 @@ final class Gesture {
     static int heap;
     @Nullable private static BlockPos ahead;
 
+    /** The runes that raise with nothing inside, each of them as it was left. */
+    private static final java.util.Set<Page> HOLLOW = java.util.EnumSet.noneOf(Page.class);
+    /** How many blocks what is about to be drawn does without; and how many times that was made anew. */
+    static int spared, previews;
+
+    /** Whether it can be asked for: of whatever raises the land. */
+    static boolean raises(@Nullable Page p) {
+        return p == Page.PLAIN || p == Page.MOUNTAIN || p == Page.SPROUT;
+    }
+
+    static boolean hollow(@Nullable Page p) {
+        return raises(p) && HOLLOW.contains(p);
+    }
+
+    static void hollow(Page p, boolean on) {
+        if (!on) HOLLOW.remove(p);
+        else if (HOLLOW.add(p)) Cavity.ask();
+    }
+
     /** The way one looks, so many blocks on, over the ground. */
     static BlockPos ahead(BlockPos from) {
         if (pressing && ahead != null) return from.offset(ahead);
@@ -348,12 +367,12 @@ final class Gesture {
         var got = cells(o, view(o.a()));
         var d = ClientBook.draftAt(o.a());
         var all = new BlockMap();
-        all.cells.putAll(got.cells);
-        if (d != null) all.cells.putAll(d.map.cells);
+        all.lay(got);
+        if (d != null) all.lay(d.map);
         var b = all.bounds();
         int side = ClientBook.side(), most = ClientBook.most();
         if (b != null && (b.getXSpan() > side || b.getZSpan() > side)) return net.minecraft.network.chat.Component.translatable("runo.say.too_wide", side, side);
-        return all.size() > most ? net.minecraft.network.chat.Component.translatable("runo.say.too_many", String.format("%,d", most)) : null;
+        return all.built() > most ? net.minecraft.network.chat.Component.translatable("runo.say.too_many", String.format("%,d", most)) : null;
     }
 
     /** Whether the way the trail goes was set by the mold that was chosen, and not by hand: then the next mold may set it back. */
@@ -665,8 +684,14 @@ final class Gesture {
 
     // ---- the eraser: the attack button over what is drawn
 
-    /** True when there was something under the brush to take back. Anywhere else the button does what it always did. */
-    private static boolean rub(Page p) {
+    /** Whether the attack button would take something back, if it went down now. */
+    static boolean overDrawn() {
+        var p = ClientBook.page();
+        return p != null && !rubbing && over(p);
+    }
+
+    /** Whether there is something under the brush to take back. Anywhere else the button does what it always did. */
+    private static boolean over(Page p) {
         var mc = Minecraft.getInstance();
         if (p.op == null || aim == null || pressing || mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) return false;
         var at = aim.getBlockPos();
@@ -676,7 +701,11 @@ final class Gesture {
         rubFace = wall ? aim.getDirection() : Direction.UP;
         rubFrom = aim.getLocation();
         rub = under(p);
-        if (rub == null || eraser(p).apply(view(rub)).isEmpty()) return false;
+        return rub != null && !eraser(p).apply(view(rub)).isEmpty();
+    }
+
+    private static boolean rub(Page p) {
+        if (!over(p)) return false;
         rubbing = true;
         lastDab = null;
         id++;
@@ -1190,8 +1219,8 @@ final class Gesture {
         if (p == Page.MOUNTAIN) b = ahead(a);
         boolean high = p == Page.MOSS && moss == Op.BY_HEIGHT;
         if (high) b = a.atY(range[0]);
-        return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN ? List.of(Op.LEVEL, Op.SHAVE, Op.FILL, Op.TERRACES).get(Math.min(plain, 3)) : p == Page.MOUNTAIN ? heap : p == Page.SLOPE ? ramp : 0,
-                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, p == Page.RIVER ? BENDS : List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null, null, Lines.strung(p) ? new Line(Lines.dashes(p) ? Lines.style : Lines.style & ~Line.DASHED, 0, Lines.mix()) : Line.PLAIN);
+        return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN ? List.of(Op.LEVEL, Op.SHAVE, Op.FILL, Op.TERRACES).get(Math.min(plain, 3)) : p == Page.MOUNTAIN ? heap : p == Page.SLOPE ? ramp : p == Page.SPROUT && hollow(p) ? Op.HOLLOW : 0,
+                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0 || p != Page.SPROUT && hollow(p), ClientBook.selection(), ClientBook.mix(), false, p == Page.RIVER ? BENDS : List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null, null, Lines.strung(p) ? new Line(Lines.dashes(p) ? Lines.style : Lines.style & ~Line.DASHED, 0, Lines.mix()) : Line.PLAIN);
     }
 
     private static void release(@Nullable Page p) {
@@ -1274,6 +1303,8 @@ final class Gesture {
         op = now;
         ghostMesh.touchAll(ghost);
         ghost.clear();
+        spared = 0;
+        previews++;
         middle = List.of();
         tide = null;
         if (now == null) return;
@@ -1282,7 +1313,8 @@ final class Gesture {
             middle = Lines.trace(now, land).get(0);
             if (!path.isEmpty()) Lines.traced(now, land);
         }
-        ghost.cells.putAll(cells(now, land).cells);
+        ghost.lay(cells(now, land));
+        spared = now.hollow() ? ghost.hollows() : 0;
         ghostMesh.telling = now.line().mix() > 0 || now.isSheet() || now.type() == Op.Type.MOSS && now.mode() == Op.FADE;
         ghostMesh.touchAll(ghost);
     }
@@ -1303,7 +1335,8 @@ final class Gesture {
             if (d != null && d.map.get(e.getLongKey()) == e.getValue()) continue;
             var at = BlockPos.of(e.getLongKey());
             var there = land.real(at.getX(), at.getY(), at.getZ());
-            if (there == e.getValue() && (d == null || !d.map.cells.containsKey(e.getLongKey())) || Terrain.isOwned(level, at, there)) continue;
+            boolean empty = e.getValue() == BlockMap.HOLLOW;
+            if (there == e.getValue() && (d == null || !d.map.cells.containsKey(e.getLongKey())) && !land.isHollow(at.getX(), at.getY(), at.getZ()) || !empty && Terrain.isOwned(level, at, there)) continue;
             out.put(e.getLongKey(), e.getValue(), false);
         }
         return out;
@@ -1332,6 +1365,7 @@ final class Gesture {
     private static void dropGhost() {
         if (ghost.isEmpty()) return;
         ghost.clear();
+        spared = 0;
         ghostMesh.clear();
     }
 }

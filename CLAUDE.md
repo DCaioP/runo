@@ -9,6 +9,7 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 - `src/main/java/runo/`
   - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`). `View` é a terra como vai ficar: mundo, obras da fila (`Layers`) e rascunho. `Mold` é o molde da trilha, `Cast` o assenta numa linha com curvas, `Joints` liga cercas e muros antes de existirem, e `Paving` diz onde vai cada peça escolhida para uma trilha ou ponte (inteira, laje, escada). `Gratis` diz quais blocos de uma obra foram de graça (criativo), para desfazer noutro modo não criar nem perder item.
     `Family` acha a família de um bloco (escada, laje, cerca) e o que troca por quê. `Strand` é uma linha já desenhada cujos pontos ainda se pegam, `Line` o jeito dela (canto, tracejado, laço, altura) e `Dress` no que os blocos dela viraram;
+    `Husk` tira o miolo do que se ergue oco: no desenho, um lugar vazio é `BlockMap.HOLLOW` (não se põe nada ali, mas vale como cheio para quem desenha por cima); contar blocos é `built()`, e não `size()`.
     `Loft` estica a superfície entre duas linhas, e `Blend` passa de um bloco a outro aos poucos.
     `Rack` são os 5 espaços do livro e do Monólito (ferramenta, pilha de ampulhetas ou, só no livro, um `Gift`): escolhe a ferramenta por bloco e diz quanto ela corta.
   - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar. `Wings` é o voo da Pluma, só emprestado; `FarHand` é a mão que chega longe (Luneta de Telurita): só coloca e só tira o que colocou; `Wield` põe uma ferramenta do livro na mão para quebrar bloco (`H`), só dentro da chamada, para não haver como duplicar.
@@ -16,7 +17,7 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
   - `block/`: Monólito, ninho e brotos de telurita, e o ninho que nasce em geodo (`NestFeature`). `net/`: mensagens. `compat/`: AE2, Curios e JEI, todos opcionais.
   - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`, `MoldScreen` (onde se pinta o molde), com a escolha dele em `Molds`, que serve também à fileira de miniaturas na folha do `N` (`Shelf`); `Choosing` é a lista de blocos do desenho (`N`), com a faixa da família em `Kin`; `Lines`, a linha que está na mão e os pontos que se pegam; e `Agenda`, a folha da fila, com as tiras de papel ao lado dela (`Slips`) que dizem do que se está trocando os blocos; `Reading` escreve as folhas, `Pen` as letras em
     runa, `Paper` a virada; `Lesson`/`Lessons`/`Arts`/`Field`/`Plot` são as aulas (`Arts`, as do que vai no livro, da fila, dos blocos e dos moldes; `Crafts`, as das linhas, do gradiente e da superfície); `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen`, `Wielded` são mão e ferramentas; `Veil` é o quadro à parte onde toda prévia é desenhada antes de ir para a tela (abre o buraco do corte e atravessa a água); `Pace` é o ritmo e a conta dele, nas duas telas; `Finale` é a luz
-    que percorre a obra quando ela acaba; `Chime` escolhe a voz e a nota de cada som, e `Music` sorteia e toca a música da obra (cinco, que se revezam); `Plumes` é o que se vê do voo (asas e penas), `Updraft`, a luz que gira em volta (degrau, fitas, runas, rastro), `Poise`, como o corpo se move, e `Spyglass`, o que a Luneta mostra (mira, prévia, fio de luz).
+    que percorre a obra quando ela acaba; `Chime` escolhe a voz e a nota de cada som, e `Music` sorteia e toca a música da obra (cinco, que se revezam); `Plumes` é o que se vê do voo (asas e penas), `Updraft`, a luz que gira em volta (degrau, fitas, runas, rastro), `Poise`, como o corpo se move, e `Spyglass`, o que a Luneta mostra (mira, prévia, fio de luz); `Hints` diz ao lado da vista o que cada botão faz agora (uma linha por ação) e acende a que está sendo feita, e `Cue` é o gesto desenhado, que serve também à mira, à conta e ao guia; `Cavity` é a luz que corre por dentro do que vai ficar oco, e `Section`, o morro cortado ao meio que anda numa folha do guia.
 - `src/playtest/`: o robô que joga de verdade. `src/test/`: JUnit. As regras em servidor ficam nos GameTests.
 - `src/generated/`, texturas, sons, idiomas e modelos são **escritos por script**: `tools/lang.py`, `tools/data.py`, `tools/art.py`, `tools/logo.py`,
   `art/icones.py`. Altere o script e rode, não o arquivo gerado. As imagens animadas do README (`art/readme/`) saem de `tools/play/play.sh studio`
@@ -31,6 +32,7 @@ tools/play/rules.sh                           # GameTests: as quatro leis num se
 tools/play/rules.sh -Ptests=runo_mold         # só os do molde, numa pasta à parte (dá para rodar junto com o -Ptests=runo); os da fila são runo_queue
 tools/play/rules.sh -Ptests=runo_wield        # só os da ferramenta do livro na mão; os do criativo são runo_creative
 tools/play/rules.sh -Ptests=runo_lines        # só os das linhas com pontos; gradiente é runo_gradient, superfície runo_loft, família de blocos runo_family
+tools/play/rules.sh -Ptests=runo_hollow       # só os do que é oco por dentro; o log diz, em [hollow], quanto cada um poupa
 tools/play/rules.sh -Ptests=runo_pace         # só os do ritmo; o log diz, em [pace], quantos ms por tique uma obra rápida custa
 tools/play/play.sh help                       # o robô joga a cena; imagens em run-playtest/playtest
 tools/play/play.sh lessons_a words,wake,lean  # dois jogos ao mesmo tempo
@@ -44,6 +46,7 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - **Testar jogando**, e olhar as imagens. Toda função nova ganha uma cena do robô que a usa com tecla e mouse; depois, com shader e com a tela inclinada.
 - Tela: conferir nos 10 idiomas (a cena `words` mede o que é apertado) e em `guiScale` 4. Na janela de 1600x900 do robô o jogo só chega a 3, por mais que se peça 4: usar
   `WINDOW=1920x1080 tools/play/play.sh cena`, que é o menor caso comum (480x270 pontos). O `DISPLAY_TEST` tem de ser uma tela nova, desse tamanho.
+- Botão ou tecla que passa a fazer outra coisa: mudar a linha dela em `Hints` (o gesto é código, a ação é `runo.do.*`, curta: até 104 pontos em todos os idiomas). As cenas `keys` e `keys_words` (esta em 1920x1080) conferem.
 - Prévia nova: `Mesh.draw` só desenha entre `Veil.begin` e `Veil.end`. Fora do `WorldView`, não aparece nada.
 - Idioma: o livro tem o seu próprio, sem mudar o do jogo. Todo texto passa por `Component.translatable("runo....")` e por `Words`.
 - Ensinar fazendo: aula curta, animada, com ajuda pontual (`Seal`) e um jeito óbvio de voltar. Nada de manual seco.
@@ -79,6 +82,7 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - Som: tom de ré; o que toca por cima da música fica em cinco notas (ré, mi, sol, lá, dó), que cabem em todos os acordes dela; o nome RUNO é lá-ré-mi-lá. Som posto no mundo tem de ter um canal só,
   e o jogo só o leva a 16 blocos se `attenuation_distance` não disser outra coisa. Som novo só do cliente não se registra: servidor antigo continua servindo.
   Som que se repete tem várias gravações, numeradas (`grimoire.draw_plain.3`), e quem escolhe é `Chime.another`, nunca uma das duas últimas.
+  Todo som do mod passa por `Chime.heard` (que voz tem) e depois `Chime.soft` (quanto se ouve): o volume do livro e o cansaço do que se repete estão em `Loud`. Som em laço cuida de si no `getVolume`.
 - Música da obra: cada uma são três camadas (`ground`, `pulse`, `glory`) com o mesmo número exato de amostras, e um toque de ordem próprio (`work.start_*`) que cai no primeiro compasso, 1,2 s depois do X.
   A volta e o passo de cada uma estão em `Music.Song` e têm de bater com `tools/sound.py` (a cena `sounds` confere). Nada nela pode ficar meio tom abaixo das cinco notas: `fits` acusa ao gerar.
   A maioria das obras acaba antes de 10 s: o que a distingue tem de estar no primeiro compasso do chão. Uma música lida ocupa uns 12 MB, e o jogo guardaria todas para sempre: `Music` lê só a próxima e solta a que saiu.

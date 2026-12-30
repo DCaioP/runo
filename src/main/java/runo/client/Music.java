@@ -372,6 +372,12 @@ final class Music {
             volume = want;
         }
 
+        /** As loud as was chosen in the book, also while it plays. */
+        @Override
+        public float getVolume() {
+            return super.getVolume() * Loud.music();
+        }
+
         @Override
         public boolean canStartSilent() {
             return true;

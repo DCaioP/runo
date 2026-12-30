@@ -76,6 +76,7 @@ final class WorldView {
             };
             if (sunk(e)) Light.through(tool);
             else tool.run();
+            Cavity.draw(p, shown);
         }
         Spyglass.draw(e, shown);
         Veil.end(pose, e.getProjectionMatrix());

@@ -34,6 +34,7 @@ import runo.book.Grimoire;
 import runo.book.Page;
 import runo.book.Works;
 import runo.compat.Networks;
+import runo.core.BlockMap;
 import runo.core.Job;
 import runo.core.Power;
 import runo.core.Rack;
@@ -281,6 +282,7 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         float scale = SPAN / (float) Math.max(b.getXSpan(), Math.max(b.getYSpan(), b.getZSpan()));
         var seen = new java.util.TreeMap<Integer, Integer>();
         for (var e : job.todo.map.cells.long2ObjectEntrySet()) {
+            if (e.getValue() == BlockMap.HOLLOW) continue;
             var p = BlockPos.of(e.getLongKey());
             int x = Math.min(SPAN - 1, (int) ((p.getX() - b.minX() + (Math.max(b.getZSpan(), b.getXSpan()) - b.getXSpan()) / 2f) * scale));
             int y = Math.min(SPAN - 1, (int) ((p.getY() - b.minY()) * scale)), z = Math.min(SPAN - 1, (int) ((p.getZ() - b.minZ() + (Math.max(b.getZSpan(), b.getXSpan()) - b.getZSpan()) / 2f) * scale));

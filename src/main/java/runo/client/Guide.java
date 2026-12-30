@@ -207,6 +207,7 @@ final class Guide {
                 }
                 case "r" -> r.recipe(Runo.id(what.getAsString()));
                 case "i" -> r.items(stacks(ids(what.getAsJsonArray())));
+                case "o" -> r.section();
                 case "k" -> {
                     var keys = what.getAsJsonArray();
                     for (int i = 0; i < keys.size(); i++) {
@@ -279,6 +280,7 @@ final class Guide {
         r.link(tr("screen.language.game"), Reading.INK, 15, now.equals(Words.GAME), choose(Words.GAME, chosen));
         r.leaf();
         for (var code : Words.all()) r.link(Component.literal(Words.name(code)), Reading.INK, 15, code.equals(now), choose(code, chosen));
+        Loud.write(r);
         return r;
     }
 

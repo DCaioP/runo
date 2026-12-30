@@ -42,7 +42,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     private static final int LEFT = Reading.LEFT, RIGHT = Reading.RIGHT, WIDE = Reading.WIDE, TALL = Paper.TALL;
 
     private enum Tab {
-        PAGES("pages"), DRAFTS("draft"), PLANS("plans"), GUIDE("guide"), DIARY("diary"), LANGUAGE("language");
+        PAGES("pages"), DRAFTS("draft"), PLANS("plans"), GUIDE("guide"), DIARY("diary"), LANGUAGE("settings");
 
         final String key;
 
@@ -641,7 +641,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 var b = d.map.bounds();
                 boolean here = ClientBook.bills != null && ClientBook.bills.slot() == i;
                 where = !d.here() ? tr("screen.draft.elsewhere") : here ? tr("screen.draft.here") : tr("screen.draft.away", (int) runo.core.Draft.distance(b, mc.player.blockPosition()));
-                text(g, tr("screen.plans.size", b.getXSpan(), b.getZSpan(), b.getYSpan(), Hud.number(d.map.size())), LEFT, y + 11, FAINT);
+                text(g, tr("screen.plans.size", b.getXSpan(), b.getZSpan(), b.getYSpan(), Hud.number(d.map.built())), LEFT, y + 11, FAINT);
                 word(LEFT, y + 22, tr("screen.erase"), () -> true, () -> ClientBook.act(Action.FORGET, slot));
             }
             text(g, where, LEFT + WIDE - font.width(where), y, d.map.isEmpty() ? FAINT : LEAF);
@@ -963,7 +963,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double by) {
-        if (readings.containsKey(tab) && readings.get(tab).scroll((int) Math.signum(by))) return true;
+        if (readings.containsKey(tab) && readings.get(tab).scroll(leftPos, topPos, mx, my, (int) Math.signum(by))) return true;
         if (readings.containsKey(tab)) turned(readings.get(tab).turn(by > 0 ? -1 : 1));
         else if (tab == Tab.DRAFTS && Shelf.there() && shelf.scroll(this, mx, my, (int) Math.signum(by))) return true;
         else if (choosing != null && choosing.weigh(this, mx, my, (int) Math.signum(by))) return true;
