@@ -43,6 +43,14 @@ The file has to be changed on the server and on every client at the same time.
   even with the land; a slab makes the half step; and stairs lie only where it climbs, turned the way it goes up, with their corners. This holds in every mode, also in the plain ones. What was not picked and is needed comes
   from the same material, and the bill says so before anything is paid. With stairs and no slabs there are no half steps, and grass is only ever walked on: it is no beam and no pillar. In a mold, a slab or stairs painted
   into the floor stay as they were painted.
+- The Rune of the Moss keeps to what the stroke began on. Begun on the land, it goes around the houses, with their eaves, porches and footings, and paints the ground between them; begun on a house, it leaves the land alone. Held to be of a
+  house is what stands like one, not what it is made of, so it also holds in villages of sandstone, cobblestone and snow. What is under the brush and stays has a thin line around it.
+- Hold the mode key with that rune, and after its five ways are four more pictures, which go with any of them: automatic, only the ground one walks on, only the slopes, or everything, as before.
+- This turns into that. With the Rune of the Moss in the hand, the leaf of the blocks lists the blocks there are under the brush and around it, or in the area of the Stake, with how many of each. Click one and choose what it turns into: another
+  block, or the mix. What has nothing beside it is never painted. One click in a marked area paints all of it. The pairs are kept in the book, and a switch on the leaf, or the last picture of the mode key, sets them aside.
+- Stairs, slabs, walls and fences that are painted stay stairs, slabs, walls and fences, turned as they were. Where the new material has no such piece, they are left as they are, and it says so.
+- The left button no longer puts a block into the mix by mistake. With the Moss, the Seed, the Compass and the Trail it picked whatever was pointed at when it missed the paint by one block, and also when it was clicked again where it had just
+  taken the paint back: that is how the stairs of a roof got into the mix. Now, with paint in reach of the eraser, it only takes back, and on a roof that hangs over the paint it does nothing. Under the aim it says beforehand what it is about to do, and undo right after a pick gives the mix back as it was.
 - Whoever the Telurite Plume holds up breaks blocks by hand as fast as on the ground, with what is in the hand or with the tools of the book. The game makes it five times slower in the air, and still does for any other flight.
 - A door put into a wall no longer wipes out the block over its foot: it is broken first, comes back to the stock like any other, and stands there again after an undo. And a door, a bed or a tall plant is one block in the
   bill, with the energy of one, as it always was in the work.
