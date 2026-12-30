@@ -12,7 +12,11 @@ The file has to be changed on the server and on every client at the same time.
 - Hold the mode key over a line and at the end of the list are its other ways: with corners instead of curves, in pieces with gaps between them, closed or open.
 - A ruler goes along every line, with a knot at every five blocks and a number at every ten, and says how long it is and how high the point under the pointer stands.
 - Undo goes back one step of a line at a time: a point that was put, moved, raised or taken away. What was done to a line that was drawn already is one step in the drawing.
-- One new chapter in the guide, Lines with points, with its own small scene.
+- Gradients. The Rune of the Moss has one more way: hold the button where the first of the picked blocks belongs and drag to where the last one belongs, and the land goes from one to the other, with all the others in between.
+  Where two of them meet there is no stripe: grains of the one come up in the other. While the button is down, the wheel says how much they mix, from only where they meet to all the way. It paints land, cliffs, walls and what is
+  only drawn, as wide as the brush, or the whole area of the Stake.
+- A trail, and the lines and walls of the Compass, can do the same from their first point to their last: it is at the end of the list of the mode key. The wheel on the line says how much, and a loop goes there and comes back.
+- Two new chapters in the guide, Lines with points and Gradients, each with its own small scene.
 - A Trail over the ground no longer fills a lake with earth. Where the water is too deep to stand in, from two blocks on, that stretch is a bridge by itself: a floor one block over the water, on piers. Shallow
   water is still a ford. It is the same for the molds, which get piers if they have none, and for half steps; and what would fall, as gravel does, gets something under it in a mold, and is left out of the plain floor.
 - Whoever the Telurite Plume holds up breaks blocks by hand as fast as on the ground, with what is in the hand or with the tools of the book. The game makes it five times slower in the air, and still does for any other flight.

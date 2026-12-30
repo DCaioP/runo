@@ -65,7 +65,7 @@ final class WorldView {
             if (!Gesture.ghost.isEmpty() || Gesture.op == null) {
                 // Over what is drawn already: a hole that goes deeper opens the bottom of the first one.
                 Gesture.ghostMesh.build(mc.level, Gesture.ghost, Gesture.op == null ? new View(mc.level, null, ClientBook.ahead()) : view(Gesture.op.a()), BUDGET * 2);
-                boolean firm = Gesture.dragging();
+                boolean firm = Gesture.dragging() || Lines.mix() > 0; // which block goes where is what there is to see in a gradient
                 Gesture.ghostMesh.draw(pose, e.getProjectionMatrix(), cam, e.getFrustum(), null, 1, 1, firm ? 1 : 0.85f, (firm ? 0.85f : 0.5f) * shown);
             }
             Runnable tool = () -> {
@@ -218,6 +218,10 @@ final class WorldView {
             case SPROUT, WELL, MOUNTAIN -> pull(p, shown);
             case TIDE -> tide(shown);
             case SLOPE, RIVER -> along(p, shown);
+            case MOSS -> {
+                if (Gesture.fades()) along(p, shown);
+                else if (aim != null) brush(aim.getBlockPos(), Gesture.size(p), p, shown);
+            }
             case COMPASS -> compass(shown);
             case TRAIL -> brush(aim.getBlockPos(), Gesture.size(Page.TRAIL), Page.TRAIL, shown);
             case PEBBLE -> {
@@ -451,7 +455,7 @@ final class WorldView {
         if (aim == null) return;
         var b = Vec3.atCenterOf(aim.getBlockPos()).add(0, 0.62, 0);
         post(b, rgb, shown);
-        if (p == Page.SLOPE) {
+        if (p == Page.SLOPE || p == Page.MOSS) {
             var side = b.subtract(a).multiply(1, 0, 1).normalize().yRot((float) Math.PI / 2).scale(Gesture.size(p) + 0.5);
             Light.line(a, b, 0.06f, Light.fade(Light.PALE, 0.9f * shown));
             Light.line(a.add(side), b.add(side), 0.045f, Light.fade(rgb, 0.8f * shown));

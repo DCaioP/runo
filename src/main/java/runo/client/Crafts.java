@@ -1,11 +1,14 @@
 package runo.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import runo.book.Page;
+import runo.core.Blend;
 import runo.core.Curve;
 import runo.registry.ModRegistry;
 
@@ -13,7 +16,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
-/** What a line can do once it is drawn: to be taken by its points. */
+/** What a line can do once it is drawn, to be taken by its points, and blocks that change little by little from one to the next. */
 final class Crafts {
     private Crafts() {}
 
@@ -21,6 +24,7 @@ final class Crafts {
     static Lesson of(String id) {
         return switch (id) {
             case "line" -> new Points();
+            case "gradient" -> new Fade();
             default -> null;
         };
     }
@@ -261,6 +265,128 @@ final class Crafts {
                 var b = where((float) q[0], LAND + (float) q[1], (float) q[2]);
                 mouse(g, b.x + 4, b.y + 4, USE, t % 0.5f > 0.25f, 1);
             }
+        }
+    }
+
+    // ---- from one block to another
+
+    /** Three kinds, picked already, from one place to the other; and while the button is down, how much they run together. */
+    private static final class Fade extends Lesson {
+        private static final int LAND = 2, ROW = 4, FAR = Plot.W - 2;
+        private static final List<BlockState> MIX = List.of(Blocks.SNOW_BLOCK.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.DEEPSLATE.defaultBlockState());
+
+        private Plot land;
+        private int much = Blend.PLAIN;
+        /** The column the button went down on, and the one it was drawn to; or -1. */
+        private int from = -1, to = -1;
+        private boolean made;
+
+        Fade() {
+            super("gradient", 3);
+            ring = 0.8f;
+            reset();
+        }
+
+        @Override
+        void reset() {
+            land = Plot.flat(LAND);
+            land.telling = true;
+            much = Blend.PLAIN;
+            from = to = -1;
+            made = false;
+        }
+
+        private void draw() {
+            land.forget();
+            if (from < 0 || to < 0 || from == to) return;
+            float x0 = from / Plot.W, z0 = from % Plot.W, dx = to / Plot.W - x0, dz = to % Plot.W - z0, all = dx * dx + dz * dz;
+            for (int x = 0; x < Plot.W; x++) for (int z = 0; z < Plot.W; z++) {
+                float t = ((x - x0) * dx + (z - z0) * dz) / all, near = Mth.clamp(t, 0, 1);
+                if (Math.hypot(x - x0 - near * dx, z - z0 - near * dz) < 2.6) land.paint[x][z] = Blend.pick(MIX, t, much, x, 0, z);
+            }
+        }
+
+        @Override
+        boolean press(int button) {
+            int c = land.at(this);
+            if (button != USE || made || done || c < 0) return false;
+            touched();
+            from = c;
+            to = -1;
+            Paper.play(ModRegistry.SOUND_STAKE.get(), 1.2f, 0.6f);
+            return true;
+        }
+
+        @Override
+        void release() {
+            if (from < 0 || done) return;
+            if (step == 2) {
+                Paper.play(ModRegistry.SOUND_LET_DOWN.get(), 1.1f, 0.6f);
+                finish();
+                return;
+            }
+            from = to = -1; // too soon: from the start again
+            step = 0;
+            draw();
+        }
+
+        @Override
+        boolean wheel(int by) {
+            if (from < 0 || to < 0 || !down) return down;
+            int was = much;
+            much = Mth.clamp(much + by, 1, Blend.MOST);
+            touched();
+            if (was == much) return true;
+            draw();
+            Chime.note(much, 0.5f);
+            if (step == 1 && Math.abs(much - Blend.PLAIN) > 1) next();
+            return true;
+        }
+
+        @Override
+        boolean key(int key, int scan) {
+            if (!done || made || !Lessons.is(Keys.EXECUTE, key, scan)) return false;
+            made = true;
+            land.work();
+            Paper.play(ModRegistry.SOUND_START.get(), 1, 0.7f);
+            return true;
+        }
+
+        @Override
+        void scene(GuiGraphics g) {
+            land.tick(dt);
+            enter(g, Plot.SIZE, Plot.W, Plot.W);
+            int c = inside && up > 0.95f ? land.at(this) : -1;
+            if (from >= 0 && down && !done && c >= 0 && c != to) {
+                to = c;
+                draw();
+                Chime.stroke(Page.MOSS, false, 0.3f);
+                touched();
+                if (step == 0 && Math.abs(to / Plot.W - from / Plot.W) + Math.abs(to % Plot.W - from % Plot.W) >= FAR - 2) next();
+            }
+            land.draw(g);
+            if (!made) {
+                spot(g, from >= 0 ? from : Plot.W + ROW, from < 0);
+                spot(g, to >= 0 ? to : FAR * Plot.W + ROW, from >= 0 && step == 0);
+                Pen.flush(g);
+            }
+            leave(g);
+            for (int i = 0; i < MIX.size(); i++) { // the order they were picked in
+                item(g, new ItemStack(MIX.get(i).getBlock()), 12 + i * 17, 12, 0.9f, 0);
+                if (i > 0) g.drawString(Minecraft.getInstance().font, ">", 1 + i * 17, 8, Reading.INK, false);
+            }
+            if (!land.busy() && !made) bill(g, land, 0);
+        }
+
+        private static void spot(GuiGraphics g, int c, boolean lit) {
+            post(g, c / Plot.W + 0.5f, LAND, c % Plot.W + 0.5f, lit ? Light.GOLD : 0x9BE07A, lit);
+        }
+
+        @Override
+        void hint(GuiGraphics g, float t) {
+            var a = where(1.5f, LAND, ROW + 0.5f);
+            var b = where(FAR + 0.5f, LAND, ROW + 0.5f);
+            sweep(g, t, USE, a.x + 4, a.y + 4, b.x + 4, b.y + 4);
         }
     }
 }

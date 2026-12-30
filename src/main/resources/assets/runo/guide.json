@@ -552,6 +552,12 @@
    },
    {
     "t": "runo.guide.line.7"
+   },
+   {
+    "l": "runo.guide.line.8",
+    "to": [
+     "gradient"
+    ]
    }
   ]
  },
@@ -713,6 +719,37 @@
     "to": [
      "blocks"
     ]
+   },
+   {
+    "l": "runo.guide.paint.13",
+    "to": [
+     "gradient"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gradient",
+  "group": "runes",
+  "icon": "minecraft:gravel",
+  "body": [
+   {
+    "t": "runo.guide.gradient.0"
+   },
+   {
+    "s": "runo.guide.gradient.1"
+   },
+   {
+    "s": "runo.guide.gradient.2"
+   },
+   {
+    "t": "runo.guide.gradient.3"
+   },
+   {
+    "s": "runo.guide.gradient.4"
+   },
+   {
+    "t": "runo.guide.gradient.5"
    }
   ]
  },

@@ -27,6 +27,11 @@ public final class Shape {
         void at(int x, int y, int z);
     }
 
+    /** The same, with how far along a line it is, from 0 to 1. */
+    public interface Part {
+        void at(int x, int y, int z, double part);
+    }
+
     /** Farthest a point can be from the other on each axis, and most blocks there can be. Past that a cover would refuse it anyway. */
     public static final int FAR = 127, MOST = 1 << 18;
 
@@ -154,7 +159,7 @@ public final class Shape {
     }
 
     /** Every block of a line, or of a wall, that goes through many points. They are told from the one it began at, as {@code {x, z, height}}. */
-    public static void chain(Kind k, java.util.List<double[]> points, int high, int thick, boolean hangs, Line how, Cell out) {
+    public static void chain(Kind k, java.util.List<double[]> points, int high, int thick, boolean hangs, Line how, Part out) {
         boolean wall = k == Kind.WALL, loop = how.loop() && points.size() > 2;
         var way = trace(points, wall ? 0 : hangs ? -high : high, how);
         var line = way.line();
@@ -179,28 +184,30 @@ public final class Shape {
         int pad = (int) r;
         if (!wall) {
             for (int i = 0; i < all.size() && seen.size() < MOST; i++) {
-                if (!how.on((gone.get(i)[0] + gone.get(i)[1]) / 2, run, loop)) continue;
+                double at = (gone.get(i)[0] + gone.get(i)[1]) / 2, part = i == 0 ? 0 : i == all.size() - 1 ? 1 : at / run;
+                if (!how.on(at, run, loop)) continue;
                 var c = all.get(i);
                 for (int a = -pad; a <= pad; a++)
                     for (int b = -pad; b <= pad; b++)
-                        for (int e = -pad; e <= pad; e++) if (a * a + b * b + e * e <= r * r && seen.add(key(c[0] + a, c[1] + b, c[2] + e))) out.at(c[0] + a, c[1] + b, c[2] + e);
+                        for (int e = -pad; e <= pad; e++) if (a * a + b * b + e * e <= r * r && seen.add(key(c[0] + a, c[1] + b, c[2] + e))) out.at(c[0] + a, c[1] + b, c[2] + e, part);
             }
             return;
         }
-        var foot = new java.util.LinkedHashMap<Long, Integer>();
+        var foot = new java.util.LinkedHashMap<Long, double[]>(); // how high it stands there, and how far along it is
         pad = (int) Math.ceil(r);
         for (int ring = 0; ring <= (thick == 1 ? 0 : pad); ring++) // the middle first: beside it a wall is as high as where it is closest
             for (int i = 0; i < all.size(); i++) {
-                if (!how.on((gone.get(i)[0] + gone.get(i)[1]) / 2, run, loop)) continue;
+                double at = (gone.get(i)[0] + gone.get(i)[1]) / 2, part = i == 0 ? 0 : i == all.size() - 1 ? 1 : at / run;
+                if (!how.on(at, run, loop)) continue;
                 var c = all.get(i);
                 for (int a = -ring; a <= ring; a++)
-                    for (int e = -ring; e <= ring; e++) if (Math.max(Math.abs(a), Math.abs(e)) == ring && (ring == 0 || a * a + e * e <= r * r)) foot.putIfAbsent(key(c[0] + a, 0, c[2] + e), c[1]);
+                    for (int e = -ring; e <= ring; e++) if (Math.max(Math.abs(a), Math.abs(e)) == ring && (ring == 0 || a * a + e * e <= r * r)) foot.putIfAbsent(key(c[0] + a, 0, c[2] + e), new double[]{c[1], part});
             }
         int n = 0;
         for (int y = 0; y < Math.max(1, high); y++)
             for (var e : foot.entrySet()) {
                 if (n++ >= MOST) return;
-                out.at((int) (e.getKey() >> 40) - 4096, e.getValue() + y, (int) (e.getKey() & 0xFFFFF) - 4096);
+                out.at((int) (e.getKey() >> 40) - 4096, (int) e.getValue()[0] + y, (int) (e.getKey() & 0xFFFFF) - 4096, e.getValue()[1]);
             }
     }
 

@@ -434,6 +434,9 @@ MODES = {
     'unbroken': {**heights(lambda x, z: 1), **{(x, 0, z): 'm' for x in range(7) for z in (2, 3, 4)}},
     'loop': {**heights(lambda x, z: 1), **{(x, 0, z): 'm' for x in range(7) for z in range(7) if 1.6 < math.hypot(x - 3, z - 3) < 3.4}},
     'open': {**heights(lambda x, z: 1), **{(x, 0, z): 'm' for x in range(7) for z in range(7) if 1.6 < math.hypot(x - 3, z - 3) < 3.4 and not (x > 3 and z > 2)}},
+    'fade': {(x, y, z): 'egn'[min(2, max(0, int((x + (x * 7 + z * 5 + x * z) % 4 * .7 - 1) * 3 / 7)))] if y == h - 1 else 'e' for x in range(7) for z in range(7) for h in [max(1, round(bump(1.8, 8)(x - 3, z - 3)))] for y in range(h)},
+    'blend': {**heights(lambda x, z: 1), **{(x, 0, z): 'esn'[min(2, max(0, int((x + (x * 5 + z * 3) % 3 * .8 - .8) * 3 / 7)))] for x in range(7) for z in (2, 3, 4)}},
+    'mixed': {**heights(lambda x, z: 1), **{(x, 0, z): 'esn'[(x * 3 + z * 5 + x * z) % 3] for x in range(7) for z in (2, 3, 4)}},
 }
 known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
 assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'

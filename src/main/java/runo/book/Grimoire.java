@@ -582,7 +582,7 @@ public final class Grimoire {
 
     /** A trail is begun in one place and ended in another, with whoever draws it on the way: it is its end that has to be near. */
     private static boolean near(ServerPlayer p, Op op) {
-        if (op.type() == Op.Type.TIDE || op.type() == Op.Type.MOSS || op.type() == Op.Type.MOUNTAIN) return near(p, op.a());
+        if (op.type() == Op.Type.TIDE || op.type() == Op.Type.MOSS && op.mode() != Op.FADE || op.type() == Op.Type.MOUNTAIN) return near(p, op.a());
         if (op.type() != Op.Type.TRAIL) return near(p, op.a()) && near(p, op.b()) && op.path().stream().allMatch(q -> near(p, q));
         int far = Config.REACH.get() + 8 + Config.SIDE[2].get();
         return near(p, op.b()) && op.a().closerThan(op.b(), far) && op.path().stream().allMatch(q -> q.closerThan(op.b(), far));

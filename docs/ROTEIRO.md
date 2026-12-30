@@ -90,8 +90,12 @@ desenhado. Lascar é o contrário de polir: mordidas e saliências que são do l
 continua morro e a borda segue as curvas de nível. Passar de novo não muda o que já está no degrau.
 **Montanhas:** pico, serra, mesa, duna e cratera, todas na altura pedida e dentro do tamanho do pincel. A serra vai da esquerda à direita de quem ergue e a duna tem o lado íngreme à frente;
 a direção é a do momento em que se começa, e uma linha no chão a mostra antes. A cratera cava uma bacia abaixo do terreno, e essa terra paga parte da borda.
-**Pintar:** a Runa do Musgo espalha a mistura de quatro jeitos: ao acaso; por altura, do pé do morro apontado (ou da área marcada) até o topo; por inclinação, do plano
-aos paredões; ou só no lugar do tipo de bloco tocado primeiro. A ordem é a ordem em que os blocos foram escolhidos. Onde dois se encontram, a borda é irregular.
+**Pintar:** a Runa do Musgo espalha a mistura de cinco jeitos: ao acaso; por altura, do pé do morro apontado (ou da área marcada) até o topo; por inclinação, do plano
+aos paredões; só no lugar do tipo de bloco tocado primeiro; ou em **gradiente**. A ordem é a ordem em que os blocos foram escolhidos. Onde dois se encontram, a borda é irregular.
+**Gradiente:** do primeiro bloco escolhido ao último, de um lugar a outro: segurar onde vai o primeiro e arrastar até onde vai o último. Onde dois se encontram não há faixa, os grãos de um aparecem no outro (`Blend`), e a
+roda, arrastando, diz quanto: de "só onde se encontram" até "o caminho todo". As pontas são puras, e quem tem mais partes ocupa um trecho maior. Pinta a terra, o paredão e o que está só desenhado, na largura do pincel; quando
+sobe mais do que anda, como numa parede, pega tudo que está perto da linha, e começado dentro da área da Estaca pega a área inteira. As linhas também o têm, no fim do leque do modo: a trilha, a linha e a parede do Compasso vão do
+primeiro ponto ao último, e a linha fechada vai e volta. No que fica no ar, areia e cascalho cedem o trecho ao vizinho que não cai. Molde e rio não têm gradiente.
 **Espelho:** o Prumo também é espelho, um ou dois. O traço é feito de novo do outro lado, sobre o terreno de lá, e cada lado paga a própria conta. Mudar de lugar continua um só.
 **Marcar:** arrastar a Estaca marca uma área; um clique numa construção ou numa árvore marca ela inteira (`Whole`): tudo que encosta no bloco e não é terreno. Folha que nasceu fica com o tronco dela, então a árvore do lado não vem junto. Outro clique marca só o bloco.
 **Mistura:** até seis blocos, cada um com uma a nove partes (`Mix`): a roda em cima do bloco, no livro, muda a parte dele. Vale para tudo que usa mistura (Musgo, Compasso, Trilha, Semente); por altura e por inclinação, quem tem mais partes fica com a faixa mais larga.

@@ -32,6 +32,10 @@ import java.util.Map;
 final class Lines {
     /** How the next line goes from point to point: {@link Line#STRAIGHT} and {@link Line#DASHED}. */
     static int style;
+    /** Whether its blocks change along it from the first that was picked to the last: how much they run together is {@link Gesture#blend}. */
+    static boolean fades;
+    /** The same, where the ways of a line are told by a number. */
+    static final int BLEND = 1 << 8;
     /** Of the line in the hand: which points are as high as somebody said, and whether it comes back to the first. */
     static int held;
     static boolean loop;
@@ -96,7 +100,29 @@ final class Lines {
 
     /** What there is to say of it. A mold and a tunnel have no pieces, and neither has a river. */
     static Line how() {
-        return new Line((dashes(ClientBook.page()) ? style : style & ~Line.DASHED) | (loop != closing() && path().size() > 2 ? Line.LOOP : 0), held);
+        return new Line((dashes(ClientBook.page()) ? style : style & ~Line.DASHED) | (loop != closing() && path().size() > 2 ? Line.LOOP : 0), held, mix());
+    }
+
+    /** What is made of blocks that were picked, and not by a mold, can go from one of them to the next. */
+    static boolean blends(@Nullable Page p) {
+        return p == Page.COMPASS && strung(p) || p == Page.TRAIL && ClientBook.mold() == null;
+    }
+
+    static int mix() {
+        return fades && blends(ClientBook.page()) ? Gesture.blend : 0;
+    }
+
+    /** From one block to the same there is no way: it takes two of them. */
+    static boolean plain() {
+        return (own != null ? own.op().palette() : ClientBook.mix()).stream().distinct().count() < 2;
+    }
+
+    /** The wheel on the line itself, or, for a way over the ground, anywhere but on a point: how much its blocks run into each other. */
+    static boolean blend(@Nullable Page p, int by) {
+        if (!inHand() || mix() == 0 || !(lit != null && lit.between() || p == Page.TRAIL && Op.span(Gesture.way) != Op.BRIDGE)) return false;
+        if (own != null) save();
+        Gesture.blend(by);
+        return true;
     }
 
     /** Whether a click where the pointer is would join the last point to the first, or part them again: then it is shown like that already. */
@@ -178,6 +204,10 @@ final class Lines {
                 }
             }
             if (lit == null && p == Page.TRAIL && Gesture.onLast()) lit = new Spot(null, last(), marks.size() > last() ? marks.get(last()) : Vec3.atCenterOf(path().get(last())));
+            if (lit == null && p == Page.COMPASS && !brief) { // the post of a high wall is on top of it, and where it was put is at its foot
+                int i = path().lastIndexOf(Gesture.place(p));
+                if (i >= 0 && i < marks.size()) lit = new Spot(null, i, marks.get(i));
+            }
             if (lit == null && path().size() > 1 && path().size() < Op.MAX_PATH && !brief) between(e, dir, under ? Double.MAX_VALUE : seen);
         } else for (var s : seen(p)) {
             boolean under = s.line.op().type() == Op.Type.TRAIL && Op.span(s.line.op().mode()) == Op.TUNNEL;
@@ -340,8 +370,9 @@ final class Lines {
         }
         // By which part of its post it was taken, and that is what stays under the pointer.
         var at = marks.get(i);
-        near(eye, look, at, at.add(0, POST, 0), 1, 1);
-        var on = at.add(0, POST * hit, 0);
+        boolean foot = near(eye, look, at, at.add(0, POST, 0), 0.4, POINT) >= 1 && ClientBook.page() == Page.COMPASS;
+        if (foot) near(eye, look, at = at.with(net.minecraft.core.Direction.Axis.Y, path().get(i).getY()), at.add(0, 1, 0), 1, 1);
+        var on = at.add(0, foot ? hit : POST * hit, 0);
         plane = on.y;
         far = reach;
         tall = on.y - path().get(i).getY() + 1;
@@ -686,7 +717,10 @@ final class Lines {
 
     /** With the fan there is already a step for it, of a line that was drawn. */
     static void toggle(int what) {
-        if (what != Line.LOOP) style ^= what;
+        if (what == BLEND) {
+            fades = !fades;
+            if (fades && plain()) ClientBook.say(Component.translatable("runo.hud.fade.few"), ToClient.Tone.PLAIN);
+        } else if (what != Line.LOOP) style ^= what;
         else if (path().size() > 2) {
             if (own == null) save();
             loop = !loop;
@@ -695,12 +729,13 @@ final class Lines {
     }
 
     static boolean is(int what) {
-        return what == Line.LOOP ? loop : (style & what) != 0;
+        return what == BLEND ? fades : what == Line.LOOP ? loop : (style & what) != 0;
     }
 
     static void forget() {
         SEEN.clear();
         style = 0;
+        fades = false;
     }
 
     // ---- what it looks like
@@ -800,7 +835,7 @@ final class Lines {
     @Nullable
     static Component does() {
         if (grabbed >= 0 || lit == null || rests()) return null;
-        if (lit.between()) return Component.translatable("runo.hud.point.new");
+        if (lit.between()) return mix() == 0 ? Component.translatable("runo.hud.point.new") : Component.translatable("runo.hud.point.new").append("   ").append(Component.translatable("runo.hud.fade.wheel"));
         if (Gesture.closes()) return Component.translatable("runo.hud.trail.end");
         if (inHand() && lit.point == 0 && path().size() > 2 && fresh < 0) return Component.translatable(loop ? "runo.hud.point.open" : "runo.hud.point.loop");
         return fresh >= 0 ? null : Component.translatable(ClientBook.page() == Page.RIVER ? "runo.hud.point.river" : "runo.hud.point");

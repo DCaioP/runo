@@ -58,6 +58,8 @@ final class Plot {
     int moved;
     /** What was drawn after that, and waits for its turn; only shown. */
     @Nullable int[][] later;
+    /** What is to be painted is shown as it will be, and not only where: when which block goes where is what there is to see. */
+    boolean telling;
     /** It makes no noise: what goes on by itself, over and over, is not to be listened to. */
     boolean quiet;
     private float clock;
@@ -640,7 +642,7 @@ final class Plot {
         for (int x = 0; x < W; x++)
             for (int z = 0; z < W; z++) {
                 int h = high[x][z], low = Math.min(h - 1, Math.min(x < W - 1 ? high[x + 1][z] : 0, z < W - 1 ? high[x][z + 1] : 0)); // only what can be seen from here
-                for (int y = Math.max(0, low); y < h; y++) block(ps, buffers, y >= built[x][z] ? stuff : y == Math.min(h, built[x][z]) - 1 ? skin[x][z] : y >= h - 3 ? DIRT : ROCK, x, y, z, 1);
+                for (int y = Math.max(0, low); y < h; y++) block(ps, buffers, y >= built[x][z] ? stuff : y == Math.min(h, built[x][z]) - 1 ? telling && paint[x][z] != null ? paint[x][z] : skin[x][z] : y >= h - 3 ? DIRT : ROCK, x, y, z, 1);
                 if (grown[x][z] != null) block(ps, buffers, grown[x][z], x, h, z, 1);
                 else if (sow[x][z] != null) block(ps, buffers, sow[x][z], x, h - 0.15f, z, 0.6f + 0.08f * Light.pulse(3, x + z));
             }
@@ -681,7 +683,7 @@ final class Plot {
                 int h = high[x][z] + coming[x][z], w = later != null && later[x][z] != high[x][z] ? later[x][z] : want[x][z];
                 for (int y = w; y < high[x][z]; y++) Pen.box(g, Light.CUT, Light.fade(0xFF4030, 0.85f * k), x - 0.02f, y, z - 0.02f, x + 1.02f, y + 1.02f, z + 1.02f);
                 for (int y = h; y < w; y++) Pen.box(g, Light.FILL, Light.fade(0x5FB4FF, 0.8f * k), x + 0.03f, y + 0.03f, z + 0.03f, x + 0.97f, y + 0.97f, z + 0.97f);
-                if (paint[x][z] != null && paint[x][z] != skin[x][z]) top(g, x, z, Light.FILL, Light.fade(Light.GREEN, 0.8f * k));
+                if (paint[x][z] != null && paint[x][z] != skin[x][z]) top(g, x, z, Light.FILL, Light.fade(telling ? 0x5FB4FF : Light.GREEN, (telling ? 0.45f : 0.8f) * k));
                 if (sow[x][z] != null) top(g, x, z, Light.FILL, Light.fade(Light.GREEN, 0.8f * k));
                 if (reap[x][z]) Pen.box(g, Light.CUT, Light.fade(0xFF4030, 0.85f * k), x + 0.1f, h, z + 0.1f, x + 0.9f, h + 0.8f, z + 0.9f);
                 int stands = Math.max(high[x][z], pool[x][z]), then = Math.max(high[x][z], wantPool[x][z]);

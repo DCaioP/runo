@@ -56,6 +56,8 @@ final class Mesh implements AutoCloseable {
     /** With no world under it: a remembered plan, whose positions are its own. */
     private final boolean loose;
     private final RandomSource random = RandomSource.create();
+    /** The blocks as they are, with only a little of the blue light: for when it matters which of them goes where. */
+    boolean telling;
 
     Mesh(boolean loose) {
         this.loose = loose;
@@ -329,8 +331,8 @@ final class Mesh implements AutoCloseable {
                 if (tint == -1) tint = 0xFFFFFF;
                 float k = SHADE[q.getDirection().ordinal()];
                 // The block's own colour, leaning to blue light.
-                int r = (int) (((tint >> 16 & 255) * 0.72f + 40) * k), g = (int) (((tint >> 8 & 255) * 0.82f + 45) * k), c = (int) (((tint & 255) * 0.9f + 70) * k);
-                int color = 0xC0 << 24 | Math.min(r, 255) << 16 | Math.min(g, 255) << 8 | Math.min(c, 255);
+                int r = (int) (((tint >> 16 & 255) * (telling ? 0.86f : 0.72f) + (telling ? 6 : 40)) * k), g = (int) (((tint >> 8 & 255) * (telling ? 0.93f : 0.82f) + (telling ? 10 : 45)) * k), c = (int) (((tint & 255) * (telling ? 1 : 0.9f) + (telling ? 24 : 70)) * k);
+                int color = (telling ? 0xEC : 0xC0) << 24 | Math.min(r, 255) << 16 | Math.min(g, 255) << 8 | Math.min(c, 255);
                 int[] raw = q.getVertices();
                 for (int j = 0; j < 4; j++) {
                     int o = j * IQuadTransformer.STRIDE;

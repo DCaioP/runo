@@ -77,6 +77,8 @@ final class Gesture {
 
     /** How the moss lays its mix; from which height to which, when it goes by height; and what was touched first. */
     static int moss;
+    /** How much two blocks that follow each other run together, in a gradient: of the moss, and along a line. */
+    static int blend = runo.core.Blend.PLAIN;
     static int[] range = {0, 0};
     @Nullable private static BlockPos rangeAt;
     private static long rangeWhen;
@@ -95,7 +97,29 @@ final class Gesture {
 
     /** Which block of the mix belongs where the pointer is, or -1. */
     static int band() {
-        return moss == Op.MIXED || moss == Op.ONLY || aim == null || ClientBook.page() != Page.MOSS ? -1 : make(Page.MOSS, aim.getBlockPos(), aim.getBlockPos(), Direction.UP).band(view(aim.getBlockPos()), aim.getBlockPos());
+        return moss == Op.MIXED || moss == Op.ONLY || moss == Op.FADE || aim == null || ClientBook.page() != Page.MOSS ? -1 : make(Page.MOSS, aim.getBlockPos(), aim.getBlockPos(), Direction.UP).band(view(aim.getBlockPos()), aim.getBlockPos());
+    }
+
+    /** Whether the moss paints from one place to another, and not wherever it passes. */
+    static boolean fades() {
+        return fades(ClientBook.page());
+    }
+
+    private static boolean fades(@Nullable Page p) {
+        return p == Page.MOSS && moss == Op.FADE;
+    }
+
+    /** Whether that page draws from where the button went down to where it is let go. */
+    private static boolean goes(Page p) {
+        return p.dragsAlong() || fades(p);
+    }
+
+    /** More or less of it: true when there was any more to have. */
+    static boolean blend(int by) {
+        int was = blend;
+        blend = Mth.clamp(blend + by, 1, runo.core.Blend.MOST);
+        Chime.note(blend, 0.4f);
+        return was != blend;
     }
 
     /** The way the tool in the hand is in, for the ones that show it. */
@@ -223,10 +247,10 @@ final class Gesture {
     // ---- the line in the hand, whose settings are those of its page: see Lines
 
     /** How a page that draws lines is set. */
-    record Set(int way, int shape, boolean dry, boolean led, int wider, int style, int[] tall, int[] thick, @Nullable Integer trail, @Nullable Integer river) {}
+    record Set(int way, int shape, boolean dry, boolean led, int wider, int style, boolean fades, int blend, int[] tall, int[] thick, @Nullable Integer trail, @Nullable Integer river) {}
 
     static Set set() {
-        return new Set(way, shape, dry, led, wider, Lines.style, TALL.clone(), THICK.clone(), SIZE.get(Page.TRAIL), SIZE.get(Page.RIVER));
+        return new Set(way, shape, dry, led, wider, Lines.style, Lines.fades, blend, TALL.clone(), THICK.clone(), SIZE.get(Page.TRAIL), SIZE.get(Page.RIVER));
     }
 
     static void set(Set s) {
@@ -236,6 +260,8 @@ final class Gesture {
         led = s.led;
         wider = s.wider;
         Lines.style = s.style;
+        Lines.fades = s.fades;
+        blend = s.blend;
         System.arraycopy(s.tall, 0, TALL, 0, TALL.length);
         System.arraycopy(s.thick, 0, THICK, 0, THICK.length);
         SIZE.put(Page.TRAIL, s.trail == null ? Page.TRAIL.size : s.trail);
@@ -245,6 +271,8 @@ final class Gesture {
     /** As a line is that was drawn before. */
     static void set(Op o) {
         int by = o.alt() ? -o.amount() : o.amount();
+        Lines.fades = o.line().mix() > 0;
+        if (Lines.fades) blend = o.line().mix();
         switch (o.type()) {
             case TRAIL -> {
                 way = o.mode();
@@ -387,6 +415,7 @@ final class Gesture {
         if (p == Page.PLAIN) return step(plain);
         if (p == Page.PEBBLE) return sculpt;
         if (p == Page.RAIN) return rain;
+        if (fades(p)) return blend;
         if (p == Page.COMPASS) return Math.abs(tall());
         if (p == Page.TRAIL) return Math.abs(arch());
         if (p == null || !p.pulls() || p == Page.TIDE && start == null) return 0; // the start is there until the letting go is done with
@@ -714,7 +743,8 @@ final class Gesture {
             ClientBook.turnTo(ClientBook.book.page());
             return true;
         }
-        if (Lines.wheel(p, by, sneak)) { }
+        if (Lines.wheel(p, by, sneak) || !sneak && !sprint && Lines.blend(p, by)) { }
+        else if (pressing && fades(p)) blend(by);
         else if (p == Page.TRAIL && Op.span(way) == Op.BRIDGE && !path.isEmpty() && !sneak) {
             int most = most();
             Lines.changing();
@@ -1130,7 +1160,7 @@ final class Gesture {
 
     /** Runes that paint while the button is held: level, smooth, moss, pebble. */
     private static void dab(@Nullable Page p) {
-        if (!pressing || start == null || p == null || p.op == null || p.dragsAlong() || p.pulls() || p == Page.TRAIL || aim == null) return;
+        if (!pressing || start == null || p == null || p.op == null || goes(p) || p.pulls() || p == Page.TRAIL || aim == null) return;
         if (wait > 0) wait--;
         var at = aim.getBlockPos();
         boolean whole = p != Page.PEBBLE && inSelection(start); // the pebble works by hand in there too, and only stays inside
@@ -1157,7 +1187,7 @@ final class Gesture {
         boolean high = p == Page.MOSS && moss == Op.BY_HEIGHT;
         if (high) b = a.atY(range[0]);
         return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN ? List.of(Op.LEVEL, Op.SHAVE, Op.FILL, Op.TERRACES).get(Math.min(plain, 3)) : p == Page.MOUNTAIN ? heap : p == Page.SLOPE ? ramp : 0,
-                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, p == Page.RIVER ? BENDS : List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null, null, Lines.strung(p) ? new Line(Lines.dashes(p) ? Lines.style : Lines.style & ~Line.DASHED, 0) : Line.PLAIN);
+                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, p == Page.RIVER ? BENDS : List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null, null, Lines.strung(p) ? new Line(Lines.dashes(p) ? Lines.style : Lines.style & ~Line.DASHED, 0, Lines.mix()) : Line.PLAIN);
     }
 
     private static void release(@Nullable Page p) {
@@ -1183,12 +1213,12 @@ final class Gesture {
             }
             if (box != null) Net.toServer(new ToServer.Select(box));
             letGo = -1;
-        } else if (p.op != null && (p.dragsAlong() || p.pulls())) {
-            var end = p.dragsAlong() ? end() : start;
+        } else if (p.op != null && (goes(p) || p.pulls())) {
+            var end = goes(p) ? end() : start;
             if (Lines.strung(p) && start.equals(end) && BENDS.isEmpty()) Lines.add(start); // a click begins one that goes from point to point
             if (again(p) > 0 && farthest == 0) wheel = again(p);
             if (p == Page.TIDE && ghost.isEmpty() && make(p, start, end, face).equals(op)) Motion.did(Motion.Act.REFUSED); // nothing holds water here
-            else if (end != null && (!p.pulls() || p == Page.TIDE || amount() > 0) && (!p.dragsAlong() || !end.equals(start))) {
+            else if (end != null && (!p.pulls() || p == Page.TIDE || amount() > 0) && (!goes(p) || !end.equals(start))) {
                 Net.toServer(new ToServer.Stroke(make(p, start, end, face), id));
                 letGo = ClientBook.ticks;
                 if (p.pulls()) LAST.put(p, amount());
@@ -1210,7 +1240,7 @@ final class Gesture {
                 if (more != null && (p == Page.COMPASS ? more.equals(path.get(path.size() - 1)) : flat(more, path.get(path.size() - 1)) <= 1)) more = null;
                 now = path.size() + (more == null ? 0 : 1) < 2 ? null : Lines.op(more);
                 if (now == null) Lines.marks = path.stream().map(q -> new Vec3(q.getX() + 0.5, q.getY() + (p == Page.COMPASS ? 0.1 : 1.1), q.getZ() + 0.5)).toList();
-            } else if (p.dragsAlong()) now = pressing && start != null && end() != null && !end().equals(start) ? make(p, start, end(), face) : null;
+            } else if (goes(p)) now = pressing && start != null && end() != null && !end().equals(start) && !(p == Page.MOSS && ClientBook.book.palette().isEmpty()) ? make(p, start, end(), face) : null;
             else if (p == Page.TRAIL) now = null;
             else if (p == Page.TIDE) {
                 var at = pressing ? start : aim == null ? null : aim.getBlockPos();
@@ -1243,6 +1273,7 @@ final class Gesture {
             if (!path.isEmpty()) Lines.traced(now, land);
         }
         ghost.cells.putAll(cells(now, land).cells);
+        ghostMesh.telling = now.line().mix() > 0 || now.type() == Op.Type.MOSS && now.mode() == Op.FADE;
         ghostMesh.touchAll(ghost);
     }
 

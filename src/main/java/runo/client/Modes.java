@@ -24,7 +24,7 @@ final class Modes {
     private static final List<String> PICTURES = List.of("brush", "whole", "water", "dry", "wind1", "wind2", "wind3", "wind4", "wind5", "polish", "carve", "grow", "turn0", "turn1", "turn2", "turn3",
             "line", "wall", "floor", "box", "disc", "tower", "dome", "sphere", "cone", "ground", "bridge", "tunnel", "sow0", "sow1", "sow2", "mow", "fell", "rain0", "rain1", "rain2", "slide", "measure", "mirror", "quarters", "mix", "bands", "cliffs", "only",
             "level", "step2", "step3", "step4", "step6", "peak", "range", "mesa", "dune", "crater", "chip", "grove0", "grove1", "grove2", "ramp", "steps", "pave", "treads", "shave", "fill",
-            "bent", "corner", "dashed", "unbroken", "loop", "open");
+            "bent", "corner", "dashed", "unbroken", "loop", "open", "fade", "blend", "mixed");
     /** Milliseconds the key is down before the fan opens, and those it has to be open to have been seen. Not ticks: a game that lags runs many at once, and a tap would last as long as a hold. */
     private static final int HOLD = 240, SEEN = 160;
     private static final int WIDE = 24;
@@ -65,7 +65,7 @@ final class Modes {
                 for (int n : Gesture.STEPS) l.add(new Mode("step" + n, Component.translatable("runo.mode.plain.1", n)));
             }
             case MOSS -> {
-                for (int i = 0; i < 4; i++) l.add(new Mode(List.of("mix", "bands", "cliffs", "only").get(i), Component.translatable("runo.mode.moss." + i)));
+                for (int i = 0; i < 5; i++) l.add(new Mode(List.of("mix", "bands", "cliffs", "only", "fade").get(i), Component.translatable("runo.mode.moss." + i)));
             }
             case MOUNTAIN -> {
                 for (int i = 0; i < 5; i++) l.add(new Mode(List.of("peak", "range", "mesa", "dune", "crater").get(i), Component.translatable("runo.mode.mountain." + i)));
@@ -171,7 +171,7 @@ final class Modes {
         var l = new ArrayList<Mode>();
         if (lines) for (int what : toggles(p)) {
             boolean on = Lines.is(what);
-            var name = what == Line.STRAIGHT ? on ? "bent" : "corner" : what == Line.DASHED ? on ? "unbroken" : "dashed" : on ? "open" : "loop";
+            var name = what == Line.STRAIGHT ? on ? "bent" : "corner" : what == Line.DASHED ? on ? "unbroken" : "dashed" : what == Lines.BLEND ? on ? "mixed" : "blend" : on ? "open" : "loop";
             l.add(new Mode(name, Component.translatable("runo.mode.line." + name)));
         }
         if (p == Page.TRAIL && Lines.own == null) l.add(new Mode(DOOR, Component.translatable("runo.mode.trail.molds")));
@@ -182,6 +182,7 @@ final class Modes {
         var l = new ArrayList<Integer>();
         l.add(Line.STRAIGHT);
         if (Lines.dashes(p)) l.add(Line.DASHED);
+        if (Lines.blends(p)) l.add(Lines.BLEND);
         if (Gesture.path.size() > 2) l.add(Line.LOOP);
         return l;
     }

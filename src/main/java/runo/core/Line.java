@@ -6,8 +6,9 @@ package runo.core;
  *
  * @param style {@link #STRAIGHT}, {@link #DASHED} and {@link #LOOP}, added up
  * @param held  one bit for each point that somebody raised or sank: there the way is as high as the point, whatever the land does
+ * @param mix   0 when its blocks lie by chance, and else how much they run into each other as they change from the first to the last along it: see {@link Blend}
  */
-public record Line(int style, int held) {
+public record Line(int style, int held, int mix) {
     /** With a corner in every point; in pieces; and back to where it began. */
     public static final int STRAIGHT = 1, DASHED = 2, LOOP = 4;
     public static final Line PLAIN = new Line(0, 0);
@@ -16,6 +17,11 @@ public record Line(int style, int held) {
 
     public Line {
         style &= STRAIGHT | DASHED | LOOP;
+        mix = net.minecraft.util.Mth.clamp(mix, 0, Blend.MOST);
+    }
+
+    public Line(int style, int held) {
+        this(style, held, 0);
     }
 
     public boolean straight() {
