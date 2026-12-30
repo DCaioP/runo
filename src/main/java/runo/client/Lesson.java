@@ -94,6 +94,11 @@ abstract class Lesson {
         return "runo.lesson." + id + "." + step;
     }
 
+    /** Or, where there is nothing to be asked for, what the buttons do there, as it is shown beside the view. */
+    List<Hints.Row> rows() {
+        return List.of();
+    }
+
     Component head() {
         return Component.translatable(done ? "runo.lesson.done" : "runo.lesson.yours");
     }
@@ -231,8 +236,14 @@ abstract class Lesson {
             said = key;
             pen.start(false, 0);
         }
+        var rows = aside == null ? rows() : List.<Hints.Row>of();
+        if (!rows.isEmpty()) {
+            rows(g, rows, x, y);
+            nextY = -1;
+            return;
+        }
         // What takes more room than there is, in the languages with the longest words, is written smaller.
-        var text = joined(key);
+        var text = Component.literal("").append(Words.fill(key, KEY));
         float k = size(text);
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
@@ -289,9 +300,55 @@ abstract class Lesson {
         return k;
     }
 
-    /** The parts of a hint are kept apart by spaces; here each gets its own line. */
-    private static Component joined(String key) {
-        return key.startsWith("runo.hint.") ? Component.literal(String.join("\n", Words.hints(key))) : Component.literal("").append(Words.fill(key, KEY));
+    // ---- a gesture and what it does, on each line
+
+    /** How large the words can be written beside the pictures and still have room. */
+    private static float size(List<Hints.Row> rows) {
+        float k = 1;
+        while (k > 0.65f && (tight(rows, k) && k > 0.8f || high(rows, k) > ROOM)) k -= 0.05f;
+        return k;
+    }
+
+    private static boolean tight(List<Hints.Row> rows, float k) {
+        return rows.stream().anyMatch(r -> Minecraft.getInstance().font.width(r.says()) * k > WIDE - keys(rows, r));
+    }
+
+    /** Where the words of that line begin: the same place for all, but further on for those with a key to hold besides, or the leaf would be too narrow for the others. */
+    private static int keys(List<Hints.Row> rows, Hints.Row one) {
+        return rows.stream().filter(r -> r.cue().sneak() == one.cue().sneak()).mapToInt(r -> r.cue().wide(Minecraft.getInstance().font)).max().orElse(0) + Cue.SIGN + 4;
+    }
+
+    private static int high(List<Hints.Row> rows, float k) {
+        return rows.stream().mapToInt(r -> high(r, WIDE - keys(rows, r), k)).sum();
+    }
+
+    private static int high(Hints.Row r, int room, float k) {
+        return Math.max(14, Math.round(Minecraft.getInstance().font.split(r.says(), (int) (room / k)).size() * 9 * k) + 4);
+    }
+
+    private void rows(GuiGraphics g, List<Hints.Row> rows, int x, int y) {
+        var font = Minecraft.getInstance().font;
+        int at = 0;
+        float k = size(rows);
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(k, k, 1);
+        pen.begin(g);
+        for (var r : rows) {
+            int keys = keys(rows, r), high = high(r, WIDE - keys, k);
+            var lines = font.split(r.says(), (int) ((WIDE - keys) / k));
+            float in = pen.thing(3);
+            g.pose().pushPose();
+            g.pose().scale(1 / k, 1 / k, 1);
+            r.cue().draw(g, font, keys - 4 - Cue.SIGN - r.cue().wide(font), at + (high - Cue.HIGH) / 2, false, 9, 0, in, Cue.Ink.PAPER);
+            if (at > 0) g.fill(0, at, WIDE, at + 1, Light.fade(Reading.FAINT, 0.22f * in));
+            g.pose().popPose();
+            for (int i = 0; i < lines.size(); i++) pen.text(lines.get(i), keys / k, (at + (high - lines.size() * 9 * k) / 2 + i * 9 * k + 1) / k, Reading.INK);
+            at += high;
+        }
+        g.flush();
+        pen.end();
+        g.pose().popPose();
     }
 
     private boolean onNext(double x, double y) {

@@ -441,10 +441,14 @@ public final class Playtest {
         m.put("lean", LessonScene::grimoire);
         m.put("words", LessonScene::words);
         m.put("help", HelpScene::run);
+        m.put("keys", KeysScene::run);
+        m.put("keys_words", KeysScene::words);
         m.put("fields_a", LessonScene::fieldsA);
         m.put("fields_b", LessonScene::fieldsB);
         m.put("sounds", SoundScene::run);
         m.put("music", SoundScene::music);
+        m.put("volume", SoundScene::volume);
+        m.put("volume_words", SoundScene::volumeWords);
         m.put("concert", SoundScene::concert);
         m.put("nest", NestScene::run);
         m.put("plume", WingScene::run);

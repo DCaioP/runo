@@ -42,7 +42,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     private static final int LEFT = Reading.LEFT, RIGHT = Reading.RIGHT, WIDE = Reading.WIDE, TALL = Paper.TALL;
 
     private enum Tab {
-        PAGES("pages"), DRAFTS("draft"), PLANS("plans"), GUIDE("guide"), DIARY("diary"), LANGUAGE("language");
+        PAGES("pages"), DRAFTS("draft"), PLANS("plans"), GUIDE("guide"), DIARY("diary"), LANGUAGE("settings");
 
         final String key;
 
@@ -956,7 +956,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double by) {
-        if (readings.containsKey(tab) && readings.get(tab).scroll((int) Math.signum(by))) return true;
+        if (readings.containsKey(tab) && readings.get(tab).scroll(leftPos, topPos, mx, my, (int) Math.signum(by))) return true;
         if (readings.containsKey(tab)) turned(readings.get(tab).turn(by > 0 ? -1 : 1));
         else if (tab == Tab.DRAFTS && Shelf.there() && shelf.scroll(this, mx, my, (int) Math.signum(by))) return true;
         else if (choosing != null && choosing.weigh(this, mx, my, (int) Math.signum(by))) return true;

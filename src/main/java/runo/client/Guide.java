@@ -280,6 +280,7 @@ final class Guide {
         r.link(tr("screen.language.game"), Reading.INK, 15, now.equals(Words.GAME), choose(Words.GAME, chosen));
         r.leaf();
         for (var code : Words.all()) r.link(Component.literal(Words.name(code)), Reading.INK, 15, code.equals(now), choose(code, chosen));
+        Loud.write(r);
         return r;
     }
 

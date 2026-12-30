@@ -172,7 +172,9 @@ final class WingScene {
         slot(second, true);
         rest(3);
         check("one for each book", find(plume) == second && server(() -> data().tools.getStackInSlot(2).getCount()) == 1, "two");
+        rest(8);
         slot(BookData.PAGES + 2, false);
+        rest(8); // two clicks within a quarter of a second are a double click for the game, and that gathers instead of putting back
         slot(BookData.PAGES + 2, false); // taken out, and put back
         rest(2);
         check("it may be taken out and put back", server(() -> data().holds(plume)), "lost");

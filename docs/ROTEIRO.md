@@ -300,6 +300,8 @@ Vale a régua do Natureza Viva: bonito com e sem shader, sem esconder a visão, 
 - **Cortar:** rachaduras de luz na grade, ferramentas descem girando, blocos voam em arco até onde serão usados ou para dentro do livro.
 - **Aterrar:** blocos saem do livro, crescem no caminho, assentam com poeira.
 - **Som:** nada se repete logo: cada traço, corte e assento tem de 6 a 9 gravações; o botão segurado vira um pincel baixo com uma melodia que troca de instrumento.
+- **Volume:** já vem suave, e se escolhe no livro, na folha do idioma: dez barras para os sons e dez para a música, com clique ou roda, ouvindo na hora. O que se repete muito recua sozinho (`Loud`) e volta a ser
+  o que era depois de meio minuto sem tocar; o que diz como vai a obra recua menos.
 - **Música da obra:** cinco, sorteadas, e nunca uma das duas últimas: a marcha, a roda, a procissão, a corrida e a manhã. O toque de ordem já é tocado por quem vai tocar a música, então a diferença se ouve no próprio X.
   Ela cresce com a terra; numa obra curta já começa cheia, numa comprida uma passa a vez para outra. Se a obra para por falta de bloco e volta dentro de um minuto, é a mesma obra, e a música é a mesma.
   Na fila a música cresce com o conjunto e não para entre uma obra e outra; a que já tocou uns 20 segundos passa a vez quando o livro vai para a próxima. Pôr na fila tem um som próprio e pequeno (pena e tambor): nada começa ali.
@@ -310,6 +312,10 @@ Vale a régua do Natureza Viva: bonito com e sem shader, sem esconder a visão, 
   frente dos olhos. O ar só se ouve em movimento: parado para construir, silêncio.
 - **Guia:** o índice inteiro cabe nas duas folhas em que ele abre, em quatro grupos (primeiros passos; o livro e a obra; runas; base e ajuda; 16 linhas em cada folha, e está cheio), com o ícone de cada coisa. Tudo que o mod faz tem linha
   ali: função nova ganha capítulo e aula curta, e o capítulo que toca noutro assunto tem uma linha que leva até ele.
+- **O que cada tecla faz**, ao lado da vista (`Hints`): uma linha por ação, e nenhuma quebra, em idioma nenhum. À esquerda o gesto, desenhado (`Cue`): o mouse com o botão aceso, ou a tampa da tecla, com um relógio para
+  segurar, uma seta para arrastar, puxar ou empurrar, e as duas pontas da roda. Onde o lugar importa (num ponto, na linha, no último, fora deles, no que está desenhado), um sinalzinho antes da palavra. O nome da tecla vem
+  sempre das configurações de quem joga. Só aparece o que se pode fazer naquele momento: a linha com pontos na mão, a cópia já feita e o espelho já posto mudam a lista, e o que é novo entra deslizando. Embaixo, menor, o que
+  vale para toda runa: modos, desfazer e fechar. O botão apertado afunda e acende na linha do que ele está fazendo. Some depois de 14 s, ou de vez com `hints`. Os mesmos desenhos ficam sob a mira, na conta e nas cenas do guia.
 - **Faltou recurso:** luz vermelha apaga, o que estava no ar pousa. "A terra não vende fiado."
 
 ## Técnica

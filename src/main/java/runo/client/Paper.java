@@ -29,7 +29,7 @@ final class Paper {
     }
 
     static void play(SoundEvent s, float pitch, float volume) {
-        if (Config.SOUNDS.get()) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(s, pitch, volume));
+        if (Config.SOUNDS.get()) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(s, pitch, s.getLocation().getNamespace().equals(runo.Runo.ID) ? volume : volume * Loud.sounds()));
     }
 
     static void book(GuiGraphics g, int left, int top, boolean low) {

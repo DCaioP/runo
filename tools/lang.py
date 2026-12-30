@@ -48,9 +48,7 @@ w('runo.tip.plume.where', 'Takes one of the places in Tools. In the air, %s FE/s
 w('item.runo.telurite_spyglass', 'Telurite Spyglass', 'Luneta de Telurita')
 w('runo.tip.spyglass', 'With a block in your hand, you place it as far as you can see: %s blocks', 'Com um bloco na mão, você coloca até onde enxerga: %s blocos')
 w('runo.tip.spyglass.where', 'A power: it takes a place among the tools of the grimoire. Each block costs %s FE', 'Um poder: ocupa um lugar entre as ferramentas do grimório. Cada bloco custa %s FE')
-w('runo.hint.far', '{use} far away: place   {hit} far away: take back yours', '{use} de longe: colocar   {hit} de longe: tirar o seu')
 w('runo.hud.no_fit', 'does not fit here', 'não cabe aqui')
-w('runo.hud.take_back', '%s: take it back', '%s: tirar de volta')
 w('runo.say.guarded', 'That land is protected', 'Esse terreno é protegido')
 w('subtitles.runo.grimoire.far', 'Block goes far', 'Bloco vai longe')
 w('subtitles.runo.grimoire.far_back', 'Block comes back', 'Bloco volta')
@@ -69,30 +67,68 @@ w('key.runo.redo', 'Redo (Ctrl+Shift and the undo key always work)', 'Refazer (C
 w('key.runo.mode', 'Rune mode, turn or mirror', 'Modo da runa, girar ou espelhar')
 w('key.runo.clear', 'Erase the draft', 'Apagar o rascunho')
 
-# ---- pages: name on the bar and what the buttons do
+# ---- pages: what each one is for
 P = {
-    'plumb': (('Reads the land, and holds a mirror up to it', 'Lê o terreno, e põe um espelho nele'), ('{use}: measure from here   {mode}: mirror', '{use}: medir a partir daqui   {mode}: espelho')),
-    'stake': (('Marks an area', 'Marca uma área'), ('{use} and drag: area   {use} on a building or a tree: all of it   {hit} on a face and drag: adjust   {sneak} + {hit}: remove', '{use} e arrastar: área   {use} numa construção ou árvore: ela toda   {hit} numa face e arrastar: ajustar   {sneak} + {hit}: tirar')),
-    'plain': (('Levels the land at the height you point at', 'Nivela na altura do bloco apontado'), ('Hold {use}: level   {sneak} + wheel: brush size', 'Segurar {use}: nivelar   {sneak} + roda: tamanho')),
-    'wind': (('Smooths the land', 'Suaviza o terreno'), ('Hold {use}: smooth   {sneak} + wheel: brush size', 'Segurar {use}: suavizar   {sneak} + roda: tamanho')),
-    'slope': (('A ramp from one point to another', 'Rampa de um ponto a outro'), ('{use} and drag: from here to there   {sneak} + wheel: width', '{use} e arrastar: daqui até lá   {sneak} + roda: largura')),
-    'sprout': (('Pulls the face you grab outwards', 'Puxa para fora a face que você pegar'), ('Hold {use} and pull: raise   {sneak} + wheel: size', 'Segurar {use} e puxar: erguer   {sneak} + roda: tamanho')),
-    'well': (('Pushes the face you grab inwards', 'Empurra para dentro a face que você pegar'), ('Hold {use} and push: sink   {sneak} + wheel: size', 'Segurar {use} e empurrar: afundar   {sneak} + roda: tamanho')),
-    'moss': (('Repaints the surface with a mix of blocks', 'Repinta a superfície com uma mistura de blocos'), ('{hit}: pick a block   Hold {use}: paint   {sneak} + {hit}: forget all', '{hit}: escolher bloco   Segurar {use}: pintar   {sneak} + {hit}: esquecer todos')),
-    'plate': (('Remembers a building', 'Guarda uma construção'), ('{hit}: copy the area   {sneak} + {hit}: take it to move   {use}: place   Hold {use} and drag: a row', '{hit}: copiar a área   {sneak} + {hit}: levar embora   {use}: colocar   Segurar {use} e arrastar: fileira')),
-    'link': (('Ties the book to a network or a chest', 'Liga o livro a uma rede ou a um baú'), ('{use} on a network block or a chest   {use} on a Monolith: tie it too', '{use} num bloco da rede ou num baú   {use} num Monólito: ligar ele também')),
-    'river': (('Carves a river bed with natural banks', 'Cava um leito de rio com margem natural'), ('{use} and drag: from here to there   {hit} meanwhile: a bend there   {sneak} + wheel: width', '{use} e arrastar: daqui até lá   {hit} enquanto isso: uma curva ali   {sneak} + roda: largura')),
-    'pebble': (('The brush to sculpt with: rounds, carves, adds or roughens, on any side', 'O pincel de lapidar: arredonda, tira, põe ou lasca, de qualquer lado'), ('Hold {use}: sculpt   {sneak} + wheel: brush size', 'Segurar {use}: lapidar   {sneak} + roda: tamanho')),
-    'rain': (('Water carves the slopes and leaves the earth at the foot', 'A água cava as encostas e deixa a terra no pé'), ('Hold {use}: rain   {sneak} + wheel: size', 'Segurar {use}: chover   {sneak} + roda: tamanho')),
-    'tide': (('Brings water to a height, or takes it away', 'Leva a água até uma altura, ou a tira dali'), ('{use}: water up to there   Hold and look up: higher   At the bottom of a lake: dry it', '{use}: água até ali   Segurar e olhar para cima: mais alto   No fundo de um lago: secar')),
-    'seed': (('Sows grass, flowers and saplings', 'Semeia mato, flores e mudas'), ('Hold {use}: sow   {hit}: pick a plant   {sneak} + {hit}: forget all   {sneak} + wheel: size', 'Segurar {use}: semear   {hit}: escolher planta   {sneak} + {hit}: esquecer tudo   {sneak} + roda: tamanho')),
-    'trail': (('A trail that bends through every point', 'Uma trilha que faz curva por todos os pontos'), ('{use}: set a post   Again on the last: done   Held: draw by hand   {hit}: take the last back, or pick a block   {sneak} + wheel: width', '{use}: fincar um poste   De novo no último: pronto   Segurado: desenhar à mão   {hit}: tirar o último, ou escolher bloco   {sneak} + roda: largura')),
-    'compass': (('Builds shapes: walls, floors, towers, domes', 'Constrói formas: paredes, pisos, torres, cúpulas'), ('{use} and drag: draw   Wheel, while dragging: height   {hit}: pick a block   {sneak} + wheel: full or hollow', '{use} e arrastar: desenhar   Roda, arrastando: altura   {hit}: escolher bloco   {sneak} + roda: cheia ou oca')),
-    'mountain': (('Raises a weathered hill', 'Ergue um morro com cara de natureza'), ('Hold {use} and pull: raise   {sneak} + wheel: size', 'Segurar {use} e puxar: erguer   {sneak} + roda: tamanho')),
+    'plumb': ('Reads the land, and holds a mirror up to it', 'Lê o terreno, e põe um espelho nele'),
+    'stake': ('Marks an area', 'Marca uma área'),
+    'plain': ('Levels the land at the height you point at', 'Nivela na altura do bloco apontado'),
+    'wind': ('Smooths the land', 'Suaviza o terreno'),
+    'slope': ('A ramp from one point to another', 'Rampa de um ponto a outro'),
+    'sprout': ('Pulls the face you grab outwards', 'Puxa para fora a face que você pegar'),
+    'well': ('Pushes the face you grab inwards', 'Empurra para dentro a face que você pegar'),
+    'moss': ('Repaints the surface with a mix of blocks', 'Repinta a superfície com uma mistura de blocos'),
+    'plate': ('Remembers a building', 'Guarda uma construção'),
+    'link': ('Ties the book to a network or a chest', 'Liga o livro a uma rede ou a um baú'),
+    'river': ('Carves a river bed with natural banks', 'Cava um leito de rio com margem natural'),
+    'pebble': ('The brush to sculpt with: rounds, carves, adds or roughens, on any side', 'O pincel de lapidar: arredonda, tira, põe ou lasca, de qualquer lado'),
+    'rain': ('Water carves the slopes and leaves the earth at the foot', 'A água cava as encostas e deixa a terra no pé'),
+    'tide': ('Brings water to a height, or takes it away', 'Leva a água até uma altura, ou a tira dali'),
+    'seed': ('Sows grass, flowers and saplings', 'Semeia mato, flores e mudas'),
+    'trail': ('A trail that bends through every point', 'Uma trilha que faz curva por todos os pontos'),
+    'compass': ('Builds shapes: walls, floors, towers, domes', 'Constrói formas: paredes, pisos, torres, cúpulas'),
+    'mountain': ('Raises a weathered hill', 'Ergue um morro com cara de natureza'),
 }
-for k, (d, h) in P.items():
-    w(f'runo.page.{k}', *d)
-    w(f'runo.hint.{k}', *h)
+for k, d in P.items(): w(f'runo.page.{k}', *d)
+
+# ---- what the hands do: the gesture beside it is a picture (Cue), so here is only what comes of it, in few words. No line may be cut in any language: the scene `keys_words` measures it
+DO = {
+    'measure': ('Measure from here', 'Medir a partir daqui'), 'mirror': ('Put up a mirror', 'Usar um espelho'), 'mirror_here': ('Put the mirror there', 'Pôr o espelho ali'),
+    'mirror_off': ('Remove the mirror', 'Tirar o espelho'), 'same': ('The other side, too', 'O outro lado também'), 'quarters': ('Two mirrors', 'Dois espelhos'),
+    'area': ('Mark an area', 'Marcar uma área'), 'whole': ('Whole house or tree', 'Casa, árvore inteira'), 'face': ('Move a face of it', 'Mover uma face'),
+    'unmark': ('Take the area away', 'Tirar a área'), 'level': ('Level the land', 'Nivelar o terreno'), 'smooth': ('Smooth the land', 'Suavizar o terreno'),
+    'ramp': ('Draw a ramp', 'Traçar uma rampa'), 'steps': ('Draw steps', 'Traçar degraus'), 'raise': ('Raise', 'Erguer'),
+    'sink': ('Sink', 'Afundar'), 'by_one': ('Block by block', 'Bloco por bloco'), 'whole_face': ('The whole face', 'A face inteira'), 'hollow': ('Modes, hollow too', 'Modos, e oca'),
+    'brush': ('Back to the brush', 'Voltar ao pincel'), 'size': ('Brush size', 'Tamanho do pincel'), 'width': ('How wide', 'Largura'),
+    'pick': ('Pick a block', 'Escolher bloco'), 'paint': ('Paint', 'Pintar'), 'forget': ('Forget them all', 'Esquecer todos'),
+    'list': ('Choose from a list', 'Escolher numa lista'), 'fade': ('First block to last', 'Do primeiro ao último'), 'blend': ('How much they mix', 'Quanto se misturam'),
+    'copy': ('Copy the area', 'Copiar a área'), 'carry': ('Take it to move', 'Levar embora'), 'place': ('Put it there', 'Colocar ali'),
+    'row': ('A row of them', 'Uma fileira'), 'gap': ('Space between them', 'Espaço entre elas'), 'turn': ('Turn it', 'Girar'),
+    'flip': ('Mirror it', 'Espelhar'), 'sow_copies': ('Sow copies', 'Semear cópias'), 'tie': ('Tie chest, network', 'Ligar baú ou rede'),
+    'tie_monolith': ('Tie a Monolith too', 'Ligar um Monólito'), 'river': ('Draw the river', 'Traçar o rio'), 'by_points': ('Point by point', 'Ponto por ponto'),
+    'bend': ('Bend it there', 'Uma curva ali'), 'depth': ('How deep', 'Profundidade'), 'rain': ('Let it rain', 'Fazer chover'),
+    'sculpt': ('Sculpt', 'Lapidar'), 'water': ('Water up to there', 'Água até ali'), 'higher': ('Raise the water', 'Subir a água'),
+    'dry': ('Lake bed: dry it', 'No fundo: secar'), 'sow': ('Sow', 'Semear'), 'pick_plant': ('Pick a plant', 'Escolher planta'),
+    'cut': ('Cut the plants', 'Ceifar'), 'only_this': ('Cut only this kind', 'Só deste tipo'), 'any_plant': ('Cut any plant', 'Qualquer planta'),
+    'post': ('Set a post', 'Fincar um poste'), 'freehand': ('Draw by hand', 'Desenhar à mão'), 'molds': ('Street, bridge, wall…', 'Rua, ponte, muro…'),
+    'other_mold': ('Choose another', 'Escolher outro'), 'one_more': ('One more point', 'Mais um ponto'), 'one_here': ('One more point here', 'Mais um ponto aqui'),
+    'done': ('Finish the line', 'Terminar a linha'), 'other_line': ('Go to the other line', 'Ir à outra linha'), 'loop': ('Close the loop', 'Fechar em laço'),
+    'open': ('Open the loop', 'Abrir o laço'), 'between': ('A point in between', 'Um ponto no meio'), 'move': ('Move the point', 'Levar o ponto'),
+    'height': ('Raise or lower it', 'Subir ou descer'), 'remove': ('Take the point away', 'Tirar o ponto'), 'last_back': ('Take back the last', 'Tirar o último'),
+    'arch': ('Arch it, or let hang', 'Arquear ou pender'), 'tall': ('How tall', 'Altura'), 'thick': ('How thick', 'Grossura'),
+    'hollow': ('Full or hollow', 'Cheia ou oca'), 'swell': ('Swell or sink', 'Estufar ou afundar'), 'shape': ('Draw the shape', 'Desenhar a forma'),
+    'first_line': ('First line, by points', '1ª linha, por pontos'), 'line_once': ('The line at once', 'A linha de uma vez'), 'rub': ('Take some back', 'Apagar um pedaço'),
+    'break': ('Break', 'Quebrar'), 'place_block': ('Place the block', 'Colocar o bloco'), 'take_block': ('Take that block', 'Pegar esse bloco'),
+    'to_rune': ('Back to the rune', 'Voltar à runa'), 'to_runes': ('Back to the runes', 'Voltar às runas'), 'other_tool': ('Another tool', 'Outra ferramenta'),
+    'far_place': ('Place from afar', 'Colocar de longe'), 'far_take': ('Take yours back', 'Tirar o seu'), 'stronger': ('Stronger', 'Mais forte'),
+    'softer': ('Softer', 'Mais fraco'), 'open_book': ('Open the book', 'Abrir o livro'), 'to_hand': ('Block to the hand', 'Bloco para a mão'),
+    'modes': ('modes', 'modos'), 'undo': ('undo', 'desfazer'), 'close': ('close', 'fechar'),
+}
+for k, v in DO.items(): w(f'runo.do.{k}', *v)
+# the same gestures where there is only room for words
+w('runo.cue.hold', 'hold %s', 'segurar %s')
+w('runo.cue.drag', '%s and drag', '%s e arrastar')
+w('runo.cue.last', 'on the last point', 'no último ponto')
+
 w('runo.mode.brush', 'brush', 'pincel')
 w('runo.mode.whole', 'whole face', 'face inteira')
 w('runo.mode.pebble.0', 'polish', 'polir')
@@ -121,11 +157,6 @@ w('runo.mode.seed.1', 'like a meadow', 'como no campo')
 w('runo.mode.seed.2', 'close together', 'bem junto')
 w('runo.mode.seed.3', 'cut the plants', 'ceifar as plantas')
 w('runo.mode.seed.4', 'cut the trees too', 'ceifar com as árvores')
-w('runo.hint.mirror', '{use}: stand the mirror there, or take it away   {hit}: take it away', '{use}: pôr o espelho ali, ou tirar   {hit}: tirar o espelho')
-w('runo.hint.mirrored', 'Hold {use} on one side: the other side does the same   {mode}: two mirrors', 'Segurar {use} de um lado: o outro lado faz igual   {mode}: dois espelhos')
-w('runo.hint.steps', '{use} and drag: from here to there   {hit}: pick a block   {sneak} + wheel: width', '{use} e arrastar: daqui até lá   {hit}: escolher um bloco   {sneak} + roda: largura')
-w('runo.hint.grove', 'Hold {use}: sow it all over   {hit}: copy another area   {sneak} + wheel: size', 'Segurar {use}: semear cópias   {hit}: copiar outra área   {sneak} + roda: tamanho')
-w('runo.hint.reap', 'Hold {use}: cut   {hit}: cut only this plant   {sneak} + {hit}: cut any plant   {sneak} + wheel: size', 'Segurar {use}: ceifar   {hit}: ceifar só esta planta   {sneak} + {hit}: ceifar qualquer uma   {sneak} + roda: tamanho')
 w('runo.mode.trail.0', 'on the ground', 'no chão')
 w('runo.mode.trail.1', 'bridge', 'ponte')
 w('runo.mode.trail.2', 'tunnel', 'túnel')
@@ -148,26 +179,13 @@ w('runo.hud.trail', '%s long', '%s de comprimento')
 w('runo.hud.trail.piers', 'on piers', 'sobre pilares')
 w('runo.hud.trail.arch', 'arch %s', 'arco %s')
 w('runo.hud.trail.hangs', 'hangs %s', 'pende %s')
-w('runo.hud.bend', 'Wheel: arch it or let it hang', 'Roda: arquear ou deixar pender')
-w('runo.hud.trail.end', 'click: done', 'clique: pronto')
-w('runo.hud.sheet.next', 'click: this line is done', 'clique: esta linha está pronta')
 w('runo.hud.sheet.other', 'now the other line', 'agora a outra linha')
 w('runo.hud.sheet.out', 'swells %s', 'estufa %s')
 w('runo.hud.sheet.in', 'sinks %s', 'afunda %s')
-w('runo.hud.point', 'hold: move it   wheel: height', 'segurar: levar   roda: altura')
-w('runo.hud.point.river', 'hold: move it   wheel: depth', 'segurar: levar   roda: profundidade')
-w('runo.hud.point.new', 'click: one more point here', 'clique: mais um ponto aqui')
-w('runo.hud.point.loop', 'click: close the loop', 'clique: fechar em laço')
-w('runo.hud.point.open', 'click: open the loop', 'clique: abrir o laço')
 w('runo.mode.line.blend', 'gradient along it', 'gradiente ao longo dela')
 w('runo.mode.line.mixed', 'blocks mixed', 'blocos misturados')
 w('runo.hud.mix', 'mix %s of %s', 'mistura %s de %s')
-w('runo.hud.fade', 'hold and drag: from the first block to the last', 'segurar e arrastar: do primeiro bloco ao último')
-w('runo.hud.fade.wheel', 'wheel: how much they mix', 'roda: quanto se misturam')
 w('runo.hud.fade.few', 'pick two blocks or more', 'escolha dois blocos ou mais')
-w('runo.hint.fade', '{use} and drag: from the first block to the last   Wheel, while dragging: how much they mix   {hit}: pick a block   {sneak} + wheel: size', '{use} e arrastar: do primeiro bloco ao último   Roda, arrastando: quanto se misturam   {hit}: escolher um bloco   {sneak} + roda: tamanho')
-w('runo.hint.points', 'Hold {use} on a point: move it   Wheel on a point: height   {use} on the line: one more point   {hit} on a point: take it away   {hit} elsewhere: take the last away', 'Segurar {use} num ponto: levar   Roda num ponto: altura   {use} na linha: mais um ponto   {hit} num ponto: tirar   {hit} fora deles: tirar o último')
-w('runo.hint.sheet', '{use}: a point of the first line   Again on the last: now the other   On the first: all around   Wheel: swell or sink   {hit}: take the last back', '{use}: um ponto da primeira linha   De novo no último: agora a outra   No primeiro: em volta   Roda: estufar ou afundar   {hit}: tirar o último')
 w('runo.mode.line.bent', 'curved', 'com curvas')
 w('runo.mode.line.corner', 'straight, with corners', 'reta, com cantos')
 w('runo.mode.line.dashed', 'in pieces', 'tracejada')
@@ -179,7 +197,6 @@ w('runo.mode.hollow', 'hollow inside', 'oca por dentro')
 w('runo.mode.full', 'full inside', 'cheia por dentro')
 w('runo.hud.hollow', 'hollow', 'oca')
 w('runo.hud.spared', 'hollow: saves %s blocks', 'oca: poupa %s blocos')
-w('runo.hud.husk', 'hold %s: see all the ways, hollow inside too', 'segurar %s: ver todos os modos, também oca')
 w('runo.hud.thick', 'hollow, wall of %s', 'oca, parede de %s')
 w('runo.hud.wide', '%s thick', 'grossura %s')
 w('runo.mode.wind', 'strength %s of %s', 'força %s de %s')
@@ -208,22 +225,8 @@ w('runo.hud.missing', 'Blocks missing: %s', 'Blocos faltando: %s')
 w('runo.hud.missing.kinds', 'Blocks missing: %s, of %s kinds', 'Blocos faltando: %s, de %s tipos')
 w('runo.hud.blocks', '%s see and change the blocks', '%s ver e trocar os blocos')
 w('runo.hud.blocks.few', '%s blocks', '%s blocos')
-w('runo.hud.undo', '%s undo', '%s desfazer')
-w('runo.hud.redo', '%s redo', '%s refazer')
-w('runo.hud.rub', '%s on the drawing: take back', '%s no desenho: subtrair')
 w('runo.hud.clear', '%s erase', '%s apagar')
-w('runo.hud.whole', '%s: move the whole face', '%s: mover a face inteira')
-w('runo.hud.brush', '%s: back to the brush', '%s: voltar ao pincel')
-w('runo.hud.mode', '%s mode', '%s modo')
-w('runo.hud.plate', '%s: turn it, or sow a wood of it', '%s: girar, ou semear um bosque')
-w('runo.hud.modes', 'hold %s: see all the ways', 'segurar %s: ver todos os modos')
-w('runo.hud.shape', '%s: another shape', '%s: outra forma')
-w('runo.hud.sculpt', '%s: polish, carve, add or roughen', '%s: polir, tirar, pôr ou lascar')
 w('runo.hud.only', 'only %s', 'só %s')
-w('runo.hud.choose', '%s: choose from a list', '%s: escolher numa lista')
-w('runo.hud.molds', '%s: streets, bridges and walls, ready to use', '%s: ruas, pontes e muralhas, prontas para usar')
-w('runo.hud.mold', '%s: choose another', '%s: escolher outro')
-w('runo.hud.mold.plain', '%s: street, bridge, wall…', '%s: rua, ponte, muralha…')
 w('runo.said.mold', 'The trail now makes: %s', 'A trilha agora faz: %s')
 w('runo.said.mold.plain', 'The trail is a plain path again', 'A trilha voltou a ser um caminho simples')
 w('runo.said.tool', 'There is a tool in your hand. %s: back to the rune', 'Você está com uma ferramenta na mão. %s: voltar à runa')
@@ -231,15 +234,9 @@ w('runo.said.aside', 'The rune is put away. 1-9 or the wheel: back to it', 'A ru
 w('runo.said.empty', 'There is no rune in this place of the bar', 'Não há runa neste lugar da barra')
 w('runo.hud.no_tools', 'No tools in the book', 'Sem ferramentas no livro')
 w('runo.hud.creative', 'Creative', 'Criativo')
-w('runo.hud.open', '%s: open the book', '%s: abrir o livro')
-w('runo.hud.pick', '%s: block to the hand', '%s: bloco para a mão')
 w('runo.hud.by_hand', 'by hand', 'à mão')
-w('runo.hud.strength', '%s: stronger, %s: softer', '%s: mais forte, %s: mais fraco')
-w('runo.hint.hand', '{use}: place   {hit}: break   {pick}: another block   1-9, wheel: back to the rune', '{use}: colocar   {hit}: quebrar   {pick}: outro bloco   1-9, roda: voltar à runa')
-w('runo.hint.tools', '{hit}: break   1-9, wheel: another tool   {tools}: back to the runes', '{hit}: quebrar   1-9, roda: outra ferramenta   {tools}: voltar às runas')
 w('runo.hud.wield', 'by hand, no energy', 'à mão, sem energia')
 w('runo.hud.wield.any', 'Best tool', 'Melhor ferramenta')
-w('runo.hud.close', '%s close', '%s fechar')
 w('runo.hud.height', 'height %s', 'altura %s')
 w('runo.hud.far', 'distance %s', 'distância %s')
 w('runo.hud.area', '%s × %s × %s', '%s × %s × %s')
@@ -354,6 +351,7 @@ for k, en, pt in [
     ('title', 'Grimoire', 'Grimório'), ('tab.pages', 'Pages', 'Páginas'), ('tab.draft', 'Drafts', 'Rascunhos'), ('tab.diary', 'Diary', 'Diário'), ('tab.plans', 'Plans', 'Plantas'), ('tab.guide', 'Guide', 'Guia'), ('tab.language', 'Language', 'Idioma'),
     ('guide.index', 'Contents', 'Índice'), ('guide.back', 'Back', 'Voltar'), ('guide.next', 'Next: %s', 'A seguir: %s'), ('guide.norecipe', 'This world has no recipe for it', 'Este mundo não tem receita para isso'),
     ('language.note', 'Only for Runo. The rest of the game stays as it is.', 'Vale só para o Runo. O resto do jogo continua como está.'), ('language.game', 'Same as the game', 'Igual ao do jogo'),
+    ('tab.settings', 'Language and sound', 'Idioma e som'), ('loud', 'Sound', 'Som'), ('loud.sounds', 'Sounds', 'Sons'), ('loud.music', 'Music', 'Música'), ('loud.off', 'off', 'mudo'),
     ('bar', 'Page bars', 'Barras de páginas'), ('creative.bar', 'Page bar %s', 'Barra de páginas %s'), ('creative', 'Creative: every rune is here, and works are free.', 'Criativo: todas as runas estão aqui, e tudo sai de graça.'),
     ('creative.own', 'What you put in this book waits here for survival.', 'O que você pôs neste livro espera aqui pela sobrevivência.'),
     ('tools', 'Tools', 'Ferramentas'), ('tools.auto', 'The book picks the right one', 'O livro escolhe a certa'), ('tools.locked', 'Always this one', 'Sempre esta'), ('tools.lock', 'Click the lock to always use this one', 'Clique no cadeado para usar sempre esta'),

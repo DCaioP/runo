@@ -684,8 +684,14 @@ final class Gesture {
 
     // ---- the eraser: the attack button over what is drawn
 
-    /** True when there was something under the brush to take back. Anywhere else the button does what it always did. */
-    private static boolean rub(Page p) {
+    /** Whether the attack button would take something back, if it went down now. */
+    static boolean overDrawn() {
+        var p = ClientBook.page();
+        return p != null && !rubbing && over(p);
+    }
+
+    /** Whether there is something under the brush to take back. Anywhere else the button does what it always did. */
+    private static boolean over(Page p) {
         var mc = Minecraft.getInstance();
         if (p.op == null || aim == null || pressing || mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) return false;
         var at = aim.getBlockPos();
@@ -695,7 +701,11 @@ final class Gesture {
         rubFace = wall ? aim.getDirection() : Direction.UP;
         rubFrom = aim.getLocation();
         rub = under(p);
-        if (rub == null || eraser(p).apply(view(rub)).isEmpty()) return false;
+        return rub != null && !eraser(p).apply(view(rub)).isEmpty();
+    }
+
+    private static boolean rub(Page p) {
+        if (!over(p)) return false;
         rubbing = true;
         lastDab = null;
         id++;

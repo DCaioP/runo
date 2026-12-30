@@ -135,6 +135,8 @@ final class BandScene {
         shot("bands-9-podzol");
         tap(code("key.runo.clear"));
         mode();
+        check("then comes the gradient", (int) kept("Gesture", "moss") == 4, kept("Gesture", "moss"));
+        mode();
         check("and round again it is mixed", (int) kept("Gesture", "moss") == 0, kept("Gesture", "moss"));
         // The list is behind the sneak key.
         down(sneak());

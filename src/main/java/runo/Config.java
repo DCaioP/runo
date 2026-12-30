@@ -20,6 +20,8 @@ public final class Config {
 
     public static final IntValue EFFECTS, HAND_MOTION;
     public static final BooleanValue HINTS, SOUNDS, MUSIC, STEADY_LIGHT;
+    /** Out of a hundred, which is as loud as they were recorded to be. */
+    public static final IntValue SOUND_VOLUME, MUSIC_VOLUME;
     /** A language code; "game" to follow the game; empty while nobody chose, which is what makes the first book ask. */
     public static final ForgeConfigSpec.ConfigValue<String> LANGUAGE, LESSONS;
     public static final ForgeConfigSpec CLIENT_SPEC;
@@ -86,6 +88,8 @@ public final class Config {
         HINTS = c.comment("Show the key hints beside the page bar.").define("hints", true);
         SOUNDS = c.comment("Play the sounds of the grimoire and of the land.").define("sounds", true);
         MUSIC = c.comment("Play music while a work of yours goes on. It is another one each time, and grows with the work.").define("music", true);
+        SOUND_VOLUME = c.comment("How loud those sounds are, out of 100. It is chosen in the book, beside the language.").defineInRange("soundVolume", 60, 0, 100);
+        MUSIC_VOLUME = c.comment("The same for the music.").defineInRange("musicVolume", 70, 0, 100);
         STEADY_LIGHT = c.comment("Replace pulsing and flashing light with a steady glow.").define("steadyLight", false);
         LANGUAGE = c.comment("Language of the mod, such as en_us or pt_br, whatever the one of the game is. \"game\" follows the game. It is chosen in the book.").define("language", "");
         LESSONS = c.comment("The lessons of the guide that were already done, so that the book knows where to go on. Empty it to begin again.").define("lessons", "");

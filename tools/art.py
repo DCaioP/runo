@@ -611,6 +611,34 @@ for k in range(2):
 for x, s in ((50, 1), (58, -1)):
     d.rectangle([x, 0, x + 5, 21], fill=C['c']); d.rectangle([x, 0, x + 5, 21], outline=C['d']); d.line([(x + (1 if s > 0 else 4), 2), (x + (1 if s > 0 else 4), 19)], fill=C['C'])
 save(hud, 'gui/hud')
+# ---- what the hands do, for the lines beside the view: 128 x 32. The mouse is 11 x 12, whole and then one lit button at a time, resting and pressed
+MOUSE = '..#######..,.#lll#rrr#.,#lll###rrr#,#lll#w#rrr#,#lll#w#rrr#,#lll###rrr#,###########,#bbbbbbbbb#,#bbbbbbbbb#,#bbbbbbbbb#,.#bbbbbbb#.,..#######..'.split(',')
+# held, dragged, pulled up, pushed down, and the wheel: up and down. White, for the game gives them their colour
+SIGNS = ['..###..,.#.#.#.,#..#..#,#..##.#,#.....#,.#...#.,..###..', '.......,....#..,....##.,#######,....##.,....#..,.......', '...#...,..###..,.#####.,...#...,...#...,...#...,...#...',
+         '...#...,...#...,...#...,...#...,.#####.,..###..,...#...', '...#...,..###..,.#####.,.......,.......,.......,.......', '.......,.......,.......,.......,.#####.,..###..,...#...']
+# where: on a point, on the line, on its last point, on the first one, beside them all, on what is drawn. 9 x 9
+SPOTS = ['....o....,...oMo...,..oMWMo..,...oMo...,....o....,....P....,....P....,...PPP...,.........', '.........,....o....,...oMo...,PPoMWMoPP,...oMo...,....o....,.........,.........,.........',
+         '....o....,...oMo...,..oMWMo..,...oMo...,....o....,.MMM.MMM.,M.......M,M.......M,.MMMMMMM.', '..PPPPP..,.P.....P.,P...o...P,P..oMo..P,P.oMWMo..,P..oMo...,....o..P.,......PPP,.......P.',
+         '.PP.PP.PP,P.......P,P.......P,....P....,P..PPP..P,P...P...P,.........,P.......P,PP.PP.PP.', 'vvvvvvvvv,v.......v,v.VVVVV.v,v.VVVVV.v,v.VVVVV.v,v.VVVVV.v,v.VVVVV.v,v.......v,vvvvvvvvv']
+
+
+def dots(im, x, y, rows, ink):
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            if ink.get(ch): im.putpixel((x + i, y + j), ink[ch])
+
+
+keys = Image.new('RGBA', (128, 32))
+dots(keys, 0, 0, MOUSE, {'#': C['P'], 'l': C['n'], 'r': C['n'], 'b': C['n'], 'w': C['B']})
+for i, lit in enumerate('lrw'):
+    for k, warm in enumerate((C['m'], C['W'])):
+        if lit == 'w':
+            for px in range(3):
+                for py in range(4): keys.putpixel((12 * (3 + 3 * k) + 4 + px, 2 + py), warm)
+        else: dots(keys, 12 * (1 + i + 3 * k), 0, MOUSE, {lit: warm})
+for i, sign in enumerate(SIGNS): dots(keys, i * 8, 14, sign.split(','), {'#': (255, 255, 255, 255)})
+for i, spot in enumerate(SPOTS): dots(keys, i * 10, 22, spot.split(','), C)
+save(keys, 'gui/keys')
 bg = ramp(noise(16, 16, 4, 41) * .5 + noise(16, 16, 8, 42) * .5, ['q', 'q', 'r', 'r', 'r'])
 save(bg, 'gui/advancements')
 print('ok')
