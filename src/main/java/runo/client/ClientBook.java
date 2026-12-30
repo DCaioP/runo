@@ -49,6 +49,19 @@ public final class ClientBook {
             }
         }
 
+        @Nullable private net.minecraft.world.level.levelgen.structure.BoundingBox bounds;
+        private int bounded = -1;
+
+        /** Asked for many times in every frame, and a large one takes a while to be gone over. */
+        @Nullable
+        net.minecraft.world.level.levelgen.structure.BoundingBox bounds() {
+            if (bounded != version) {
+                bounds = map.bounds();
+                bounded = version;
+            }
+            return bounds;
+        }
+
         boolean here() {
             var level = Minecraft.getInstance().level;
             return !map.isEmpty() && level != null && level.dimension().location().equals(dim);
@@ -369,7 +382,7 @@ public final class ClientBook {
         double near = runo.Config.DRAFT_DISTANCE.get();
         for (var d : drafts) {
             if (!d.here()) continue;
-            double r = runo.core.Draft.distance(d.map.bounds(), at);
+            double r = runo.core.Draft.distance(d.bounds(), at);
             if (r < near) {
                 near = r;
                 best = d;
