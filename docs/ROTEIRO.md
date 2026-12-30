@@ -131,6 +131,10 @@ o que foi construído dentro da água fica, e fica seco.
 falta, e a tecla. Clicar numa linha abre a folha de escolha; o desenho todo troca aquele bloco pelo escolhido e a conta muda junto. Vem primeiro, em verde, o que a pessoa tem em quantidade
 bastante, somando mochila, baú ou rede e o próprio corte, e descontando o que as outras linhas vão gastar.
 O que fica enterrado aceita qualquer enchimento, mas nunca gasta o que falta para as partes que exigem aquele bloco. A folha mostra quais servem e quais a pessoa tem.
+**A família vai junto:** trocar um material leva a escada, a laje, a cerca, o muro, a porta, o botão, o tronco e as outras peças dele que estão no desenho, cada uma virada como estava, num passo só do desfazer.
+Uma faixa na folha mostra essas peças e quantas são; com o ponteiro sobre um bloco oferecido, cada uma já aparece como vai ficar, antes do clique. O bloco clicado troca exatamente como foi pedido. Nas outras, o que
+o material novo não tem vira o parente mais próximo (cerca vira muro, muro vira cerca, madeira vira tronco) ou fica como está, e a faixa diz. Um clique na faixa, e só o bloco clicado troca. Pedir outra forma
+(terra no lugar da escada) é só daquele bloco. Quem é da família de quem sai das receitas, dos nomes e das etiquetas do jogo, então vale para os blocos de outros mods.
 
 **Fila de obras:** `X` sempre põe em execução. Parado, o livro começa; trabalhando, o desenho novo entra no fim da fila (até 8, `works` na configuração do servidor). O livro faz uma por vez, na
 ordem. `X` sem nada desenhado não para nada: diz quantas há e qual tecla cancela. `N` mostra a fila: cada obra com o que VAI gastar de blocos, energia e tempo, já descontado o que as de antes

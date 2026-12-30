@@ -123,6 +123,7 @@ public final class ClientEvents {
             var mc = Minecraft.getInstance();
             if (mc.level == null || mc.isPaused() || e.phase == TickEvent.Phase.START) return;
             ClientBook.tick();
+            if (ClientBook.book != null) Kin.learn();
             Keys.tick();
             Gesture.tick();
             HandTool.tick();
@@ -309,8 +310,19 @@ public final class ClientEvents {
         }
 
         @SubscribeEvent
+        public static void recipes(net.minecraftforge.client.event.RecipesUpdatedEvent e) {
+            Kin.forget();
+        }
+
+        @SubscribeEvent
+        public static void tags(net.minecraftforge.event.TagsUpdatedEvent e) {
+            Kin.forget();
+        }
+
+        @SubscribeEvent
         public static void leave(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientBook.forgetAll();
+            Kin.forget();
             HandTool.clear();
             Chime.clear();
         }

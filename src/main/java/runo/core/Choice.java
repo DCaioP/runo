@@ -23,7 +23,11 @@ public final class Choice {
 
     /** Something that stands in the way, that an item pays for, and that nothing is lost by breaking. */
     public static boolean can(BlockState s) {
-        if (!s.blocksMotion() || s.hasBlockEntity() || s.getDestroySpeed(EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO) < 0) return false;
+        return s.blocksMotion() && pays(s);
+    }
+
+    static boolean pays(BlockState s) {
+        if (s.hasBlockEntity() || s.getDestroySpeed(EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO) < 0) return false;
         var price = Cost.of(s);
         return !price.free() && !price.impossible() && price.item().getItem() instanceof BlockItem i && i.getBlock() == s.getBlock();
     }
@@ -37,14 +41,23 @@ public final class Choice {
         return can(to) && paired(to) == paired(from);
     }
 
-    /** The new block, turned the way the old one was. */
+    /** The same for what goes along with its family: a button is in nobody's way, but another button may take its place. */
+    public static boolean follows(BlockState to, BlockState from) {
+        return pays(to) && paired(to) == paired(from) && (to.blocksMotion() || !from.blocksMotion());
+    }
+
+    /** The new block, turned the way the old one was. Two mods may mean the same by a side of their own each: then it goes by what they call it. */
     public static BlockState dress(BlockState to, BlockState from) {
-        for (var p : from.getProperties()) if (to.hasProperty(p)) to = copy(to, from, p);
+        for (var p : from.getProperties()) to = to.hasProperty(p) ? copy(to, from, p) : named(to, to.getBlock().getStateDefinition().getProperty(p.getName()), from, p);
         return to.hasProperty(BlockStateProperties.PERSISTENT) ? to.setValue(BlockStateProperties.PERSISTENT, true) : to; // or the leaves would fall
     }
 
     private static <T extends Comparable<T>> BlockState copy(BlockState to, BlockState from, Property<T> p) {
         return to.setValue(p, from.getValue(p));
+    }
+
+    private static <T extends Comparable<T>, U extends Comparable<U>> BlockState named(BlockState to, @Nullable Property<T> as, BlockState from, Property<U> p) {
+        return as == null ? to : as.getValue(p.getName(from.getValue(p))).map(v -> to.setValue(as, v)).orElse(to);
     }
 
     /** Every one there is, in the order of the game. */
@@ -59,6 +72,7 @@ public final class Choice {
         if (lines == null) {
             lines = new LinkedHashSet<>();
             for (var b : all()) lines.add(Bill.line(b.defaultBlockState()));
+            for (var i : BuiltInRegistries.ITEM) if (i instanceof BlockItem b && b.getBlock() instanceof net.minecraft.world.level.block.ButtonBlock) lines.add(i);
         }
         return lines;
     }

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["s#", "##"], "key": {"#": {"item": "minecraft:spruce_planks"}, "s": {"item": "minecraft:stick"}}, "result": {"item": "runo_playtest:spruce_roof", "count": 2}}

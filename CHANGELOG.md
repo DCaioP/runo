@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+The file has to be changed on the server and on every client at the same time.
+
+- Changing a block of what is drawn takes its whole family along: stairs, slabs, walls, fences, gates, doors, trapdoors, buttons, plates, panes and trunks of that material, each turned as it was, with its water, its half
+  and its corner, in one step of undo. A strip on the leaf shows those pieces and how many there are, and with the pointer over a block on offer each of them is already what it would become, before any click.
+  What the new material has not got becomes the nearest thing (a fence of wood is a wall of stone, and back) or stays as it is, and the strip says so. One click on the strip, and only that one block changes, as before.
+  Which blocks belong together is found out from recipes, names and tags, so it also holds for those of other mods.
+- Fences, walls and panes that change hold on to each other as they will once they are built, and a gate between walls hangs lower.
 - A Trail over the ground no longer fills a lake with earth. Where the water is too deep to stand in, from two blocks on, that stretch is a bridge by itself: a floor one block over the water, on piers. Shallow
   water is still a ford. It is the same for the molds, which get piers if they have none, and for half steps; and what would fall, as gravel does, gets something under it in a mold, and is left out of the plain floor.
 - Whoever the Telurite Plume holds up breaks blocks by hand as fast as on the ground, with what is in the hand or with the tools of the book. The game makes it five times slower in the air, and still does for any other flight.

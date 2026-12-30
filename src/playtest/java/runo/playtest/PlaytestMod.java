@@ -48,6 +48,8 @@ public final class PlaytestMod {
             PAXEL = ITEMS.register("paxel", () -> new Paxel(new Item.Properties()));
 
     public PlaytestMod() {
-        if (System.getProperty("runo.playtest.join", "").isEmpty()) ITEMS.register(FMLJavaModLoadingContext.get().getModEventBus()); // a server that somebody joins does not know them
+        if (!System.getProperty("runo.playtest.join", "").isEmpty()) return; // a server that somebody joins does not know them
+        ITEMS.register(FMLJavaModLoadingContext.get().getModEventBus());
+        Oddities.register(FMLJavaModLoadingContext.get().getModEventBus());
     }
 }

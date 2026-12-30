@@ -11,6 +11,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import runo.Config;
@@ -733,7 +735,7 @@ final class Arts {
     // ---- another block in what is already drawn
 
     private static final class Change extends Lesson {
-        private static final Block[] WITH = {Blocks.BRICKS, Blocks.STONE_BRICKS, Blocks.OAK_PLANKS};
+        private static final Block[] WITH = {Blocks.BRICKS, Blocks.STONE_BRICKS, Blocks.OAK_PLANKS}, STEPS = {Blocks.BRICK_STAIRS, Blocks.STONE_BRICK_STAIRS, Blocks.OAK_STAIRS}, HALVES = {Blocks.BRICK_SLAB, Blocks.STONE_BRICK_SLAB, Blocks.OAK_SLAB};
         private static final int[] HAS = {0, 64, 3};
         private static final int NEEDS = 14, ROW = 80, WALL = 3;
         private Plot land;
@@ -763,9 +765,12 @@ final class Arts {
             out += ((open ? 1 : 0) - out) * (1 - (float) Math.exp(-dt * 10));
             enter(g, Plot.SIZE, Plot.W, Plot.W);
             // What each piece of light is going to be, seen inside it. The change runs along the wall.
-            for (int x = 1; x < 8; x++) for (int y = 2; y < 4; y++) {
-                float k = Mth.clamp((since - x * 0.07f) * 5, 0, 1);
-                Plot.block(g.pose(), g.bufferSource(), WITH[k < 0.5f ? before : now].defaultBlockState(), x, y, WALL, 0.72f * Math.max(0.1f, Math.abs(1 - 2 * k)));
+            // Along its top are the other shapes of the same thing, and they go with it.
+            for (int x = 1; x < 8; x++) for (int y = 2; y < 5; y++) {
+                float k = Mth.clamp((since - x * 0.07f - (y == 4 ? 0.12f : 0)) * 5, 0, 1);
+                int is = k < 0.5f ? before : now;
+                var s = y < 4 ? WITH[is].defaultBlockState() : x == 1 || x == 7 ? STEPS[is].defaultBlockState().setValue(StairBlock.FACING, x == 1 ? Direction.EAST : Direction.WEST) : HALVES[is].defaultBlockState();
+                Plot.block(g.pose(), g.bufferSource(), s, x, y, WALL, (y < 4 ? 0.72f : 0.86f) * Math.max(0.1f, Math.abs(1 - 2 * k)));
             }
             land.draw(g);
             leave(g);

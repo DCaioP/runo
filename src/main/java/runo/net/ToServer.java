@@ -195,23 +195,34 @@ public final class ToServer {
         }
     }
 
-    /** In the drawing around the player, or in a work that is still to be done, one block for another: everywhere there is one of the first, or wherever just anything would do. */
-    public record Swap(@Nullable UUID work, boolean loose, Block from, BlockState to) implements Net.Packet {
+    /**
+     * In the drawing around the player, or in a work that is still to be done, some blocks for others: everywhere there is one of the first, or wherever just anything would do.
+     * The first of them is the one that was chosen, and the others go along with it, just as they were shown.
+     */
+    public record Swap(@Nullable UUID work, boolean loose, java.util.Map<Block, BlockState> with) implements Net.Packet {
+        /** More shapes than any material has. */
+        public static final int MOST = 64;
+
         @Override
         public void write(FriendlyByteBuf b) {
             b.writeNullable(work, FriendlyByteBuf::writeUUID);
-            b.writeVarInt(Block.getId(from.defaultBlockState())).writeVarInt(Block.getId(to)).writeBoolean(loose);
+            b.writeBoolean(loose).writeByte(with.size());
+            with.forEach((from, to) -> b.writeVarInt(Block.getId(from.defaultBlockState())).writeVarInt(Block.getId(to)));
         }
 
         static Swap read(FriendlyByteBuf b) {
             var work = b.readNullable(FriendlyByteBuf::readUUID);
-            var from = Block.stateById(b.readVarInt()).getBlock();
-            var to = Block.stateById(b.readVarInt());
-            return new Swap(work, b.readBoolean(), from, to);
+            boolean loose = b.readBoolean();
+            var with = new java.util.LinkedHashMap<Block, BlockState>();
+            for (int n = Math.min(b.readUnsignedByte(), MOST); n > 0; n--) {
+                var from = Block.stateById(b.readVarInt()).getBlock();
+                with.put(from, Block.stateById(b.readVarInt()));
+            }
+            return new Swap(work, loose, with);
         }
 
         void handle(ServerPlayer p) {
-            Grimoire.swap(p, work, loose, from, to);
+            Grimoire.swap(p, work, loose, with);
         }
     }
 

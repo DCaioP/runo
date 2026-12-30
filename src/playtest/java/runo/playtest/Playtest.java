@@ -218,6 +218,9 @@ public final class Playtest {
                 var leaf = Class.forName("runo.client.BookScreen").getDeclaredField("last");
                 leaf.setAccessible(true);
                 leaf.set(null, null);
+                var along = Class.forName("runo.client.Kin").getDeclaredField("along");
+                along.setAccessible(true);
+                along.set(null, true);
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e);
             }
@@ -336,6 +339,9 @@ public final class Playtest {
         m.put("choose", ShapeScene::choose);
         m.put("blocks", BlocksScene::run);
         m.put("blocks_words", BlocksScene::words);
+        m.put("family", FamilyScene::run);
+        m.put("family_mods", FamilyScene::mods);
+        m.put("family_words", FamilyScene::words);
         m.put("pace", PaceScene::run);
         m.put("haste", HasteScene::run);
         m.put("queue", QueueScene::run);

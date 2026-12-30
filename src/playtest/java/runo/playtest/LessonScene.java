@@ -373,6 +373,7 @@ final class LessonScene {
                 // The panel in the corner and the list of blocks: how wide each may be before it has to be written too small, or is cut.
                 var most = new java.util.LinkedHashMap<String, Integer>(java.util.Map.of("runo.hud.blocks", 208, "runo.hud.missing", 208, "runo.hud.missing.kinds", 208, "runo.hud.halted", 156, "runo.hud.resume", 156,
                         "runo.bill.loose", 160, "runo.screen.bill.change", 190, "runo.screen.bill.green", 190, "runo.screen.choose.any", 103));
+                most.put("runo.screen.family", 134);
                 most.putAll(java.util.Map.of("runo.hud.cancel", 156, "runo.hud.enqueue", 156, "runo.hud.queue", 100, "runo.hud.queue.kept", 156, "runo.hud.queue.tired", 193, "runo.screen.queue", 103, "runo.screen.queue.all", 85, "runo.screen.queue.next", 110));
                 most.forEach((key, wide) -> {
                     var said = net.minecraft.network.chat.Component.translatable(key, key.contains("missing") || key.contains("halted") ? 100 : "N", 9);
