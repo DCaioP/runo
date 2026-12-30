@@ -201,7 +201,7 @@ final class Choosing {
         search(box.getValue());
         int x0 = on.getGuiLeft() + X, y0 = on.getGuiTop();
         var font = Minecraft.getInstance().font;
-        on.head(g, palette ? tr(plants ? "screen.plants" : "screen.palette") : loose ? tr("screen.choose.any") : tr("screen.choose", from.getName()), Reading.LEFT, 12, palette ? "paint.1" : "paint.13", mx, my);
+        on.head(g, palette ? tr(plants ? "screen.plants" : "screen.palette") : loose ? tr("screen.choose.any") : tr("screen.choose", from.getName()), Reading.LEFT, 12, palette ? "paint.1" : "blocks.0", mx, my);
         int i = 0;
         if (loose) fillers(on, g, x0, y0 + 24, mx, my);
         if (palette) for (; i < Mix.KINDS; i++) {

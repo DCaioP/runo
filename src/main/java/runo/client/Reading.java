@@ -32,10 +32,11 @@ import java.util.Set;
 final class Reading {
     static final int INK = 0xFF3A2417, FAINT = 0xFF8A6A45, RUST = 0xFF8E2A22, LEAF = 0xFF3F6B2A;
     static final int LEFT = 14, RIGHT = 157, WIDE = 117, TALL = 226, SLOT = 18;
-    private static final int TOP = 14, FULL = TALL - 42;
+    /** Where a leaf begins, how much of it is written on, and how much where there is nothing at its foot. */
+    private static final int TOP = 14, FULL = TALL - 42, WHOLE = FULL + 8;
 
     /** One line of a leaf: some of these, and how much room they take. */
-    private record Row(int high, int color, int inset, @Nullable FormattedCharSequence text, @Nullable FormattedCharSequence more, @Nullable String before, List<ItemStack> items, @Nullable CraftingRecipe recipe, boolean ruled, boolean done, boolean goes, @Nullable Runnable go, @Nullable String mark, @Nullable String place) {}
+    private record Row(int high, int color, int inset, @Nullable FormattedCharSequence text, @Nullable String before, List<ItemStack> items, @Nullable CraftingRecipe recipe, boolean ruled, boolean done, boolean goes, @Nullable Runnable go, @Nullable String mark, @Nullable String place) {}
 
     private final Font font = Minecraft.getInstance().font;
     private final List<List<Row>> leaves = new ArrayList<>();
@@ -48,8 +49,8 @@ final class Reading {
     /** The two leaves that are open. */
     int spread;
 
-    /** On a line of the contents: here is where to go on; and this was already tried in the book, though not yet in the world. */
-    static final String NOW = "now", TRIED = "tried";
+    /** On a line that leads somewhere: here is where to go on; this was already tried in the book, though not yet in the world; and, inside a chapter, that there is more over there. */
+    static final String NOW = "now", TRIED = "tried", LEADS = "leads";
     /** Which key the lines being written are about. */
     @Nullable private String keyed;
     /** The name of what is being written, by which it can be found; where each of them is; and the one that somebody came for, and when. */
@@ -221,7 +222,7 @@ final class Reading {
             if (taught && used + 10 * all.size() > FULL && 20 * all.size() < FULL) turn();
             for (int i = 0; i < all.size(); i++) {
                 boolean last = i == all.size() - 1;
-                put(new Row(last ? 10 + Math.max(0, gap - tight) : 10, color, inset, all.get(i), null, i == 0 ? before : null, List.of(), null, ruled && last, false, false, go, keyed, placed), last && i > 0 ? FULL + 4 : FULL); // the last few words do not turn a leaf by themselves
+                put(new Row(last ? 10 + Math.max(0, gap - tight) : 10, color, inset, all.get(i), i == 0 ? before : null, List.of(), null, ruled && last, false, false, go, keyed, placed), last && i > 0 ? FULL + 4 : FULL); // the last few words do not turn a leaf by themselves
                 if (begins && placed != null) places.put(placed, at());
                 begins = false;
             }
@@ -268,7 +269,7 @@ final class Reading {
     }
 
     Reading items(List<ItemStack> all) {
-        for (int i = 0; i < all.size(); i += 6) put(new Row(22, 0, 0, null, null, null, all.subList(i, Math.min(all.size(), i + 6)), null, false, false, false, null, null, null));
+        for (int i = 0; i < all.size(); i += 6) put(new Row(22, 0, 0, null, null, all.subList(i, Math.min(all.size(), i + 6)), null, false, false, false, null, null, null));
         return this;
     }
 
@@ -276,7 +277,7 @@ final class Reading {
     Reading recipe(ResourceLocation item) {
         var r = find(item);
         if (r == null) return text(Component.translatable("runo.screen.guide.norecipe"), FAINT, 6);
-        put(new Row(rows(r) * SLOT + 8, 0, 0, null, null, null, List.of(), r, false, false, false, null, null, null));
+        put(new Row(rows(r) * SLOT + 8, 0, 0, null, null, List.of(), r, false, false, false, null, null, null));
         return this;
     }
 
@@ -295,12 +296,44 @@ final class Reading {
         return r.getResultItem(level == null ? RegistryAccess.EMPTY : level.registryAccess());
     }
 
-    /** A line that leads somewhere, with a small picture in front of it. */
-    Reading link(@Nullable ItemStack icon, Component c, int color, int high, boolean done, @Nullable String mark, @Nullable Runnable go) {
-        int inset = icon == null ? 0 : high > 16 ? 21 : 13;
-        int room = WIDE - inset - (done || mark != null ? 10 : 0);
-        var line = high > 16 ? font.split(c, room) : List.of(c.getVisualOrderText());
-        put(new Row(high, color, inset, line.get(0), line.size() > 1 ? line.get(1) : null, null, icon == null ? List.of() : List.of(icon), null, false, done, true, go, mark, null));
+    /** A line that leads somewhere. */
+    Reading link(Component c, int color, int high, boolean done, @Nullable Runnable go) {
+        put(new Row(high, color, 0, c.getVisualOrderText(), null, List.of(), null, false, done, true, go, null, null));
+        return this;
+    }
+
+    private static Row pictured(@Nullable String name, ItemStack icon, Component c, int color, int high, boolean done, @Nullable String mark, Runnable go) {
+        return new Row(high, color, picture(high) + 3, c.getVisualOrderText(), null, List.of(icon), null, false, done, true, go, mark, name);
+    }
+
+    /** How large the picture before a line that high is. */
+    private static int picture(int high) {
+        return high < 12 ? 10 : 12;
+    }
+
+    /** The name of some lines of the contents, which stand closer together than anything else: all of them have to be seen at once. */
+    Reading group(Component c, int over) {
+        if (over > 0) gap(over);
+        put(new Row(14, RUST, 0, c.getVisualOrderText(), null, List.of(), null, true, false, false, null, null, null), WHOLE);
+        return this;
+    }
+
+    /** A line of the contents, with a small picture in front of it. The name is that of where it leads to. */
+    Reading entry(String name, ItemStack icon, Component c, int high, boolean done, @Nullable String mark, Runnable go) {
+        put(pictured(name, icon, c, INK, high, done, mark, go), WHOLE);
+        return this;
+    }
+
+    /** What is said over lines that lead to other chapters. It does not stay on another leaf than the first of them. */
+    Reading above(Component c) {
+        lines(c, INK, 0, 2, null, false, null);
+        titled = font.split(c, WIDE).size();
+        return this;
+    }
+
+    /** One of those lines. */
+    Reading lead(ItemStack icon, Component c, Runnable go) {
+        put(pictured(null, icon, c, RUST, 11, false, LEADS, go));
         return this;
     }
 
@@ -317,7 +350,7 @@ final class Reading {
 
     Reading gap(int high) {
         used += high;
-        leaves.get(at()).add(new Row(high, 0, 0, null, null, null, List.of(), null, false, false, false, null, null, null));
+        leaves.get(at()).add(new Row(high, 0, 0, null, null, List.of(), null, false, false, false, null, null, null));
         return this;
     }
 
@@ -353,7 +386,7 @@ final class Reading {
                 int w = font.width(c), at = x + WIDE / 2 - w / 2;
                 boolean over = mx >= at - 3 && mx < at + w + 3 && my >= oy + TALL - 20 && my < oy + TALL - 8;
                 g.drawString(font, over ? c.withStyle(net.minecraft.ChatFormatting.UNDERLINE) : c, at, oy + TALL - 18, over ? RUST : FAINT, false);
-            } else {
+            } else if (!index || spread > 0) { // the contents go down to there
                 var no = String.valueOf(n + 1);
                 g.drawString(font, no, x + WIDE / 2 - font.width(no) / 2, oy + TALL - 18, FAINT, false);
             }
@@ -412,38 +445,32 @@ final class Reading {
     private void row(GuiGraphics g, Screen screen, Row r, int x, int y, int mx, int my) {
         boolean over = r.go != null && mx >= x - 1 && mx < x + WIDE && my >= y - 1 && my < y + r.high - 1;
         if (r.goes) {
-            if (over) g.fill(x - 2, y - 2, x + WIDE + 1, y + r.high - 3, 0x208E2A22);
-            else if (NOW.equals(r.mark) && !pen.picking()) g.fill(x - 2, y - 2, x + WIDE + 1, y + r.high - 3, Light.fade(Pen.EMBER, 0.12f + 0.2f * Light.pulse(3, 0)));
-            boolean big = r.high > 16;
-            int ty = y + (big ? 4 : 1);
+            int ty = y + (r.items.isEmpty() || r.high < 12 ? 1 : 2), low = y + Math.min(r.high, 13) - 1;
+            if (over) g.fill(x - 2, y - 1, x + WIDE + 1, low, 0x208E2A22);
+            else if (NOW.equals(r.mark) && !pen.picking()) g.fill(x - 2, y - 1, x + WIDE + 1, low, Light.fade(Pen.EMBER, 0.12f + 0.2f * Light.pulse(3, 0)));
             if (!r.items.isEmpty()) {
-                float k = pen.thing(3) * (big ? 1 : 0.625f), half = big ? 8 : 5;
+                float half = picture(r.high) / 2f, k = pen.thing(3) * half / 8;
                 if (k > 0.02f) {
                     g.pose().pushPose();
-                    g.pose().translate(x + half, y - (big ? 0 : 0.5f) + half, 0);
+                    g.pose().translate(x + half, y - 0.5f + half, 0);
                     g.pose().scale(k, k, 1);
                     g.renderItem(r.items.get(0), -8, -8);
                     g.pose().popPose();
                 }
             }
             int color = over || NOW.equals(r.mark) ? RUST : r.color, wide = font.width(r.text), room = WIDE - r.inset - (r.done || r.mark != null ? 10 : 0);
-            if (r.more != null) {
-                pen.text(r.text, x + r.inset, ty - 5, color);
-                pen.text(r.more, x + r.inset, ty + 5, color);
-            } else {
-                // The languages with the longest words are written a little smaller.
-                float k = pen.picking() ? 1 : Math.min(1, (float) room / wide);
-                g.pose().pushPose();
-                g.pose().translate((x + r.inset) * (1 - k), (ty + 4) * (1 - k), 0);
-                g.pose().scale(k, k, 1);
-                pen.text(r.text, x + r.inset, ty, color);
-                g.flush();
-                g.pose().popPose();
-            }
+            // The languages with the longest words are written a little smaller.
+            float k = pen.picking() ? 1 : Math.min(1, (float) room / wide);
+            g.pose().pushPose();
+            g.pose().translate((x + r.inset) * (1 - k), (ty + 4) * (1 - k), 0);
+            g.pose().scale(k, k, 1);
+            pen.text(r.text, x + r.inset, ty, color);
+            g.flush();
+            g.pose().popPose();
             if (r.done && pen.thing(3) > 0.5f) tick(g, x + WIDE - 9, ty);
             else if (r.mark != null && !pen.picking()) {
-                boolean now = NOW.equals(r.mark);
-                Pen.mark(g, x + WIDE - 5 + (now ? 1.5f * Light.pulse(4, 0) : 0), ty + 4, now ? 6 : 4.5f, now ? Mth.HALF_PI : 0, now ? Light.ARROW : Light.GEM, Light.fade(Pen.AMBER, pen.thing(3)));
+                boolean tried = TRIED.equals(r.mark), now = NOW.equals(r.mark);
+                Pen.mark(g, x + WIDE - 5 + (now || over && !tried ? 1.5f * Light.pulse(4, 0) : 0), ty + 4, now ? 6 : 4.5f, tried ? 0 : Mth.HALF_PI, tried ? Light.GEM : Light.ARROW, Light.fade(tried || now ? Pen.AMBER : RUST, pen.thing(3) * (tried || now || over ? 1 : 0.6f)));
                 Pen.flush(g);
             }
             return;

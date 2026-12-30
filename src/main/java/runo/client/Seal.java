@@ -41,6 +41,6 @@ record Seal(int x, int y, int w, String place) {
 
     /** Which chapter it opens. */
     FormattedCharSequence says() {
-        return Component.translatable("runo.screen.tab.guide").append(": ").append(Component.translatable(place.substring(0, place.lastIndexOf('.')))).withStyle(net.minecraft.ChatFormatting.GOLD).getVisualOrderText();
+        return Component.translatable("runo.screen.tab.guide").append(" › ").append(Component.translatable(place.substring(0, place.lastIndexOf('.')))).withStyle(net.minecraft.ChatFormatting.GOLD).getVisualOrderText();
     }
 }

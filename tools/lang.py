@@ -303,7 +303,7 @@ for k, en, pt in [
 # ---- screens
 for k, en, pt in [
     ('title', 'Grimoire', 'Grimório'), ('tab.pages', 'Pages', 'Páginas'), ('tab.draft', 'Drafts', 'Rascunhos'), ('tab.diary', 'Diary', 'Diário'), ('tab.plans', 'Plans', 'Plantas'), ('tab.guide', 'Guide', 'Guia'), ('tab.language', 'Language', 'Idioma'),
-    ('guide.first', 'First steps', 'Primeiros passos'), ('guide.more', 'To look up', 'Para consultar'), ('guide.index', 'Contents', 'Índice'), ('guide.back', 'Back', 'Voltar'), ('guide.next', 'Next: %s', 'A seguir: %s'), ('guide.norecipe', 'This world has no recipe for it', 'Este mundo não tem receita para isso'),
+    ('guide.index', 'Contents', 'Índice'), ('guide.back', 'Back', 'Voltar'), ('guide.next', 'Next: %s', 'A seguir: %s'), ('guide.norecipe', 'This world has no recipe for it', 'Este mundo não tem receita para isso'),
     ('language.note', 'Only for Runo. The rest of the game stays as it is.', 'Vale só para o Runo. O resto do jogo continua como está.'), ('language.game', 'Same as the game', 'Igual ao do jogo'),
     ('bar', 'Page bars', 'Barras de páginas'),
     ('tools', 'Tools', 'Ferramentas'), ('tools.auto', 'The book picks the right one', 'O livro escolhe a certa'), ('tools.locked', 'Always this one', 'Sempre esta'), ('tools.lock', 'Click the lock to always use this one', 'Clique no cadeado para usar sempre esta'),
@@ -407,14 +407,22 @@ for k, en, pt in [
 ]: w('subtitles.runo.' + k, en, pt)
 
 # ---- the guide: how to do each thing, for whoever has just started. {names} are keys and settings, filled in by the game.
-# t: text, s: a numbered step, h: a small title, r: the recipe of an item, i: items side by side, k: the table of keys
+# t: text, s: a numbered step, h: a small title, l: text with lines under it that lead to other chapters, r: the recipe of an item, i: items side by side, k: the table of keys
 def t(en, pt): return 't', en, pt
 def s(en, pt): return 's', en, pt
 def h(en, pt): return 'h', en, pt
+def l(en, pt, *to): return 'l', en, pt, list(to)
 def r(item): return 'r', item
 def i(*items): return 'i', list(items)
 
 
+# The contents: all of it is on the first two leaves, so that nothing has to be looked for, and this is also the order of the chapters.
+GROUPS = [
+    ('first', 'First steps', 'Primeiros passos', 'start shard book rune energy draw work'),  # to be done in this order
+    ('book', 'What goes in the book', 'O que vai no livro', 'tools fly far faster stock covers'),
+    ('runes', 'Runes', 'Runas', 'measure level path molds pull sculpt shape paint mountain copy'),
+    ('work', 'Work, base and help', 'Obra, base e ajuda', 'queue blocks monolith farm keys trouble'),
+]
 GUIDE = [
     # (id, icon, advancement that ticks it off, English, Portuguese, what is on it)
     ('start', 'apprentice_grimoire', 'apprentice', 'Start here', 'Comece aqui', [
@@ -460,11 +468,7 @@ GUIDE = [
         t('The rune you choose turns into a tool in your hand. Close the book and your hotbar is back.', 'A runa escolhida vira uma ferramenta na sua mão. Feche o livro e a sua barra de itens volta.'),
         t('There are two page bars, so every page fits. {bar} goes to the other one, and so does {sprint} + wheel.', 'São duas barras de páginas, e cabe tudo. {bar} passa para a outra, e {sprint} + roda também.'),
         t('To put a block by hand, aim at one like it and press the {pick}: it goes to your hand, from the bag or from the base. The page brings the rune back.', 'Para colocar um bloco à mão, mire num igual e aperte o {pick}: ele vai para a sua mão, da mochila ou da base. A página traz a runa de volta.'),
-        t('Later, from afar too: the Telurite Spyglass, in Better covers.', 'Mais tarde, de longe também: a Luneta de Telurita, em Capas melhores.'),
-        h('To fly', 'Para voar'),
-        t('A Telurite Plume goes in Tools too, and takes a place there. While the book is open you fly: {jump} twice. In the air it spends {flight} FE per second. When it ends, you come down slowly.',
-          'A Pluma de Telurita também vai em Ferramentas, e ocupa um espaço. Com o livro aberto você voa: {jump} duas vezes. No ar ela gasta {flight} FE por segundo. Quando acaba, você desce devagar.'),
-        r('telurite_plume')]),
+        l('Tools has room for more than tools. Each of these has a chapter of its own:', 'Em Ferramentas cabe mais que ferramenta. Cada coisa tem o seu capítulo:', 'tools', 'fly', 'far', 'faster')]),
     ('energy', 'telurite_shard', None, 'Give it energy', 'Dar energia', [
         t('Every block that is moved costs energy:', 'Cada bloco mexido custa energia:'),
         t('cutting: {cut} FE\nplacing: {place} FE\npainting: {paint} FE\nmoving: {move} FE', 'cortar: {cut} FE\ncolocar: {place} FE\npintar: {paint} FE\nmudar de lugar: {move} FE'),
@@ -488,9 +492,7 @@ GUIDE = [
         t('Stay around. If you go too far, the work waits, and goes on when you come back.', 'Fique por perto. Se você for longe demais, a obra espera e continua quando você voltar.'),
         t('Did not like it? {undo} puts the land back as it was. The blocks come back, the energy does not. {redo} does it again, and is paid again.', 'Não gostou? {undo} devolve a terra como era. Os blocos voltam, a energia não. {redo} faz de novo, e paga de novo.'),
         t('If a block runs out, the work waits, and the corner of the screen says which. Bring more, or press {blocks} and choose another: it goes on by itself, as the same work.', 'Se um bloco acabar, a obra espera, e o canto da tela diz qual. Traga mais, ou aperte {blocks} e escolha outro: ela continua sozinha, como a mesma obra.'),
-        t('While it works, draw the next thing and press {execute}: it goes to the queue, and the book does one after the other, up to {works}. What you draw begins from the land as it is going to be.', 'Enquanto ela anda, desenhe a próxima coisa e aperte {execute}: ela entra na fila, e o livro faz uma depois da outra, até {works}. O que você desenha já parte da terra como ela vai ficar.'),
-        t('{blocks} shows the queue: what each work is going to take, in order, and all of them together. There you change the order and the blocks, or take one out. Nothing is paid before its turn.', '{blocks} mostra a fila: o que cada obra vai gastar, em ordem, e todas juntas. Ali você muda a ordem e os blocos, ou tira uma. Nada é pago antes da vez.'),
-        t('{cancel} cancels the work that is going on, and the next begins. What is left is a drawing again: {execute} goes on with it from where it was.', '{cancel} cancela a obra que está andando, e a próxima começa. O que falta volta a ser desenho: {execute} continua de onde estava.')]),
+        l('Something else to do? Draw it while this one goes on, and press {execute}: it waits its turn. {cancel} cancels the one going on.', 'Tem mais coisa para fazer? Desenhe enquanto esta anda e aperte {execute}: ela espera a vez. {cancel} cancela a que está andando.', 'queue', 'blocks')]),
     # ---- from here on, to look up
     ('keys', 'minecraft:lever', None, 'Keys', 'Teclas', [
         ('k', [('use', 'draw with the tool', 'desenhar com a ferramenta'), ('hit', 'take back, choose or copy', 'subtrair, escolher ou copiar'), ('sneakwheel', 'size of the brush', 'tamanho do pincel'), ('numbers', 'choose the page', 'escolher a página'), ('bar', 'the other page bar', 'a outra barra de páginas'),
@@ -526,7 +528,7 @@ GUIDE = [
         t('It is level from side to side and never too steep to walk. It is worn earth, or the blocks you choose with the {hit} before the first post.', 'Ela é plana de um lado ao outro e nunca íngreme demais para andar. É de terra batida, ou dos blocos que você escolher com o {hit} antes do primeiro poste.'),
         t('{mode} turns it into a bridge or a tunnel, from the first post to the last. A straight bridge stands on piers; the wheel makes it an arch, or lets it hang. A tunnel walls off the water it meets.', '{mode} faz dela uma ponte ou um túnel, do primeiro poste ao último. A ponte reta fica sobre pilares; a roda faz dela um arco, ou a deixa pender. O túnel fecha a água que encontrar.'),
         t('The last two ways of {mode} are the path and the bridge in half steps, like the ramp.', 'Os dois últimos modos do {mode} são o caminho e a ponte em meio degrau, como na ladeira.'),
-        t('{sneak} + {mode} opens the molds: how your ways are made. Paint one from behind, block by block: floor, kerb, rail, roof. The trail lays it from post to post, on the ground, over it or through it.', '{sneak} + {mode} abre os moldes: como os seus caminhos são feitos. Pinte um visto de trás, bloco por bloco: piso, guia, grade, telhado. A trilha repete ele de poste em poste, no chão, por cima ou por dentro.'),
+        l('A road of your own, with kerbs, rails and lamps, is made with a mold:', 'Uma estrada do seu jeito, com guia, grade e lampião, se faz com um molde:', 'molds'),
         r('rune_river'),
         t('Rune of the River: hold the {use} where the river begins and let go where it ends. Before letting go, the wheel changes the depth.', 'Runa do Rio: segure o {use} onde o rio começa e solte onde ele termina. Antes de soltar, a roda muda a profundidade.'),
         t('It wanders as rivers do. To choose the way yourself, press the {hit} while you hold: it bends there and goes on to where you aim.', 'Ele faz curvas sozinho, como rio de verdade. Para escolher o caminho, aperte o {hit} enquanto segura: ele dobra ali e segue até onde você mira.'),
@@ -567,9 +569,7 @@ GUIDE = [
         t('Rune of the Seed: hold the {use} and sweep over bare earth. Grass and wild flowers come up, close together in one place and thin in the next. Each costs its own item, or bone meal.', 'Runa da Semente: segure o {use} e passe a mira na terra nua. Nascem mato e flores do campo, juntos num lugar e ralos no outro. Cada planta custa o item dela, ou farinha de osso.'),
         t('Press the {hit} on a plant to choose it, or {sneak} + {mode} for a list. Saplings keep their distance, so each has room to become a tree. {mode} changes how much is sown.', 'Aperte o {hit} numa planta para escolhê-la, ou {sneak} + {mode} para uma lista. As mudas guardam distância, para cada uma ter espaço de virar árvore. {mode} muda o quanto se semeia.'),
         t('The last two ways of {mode} let out a blade: one cuts what grows, the other whole trees as well. All that falls is yours. Crops, and logs with no leaves, stay where they are.', 'Os dois últimos modos do {mode} soltam uma lâmina: um corta o que cresce, o outro também a árvore inteira. Tudo que cai é seu. Lavoura e tronco sem folha ficam onde estão.'),
-        h('Change what will be placed', 'Trocar o que vai entrar'),
-        t('{blocks} opens the list of blocks of the drawing, with what is missing first. Click one and choose another. The whole drawing changes, and {undo} brings it back.', '{blocks} abre a lista de blocos do desenho, com o que falta primeiro. Clique num deles e escolha outro. O desenho inteiro muda, e {undo} volta atrás.'),
-        t('In green is what you have enough of, in the bag, in your base or from the cut itself. What stays buried takes any earth or rock.', 'Em verde fica o que você tem de sobra, na mochila, na base ou no próprio corte. O que fica enterrado aceita qualquer terra ou pedra.')]),
+        l('You can also use another block in what is already drawn:', 'Também dá para usar outro bloco no que já está desenhado:', 'blocks')]),
     ('mountain', 'rune_mountain', None, 'Mountains and rain', 'Montanhas e chuva', [
         r('rune_mountain'),
         t('Hold the {use} on the ground and look up: a hill rises, with slopes worn by the rain.', 'Segure o {use} no chão e olhe para cima: nasce um morro, com encostas gastas pela chuva.'),
@@ -579,7 +579,7 @@ GUIDE = [
         r('rune_rain'),
         t('Rune of the Rain: hold the {use} over a slope. The water runs together, digs gullies and leaves the earth at the foot, so it costs almost no blocks: they only change place.', 'Runa da Chuva: segure o {use} sobre uma encosta. A água se junta, cava sulcos e larga a terra no pé, então quase não gasta bloco: eles só mudam de lugar.'),
         t('{mode} goes from drizzle to storm. The last one is a landslide: a wall of earth comes down until it lies at a slope. What you built stays dry.', '{mode} vai da garoa à tempestade. O último é o deslizamento: um paredão de terra desce até virar encosta. O que você construiu fica no lugar.')]),
-    ('copy', 'memory_plate', 'remembered', 'Copy and move', 'Copiar e mudar', [
+    ('copy', 'memory_plate', 'remembered', 'Copy, move and save', 'Copiar, mudar, salvar', [
         r('memory_plate'),
         s('Mark the building with the Stake, from the floor to the roof.', 'Marque a construção com a Estaca, do chão ao telhado.'),
         s('With the Memory Plate, the {hit} copies it. {sneak} + {hit} takes it, to move it.', 'Com a Placa de Memória, o {hit} copia. {sneak} + {hit} pega a construção, para mudar de lugar.'),
@@ -591,7 +591,7 @@ GUIDE = [
         t('A copy costs all of its blocks. A move costs only energy.', 'Copiar custa todos os blocos. Mudar custa só energia.'),
         t('Chests, machines and anything that keeps things inside stay where they are.', 'Baús, máquinas e tudo que guarda coisas dentro ficam onde estão.'),
         t('The Plans bookmark saves the building to a file, and opens the ones you download into the schematics folder.', 'O marcador Plantas salva a construção num arquivo e abre as que você baixar na pasta schematics.')]),
-    ('stock', 'link', 'linked', "Your base's stock", 'Estoque da base', [
+    ('stock', 'link', 'linked', 'Base stock: the Link', 'Estoque da base: Elo', [
         r('link'),
         t('The Link ties the book to a chest, or to an Applied Energistics 2 network.', 'O Elo liga o livro a um baú ou a uma rede do Applied Energistics 2.'),
         s('The Link is a page, like the runes: put it on a page bar and choose it.', 'O Elo é uma página, como as runas: ponha numa barra de páginas e escolha ele.'),
@@ -613,13 +613,7 @@ GUIDE = [
         r('grimoire_netherite'),
         t('Netherite: {side2} blocks wide, {speed2} per second, {capacity2} FE.', 'Netherita: {side2} blocos de largura, {speed2} por segundo, {capacity2} FE.'),
         t('The first one: {side0} blocks wide, {speed0} per second, {capacity0} FE.', 'O primeiro: {side0} blocos de largura, {speed0} por segundo, {capacity0} FE.'),
-        r('telurite_hourglass'),
-        t('Telurite Hourglass: each one makes the work {hourglass}% faster. Up to {hourglasses} fit in each free place of Tools, on the Pages leaf, and the Monolith has places like those.', 'Ampulheta de Telurita: cada uma deixa a obra {hourglass}% mais rápida. Cabem até {hourglasses} em cada espaço livre de Ferramentas, na folha Páginas, e o Monólito tem espaços iguais.'),
-        t('There are {places} places, for tools, hourglasses and powers. One tool that does the work of three leaves more of them for hourglasses.', 'São {places} espaços, para ferramentas, ampulhetas e poderes. Uma ferramenta que faz o trabalho de três deixa mais espaço para ampulhetas.'),
-        t('Tools count too: with diamond, netherite and Efficiency the cutting goes faster than with iron. Point at the pace, over the places, to see the reckoning.', 'A ferramenta também conta: com diamante, netherita e Eficiência o corte vai mais rápido que com ferro. Aponte para o ritmo, em cima dos espaços, para ver a conta.'),
-        r('telurite_spyglass'),
-        t('Telurite Spyglass: a power. It takes a place among the tools, and works while it is there. Aim at a block, press the {pick} to have one like it in your hand, and the {use} puts it up to {handreach} blocks away, for the block and {place} FE.', 'Luneta de Telurita: um poder. Ela ocupa um lugar entre as ferramentas e vale enquanto estiver ali. Mire num bloco, aperte o {pick} para ter um igual na mão, e o {use} coloca a até {handreach} blocos de distância, pelo bloco e {place} FE.'),
-        t('From afar the {hit} only takes back what you placed that way, until the book is closed. It breaks nothing else, and opens no door or chest.', 'De longe, o {hit} só tira de volta o que você colocou assim, até o livro fechar. Não quebra mais nada, nem abre porta ou baú.')]),
+        l('What goes inside it counts too:', 'O que vai dentro dele também conta:', 'tools', 'faster', 'far', 'fly')]),
     ('monolith', 'monolith', 'delivered', 'The Monolith', 'O Monólito', [
         r('monolith'),
         t('The Monolith does the big works alone, even when you leave.', 'O Monólito faz as obras grandes sozinho, mesmo quando você sai.'),
@@ -639,22 +633,72 @@ GUIDE = [
         h('No tool can break it', 'Nenhuma ferramenta quebra'), t('Put a better one in Tools. The book does not use a tool that is about to break.', 'Ponha uma melhor em Ferramentas. O livro não usa ferramenta que está quase quebrando.'),
         h('There are already two drafts', 'Já existem dois rascunhos'), t('The book keeps two. Close to one, you go on with it; farther than {near} blocks, another begins. Erase the old ones in Drafts.', 'O livro guarda dois. Perto de um, você continua nele; a mais de {near} blocos, começa outro. Apague os antigos em Rascunhos.'),
         h('Some blocks did not move', 'Alguns blocos não mudaram'), t('Chests, machines and protected land have an owner. The land leaves them alone.', 'Baús, máquinas e terrenos protegidos têm dono. A terra não mexe neles.')]),
+    ('tools', 'minecraft:iron_pickaxe', None, "The book's tools", 'Ferramentas do livro', [
+        s('Put a pickaxe, a shovel and an axe in Tools, on the Pages leaf ({pages}). They break the blocks of your works.', 'Ponha uma picareta, uma pá e um machado em Ferramentas, na folha Páginas ({pages}). São eles que quebram os blocos das suas obras.'),
+        t('The book takes the right one for each block. Click the lock under one of them to always use it.', 'O livro pega a certa para cada bloco. Clique no cadeado embaixo de uma delas para usar sempre ela.'),
+        t('How fast a work cuts is up to the tool: diamond, netherite and Efficiency go faster than iron. They wear down, and the book never uses one that is about to break.', 'Quem manda na velocidade do corte é a ferramenta: diamante, netherita e Eficiência vão mais rápido que ferro. Elas se gastam, e o livro nunca usa uma que está quase quebrando.'),
+        h('In your own hand', 'Na sua mão'),
+        s('With the book open, {tools} goes up from the runes to these tools.', 'Com o livro aberto, {tools} sobe das runas para essas ferramentas.'),
+        s('Choose one with the numbers or the wheel, and break with the {hit}, as always.', 'Escolha uma com os números ou a roda e quebre com o {hit}, como sempre.'),
+        s('{tools} again, and the runes are back.', '{tools} de novo, e as runas voltam.')]),
+    ('fly', 'telurite_plume', None, 'Fly with the Plume', 'Voar com a Pluma', [
+        r('telurite_plume'),
+        s('Put the Plume in Tools, on the Pages leaf ({pages}).', 'Ponha a Pluma em Ferramentas, na folha Páginas ({pages}).'),
+        s('With the book open, press {jump} twice, and you fly. {jump} goes up and {sneak} goes down.', 'Com o livro aberto, aperte {jump} duas vezes e você voa. {jump} sobe e {sneak} desce.'),
+        t('It takes one of the {places} places. In the air it spends {flight} FE per second; on the ground, nothing.', 'Ela ocupa um dos {places} espaços. No ar gasta {flight} FE por segundo; no chão, nada.'),
+        t('If the energy ends, or the book closes, it sets you down slowly. Hold {sneak} to come down faster.', 'Se a energia acabar, ou o livro fechar, ela desce com você devagar. Segure {sneak} para descer mais depressa.')]),
+    ('far', 'telurite_spyglass', None, 'From afar: Spyglass', 'De longe: a Luneta', [
+        r('telurite_spyglass'),
+        s('Put the Spyglass in Tools, on the Pages leaf. It works while it is there.', 'Ponha a Luneta em Ferramentas, na folha Páginas. Ela vale enquanto estiver ali.'),
+        s('Aim at a block and press the {pick}: one like it goes to your hand.', 'Mire num bloco e aperte o {pick}: um igual vai para a sua mão.'),
+        s('Aim far away and press the {use}. It is placed there, up to {handreach} blocks from you, for the block and {place} FE.', 'Mire longe e aperte o {use}. Ele é colocado lá, a até {handreach} blocos de você, pelo preço do bloco e mais {place} FE.'),
+        t('From afar the {hit} only takes back what you placed that way, until the book is closed. It breaks nothing else, and opens no door or chest.', 'De longe, o {hit} só tira de volta o que você colocou assim, até o livro fechar. Não quebra mais nada, nem abre porta ou baú.')]),
+    ('faster', 'telurite_hourglass', None, 'Faster: Hourglasses', 'Acelerar: Ampulhetas', [
+        r('telurite_hourglass'),
+        t('Each hourglass makes the book place, paint and move {hourglass}% faster.', 'Cada ampulheta faz o livro colocar, pintar e mover {hourglass}% mais rápido.'),
+        s('Put them in a free place of Tools, up to {hourglasses} in each. The Monolith has places like those.', 'Ponha num espaço livre de Ferramentas, até {hourglasses} em cada um. O Monólito tem espaços iguais.'),
+        s('The number beside the hourglass, over the places, is how many blocks the book places each second. Point at it to see the reckoning.', 'O número ao lado da ampulheta, em cima dos espaços, é quantos blocos o livro coloca por segundo. Aponte para ele para ver a conta.'),
+        t('There are {places} places, for tools, hourglasses and powers. One tool that does the work of three leaves more of them for hourglasses.', 'São {places} espaços, para ferramentas, ampulhetas e poderes. Uma ferramenta que faz o trabalho de três deixa mais espaço para ampulhetas.'),
+        l('They do not hurry the cutting. There, the tool is what counts:', 'No corte elas não mandam. Ali, o que conta é a ferramenta:', 'tools')]),
+    ('queue', 'minecraft:writable_book', None, 'Queue of works', 'Fila de obras', [
+        t('While a work goes on, draw the next thing and press {execute}: it goes to the queue, and the book does one after the other, up to {works}. What you draw begins from the land as it is going to be.', 'Enquanto uma obra anda, desenhe a próxima coisa e aperte {execute}: ela entra na fila, e o livro faz uma depois da outra, até {works}. O que você desenha já parte da terra como ela vai ficar.'),
+        t('{blocks} shows the queue: what each work is going to take, in order, and all of them together. There you change the order and the blocks, or take one out. Nothing is paid before its turn.', '{blocks} mostra a fila: o que cada obra vai gastar, em ordem, e todas juntas. Ali você muda a ordem e os blocos, ou tira uma. Nada é pago antes da vez.'),
+        t('{cancel} cancels the work that is going on, and the next begins. What is left is a drawing again: {execute} goes on with it from where it was.', '{cancel} cancela a obra que está andando, e a próxima começa. O que falta volta a ser desenho: {execute} continua de onde estava.'),
+        t('A work that runs out of something steps aside and waits, and the next one goes first.', 'A obra que fica sem alguma coisa espera de lado, e a próxima passa na frente.')]),
+    ('blocks', 'minecraft:bricks', None, 'Change the blocks', 'Trocar os blocos', [
+        t('{blocks} opens the list of blocks of the drawing, with what is missing first. Click one and choose another. The whole drawing changes, and {undo} brings it back.', '{blocks} abre a lista de blocos do desenho, com o que falta primeiro. Clique num deles e escolha outro. O desenho inteiro muda, e {undo} volta atrás.'),
+        t('In green is what you have enough of, in the bag, in your base or from the cut itself.', 'Em verde fica o que você tem de sobra, na mochila, na base ou no próprio corte.'),
+        t('If a block runs out in the middle of a work, change it here too, and the work goes on.', 'Se um bloco acabar no meio de uma obra, troque por aqui também, e ela continua.')]),
+    ('molds', 'rune_trail', None, 'Road molds', 'Moldes de estrada', [
+        t('A mold says how your road is made: floor, kerb, rail, lamp, roof. The Trail repeats it from post to post, on the ground, over it or through it.', 'O molde diz como é a sua estrada: piso, guia, grade, lampião, telhado. A Trilha repete ele de poste em poste, no chão, por cima ou por dentro.'),
+        s('Choose the Rune of the Trail and press {sneak} + {mode}. The molds open.', 'Escolha a Runa da Trilha e aperte {sneak} + {mode}. Os moldes abrem.'),
+        s('On the right leaf, click one that is ready, such as the street with lamps.', 'Na folha direita, clique num que já vem pronto, como a rua com lampiões.'),
+        s('Close it. Each click of the {use} on the land sets a post; click the last one again, and {execute} makes the road.', 'Feche. Cada clique do {use} no chão finca um poste; clique de novo no último, e {execute} faz a estrada.'),
+        h('To make your own', 'Para fazer o seu'),
+        s('Click New. The left leaf shows the road from behind, cut across. The line of earth is the floor.', 'Clique em Novo. A folha esquerda mostra a estrada vista de trás, cortada. A linha de terra é o piso.'),
+        s('Choose a block under it and paint: the left button puts, the right one erases, the middle one takes the block that is there.', 'Escolha um bloco embaixo e pinte: o botão esquerdo põe, o direito apaga, o do meio pega o bloco que está ali.'),
+        t('For a lamp every so many blocks, turn the wheel over the length, click one of the slices and paint only that one.', 'Para um lampião a cada tantos blocos, gire a roda em cima do comprimento, clique numa das fatias e pinte só ela.'),
+        t('Or mark with the Stake a road that already stands, and click From the world.', 'Ou marque com a Estaca uma estrada que já existe e clique em Do mundo.')]),
 ]
-FIRST = 7  # how many of them are steps to be done in order
 leaves = []
 for key, icon, adv, en, pt, body in GUIDE:
     b = f'runo.guide.{key}'
     w(b, en, pt)
     out = []
     for n, x in enumerate(body):
-        if x[0] in 'tsh':
+        if x[0] in 'tshl':
             w(f'{b}.{n}', x[1], x[2])
-            out.append({x[0]: f'{b}.{n}'})
+            out.append({x[0]: f'{b}.{n}', **({'to': x[3]} if x[0] == 'l' else {})})
         elif x[0] == 'k':
             for name, a, c in x[1]: w(f'{b}.{name}', a, c)
             out.append({'k': [name for name, _, _ in x[1]]})
         else: out.append({x[0]: x[1]})
-    leaves.append({'id': key, 'icon': icon if ':' in icon else 'runo:' + icon, **({'done': 'runo:' + adv} if adv else {}), 'first': len(leaves) < FIRST, 'body': out})
+    leaves.append({'id': key, 'group': next(g[0] for g in GROUPS if key in g[3].split()), 'icon': icon if ':' in icon else 'runo:' + icon, **({'done': 'runo:' + adv} if adv else {}), 'body': out})
+for g, en, pt, _ in GROUPS: w('runo.screen.guide.' + g, en, pt)
+order = [key for g in GROUPS for key in g[3].split()]
+leaves.sort(key=lambda c: order.index(c['id']))
+assert [c['id'] for c in leaves] == order, 'a chapter that is in the contents and not in the guide'
+assert all(to in order for c in leaves for x in c['body'] for to in x.get('to', [])), 'a line that leads nowhere'
 
 # ---- the lessons, done on the leaf beside those words: one sentence for each thing to do, and one for when it is over
 w('runo.lesson.yours', 'Your turn', 'Sua vez')
@@ -693,6 +737,31 @@ LESSONS = {
              ('They grow again, as long as the nest has air around it.', 'Eles crescem de novo, se o ninho tiver ar em volta.')],
     'covers': [('Press the {hit} to give it a diamond cover.', 'Aperte o {hit} para dar uma capa de diamante a ele.'), ('And now a netherite one.', 'E agora uma de netherita.'),
                ('Everything that was inside is still there.', 'Tudo que estava dentro continua lá.')],
+    'tools': [('{tools}: up from the runes to the tools.', '{tools}: das runas para as ferramentas.'),
+              ('The pickaxe of the book is in your hand. Hold the {hit} on the rocks.', 'A picareta do livro está na sua mão. Segure o {hit} nas pedras.'),
+              ('What you broke is yours, and the pickaxe never left the book.', 'O que você quebrou é seu, e a picareta nem saiu do livro.')],
+    'fly': [('The Plume is in the book. Press {jump} twice, quickly.', 'A Pluma está no livro. Aperte {jump} duas vezes, depressa.'),
+            ('You fly! Hold {jump} to go up to the light.', 'Você voa! Segure {jump} para subir até a luz.'),
+            ('And hold {sneak} to come down.', 'E segure {sneak} para descer.'),
+            ('While the book is open, the sky is yours.', 'Enquanto o livro estiver aberto, o céu é seu.')],
+    'far': [('A block in your hand, and the Spyglass in the book. Press the {use} on the other side of the water.', 'Um bloco na sua mão, e a Luneta no livro. Aperte o {use} do outro lado da água.'),
+            ('It went there by itself! Now the {hit} on it, to take it back.', 'Ele foi sozinho! Agora o {hit} nele, para tirar de volta.'),
+            ('From afar, only what you placed that way comes back.', 'De longe, só volta o que você colocou assim.')],
+    'faster': [('The book lays the same floor again and again. Drag some hourglasses to a free place.', 'O livro faz o mesmo piso, de novo e de novo. Arraste umas ampulhetas para um espaço livre.'),
+               ('Look at the number. Now the others.', 'Olhe o número. Agora as outras.'),
+               ('The same floor, in far less time. They hurry what is placed, painted and moved.', 'O mesmo piso, em bem menos tempo. Elas apressam o que se coloca, pinta e move.')],
+    'queue': [('Two hills. The first is already drawn: press {execute}.', 'Dois morros. O primeiro já está desenhado: aperte {execute}.'),
+              ('While that goes on, hold the {use} and sweep over the other.', 'Enquanto isso anda, segure o {use} e passe por cima do outro.'),
+              ('{execute} again, and this one goes to the queue.', '{execute} de novo, e este vai para a fila.'),
+              ('One after the other, and you wait for neither.', 'Um depois do outro, e você não espera por nenhum.'),
+              ('{blocks} shows the queue. There you change the order, or take one out.', '{blocks} mostra a fila. Ali você muda a ordem, ou tira uma.')],
+    'blocks': [('This wall is drawn, and you have no bricks. Press {blocks}.', 'Este muro está desenhado, e você não tem tijolos. Aperte {blocks}.'),
+               ('Click one that you have enough of, in green.', 'Clique num que você tem de sobra, em verde.'),
+               ('The whole drawing changed, and nothing was paid yet.', 'O desenho inteiro trocou, e nada foi pago ainda.')],
+    'molds': [('A road, seen from behind. Paint the floor with the {hit}, on the lit places.', 'Uma estrada, vista de trás. Pinte o piso com o {hit}, nas casas acesas.'),
+              ('Now choose the fence, beside it, and paint one at the edge.', 'Agora escolha a cerca, ao lado, e pinte uma na beirada.'),
+              ('Hold the {use} at one end of the land and let go at the other.', 'Segure o {use} numa ponta do terreno e solte na outra.'),
+              ('Your mold became a road. You can paint another and try again.', 'O seu molde virou estrada. Dá para pintar outro e tentar de novo.')],
 }
 for key, said in LESSONS.items():
     for n, x in enumerate(said): w(f'runo.lesson.{key}.{n}', *x)

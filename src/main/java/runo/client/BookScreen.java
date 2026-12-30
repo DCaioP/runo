@@ -361,7 +361,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         g.blit(TEX, leftPos + BookMenu.INV_X - 8, topPos + BookMenu.INV_Y - 5, 300, 20, 176, 88, SHEET, SHEET);
         var b = ClientBook.book;
         head(g, tr("screen.bar"), LEFT, 12, "rune.3", null, mx, my);
-        head(g, tr("screen.tools"), RIGHT, 12, "rune.4", b != null && b.lock() < 0 ? tr("screen.tools.auto") : null, mx, my);
+        head(g, tr("screen.tools"), RIGHT, 12, "tools.0", b != null && b.lock() < 0 ? tr("screen.tools.auto") : null, mx, my);
         for (int i = 0; i < BookMenu.OWN; i++) {
             var s = menu.slots.get(i);
             g.blit(TEX, leftPos + s.x - 1, topPos + s.y - 1, 300, 0, 18, 18, SHEET, SHEET);
