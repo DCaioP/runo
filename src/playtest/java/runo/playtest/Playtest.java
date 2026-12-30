@@ -227,6 +227,9 @@ public final class Playtest {
                 var fades = Class.forName("runo.client.Lines").getDeclaredField("fades");
                 fades.setAccessible(true);
                 fades.setBoolean(null, false);
+                var where = Class.forName("runo.client.Masks").getDeclaredField("where");
+                where.setAccessible(true);
+                where.setInt(null, 0);
                 var drop = Class.forName("runo.client.Lines").getDeclaredMethod("drop"); // nor a line that was only half marked
                 drop.setAccessible(true);
                 drop.invoke(null);
@@ -246,6 +249,8 @@ public final class Playtest {
             d.flip = null;
             d.palette.clear();
             d.plants.clear();
+            d.pairs = runo.core.Pairs.NONE;
+            runo.net.Net.to(me(), new runo.net.ToClient.Paired(d.pairs));
             d.molds.clear(); // what the scene before made of them is not what this one begins with
             d.molds.addAll(runo.core.Mold.ready());
             d.mold = -1;
@@ -369,6 +374,9 @@ public final class Playtest {
         m.put("lines_walls", LinesScene::others);
         m.put("lines_lake", LinesScene::lake);
         m.put("gradient", GradientScene::run);
+        m.put("mask", MaskScene::run);
+        m.put("mask_button", MaskScene::beside);
+        m.put("mask_words", MaskScene::words);
         m.put("loft", LoftScene::run);
         m.put("mold", MoldScene::run);
         m.put("chord", ChordScene::run);
