@@ -211,6 +211,13 @@ public final class Playtest {
     static void fresh(Page... bar) {
         game(() -> { // a scene that ended badly may have left something open, and the next would only click on it
             if (MC.screen != null) MC.setScreen(null);
+            try { // and a brush that was made wider would be as wide in the next
+                var sizes = Class.forName("runo.client.Gesture").getDeclaredField("SIZE");
+                sizes.setAccessible(true);
+                ((Map<?, ?>) sizes.get(null)).clear();
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
         });
         server(() -> {
             Works.of(level().getServer()).stopAll(level().getServer(), me().getUUID());
