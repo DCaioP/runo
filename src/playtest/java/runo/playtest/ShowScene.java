@@ -597,7 +597,7 @@ final class ShowScene {
             }, Blocks.GRASS_BLOCK, Blocks.DIRT);
             turn(0, g + 14, -17, 0, g - 6, 6);
         }, () -> {
-            look(0, g - 10, 10, 8);
+            look(0, g - 7, 16, 8);
             rest(16);
             button(USE, true);
             rest(4);

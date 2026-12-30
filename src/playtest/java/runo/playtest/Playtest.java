@@ -124,7 +124,7 @@ public final class Playtest {
     }
 
     private static void world() throws java.io.IOException {
-        boolean wild = WHAT.equals("wild");
+        boolean wild = WHAT.equals("wild"), real = wild || WHAT.equals("tide_ocean");
         var luck = net.minecraftforge.fml.loading.FMLPaths.GAMEDIR.get().resolve("defaultconfigs/runo-server.toml");
         if (wild) {
             Files.createDirectories(luck.getParent());
@@ -135,12 +135,12 @@ public final class Playtest {
             var rules = new GameRules();
             for (var r : List.of(GameRules.RULE_DOMOBSPAWNING, GameRules.RULE_DAYLIGHT, GameRules.RULE_WEATHER_CYCLE, GameRules.RULE_RANDOMTICKING)) if (rules.getRule(r) instanceof GameRules.BooleanValue b) b.set(false, null);
             MC.createWorldOpenFlows().createFreshLevel("playtest " + System.currentTimeMillis(), new LevelSettings("playtest", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT), new WorldOptions(7, false, false),
-                    a -> a.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getHolderOrThrow(wild ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions());
+                    a -> a.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getHolderOrThrow(real ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions());
         });
-        if (!until(wild ? 2400 : 1200, () -> MC.level != null && MC.player != null && MC.screen == null)) throw new IllegalStateException("no world: " + MC.screen);
+        if (!until(real ? 2400 : 1200, () -> MC.level != null && MC.player != null && MC.screen == null)) throw new IllegalStateException("no world: " + MC.screen);
         server(() -> {
             level().setDayTime(4000);
-            if (!wild) Land.build(level());
+            if (!real) Land.build(level());
             me().addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SATURATION, 1_000_000, 0, false, false));
         });
         if (wild) Files.delete(luck);
@@ -398,6 +398,8 @@ public final class Playtest {
         m.put("reap", SeedScene::reap);
         m.put("rain", RainScene::run);
         m.put("tide", TideScene::run);
+        m.put("tide_sea", TideScene::sea);
+        m.put("tide_words", TideScene::words);
         m.put("mirror", MirrorScene::run);
         m.put("bands", BandScene::run);
         m.put("terrace", TerraceScene::run);
@@ -465,6 +467,7 @@ public final class Playtest {
         m.put("soar", WingScene::soar);
         m.put("leak", LeakScene::run);
         if (WHAT.equals("wild")) m.put("wild", NestScene::wild); // alone: it asks for a world with hills and caves of its own
+        if (WHAT.equals("tide_ocean")) m.put("tide_ocean", TideScene::ocean); // alone too: it asks for a sea that nobody made
         if (WHAT.contains("studio")) m.put("studio", StudioScene::run); // pictures for the README, not a test
         if (WHAT.contains("show")) m.put("show", ShowScene::run); // for whoever films the screen: every page at work
         return m;

@@ -95,9 +95,18 @@ final class LessonScene {
 
     /** The top of a column of its land. */
     private static void over(int x, int z) {
+        over(x, z, "high");
+    }
+
+    /** The same, on the face of the water: its bottom may be hidden by the bank in front of it. */
+    private static void afloat(int x, int z) {
+        over(x, z, "pool");
+    }
+
+    private static void over(int x, int z, String what) {
         var l = lesson();
         var p = game(() -> {
-            var high = (int[][]) field(field(l, "land"), "high");
+            var high = (int[][]) field(field(l, "land"), what);
             return (Vector3f) call(l, "where", x + 0.5f, high[x][z] + 0f, z + 0.5f);
         });
         to(p.x, p.y);
@@ -616,13 +625,13 @@ final class LessonScene {
         other(3, 4);
         rest(66);
         shot("field-tide-hint");
-        tried("tide", 12, () -> drag(USE, () -> over(4, 0)));
-        drag(USE, () -> over(4, 0));
+        tried("tide", 12, () -> drag(USE, () -> afloat(4, 4), () -> to(58, 44), () -> to(58, 32)));
+        drag(USE, () -> afloat(4, 4), () -> to(58, 44), () -> to(58, 32));
         rest(20);
         until(200, LessonScene::still);
         rest(66);
         shot("field-dry-hint");
-        tried("dry", 20, () -> drag(USE, () -> over(3, 3)));
+        tried("dry", 20, () -> drag(USE, () -> afloat(4, 4), () -> to(58, 60), () -> to(58, 74)));
         open("pull");
         tried("sprout", 5, () -> drag(USE, () -> over(4, 4), () -> to(58, 50), () -> to(58, 40)));
         other();

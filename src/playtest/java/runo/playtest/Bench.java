@@ -72,6 +72,11 @@ final class Bench {
         Grimoire.act(player, ToServer.Action.FLOAT, 0);
     }
 
+    /** How wide a drawing of this book can be. */
+    int side() {
+        return runo.Config.SIDE[book.is(ModRegistry.GRIMOIRE.get()) ? 0 : book.is(ModRegistry.GRIMOIRE_DIAMOND.get()) ? 1 : 2].get();
+    }
+
     BlockPos abs(int x, int y, int z) {
         return t.absolutePos(new BlockPos(x, y, z));
     }
