@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: with the book itself in the hand, breaking a block by hand began again each time its energy changed, as it does all the time in flight.
+
 ## 1.0.0 for Minecraft 1.20.1 (Forge)
 
 First release.
