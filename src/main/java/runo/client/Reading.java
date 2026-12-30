@@ -74,6 +74,11 @@ final class Reading {
 
         /** Whether the click was for it. */
         boolean click(int x, int y, double mx, double my);
+
+        /** Whether the wheel was for it. */
+        default boolean scroll(int x, int y, double mx, double my, int by) {
+            return false;
+        }
     }
 
     Reading(int spread) {
@@ -587,11 +592,16 @@ final class Reading {
         if (l != null) l.let();
     }
 
-    /** Whether the wheel was for the lesson. */
-    boolean scroll(int by) {
+    /** Whether the wheel was for the lesson, or for what is at the foot of a leaf. */
+    boolean scroll(int ox, int oy, double mx, double my, int by) {
         Lesson.wheeled();
         var l = lesson();
-        return l != null && l.scroll(by);
+        if (l != null && l.scroll(by)) return true;
+        for (int side = 0; side < 2; side++) {
+            var foot = feet.get(spread * 2 + side);
+            if (foot != null && foot.scroll(ox + (side == 0 ? LEFT : RIGHT) + WIDE / 2, oy + TALL - 18, mx, my, by)) return true;
+        }
+        return false;
     }
 
     /** Whether the key was for what is being read: a lesson, or the table that lights up under whatever is pressed. */

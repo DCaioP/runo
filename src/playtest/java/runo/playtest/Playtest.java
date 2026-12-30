@@ -441,6 +441,8 @@ public final class Playtest {
         m.put("fields_b", LessonScene::fieldsB);
         m.put("sounds", SoundScene::run);
         m.put("music", SoundScene::music);
+        m.put("volume", SoundScene::volume);
+        m.put("volume_words", SoundScene::volumeWords);
         m.put("concert", SoundScene::concert);
         m.put("nest", NestScene::run);
         m.put("plume", WingScene::run);

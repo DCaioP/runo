@@ -341,7 +341,7 @@ public final class ClientEvents {
 
         @SubscribeEvent
         public static void sound(PlaySoundEvent e) {
-            if (e.getSound() != null && e.getSound().getLocation().getNamespace().equals(Runo.ID)) e.setSound(Config.SOUNDS.get() ? Chime.heard(e.getSound()) : null);
+            if (e.getSound() != null && e.getSound().getLocation().getNamespace().equals(Runo.ID)) e.setSound(Config.SOUNDS.get() ? Chime.soft(Chime.heard(e.getSound())) : null);
         }
     }
 }

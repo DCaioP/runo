@@ -80,6 +80,7 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - Som: tom de ré; o que toca por cima da música fica em cinco notas (ré, mi, sol, lá, dó), que cabem em todos os acordes dela; o nome RUNO é lá-ré-mi-lá. Som posto no mundo tem de ter um canal só,
   e o jogo só o leva a 16 blocos se `attenuation_distance` não disser outra coisa. Som novo só do cliente não se registra: servidor antigo continua servindo.
   Som que se repete tem várias gravações, numeradas (`grimoire.draw_plain.3`), e quem escolhe é `Chime.another`, nunca uma das duas últimas.
+  Todo som do mod passa por `Chime.heard` (que voz tem) e depois `Chime.soft` (quanto se ouve): o volume do livro e o cansaço do que se repete estão em `Loud`. Som em laço cuida de si no `getVolume`.
 - Música da obra: cada uma são três camadas (`ground`, `pulse`, `glory`) com o mesmo número exato de amostras, e um toque de ordem próprio (`work.start_*`) que cai no primeiro compasso, 1,2 s depois do X.
   A volta e o passo de cada uma estão em `Music.Song` e têm de bater com `tools/sound.py` (a cena `sounds` confere). Nada nela pode ficar meio tom abaixo das cinco notas: `fits` acusa ao gerar.
   A maioria das obras acaba antes de 10 s: o que a distingue tem de estar no primeiro compasso do chão. Uma música lida ocupa uns 12 MB, e o jogo guardaria todas para sempre: `Music` lê só a próxima e solta a que saiu.
