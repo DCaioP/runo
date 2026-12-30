@@ -127,7 +127,7 @@ final class Floating {
                 o.nextFlip = o.h.working() ? 5 : 130 + level.random.nextInt(120);
             }
             boolean near = e == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
-            if (!near && o.out > 0.4f && o.h.open() && e != null && o.age % 14 == 0 && Flight.wanted(1)) level.addParticle(runo.registry.ModRegistry.SPARK.get(), o.at.x + (level.random.nextFloat() - 0.5) * 0.5, o.at.y, o.at.z + (level.random.nextFloat() - 0.5) * 0.5, 0, 0.012, 0);
+            if (!near && o.out > 0.4f && o.h.open() && e != null && o.age % 14 == 0 && !Plumes.fast(e) && Flight.wanted(1)) level.addParticle(runo.registry.ModRegistry.SPARK.get(), o.at.x + (level.random.nextFloat() - 0.5) * 0.5, o.at.y, o.at.z + (level.random.nextFloat() - 0.5) * 0.5, 0, 0.012, 0);
             if (!o.h.floating() && !o.h.inHand() && o.out <= 0 && o.tool.form <= 0) it.remove();
         }
     }
@@ -344,12 +344,12 @@ final class Floating {
             float k = open * out, rise = ease(Mth.lerp(partial, o.riseBefore, o.rise));
             int rgb = o.h.settled() ? 0xFFE9A0 : Light.GOLD;
             float size = mine ? 0.5f : 0.75f;
-            Light.billboard(o.at, size * (0.9f + 0.1f * Light.pulse(2, 0)), 0, Light.DOT, Light.fade(rgb, 0.28f * k));
+            if (Light.soft()) Light.billboard(o.at, size * (0.9f + 0.1f * Light.pulse(2, 0)), 0, Light.DOT, Light.fade(rgb, 0.28f * k));
             if (o.page != null) {
                 var up = o.at.add(0, 0.12 + 0.24 * rise + 0.015 * Math.sin(Light.time() * 2), 0);
                 float flash = (1 - rise) * 0.8f;
                 Light.billboard(up, (mine ? 0.085f : 0.15f) * (0.4f + 0.6f * rise), 0, Light.GLYPH + o.page.ordinal(), Light.fade(Light.PALE, k * Math.min(1, rise * 2)));
-                Light.billboard(up, (mine ? 0.2f + flash * 0.12f : 0.34f + flash * 0.3f), 0, Light.DOT, Light.fade(rgb, k * (0.35f + flash)));
+                if (Light.soft()) Light.billboard(up, (mine ? 0.2f + flash * 0.12f : 0.34f + flash * 0.3f), 0, Light.DOT, Light.fade(rgb, k * (0.35f + flash)));
                 if (flash > 0) Light.billboard(o.at, mine ? 0.1f + 0.2f * rise : 0.25f + 0.6f * rise, 0, Light.RING, Light.fade(rgb, k * flash));
             }
             // A grain of light goes round each hourglass for every one of them that is in that place.
@@ -363,7 +363,7 @@ final class Floating {
                     Light.billboard(at.add(Math.cos(g) * r, Math.sin(g * 2 + i) * r * 0.3, Math.sin(g) * r), mine ? 0.011f : 0.018f, 0, Light.DOT, Light.fade(Light.PALE, 0.85f * k));
                 }
             }
-            if (Plumes.in(o.h)) Light.billboard(plumeAt(o, open, mine), (mine ? 0.17f : 0.3f) * (1 + 0.1f * Light.pulse(1.7, 0)), 0, Light.DOT, Light.fade(Light.GOLD, k * ((o.h.wings() & runo.book.Wings.ALOFT) != 0 ? 0.55f : 0.3f)));
+            if (Light.soft() && Plumes.in(o.h)) Light.billboard(plumeAt(o, open, mine), (mine ? 0.17f : 0.3f) * (1 + 0.1f * Light.pulse(1.7, 0)), 0, Light.DOT, Light.fade(Light.GOLD, k * ((o.h.wings() & runo.book.Wings.ALOFT) != 0 ? 0.55f : 0.3f)));
             // The paid debt leaves a crown of light.
             if (o.h.settled()) for (int i = 0; i < 6; i++) {
                 double g = Light.time() * 0.8 + i * Math.PI / 3;

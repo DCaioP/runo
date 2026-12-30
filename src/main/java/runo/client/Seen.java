@@ -31,7 +31,7 @@ public final class Seen {
     private static final float SIZE = 0.055f;
     /** Somebody who is not doing anything. */
     private static final Tools REST = new Tools();
-    private static HumanoidModel.ArmPose holding;
+    private static HumanoidModel.ArmPose holding, aloft;
     /** Degrees the arm with the book is raised from hanging, while it is drawn. */
     static final float USUAL = 18;
     static float raised = USUAL;
@@ -48,6 +48,9 @@ public final class Seen {
             var arm = right ? model.rightArm : model.leftArm;
             var a = arm(p, right, arm.xRot, arm.yRot, arm.zRot);
             if (a != null) arm.setRotation(a[0], a[1], a[2]);
+        });
+        aloft = HumanoidModel.ArmPose.create("RUNO_ALOFT", false, (model, who, side) -> {
+            if (who instanceof Player p) Poise.limbs(model, p, side);
         });
     }
 
@@ -173,7 +176,17 @@ public final class Seen {
         if (reads(p) > 0) {
             if (right) model.leftArmPose = holding;
             else model.rightArmPose = holding;
+        } else if (Plumes.holds(p)) {
+            var free = right ? model.leftArmPose : model.rightArmPose;
+            if (free != HumanoidModel.ArmPose.EMPTY && free != HumanoidModel.ArmPose.ITEM) return;
+            if (right) model.leftArmPose = aloft;
+            else model.rightArmPose = aloft;
         }
+    }
+
+    /** What the inventory shows is a figure, and stands. */
+    static boolean figure(float partial) {
+        return partial == 1 && Minecraft.getInstance().screen != null;
     }
 
     /**

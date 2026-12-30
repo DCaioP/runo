@@ -383,6 +383,7 @@ public final class Playtest {
         m.put("concert", SoundScene::concert);
         m.put("nest", NestScene::run);
         m.put("plume", WingScene::run);
+        m.put("soar", WingScene::soar);
         m.put("leak", LeakScene::run);
         if (WHAT.equals("wild")) m.put("wild", NestScene::wild); // alone: it asks for a world with hills and caves of its own
         if (WHAT.contains("studio")) m.put("studio", StudioScene::run); // pictures for the README, not a test
