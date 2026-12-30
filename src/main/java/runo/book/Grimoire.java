@@ -652,7 +652,7 @@ public final class Grimoire {
                 var at = BlockPos.of(k);
                 var real = world.real(at.getX(), at.getY(), at.getZ());
                 if (level.isOutsideBuildHeight(at.getY()) || draft.isPinned(k) || Terrain.isOwned(level, at, real)) continue;
-                if (real == e.getValue()) {
+                if (real == e.getValue() && !world.isHollow(at.getX(), at.getY(), at.getZ())) {
                     if (on.cells.containsKey(k)) gone.add(k);
                 } else if (on.get(k) != e.getValue() || on.loose.contains(k) != got.loose.contains(k)) set.put(k, e.getValue(), got.loose.contains(k));
             }
@@ -666,8 +666,10 @@ public final class Grimoire {
         for (var e : to.cells.long2ObjectEntrySet()) if (from.get(e.getLongKey()) != e.getValue() || from.loose.contains(e.getLongKey()) != to.loose.contains(e.getLongKey())) out.put(e.getLongKey(), e.getValue(), to.loose.contains(e.getLongKey()));
         for (var it = from.cells.keySet().iterator(); it.hasNext(); ) {
             long k = it.nextLong();
-            if (!to.cells.containsKey(k)) out.put(k, world.real(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k)), false);
+            int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
+            if (!to.cells.containsKey(k)) out.put(k, world.isHollow(x, y, z) ? BlockMap.HOLLOW : world.real(x, y, z), false);
         }
+        Husk.mend(new View(p.serverLevel(), from, ahead(p)), out);
         return out;
     }
 
@@ -770,12 +772,17 @@ public final class Grimoire {
             at.set(k);
             if (level.isOutsideBuildHeight(at.getY()) || draft.isPinned(k) && moves == null && !erase) continue;
             var real = world.real(at.getX(), at.getY(), at.getZ());
+            if (e.getValue() == BlockMap.HOLLOW) { // nobody touches what is there
+                if (draft.map.get(k) != BlockMap.HOLLOW) set.put(k, BlockMap.HOLLOW, false);
+                continue;
+            }
             if (!erase && Terrain.isOwned(level, at, real)) {
                 owned++;
                 continue;
             }
             boolean pinned = moves != null && (moves.containsKey(k) || e.getValue().isAir());
-            if (real == e.getValue() && !pinned) {
+            // To take away what a work before it leaves empty is to open it, though there is nothing there.
+            if (real == e.getValue() && !pinned && (erase || !world.isHollow(at.getX(), at.getY(), at.getZ()))) {
                 if (draft.map.cells.containsKey(k)) gone.add(k);
             } else if (e.getValue() != draft.map.get(k) || got.loose.contains(k) != draft.map.loose.contains(k)) set.put(k, e.getValue(), got.loose.contains(k));
         }
@@ -794,9 +801,18 @@ public final class Grimoire {
                 return false;
             }
         }
-        if (!erase && draft.map.size() + set.cells.keySet().longStream().filter(k -> !draft.map.cells.containsKey(k)).count() > most) {
-            say(p, Tone.BAD, "too_many", String.format("%,d", most));
-            return false;
+        if (!erase) {
+            int all = draft.map.size(), built = draft.map.built();
+            for (var e : set.cells.long2ObjectEntrySet()) {
+                var old = draft.map.get(e.getLongKey());
+                if (old == null) all++;
+                if (e.getValue() != BlockMap.HOLLOW) built++;
+                if (old != null && old != BlockMap.HOLLOW) built--;
+            }
+            if (built > most || all > (long) most * Husk.MOST) { // what is left empty asks for nothing, but has to be kept in mind all the same
+                say(p, Tone.BAD, built > most ? "too_many" : "too_deep", String.format("%,d", built > most ? most : most * Husk.MOST));
+                return false;
+            }
         }
         var had = new BlockMap();
         var added = new ArrayList<Long>();
@@ -1082,9 +1098,15 @@ public final class Grimoire {
             got.put(e.getLongKey(), Choice.dress(to, was), false);
         }
         if (got.isEmpty()) return;
-        int many = got.size();
         var level = job == null ? p.serverLevel() : p.server.getLevel(job.todo.dim);
-        if (level != null) Joints.again(new View(level, draft.map, Works.of(p.server).layers(p.getUUID(), draft.dim, job)), draft.map, got);
+        if (level != null) {
+            var land = new View(level, draft.map, Works.of(p.server).layers(p.getUUID(), draft.dim, job));
+            // What falls has nothing to lie on there: it stays what it was.
+            if (land.isHollowed()) got.cells.long2ObjectEntrySet().removeIf(e -> Husk.falls(e.getValue()) && land.isHollow(BlockPos.getX(e.getLongKey()), BlockPos.getY(e.getLongKey()) - 1, BlockPos.getZ(e.getLongKey())));
+            if (got.isEmpty()) return;
+            Joints.again(land, draft.map, got);
+        }
+        int many = got.size();
         if (job != null) {
             d.remember(new BookData.Dressed(job.journal, job.dress(got)), Config.UNDO_STEPS.get());
             d.fresh();

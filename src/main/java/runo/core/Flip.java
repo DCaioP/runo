@@ -61,7 +61,7 @@ public record Flip(int x2, int z2, boolean x, boolean z) {
 
     /** What a stroke draws, on every side there is. */
     public static BlockMap draw(Op op, View v, @Nullable Flip f, int side) {
-        return draw(op.a(), op::apply, v, f, side);
+        return draw(op.a(), op::apply, v, f, side, op.hollow(), op.erase());
     }
 
     /**
@@ -69,6 +69,16 @@ public record Flip(int x2, int z2, boolean x, boolean z) {
      * same mountain over there. Where both would draw, each side is of the hand that is on it, so that it is the same on either.
      */
     public static BlockMap draw(BlockPos from, Function<View, BlockMap> hand, View v, @Nullable Flip f, int side) {
+        return draw(from, hand, v, f, side, false, false);
+    }
+
+    private static BlockMap draw(BlockPos from, Function<View, BlockMap> hand, View v, @Nullable Flip f, int side, boolean hollow, boolean erase) {
+        var all = both(from, hand, v, f, side);
+        Husk.fit(v, all, hollow, erase); // only now: what is inside is known once all the sides are there
+        return all;
+    }
+
+    private static BlockMap both(BlockPos from, Function<View, BlockMap> hand, View v, @Nullable Flip f, int side) {
         var own = hand.apply(v);
         if (f == null || !f.x && !f.z || !f.near(from, side)) return own;
         var out = new BlockMap();

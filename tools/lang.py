@@ -175,6 +175,11 @@ w('runo.mode.line.unbroken', 'in one piece', 'inteira')
 w('runo.mode.line.loop', 'closed in a loop', 'fechada em laço')
 w('runo.mode.line.open', 'open again', 'aberta de novo')
 w('runo.hud.full', 'full', 'cheia')
+w('runo.mode.hollow', 'hollow inside', 'oca por dentro')
+w('runo.mode.full', 'full inside', 'cheia por dentro')
+w('runo.hud.hollow', 'hollow', 'oca')
+w('runo.hud.spared', 'hollow: saves %s blocks', 'oca: poupa %s blocos')
+w('runo.hud.husk', 'hold %s: see all the ways, hollow inside too', 'segurar %s: ver todos os modos, também oca')
 w('runo.hud.thick', 'hollow, wall of %s', 'oca, parede de %s')
 w('runo.hud.wide', '%s thick', 'grossura %s')
 w('runo.mode.wind', 'strength %s of %s', 'força %s de %s')
@@ -271,7 +276,7 @@ SAY = {
     'owned': ('What has an owner does not move', 'O que tem dono não se move'),
     'nothing': ('It is already the way this rune would leave it', 'Já está do jeito que essa runa deixaria'),
     'too_wide': ('Too wide for this cover: up to %s × %s', 'Largo demais para esta capa: até %s × %s'),
-    'too_many': ('Too many blocks for this cover: up to %s', 'Blocos demais para esta capa: até %s'),
+    'too_many': ('Too many blocks for this cover: up to %s', 'Blocos demais para esta capa: até %s'), 'too_deep': ('Too big for this cover, even hollow: up to %s places, counting the empty ones', 'Grande demais para esta capa, mesmo oca: até %s lugares, contando os vazios'),
     'some_owned': ('%s blocks have an owner and stay', '%s blocos têm dono e ficam'),
     'cleared': ('Draft erased. Nothing was spent', 'Rascunho apagado. Nada foi gasto'),
     'no_selection': ('Mark an area with the Stake first', 'Marque uma área com a Estaca antes'),
@@ -454,7 +459,7 @@ for k, en, pt in [
 ]: w('subtitles.runo.' + k, en, pt)
 
 # ---- the guide: how to do each thing, for whoever has just started. {names} are keys and settings, filled in by the game.
-# t: text, s: a numbered step, h: a small title, l: text with lines under it that lead to other chapters, r: the recipe of an item, i: items side by side, k: the table of keys
+# t: text, s: a numbered step, h: a small title, l: text with lines under it that lead to other chapters, r: the recipe of an item, i: items side by side, k: the table of keys, o: a hill that is cut through
 def t(en, pt): return 't', en, pt
 def s(en, pt): return 's', en, pt
 def h(en, pt): return 'h', en, pt
@@ -568,6 +573,7 @@ GUIDE = [
         t('Rune of the Plain: hold the {use} and sweep. Everything goes to the height of the first block.', 'Runa da Planície: segure o {use} e passe a mira. Tudo vai para a altura do primeiro bloco.'),
         t('{mode} turns it to terraces, as rice is grown on: the hill goes in steps of 2, 3, 4 or 6 blocks, counted from the first one you touch. The Moss by slope then lays stone on their walls.', '{mode} passa para terraços, como os de plantar arroz: o morro fica em degraus de 2, 3, 4 ou 6 blocos, contados do primeiro que você toca. O Musgo por inclinação depois põe pedra nas paredes.'),
         t('Two more ways hold it to one side: only cut takes the bumps off and leaves the hollows, only fill does the opposite.', 'Outros dois modos só mexem de um lado: só cortar tira os calombos e deixa os buracos, só encher faz o contrário.'),
+        l('To fill a valley and leave it hollow inside:', 'Para encher um vale e deixar oco por dentro:', 'mountain'),
         r('rune_wind'),
         t('Rune of the Wind: hold the {use} over steps and edges. The longer you hold, the smoother it gets.', 'Runa do Vento: segure o {use} sobre degraus e quinas. Quanto mais tempo, mais liso fica.'),
         t('{mode} makes it stronger, {sneak} + {mode} softer. At full strength a small hill comes out nearly flat.', '{mode} deixa mais forte, {sneak} + {mode} mais fraco. Na força máxima, um morro pequeno fica quase plano.')]),
@@ -606,7 +612,8 @@ GUIDE = [
         r('rune_well'),
         t('Rune of the Well: the same, inwards. Good for cellars, wells and tunnels.', 'Runa do Poço: igual, para dentro. Boa para porões, poços e túneis.'),
         t('{mode} chooses between the brush and the whole face: then all that is flush with the block you grab moves together, a wall or a terrace. What would move is lit.', '{mode} escolhe entre o pincel e a face inteira: aí tudo que está no mesmo plano do bloco que você pegar anda junto, uma parede ou um patamar. O que vai andar fica aceso.'),
-        t('A click without pulling does the last measure again: raise one wall by five, then just click on the others. The Rune of the Mountain does it too.', 'Um clique sem puxar repete a última medida: erga uma parede em cinco e depois só clique nas outras. A Runa da Montanha também faz isso.')]),
+        t('A click without pulling does the last measure again: raise one wall by five, then just click on the others. The Rune of the Mountain does it too.', 'Um clique sem puxar repete a última medida: erga uma parede em cinco e depois só clique nas outras. A Runa da Montanha também faz isso.'),
+        l('To raise something hollow inside, and save blocks:', 'Para erguer algo oco por dentro, e poupar blocos:', 'mountain')]),
     ('sculpt', 'rune_pebble', None, 'Sculpt', 'Lapidar', [
         r('rune_pebble'),
         t('Rune of the Pebble: hold the {use} over corners and edges, and they get round.', 'Runa do Seixo: segure o {use} em cantos e quinas, e eles ficam arredondados.'),
@@ -659,6 +666,10 @@ GUIDE = [
         t('{mode} gives it another shape: a range, which goes from your left to your right; a mesa, flat on top with walls around; a dune, long on your side and steep on the other; or a crater, a rim with a bowl in it.', '{mode} dá outra forma: serra, que vai da sua esquerda à sua direita; mesa, plana em cima e com paredão em volta; duna, comprida do seu lado e íngreme do outro; ou cratera, uma borda com um buraco no meio.'),
         t('{sneak} + wheel, before you begin, changes how wide it is.', '{sneak} + roda, antes de começar, muda a largura.'),
         t('A mountain takes a lot of earth. Read the bill first.', 'Montanha pede muita terra. Leia a conta antes.'),
+        h('Hollow inside', 'Oca por dentro'),
+        t('To save blocks, hold {mode}: at the end of the list it becomes hollow. Only a skin two blocks thick is put, closed on every side, and the bill says how many blocks you save. The Sprout does it too, and the Plain where it fills.', 'Para poupar blocos, segure {mode}: no fim da lista ela passa a ser oca por dentro. Só uma casca de dois blocos é posta, fechada por todos os lados, e a conta diz quantos blocos você poupa. O Broto também faz isso, e a Planície onde ela enche.'),
+        ('o', 'hollow'),
+        t('Once built, it is a cave like any other: dig in, and the room is yours. It is dark in there, so put up some torches, or monsters will move in.', 'Depois de pronta, é uma caverna como outra qualquer: cave, e o espaço é seu. Lá dentro é escuro, então ponha umas tochas, ou os monstros se mudam para lá.'),
         r('rune_rain'),
         t('Rune of the Rain: hold the {use} over a slope. The water runs together, digs gullies and leaves the earth at the foot, so it costs almost no blocks: they only change place.', 'Runa da Chuva: segure o {use} sobre uma encosta. A água se junta, cava sulcos e larga a terra no pé, então quase não gasta bloco: eles só mudam de lugar.'),
         t('{mode} goes from drizzle to storm. The last one is a landslide: a wall of earth comes down until it lies at a slope. What you built stays dry.', '{mode} vai da garoa à tempestade. O último é o deslizamento: um paredão de terra desce até virar encosta. O que você construiu fica no lugar.')]),

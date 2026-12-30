@@ -364,7 +364,7 @@ save(Image.fromarray((sheet * [255, 255, 255, 255]).round().astype(np.uint8)), '
 
 
 # ---- how a rune can work, one picture for each way: little cubes seen from a corner, 32 x 32, eight to a row, in the order of runo.client.Modes
-STUFF = dict(g=(118, 172, 72), e=(134, 96, 67), s=(139, 139, 147), t=(98, 98, 108), m=(255, 200, 76), r=(226, 78, 58), b=(104, 186, 246), w=(58, 118, 214), n=(240, 246, 252), o=(168, 122, 74), v=(74, 128, 52), p=(214, 160, 214), c=(201, 104, 63))
+STUFF = dict(g=(118, 172, 72), e=(134, 96, 67), s=(139, 139, 147), t=(98, 98, 108), m=(255, 200, 76), r=(226, 78, 58), b=(104, 186, 246), w=(58, 118, 214), n=(240, 246, 252), o=(168, 122, 74), v=(74, 128, 52), p=(214, 160, 214), c=(201, 104, 63), d=(62, 50, 78))
 
 
 def cubes(at, big=7):
@@ -381,7 +381,20 @@ def cubes(at, big=7):
 
 def heights(f, top='g', under='e', side=7): return {(x, y, z): top if y == h - 1 else under for x in range(side) for z in range(side) for h in [max(1, round(f(x - (side - 1) / 2, z - (side - 1) / 2)))] for y in range(h)}
 def solid(f, k='s', high=7): return {(x, y, z): k for x in range(7) for y in range(high) for z in range(7) if f(x - 3, y, z - 3)}
+def hill(x, z): return max(1, round(6.6 * math.sqrt(max(0, 1 - ((x - 3) ** 2 + (z - 3) ** 2) / 12.5))))
 def bump(h, w=9.0): return lambda x, z: 1 + h * math.exp(-(x * x + z * z) / w)
+
+
+def opened(core):
+    """A hill with a quarter of it cut away, to see what there is inside."""
+    at = {}
+    for x, z, y in ((x, z, y) for x in range(7) for z in range(7) for y in range(hill(x, z)) if y == 0 or x < 4 or z < 4):
+        top, cut = y == hill(x, z) - 1, x == 3 and z >= 3 or z == 3 and x >= 3
+        skin = top or min(hill(x + a, z + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))) <= y
+        if y == 0: at[x, y, z] = 'g' if top else 'e' if core else 'd'
+        elif skin: at[x, y, z] = 'm' if cut else 'g' if top else 'e' if core else 'd'
+        elif core: at[x, y, z] = 'e'
+    return at
 
 
 WALL = {(x, y, z): 's' for x in range(7) for y in range(5) for z in (2, 3)}
@@ -438,6 +451,7 @@ MODES = {
     'blend': {**heights(lambda x, z: 1), **{(x, 0, z): 'esn'[min(2, max(0, int((x + (x * 5 + z * 3) % 3 * .8 - .8) * 3 / 7)))] for x in range(7) for z in (2, 3, 4)}},
     'mixed': {**heights(lambda x, z: 1), **{(x, 0, z): 'esn'[(x * 3 + z * 5 + x * z) % 3] for x in range(7) for z in (2, 3, 4)}},
     'sheet': {(x, round((6 - z) * .8), z): 'm' if z in (0, 6) else 's' for x in range(7) for z in range(7)},
+    'hollow': opened(False), 'full': opened(True),
 }
 known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
 assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'

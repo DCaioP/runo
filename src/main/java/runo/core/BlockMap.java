@@ -27,12 +27,45 @@ public final class BlockMap {
     public static final BlockState AIR = Blocks.AIR.defaultBlockState();
     /** Where water, or lava, has to go. What becomes of the place is plain air; the other kind of air only says that somebody meant it. */
     public static final BlockState DRY = Blocks.CAVE_AIR.defaultBlockState();
+    /** The inside of what was raised with nothing in it: nobody puts anything there, and whatever is there stays. To the hand that draws over it, it is solid all the same; see {@link Husk}. */
+    public static final BlockState HOLLOW = Blocks.VOID_AIR.defaultBlockState();
 
     public final Long2ObjectOpenHashMap<BlockState> cells = new Long2ObjectOpenHashMap<>();
     public final LongOpenHashSet loose = new LongOpenHashSet();
+    /** Whether any of it may be {@link #HOLLOW}: most drawings have none, and need not be gone through to know. */
+    private boolean hollowed;
 
     public int size() {
         return cells.size();
+    }
+
+    public boolean isHollowed() {
+        return hollowed;
+    }
+
+    /** How many of its places are left empty on purpose. */
+    public int hollows() {
+        int n = 0;
+        if (hollowed) for (var s : cells.values()) if (s == HOLLOW) n++;
+        return n;
+    }
+
+    /** Whether there is nothing to do in any of its places. */
+    public boolean isIdle() {
+        if (!hollowed) return cells.isEmpty();
+        for (var s : cells.values()) if (s != HOLLOW) return false;
+        return true;
+    }
+
+    /** How many of its places there is something to do in. */
+    public int built() {
+        return size() - hollows();
+    }
+
+    /** Everything of another one, without what is known of its loose cells. */
+    public void lay(BlockMap m) {
+        cells.putAll(m.cells);
+        hollowed |= m.hollowed;
     }
 
     public boolean isEmpty() {
@@ -46,6 +79,7 @@ public final class BlockMap {
 
     public void put(long pos, BlockState state, boolean isLoose) {
         cells.put(pos, state);
+        hollowed |= state == HOLLOW;
         if (isLoose) loose.add(pos);
         else loose.remove(pos);
     }
@@ -62,11 +96,12 @@ public final class BlockMap {
     public void clear() {
         cells.clear();
         loose.clear();
+        hollowed = false;
     }
 
     public BlockMap copy() {
         var m = new BlockMap();
-        m.cells.putAll(cells);
+        m.lay(this);
         m.loose.addAll(loose);
         return m;
     }
@@ -138,7 +173,7 @@ public final class BlockMap {
         long[] pos = tag.getLongArray("pos");
         int[] ids = tag.getIntArray("ids");
         for (int i = 0; i < Math.min(pos.length, ids.length); i++)
-            if (ids[i] >= 0 && ids[i] < palette.length) m.cells.put(pos[i], palette[ids[i]]);
+            if (ids[i] >= 0 && ids[i] < palette.length) m.put(pos[i], palette[ids[i]], false);
         for (long p : tag.getLongArray("loose")) if (m.cells.containsKey(p)) m.loose.add(p);
         return m;
     }

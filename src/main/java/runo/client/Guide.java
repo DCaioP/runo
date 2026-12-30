@@ -207,6 +207,7 @@ final class Guide {
                 }
                 case "r" -> r.recipe(Runo.id(what.getAsString()));
                 case "i" -> r.items(stacks(ids(what.getAsJsonArray())));
+                case "o" -> r.section();
                 case "k" -> {
                     var keys = what.getAsJsonArray();
                     for (int i = 0; i < keys.size(); i++) {

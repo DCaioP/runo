@@ -641,7 +641,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 var b = d.map.bounds();
                 boolean here = ClientBook.bills != null && ClientBook.bills.slot() == i;
                 where = !d.here() ? tr("screen.draft.elsewhere") : here ? tr("screen.draft.here") : tr("screen.draft.away", (int) runo.core.Draft.distance(b, mc.player.blockPosition()));
-                text(g, tr("screen.plans.size", b.getXSpan(), b.getZSpan(), b.getYSpan(), Hud.number(d.map.size())), LEFT, y + 11, FAINT);
+                text(g, tr("screen.plans.size", b.getXSpan(), b.getZSpan(), b.getYSpan(), Hud.number(d.map.built())), LEFT, y + 11, FAINT);
                 word(LEFT, y + 22, tr("screen.erase"), () -> true, () -> ClientBook.act(Action.FORGET, slot));
             }
             text(g, where, LEFT + WIDE - font.width(where), y, d.map.isEmpty() ? FAINT : LEAF);

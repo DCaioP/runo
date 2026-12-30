@@ -110,6 +110,8 @@ public final class Job {
     public final Map<Skip, Integer> skipped = new EnumMap<>(Skip.class);
 
     private long[] cuts, fills;
+    /** Places it leaves as they are, inside of what it raises: they stay in what is to be done, for whoever draws over it, and nobody goes there. */
+    private int hollows;
     /** What is still to be put that nothing else can stand in for, by its line on the bill: what is buried must not use it up. */
     private final it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<Item> exact = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<>();
     private int cutAt, fillAt;
@@ -135,12 +137,12 @@ public final class Job {
     private int clock;
 
     public Job(UUID owner, String ownerName, @Nullable BlockPos monolith, Draft todo, boolean undo, Map<BlockState, Item> swaps) {
-        this(UUID.randomUUID(), owner, ownerName, monolith, todo, undo, swaps, Gratis.NONE, todo.map.size(), new Journal(todo.dim));
+        this(UUID.randomUUID(), owner, ownerName, monolith, todo, undo, swaps, Gratis.NONE, todo.map.built(), new Journal(todo.dim));
     }
 
     /** What takes back what that one tells of, or, with {@code undo} off, does it again after it was taken back. */
     public Job(UUID owner, String ownerName, Draft todo, boolean undo, Journal of) {
-        this(UUID.randomUUID(), owner, ownerName, null, todo, undo, of.gave, undo ? of.free.back() : Gratis.NONE, todo.map.size(), new Journal(todo.dim));
+        this(UUID.randomUUID(), owner, ownerName, null, todo, undo, of.gave, undo ? of.free.back() : Gratis.NONE, todo.map.built(), new Journal(todo.dim));
     }
 
     /** The same work, which had stopped, going on with what was left of it: what it did before counts, and is taken back together with the rest. */
@@ -175,6 +177,10 @@ public final class Job {
         for (var e : todo.map.cells.long2ObjectEntrySet()) {
             long p = e.getLongKey();
             if (todo.isPinned(p)) continue;
+            if (e.getValue() == BlockMap.HOLLOW) {
+                hollows++;
+                continue;
+            }
             (e.getValue() == BlockMap.DRY ? dry : e.getValue().isAir() ? c : f).add(p);
             if (!e.getValue().isAir() && !todo.map.loose.contains(p)) exact.addTo(Bill.line(e.getValue()), Cost.of(e.getValue()).item().getCount());
         }
@@ -254,7 +260,7 @@ public final class Job {
     }
 
     public int remaining() {
-        return todo.map.size() + air.size();
+        return todo.map.size() - hollows + air.size();
     }
 
     public boolean isDone() {
@@ -283,7 +289,7 @@ public final class Job {
             all.add(ChunkPos.asLong(BlockPos.of(h.src)));
         }
         for (int i = fillAt; i < fills.length; i++) all.add(ChunkPos.asLong(BlockPos.getX(fills[i]) >> 4, BlockPos.getZ(fills[i]) >> 4));
-        for (long p : todo.map.cells.keySet()) all.add(ChunkPos.asLong(BlockPos.getX(p) >> 4, BlockPos.getZ(p) >> 4)); // what has to be dried
+        for (var e : todo.map.cells.long2ObjectEntrySet()) if (e.getValue() != BlockMap.HOLLOW) all.add(ChunkPos.asLong(BlockPos.getX(e.getLongKey()) >> 4, BlockPos.getZ(e.getLongKey()) >> 4)); // what has to be dried
         return new LongArrayList(all);
     }
 

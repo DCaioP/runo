@@ -120,12 +120,12 @@ final class Mesh implements AutoCloseable {
                 for (int x = x0; x < x0 + 16; x++) {
                     int column = z - z0 << 4 | x - x0;
                     var want = map.get(BlockPos.asLong(x, y, z));
-                    if (want == null) {
+                    if (want == null || want == BlockMap.HOLLOW) {
                         run[column] = 0;
                         continue;
                     }
                     at.set(x, y, z);
-                    var there = loose ? BlockMap.AIR : land.get(x, y, z);
+                    var there = loose ? BlockMap.AIR : land.seen(x, y, z);
                     boolean solid = !loose && gone[spot(x - x0, y - y0, z - z0)];
                     run[column] = solid ? run[column] + 1 : 0;
                     if (want.isAir()) {
@@ -165,7 +165,7 @@ final class Mesh implements AutoCloseable {
 
     private static boolean leaves(View land, BlockMap map, int x, int y, int z) {
         var want = map.get(BlockPos.asLong(x, y, z));
-        return want != null && want.isAir() && hollow(want, land.get(x, y, z));
+        return want != null && want.isAir() && want != BlockMap.HOLLOW && hollow(want, land.seen(x, y, z));
     }
 
     /** Of the section being made and one place more around it: whether it becomes a part of a hole. */
@@ -202,7 +202,7 @@ final class Mesh implements AutoCloseable {
     private boolean hidden(View land, BlockMap map, BlockPos at, Direction d) {
         int x = at.getX() + d.getStepX(), y = at.getY() + d.getStepY(), z = at.getZ() + d.getStepZ();
         var next = map.get(BlockPos.asLong(x, y, z));
-        if (next != null) return next.canOcclude();
+        if (next != null) return next == BlockMap.HOLLOW || next.canOcclude(); // nobody sees the inside of what is hollow
         return !loose && land.get(x, y, z).canOcclude();
     }
 

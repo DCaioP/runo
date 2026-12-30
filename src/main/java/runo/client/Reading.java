@@ -273,6 +273,15 @@ final class Reading {
         return this;
     }
 
+    /** On the line that is not of words, but a small picture that moves. */
+    private static final String SECTION = "section";
+
+    /** A hill that is hollow inside, cut through. */
+    Reading section() {
+        put(new Row(Section.HIGH + 4, 0, 0, null, null, List.of(), null, false, false, false, null, SECTION, null));
+        return this;
+    }
+
     /** How to make something, as this world makes it. */
     Reading recipe(ResourceLocation item) {
         var r = find(item);
@@ -492,6 +501,7 @@ final class Reading {
         }
         for (int i = 0; i < r.items.size(); i++) item(g, screen, r.items.get(i), x + i * 19, y, mx, my);
         if (r.recipe != null) recipe(g, screen, r.recipe, x, y, mx, my);
+        if (SECTION.equals(r.mark)) Section.draw(g, x, y, WIDE, pen.thing(4));
     }
 
     /** What is done is done. */

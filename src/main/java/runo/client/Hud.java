@@ -275,6 +275,7 @@ final class Hud {
         if (p == Page.WIND) how = how.copy().append(" · ").append(Component.translatable("runo.mode.wind", Gesture.wind, runo.core.HeightMath.STRONGEST));
         if (p == Page.MOUNTAIN) how = Component.translatable("runo.mode.mountain." + Gesture.heap).append(" · ").append(how);
         if (p == Page.PLAIN && Gesture.plain > 0) how = Modes.of(p).get(Gesture.plain).name().copy().append(" · ").append(how);
+        if (Gesture.hollow(p)) how = how.copy().append(" · ").append(Component.translatable("runo.hud.hollow"));
         if (p == Page.MOSS && Gesture.moss > 0) how = Component.translatable("runo.mode.moss." + Gesture.moss).append(" · ").append(how);
         if (p == Page.PLUMB && Gesture.fold > 0) how = Component.translatable("runo.mode.plumb." + Gesture.fold);
         else if (Gesture.mirror(mc.player.blockPosition()) != null && (p.op != null || p == Page.PLATE)) { // as a picture: a word would not always have room
@@ -333,7 +334,7 @@ final class Hud {
             int by = Gesture.stretched();
             if (by != 0) c = c.copy().append(Component.literal("  " + (by > 0 ? "+" : "") + by).withStyle(ChatFormatting.LIGHT_PURPLE));
         } else if (p == Page.TIDE) c = Gesture.tide == null ? null : tide(Gesture.tide);
-        else if (p.pulls() && Gesture.dragging()) c = Component.translatable("runo.hud.pull", (p == Page.WELL ? "-" : "+") + Gesture.amount());
+        else if (p.pulls() && Gesture.dragging()) c = Component.translatable("runo.hud.pull", (p == Page.WELL ? "-" : "+") + Gesture.amount()).append(spared());
         else if (p == Page.PLUMB && Gesture.fold > 0) {
             var f = Gesture.folded();
             c = Component.translatable(Gesture.unfolds(f) ? "runo.hud.mirror.off" : f != null ? "runo.hud.mirror.set" : "runo.mode.plumb." + Gesture.fold);
@@ -381,6 +382,7 @@ final class Hud {
         } else if (p == Page.PLAIN && aim != null) {
             c = Component.literal("y " + (Gesture.dragging() && Gesture.start() != null ? Gesture.start() : aim.getBlockPos()).getY());
             if (Gesture.plain > 0) c = Modes.of(p).get(Gesture.plain).name().copy().append(Component.literal("  ").append(c).withStyle(ChatFormatting.GRAY));
+            c = c.copy().append(spared());
         }
         else if (p == Page.MOSS && aim != null) c = switch (Gesture.moss) {
             case runo.core.Op.BY_HEIGHT -> Component.translatable("runo.mode.moss.1").append(Component.literal("  y " + Gesture.range[0] + " – " + Gesture.range[1]).withStyle(ChatFormatting.GRAY));
@@ -424,6 +426,11 @@ final class Hud {
                 g.renderItemDecorations(mc.font, one, w / 2 - kinds.size() * 9 + i * 18, h / 2 + 24);
             }
         }
+    }
+
+    /** How many blocks what is about to be drawn does without, for being hollow. */
+    private static Component spared() {
+        return Gesture.spared == 0 ? Component.empty() : Component.literal("  ").append(Component.translatable("runo.hud.spared", number(Gesture.spared))).withStyle(ChatFormatting.GREEN);
     }
 
     /** What a click does without pulling. */
@@ -548,9 +555,11 @@ final class Hud {
         var few = Component.translatable("runo.hud.blocks.few", key(Keys.BLOCKS));
         var cuts = Component.translatable("runo.bill.cuts", number(b.cuts()));
         var fills = Component.translatable("runo.bill.fills", number(b.fills()));
-        int pw = least = Math.max(least, bad ? wide(f, w, missing, rows, list, lacks) : 108), x = w - pw - 6;
+        int spared = ClientBook.drafts[b.slot()].spared();
+        var saves = Component.translatable("runo.hud.spared", number(spared));
+        int pw = least = Math.max(Math.max(least, spared == 0 ? 0 : Math.min(f.width(saves) + 22, w / 3)), bad ? wide(f, w, missing, rows, list, lacks) : 108), x = w - pw - 6;
         boolean oneRow = f.width(go) + f.width(drop) + 18 <= pw, side = f.width(cuts) + f.width(fills) + 38 <= pw;
-        int ph = (free ? 9 : 28) + (side ? 11 : 22) + (b.moves() > 0 ? 10 : 0) + (bad ? 31 + rows * ROW + (more > 0 ? 9 : 0) : free && b.lines().isEmpty() ? 0 : 10) + (oneRow ? 14 : 24), y = Math.max(4, foot - ph);
+        int ph = (free ? 9 : 28) + (side ? 11 : 22) + (b.moves() > 0 ? 10 : 0) + (spared > 0 ? 10 : 0) + (bad ? 31 + rows * ROW + (more > 0 ? 9 : 0) : free && b.lines().isEmpty() ? 0 : 10) + (oneRow ? 14 : 24), y = Math.max(4, foot - ph);
         if (!paint) return ph;
         billTop = y;
         panel(g, x, y, pw, ph);
@@ -574,6 +583,12 @@ final class Hud {
         if (b.moves() > 0) {
             square(g, x + 6, cy, 0xFFB893DC);
             g.drawString(f, Component.translatable("runo.bill.moves", number(b.moves())), x + 16, cy, 0xEFE0BD, false);
+            cy += 10;
+        }
+        if (spared > 0) { // a square with nothing in it
+            square(g, x + 6, cy, 0xFF9BE07A);
+            g.fill(x + 8, cy + 2, x + 11, cy + 5, 0xFF241810);
+            fit(g, f, saves, x + 16, cy, pw - 22, 1, 0x9BE07A);
             cy += 10;
         }
         if (free) {
@@ -861,7 +876,7 @@ final class Hud {
         if (p == Page.PEBBLE) rows.addAll(f.split(Component.translatable("runo.hud.sculpt", key(Keys.MODE)), room));
         if (p == Page.SPROUT || p == Page.WELL) rows.addAll(f.split(Component.translatable(Gesture.whole(p) ? "runo.hud.brush" : "runo.hud.whole", key(Keys.MODE)), room));
         if (p == Page.WIND) rows.addAll(f.split(Component.translatable("runo.hud.strength", key(Keys.MODE), capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
-        if (Modes.of(p).size() > 1) rows.addAll(f.split(Component.translatable("runo.hud.modes", key(Keys.MODE)), room));
+        if (Modes.of(p).size() > 1) rows.addAll(f.split(Component.translatable(Gesture.raises(p) ? "runo.hud.husk" : "runo.hud.modes", key(Keys.MODE)), room));
         if (p != null && p.op != null && some) rows.addAll(f.split(Component.translatable("runo.hud.rub", capital(key(Minecraft.getInstance().options.keyAttack))), room));
         rows.addAll(f.split(Component.translatable("runo.hud.undo", key(Keys.UNDO)).append("  ").append(Component.translatable("runo.hud.redo", Words.redo())), room));
         rows.addAll(f.split(Component.translatable("runo.hud.close", key(Keys.BOOK)), room));

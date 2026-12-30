@@ -485,13 +485,19 @@
     "t": "runo.guide.level.3"
    },
    {
+    "l": "runo.guide.level.4",
+    "to": [
+     "mountain"
+    ]
+   },
+   {
     "r": "rune_wind"
    },
    {
-    "t": "runo.guide.level.5"
+    "t": "runo.guide.level.6"
    },
    {
-    "t": "runo.guide.level.6"
+    "t": "runo.guide.level.7"
    }
   ]
  },
@@ -655,6 +661,12 @@
    },
    {
     "t": "runo.guide.pull.5"
+   },
+   {
+    "l": "runo.guide.pull.6",
+    "to": [
+     "mountain"
+    ]
    }
   ]
  },
@@ -852,13 +864,25 @@
     "t": "runo.guide.mountain.4"
    },
    {
-    "r": "rune_rain"
+    "h": "runo.guide.mountain.5"
    },
    {
     "t": "runo.guide.mountain.6"
    },
    {
-    "t": "runo.guide.mountain.7"
+    "o": "hollow"
+   },
+   {
+    "t": "runo.guide.mountain.8"
+   },
+   {
+    "r": "rune_rain"
+   },
+   {
+    "t": "runo.guide.mountain.10"
+   },
+   {
+    "t": "runo.guide.mountain.11"
    }
   ]
  },

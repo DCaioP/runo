@@ -27,7 +27,7 @@ import java.util.List;
  * @param amount blocks to pull or push, how high each step of a terrace is, strength of the wind, height of a mountain or of a shape, depth of a river, what the pebble does
  * @param radius brush radius, when there is no selection around {@code a}; how thick a shape is, 0 when it is full
  * @param mode   which of the ways of the rune, for those with many: the {@link Shape.Kind} of the compass
- * @param alt    the rune's second mode
+ * @param alt    the rune's second mode; for the plain and the mountain, whether what they raise is {@link #hollow}
  * @param path   the points a trail goes through, or a line or a wall of the compass, from {@code a} to {@code b}; for a river, those between them
  * @param erase  takes back what is drawn under the brush, instead of drawing
  * @param only   paint nothing but this kind of block; for the moss
@@ -55,6 +55,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     public static final int MIXED = 0, BY_HEIGHT = 1, BY_SLOPE = 2, ONLY = 3, FADE = 4;
     /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
     public static final int POLISH = 0, CARVE = 1, GROW = 2, CHIP = 3;
+    /** Way of the sprout: what it pulls out has nothing inside. */
+    public static final int HOLLOW = 1;
     public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PATH = 24;
 
     public Op {
@@ -176,6 +178,15 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     /** The second mode of sprout and well: not what the brush covers, but the whole face, everything flush with the block that was grabbed. */
     public boolean whole() {
         return alt && (type == Type.SPROUT || type == Type.WELL);
+    }
+
+    /** Whether what it raises is only a skin, with nothing inside: see {@link Husk}. */
+    public boolean hollow() {
+        return !erase && switch (type) {
+            case PLAIN, MOUNTAIN -> alt;
+            case SPROUT -> mode == HOLLOW;
+            default -> false;
+        };
     }
 
     /** Inside the selection the whole selection is worked; anywhere else, the brush. */

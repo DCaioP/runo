@@ -291,7 +291,7 @@ final class Agenda {
         g.renderItem(new ItemStack(ModRegistry.PAGES.get(Page.STAKE).get()), x - 1, y + 1);
         var where = !d.here() ? tr("screen.draft.elsewhere") : here ? tr("screen.draft.here") : tr("screen.draft.away", (int) Draft.distance(d.map.bounds(), Minecraft.getInstance().player.blockPosition()));
         Hud.fit(g, font, tr("screen.draft.slot", draft + 1).copy().append(": ").append(where), x + 20, y + 1, UP - 23, 0.8f, here ? Reading.LEAF : Reading.FAINT);
-        Hud.fit(g, font, tr("hud.blocks.few", Hud.number(d.map.size())), x + 20, y + 11, OUT - 22, 0.65f, Reading.FAINT);
+        Hud.fit(g, font, tr("hud.blocks.few", Hud.number(d.map.built())), x + 20, y + 11, OUT - 22, 0.65f, Reading.FAINT);
         int i = (y - on.getGuiTop() - TOP) / ROW;
         boolean put = here && (button(on, i, 0, mx, my) || button(on, i, 1, mx, my));
         if (here) arrow(g, x + UP, y + 8, true, true, put);

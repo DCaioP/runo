@@ -77,6 +77,17 @@ final class Side {
         return out;
     }
 
+    /** Only the line around it, and also through what is in front of it. */
+    void ring(int rgb, float shown) {
+        Light.through(() -> {
+            for (var l : rim) {
+                float thick = (float) Math.min(0.4, Math.max(0.05, Light.far(l[0]) * 0.0045));
+                Light.line(l[0], l[1], thick * 4, Light.fade(rgb, 0.45f * shown));
+                Light.line(l[0], l[1], thick, Light.fade(Light.PALE, shown));
+            }
+        });
+    }
+
     /** @param by how far it has been moved, along its own direction */
     void draw(double by, boolean held, float shown) {
         var go = Vec3.atLowerCornerOf(face.getNormal()).scale(by);

@@ -41,7 +41,7 @@ public final class Draft {
     }
 
     public boolean isEmpty() {
-        return map.isEmpty();
+        return map.isIdle();
     }
 
     public boolean isPinned(long pos) {
@@ -105,7 +105,7 @@ public final class Draft {
         if (id == null) return null;
         var d = new Draft(ResourceKey.create(Registries.DIMENSION, id));
         var m = BlockMap.load(blocks, t);
-        d.map.cells.putAll(m.cells);
+        d.map.lay(m);
         d.map.loose.addAll(m.loose);
         d.mountain = t.getInt("mountain");
         d.rune = t.contains("rune") ? t.getInt("rune") : -1;

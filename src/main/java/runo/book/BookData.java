@@ -213,7 +213,7 @@ public final class BookData {
     public record Halt(Job job, Draft rest) {
         /** How much of it is done, from 0 to 100. */
         public int done() {
-            return Math.max(0, job.total - rest.map.size()) * 100 / job.total;
+            return Math.max(0, job.total - rest.map.built()) * 100 / job.total;
         }
     }
 

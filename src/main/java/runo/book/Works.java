@@ -362,9 +362,9 @@ public final class Works extends SavedData {
                 alone.add(j);
                 continue;
             }
-            int had = job.todo.map.size();
+            int had = job.todo.map.built();
             job.todo.lay(j.todo);
-            job.total += job.todo.map.size() - had;
+            job.total += job.todo.map.built() - had;
             Grimoire.joined(server, j);
         }
         for (var j : alone) Grimoire.stopped(server, j, w, false);
