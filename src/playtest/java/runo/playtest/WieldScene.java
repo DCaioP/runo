@@ -128,9 +128,14 @@ final class WieldScene {
         long[][] ticks = new long[2][3]; // by a pick of one's own and by the one of the book; on the ground, by the plume, by another flight
         for (int how = 0; how < 3; how++) {
             if (how == 1) {
-                tap(jump);
-                tap(jump);
-                check("up they go", until(10, () -> game(() -> MC.player.getAbilities().flying)), "no");
+                rest(10);
+                int tries = 0; // the game wants the two within seven ticks of its own, and with a heavy shader one tap may last longer than that
+                do {
+                    tap(jump);
+                    tap(jump);
+                } while (!until(10, () -> game(() -> MC.player.getAbilities().flying)) && ++tries < 4);
+                Runo.LOG.info("[playtest] aloft after {} tries that failed; may fly: {}, on the ground: {}", tries, game(() -> MC.player.getAbilities().mayfly), game(() -> MC.player.onGround()));
+                check("up they go", game(() -> MC.player.getAbilities().flying), "no");
                 rest(30);
             }
             if (how == 2) {
