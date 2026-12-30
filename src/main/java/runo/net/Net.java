@@ -60,6 +60,8 @@ public final class Net {
         client(ToClient.Stone.class, ToClient.Stone::read);
         server(ToServer.Lift.class, ToServer.Lift::read, ToServer.Lift::handle);
         client(ToClient.Lines.class, ToClient.Lines::read);
+        server(ToServer.Pair.class, ToServer.Pair::read, ToServer.Pair::handle);
+        client(ToClient.Paired.class, ToClient.Paired::read);
     }
 
     private static <T extends Packet> void server(Class<T> type, Function<FriendlyByteBuf, T> read, BiConsumer<T, ServerPlayer> handle) {

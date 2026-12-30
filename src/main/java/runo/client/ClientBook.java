@@ -155,6 +155,9 @@ public final class ClientBook {
             molds.addAll(c.all());
             molded = c.used();
         }
+        else if (m instanceof ToClient.Paired c) {
+            pairs = c.pairs();
+        }
     }
 
     static void say(Component text, ToClient.Tone tone) {
@@ -296,6 +299,7 @@ public final class ClientBook {
         planMesh.clear();
         molds.clear();
         molded = -1;
+        pairs = runo.core.Pairs.NONE;
         Gesture.forget();
         Lines.forget();
         Floating.HOLDERS.clear();
@@ -426,6 +430,9 @@ public final class ClientBook {
     static boolean has(Page p) {
         return book != null && book.pages().stream().anyMatch(s -> Page.of(s) == p);
     }
+
+    /** Which block the moss puts in the place of which. */
+    static runo.core.Pairs pairs = runo.core.Pairs.NONE;
 
     /** What the page in use works with: blocks, or plants for the seed. */
     static java.util.List<net.minecraft.world.level.block.state.BlockState> mix() {

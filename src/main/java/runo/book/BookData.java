@@ -58,6 +58,8 @@ public final class BookData {
     /** How the ways of the trail are made, and which of them is in use: -1 for none, when it is made of the blocks that were picked. */
     public final List<Mold> molds = new ArrayList<>(Mold.ready());
     public int mold = -1;
+    /** Which block the moss puts in the place of which. */
+    public runo.core.Pairs pairs = runo.core.Pairs.NONE;
     public final Draft[] drafts = new Draft[DRAFTS];
     private final Runnable dirty;
     /** The draft as it was when the gesture that goes on began. */
@@ -209,6 +211,9 @@ public final class BookData {
     /** Other blocks in a work that is still to be done, and those that were asked for before. */
     public record Dressed(Journal journal, BlockMap had) {}
 
+    /** What the runes worked with before something was picked or let go. It is only there until the next stroke: later on nobody means that any more. */
+    public record Picked(List<BlockState> palette, List<BlockState> plants, runo.core.Pairs pairs) {}
+
     /** A work that was cancelled, and what was left of it, which is a draft again. It can go on, and is still the same work. */
     public record Halt(Job job, Draft rest) {
         /** How much of it is done, from 0 to 100. */
@@ -227,7 +232,23 @@ public final class BookData {
         dirty.run();
     }
 
+    public Picked picked() {
+        return new Picked(List.copyOf(palette), List.copyOf(plants), pairs);
+    }
+
+    /** Puts what the runes work with as it was then, and gives how it was until now. */
+    Picked put(Picked was) {
+        var now = picked();
+        palette.clear();
+        palette.addAll(was.palette);
+        plants.clear();
+        plants.addAll(was.plants);
+        pairs = was.pairs;
+        return now;
+    }
+
     public void remember(Object step, int max) {
+        if (!(step instanceof Picked)) undo.removeIf(u -> u instanceof Picked);
         undo.push(step);
         while (undo.size() > max) undo.removeLast();
     }
@@ -381,6 +402,7 @@ public final class BookData {
         var sown = new ListTag();
         plants.forEach(s -> sown.add(NbtUtils.writeBlockState(s)));
         t.put("plants", sown);
+        if (!pairs.to().isEmpty()) t.put("pairs", pairs.save());
         var cast = new ListTag();
         molds.forEach(m -> cast.add(m.save()));
         t.put("molds", cast);
@@ -416,6 +438,7 @@ public final class BookData {
         d.flipDim = t.getString("flipDim");
         for (Tag x : t.getList("palette", Tag.TAG_COMPOUND)) if (d.palette.size() < Mix.MOST) d.palette.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
         for (Tag x : t.getList("plants", Tag.TAG_COMPOUND)) if (d.plants.size() < Mix.MOST) d.plants.add(NbtUtils.readBlockState(blocks, (CompoundTag) x));
+        d.pairs = runo.core.Pairs.load(blocks, t.getCompound("pairs")); // and none, in a book from before there were any
         if (t.contains("molds")) { // a book from before there were any has those that every book begins with
             d.molds.clear();
             for (Tag x : t.getList("molds", Tag.TAG_COMPOUND)) if (d.molds.size() < Mold.MOST) d.molds.add(Mold.load(blocks, (CompoundTag) x));

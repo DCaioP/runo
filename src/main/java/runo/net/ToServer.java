@@ -2,6 +2,7 @@ package runo.net;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
@@ -48,6 +49,8 @@ public final class ToServer {
         REDO,
         /** The mold the trail is made by, or -1. */
         MOLD,
+        /** Paint only what has a pair, or again whatever there is; with -1, forget them all. */
+        PAIRS,
         /** Give up the work that is going on: what is left of it is a drawing again. */
         CANCEL,
         /** The same of everything there is to be done. */
@@ -272,6 +275,24 @@ public final class ToServer {
 
         void handle(ServerPlayer p) {
             Grimoire.weigh(p, block, by);
+        }
+    }
+
+    /** What becomes of a block where the moss goes over it: another one, some of the mix for air, or nothing at all. */
+    public record Pair(Block from, @Nullable Block to) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeVarInt(BuiltInRegistries.BLOCK.getId(from)).writeVarInt(to == null ? -1 : BuiltInRegistries.BLOCK.getId(to));
+        }
+
+        static Pair read(FriendlyByteBuf b) {
+            var from = BuiltInRegistries.BLOCK.byId(b.readVarInt());
+            int to = b.readVarInt();
+            return new Pair(from, to < 0 ? null : BuiltInRegistries.BLOCK.byId(to));
+        }
+
+        void handle(ServerPlayer p) {
+            Grimoire.pair(p, from, to);
         }
     }
 

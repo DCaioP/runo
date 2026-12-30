@@ -247,6 +247,18 @@ public final class ToClient {
         }
     }
 
+    /** Which block the moss puts in the place of which. */
+    public record Paired(runo.core.Pairs pairs) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            pairs.write(b);
+        }
+
+        static Paired read(FriendlyByteBuf b) {
+            return new Paired(runo.core.Pairs.read(b));
+        }
+    }
+
     /** How somebody's grimoire looks from outside. {@code wield} is the place of the tool that is in the hand instead of a rune, or -1. */
     public record Holder(int entity, boolean floating, boolean open, boolean inHand, int cover, ItemStack page, int wield, List<ItemStack> tools, int wings, List<BlockState> palette, boolean tied, boolean working, boolean settled) implements Net.Packet {
         @Override

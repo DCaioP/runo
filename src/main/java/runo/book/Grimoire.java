@@ -183,6 +183,7 @@ public final class Grimoire {
         for (int i = 0; i < BookData.DRAFTS; i++) sendDraft(p, d, i);
         sendPlan(p, d);
         Net.to(p, new ToClient.Molds(List.copyOf(d.molds), d.mold));
+        Net.to(p, new ToClient.Paired(d.pairs));
     }
 
     private static void sendBook(ServerPlayer p, BookData d, ItemStack book) {
@@ -556,6 +557,7 @@ public final class Grimoire {
             case ORDER -> order(p, d);
             case LOCK -> d.lock(arg);
             case PALETTE_CLEAR -> {
+                if (!d.mix().isEmpty()) d.remember(d.picked(), Config.UNDO_STEPS.get());
                 d.mix().clear();
                 d.changed();
             }
@@ -564,6 +566,7 @@ public final class Grimoire {
                 d.changed();
                 say(p, Tone.PLAIN, "unlinked");
             }
+            case PAIRS -> pairs(p, d, arg < 0 ? Pairs.NONE : d.pairs.turned(arg > 0));
             case MOLD -> {
                 d.mold = arg >= 0 && arg < d.molds.size() ? arg : -1;
                 d.changed();
@@ -615,8 +618,8 @@ public final class Grimoire {
         }
         int radius = op.whole() ? (Config.SIDE[cover(p)].get() - 1) / 2 : op.radius(); // a whole face is as wide as the cover allows
         var b = op.type() == Op.Type.TIDE ? op.a().east(Config.SIDE[cover(p)].get() - 1) : op.b(); // so is a lake
-        op = new Op(op.type(), op.a(), b, op.face(), op.amount(), radius, op.mode(), op.alt(), sel, op.type() == Op.Type.SEED ? d.plants : d.palette, false, op.path(), op.only(), op.mold(), op.line());
-        if (op.type() == Op.Type.MOSS && d.palette.isEmpty()) {
+        op = new Op(op.type(), op.a(), b, op.face(), op.amount(), radius, op.mode(), op.alt(), sel, op.type() == Op.Type.SEED ? d.plants : d.palette, false, op.path(), op.only(), op.mold(), op.line(), op.type() == Op.Type.MOSS ? op.mask().with(d.pairs, Relatives.of(p.server)) : Mask.NONE);
+        if (op.type() == Op.Type.MOSS && d.palette.isEmpty() && !d.pairs.alone()) {
             say(p, Tone.BAD, "no_palette");
             return;
         }
@@ -1040,10 +1043,33 @@ public final class Grimoire {
             say(p, Tone.BAD, d.current() == Page.SEED ? "bad_plant" : "bad_palette");
             return;
         }
+        putBack(p, d);
+        d.remember(d.picked(), Config.UNDO_STEPS.get());
         if (Mix.pick(list, s)) say(p, Tone.GOOD, "picked", s.getBlock().getName());
         else say(p, Tone.PLAIN, "unpicked", s.getBlock().getName());
         d.changed();
         sound(p, ModRegistry.SOUND_DRAW, 0.5f, 1.4f);
+    }
+
+    /** That block becomes the other one, or some of the mix, wherever the moss goes over it; with none it stays as it is again. */
+    public static void pair(ServerPlayer p, net.minecraft.world.level.block.Block from, @Nullable net.minecraft.world.level.block.Block to) {
+        var d = BookStore.of(p);
+        if (find(p).isEmpty() || !d.has(Page.MOSS)) return;
+        if (to != null && (from == to || !(to == Pairs.MIX ? Pairs.can(from.defaultBlockState()) : Pairs.can(from.defaultBlockState(), to.defaultBlockState())))) {
+            say(p, Tone.BAD, "bad_palette");
+            return;
+        }
+        pairs(p, d, d.pairs.with(from, to));
+    }
+
+    private static void pairs(ServerPlayer p, BookData d, Pairs now) {
+        if (now.equals(d.pairs)) return;
+        putBack(p, d);
+        d.remember(d.picked(), Config.UNDO_STEPS.get());
+        d.pairs = now;
+        d.changed();
+        Net.to(p, new ToClient.Paired(now));
+        sound(p, ModRegistry.SOUND_DRAW, 0.5f, now.on() ? 1.4f : 1);
     }
 
     /** More of that block in the mix it is in, or less. */
@@ -1551,6 +1577,13 @@ public final class Grimoire {
             sendDraft(p, d, slot);
             sound(p, ModRegistry.SOUND_DRAW, 0.5f, back ? 0.7f : 1);
             say(p, Tone.PLAIN, back ? "stroke_undone" : "stroke_redone");
+        } else if (step instanceof BookData.Picked s) {
+            from.pop();
+            to.push(d.put(s));
+            d.changed();
+            Net.to(p, new ToClient.Paired(d.pairs));
+            sound(p, ModRegistry.SOUND_DRAW, 0.5f, back ? 0.7f : 1);
+            say(p, Tone.PLAIN, back ? "pick_undone" : "pick_redone");
         } else if (step instanceof BookData.Dressed s) {
             from.pop();
             var job = mine.stream().filter(j -> j.journal == s.journal()).findFirst().orElse(null);
