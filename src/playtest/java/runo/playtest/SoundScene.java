@@ -156,6 +156,7 @@ final class SoundScene {
 
     /** Everything as loud as it can be, but what is not of the mod; and from here on it is written down. */
     private static void listen() {
+        wide = false; // the scene that begins has the brush as it comes
         game(() -> {
             for (var s : SoundSource.values()) WAS.put(s, MC.options.getSoundSourceOptionInstance(s).get());
             for (var s : SoundSource.values()) MC.options.getSoundSourceOptionInstance(s).set(s == SoundSource.MUSIC || s == SoundSource.AMBIENT ? 0.0 : 1.0);
@@ -460,7 +461,7 @@ final class SoundScene {
         until(40, () -> drawn() > 60);
     }
 
-    /** Whether the brush was already made wide. */
+    /** Whether the brush of this scene already has its size. */
     private static boolean wide;
 
     // ---- the music, and how it changes
@@ -477,7 +478,7 @@ final class SoundScene {
 
         // Six works, and between them each is undone, which is a work too.
         var all = new ArrayList<String>();
-        server(() -> speed(1, 60)); // as fast as they come, these would be undone before there is a tune to hear, and then there is none
+        server(() -> speed(1, 60));
         for (int i = 0; i < 6; i++) {
             earth();
             hill();
@@ -503,9 +504,13 @@ final class SoundScene {
             rest(50);
             if (i % 2 == 0) {
                 HEARD.clear();
+                server(() -> speed(1, 15)); // what is taken back is cut, and with these tools it would be over before there is a tune to hear, and then there is none
                 tap(code("key.runo.undo"));
-                if (until(80, () -> played().size() == 3)) all.add(song(played().get(0)));
+                check("and undone, it has its own", until(80, () -> played().size() == 3), played());
+                if (played().size() == 3) all.add(song(played().get(0)));
+                server(() -> speed(1, 400));
                 finish(1200);
+                server(() -> speed(1, 60));
                 rest(50);
             }
         }
