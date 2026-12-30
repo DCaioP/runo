@@ -34,11 +34,14 @@ public final class Bill {
     private double saved;
 
     public static Bill of(ServerLevel level, Draft draft, Rack rack, Player actor) {
-        return of(level, draft, rack, actor, Layers.NONE);
+        return of(level, draft, rack, actor, Layers.NONE, Gratis.NONE);
     }
 
-    /** @param before what will have been done by then: the bill is of what is left to do on that land, and what they cut is no longer there to be cut */
-    public static Bill of(ServerLevel level, Draft draft, Rack rack, Player actor, Layers before) {
+    /**
+     * @param before what will have been done by then: the bill is of what is left to do on that land, and what they cut is no longer there to be cut
+     * @param free   where it asks for nothing. When that is everywhere the blocks are told all the same, for whoever wants to see them or to choose others
+     */
+    public static Bill of(ServerLevel level, Draft draft, Rack rack, Player actor, Layers before, Gratis free) {
         var b = new Bill();
         var view = new View(level, null, before);
         var drops = new HashMap<BlockState, Object2IntMap<Item>>();
@@ -68,20 +71,20 @@ public final class Bill {
             }
             boolean cut = !Terrain.isOpen(there) || want.isAir() && !there.isAir() && there.getFluidState().isEmpty();
             if (cut) {
-                var tool = tools.computeIfAbsent(there, s -> java.util.Optional.ofNullable(rack.pick(s))).orElse(null);
+                boolean gives = !free.cuts(p);
+                var tool = tools.computeIfAbsent(there, s -> java.util.Optional.ofNullable(rack.pick(s))).orElse(gives ? null : ItemStack.EMPTY);
                 if (Terrain.isOwned(level, at, there) || tool == null) {
                     b.blocked++;
                     continue;
                 }
-                var d = drops.computeIfAbsent(there, s -> guess(level, at.immutable(), s, actor, tool));
-                for (var x : d.object2IntEntrySet()) b.yield.mergeInt(x.getKey(), x.getIntValue(), Integer::sum);
+                if (gives) for (var x : drops.computeIfAbsent(there, s -> guess(level, at.immutable(), s, actor, tool)).object2IntEntrySet()) b.yield.mergeInt(x.getKey(), x.getIntValue(), Integer::sum);
                 b.cuts++;
             }
             if (want.isAir()) {
                 if (!cut) continue;
                 b.energy += Config.CUT.get();
                 b.bare++;
-                b.saved += 1 - 1 / bites.computeIfAbsent(there, s -> s.getDestroySpeed(level, at) == 0 ? 1 : Rack.bite(tools.get(s).orElse(ItemStack.EMPTY), s));
+                if (!free.cuts(p)) b.saved += 1 - 1 / bites.computeIfAbsent(there, s -> s.getDestroySpeed(level, at) == 0 ? 1 : Rack.bite(tools.get(s).orElse(ItemStack.EMPTY), s));
                 continue;
             }
             var price = Cost.of(want);
@@ -91,7 +94,7 @@ public final class Bill {
             }
             b.energy += cut ? Config.PAINT.get() : Config.PLACE.get();
             b.fills++;
-            if (price.free()) continue;
+            if (price.free() || !free.all() && free.puts(p)) continue;
             if (draft.map.loose.contains(p)) b.loose++;
             else if (Cost.isBorrowed(price.item())) b.need.put(price.item().getItem(), 1);
             else {
@@ -100,6 +103,7 @@ public final class Bill {
                 if (payer == net.minecraft.world.item.Items.BONE_MEAL && payer != price.item().getItem()) b.grown.addTo(price.item().getItem(), 1);
             }
         }
+        if (free.all()) b.energy = 0;
         return b;
     }
 

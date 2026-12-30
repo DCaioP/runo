@@ -30,6 +30,7 @@ import org.jetbrains.annotations.Nullable;
 import runo.Config;
 import runo.book.BookData;
 import runo.book.BookStore;
+import runo.book.Grimoire;
 import runo.book.Page;
 import runo.book.Works;
 import runo.compat.Networks;
@@ -223,7 +224,8 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         var stocks = stocks(actor, level);
         var rack = rack();
         if (!rack.hasTools()) rack = BookStore.of(level.getServer()).get(job.owner).rack();
-        return new Worker(level, actor, new Stock.Of(stocks), new MonolithPower(stocks), rack, worldPosition.above(2), tempo());
+        boolean free = actor == online && Grimoire.free(online); // while its owner is there in creative; for anybody else, and once they are gone, it charges
+        return new Worker(level, actor, new Stock.Of(stocks), free ? Power.FREE : new MonolithPower(stocks), rack, worldPosition.above(2), tempo(), free);
     }
 
     private final class MonolithPower implements Power {

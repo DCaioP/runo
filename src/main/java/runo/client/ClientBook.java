@@ -307,6 +307,11 @@ public final class ClientBook {
         return book != null && book.open();
     }
 
+    /** In creative the book asks for nothing: the runes are lent, and there is no bill. */
+    static boolean free() {
+        return book != null && book.free();
+    }
+
     @Nullable
     static Page page() {
         return !open() || book.bare() || book.wield() != Rack.HAND ? null : Page.of(book.pages().get(book.page()));
@@ -335,7 +340,7 @@ public final class ClientBook {
 
     /** Up to the tools, at the one of the last time, or down again to where one was. */
     static void climb(boolean up) {
-        if (!open() || up == wields() || Gesture.busy()) return;
+        if (!open() || up == wields() || Gesture.busy() || free()) return;
         if (!up) wield(Rack.HAND);
         else if (!hasTools()) say(Component.translatable("runo.hud.no_tools"), ToClient.Tone.BAD);
         else wield(rack().wields(usual) ? usual : Rack.ANY);
@@ -370,7 +375,7 @@ public final class ClientBook {
     }
 
     private static ToClient.Book with(ToClient.Book b, int wield) {
-        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), b.bare(), wield, b.page(), b.pages(), b.tools(), b.wings(), b.lock(), b.link(), b.linkDim(), b.selection(), b.flip(), b.palette(), b.plants(), b.cover(), b.side(), b.chapters(), b.settled());
+        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), b.bare(), wield, b.page(), b.pages(), b.tools(), b.wings(), b.lock(), b.link(), b.linkDim(), b.selection(), b.flip(), b.palette(), b.plants(), b.cover(), b.side(), b.chapters(), b.settled(), b.free());
     }
 
     /** What breaks that block when it is not what is in the hand; the server finds the same. */
@@ -461,7 +466,7 @@ public final class ClientBook {
 
     /** How many blocks a drawing can have in this book. */
     static int most() {
-        return runo.Config.BLOCKS[net.minecraft.util.Mth.clamp(book == null ? 0 : book.cover(), 0, 2)].get();
+        return runo.Config.BLOCKS[net.minecraft.util.Mth.clamp(book == null ? 0 : free() ? 2 : book.cover(), 0, 2)].get();
     }
 
     @Nullable
@@ -512,7 +517,7 @@ public final class ClientBook {
     }
 
     private static ToClient.Book at(ToClient.Book b, int page) {
-        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), false, Rack.HAND, page, b.pages(), b.tools(), b.wings(), b.lock(), b.link(), b.linkDim(), b.selection(), b.flip(), b.palette(), b.plants(), b.cover(), b.side(), b.chapters(), b.settled());
+        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), false, Rack.HAND, page, b.pages(), b.tools(), b.wings(), b.lock(), b.link(), b.linkDim(), b.selection(), b.flip(), b.palette(), b.plants(), b.cover(), b.side(), b.chapters(), b.settled(), b.free());
     }
 
     /** Which of the two bars is in use. */
