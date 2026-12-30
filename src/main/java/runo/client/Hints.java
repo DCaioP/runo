@@ -277,7 +277,7 @@ final class Hints {
             if (l.get(i).id.equals("sculpt")) l.set(i, new Row("sculpt." + Gesture.sculpt, l.get(i).cue, called("runo.mode.pebble." + Gesture.sculpt), 0));
             if (l.get(i).id.equals("rain") && Gesture.rain > 0) l.set(i, new Row("rain." + Gesture.rain, l.get(i).cue, called("runo.mode.rain." + Gesture.rain), 0));
         }
-        if (Gesture.raises(p)) l.add(new Row("hollow", Cue.of(Keys.MODE, How.HOLD), 1)); // the modes too: the foot has no need to say them again
+        if (Gesture.raises(p)) l.add(new Row("hollow", Cue.of(Keys.MODE, How.HOLD), 1));
         if (p.op != null && (ClientBook.draftAt(at) != null || Gesture.aim != null && ClientBook.draftAt(Gesture.aim.getBlockPos()) != null)) l.add(new Row("rub", Cue.hit(How.HOLD).on(Where.DRAWN)));
     }
 
@@ -325,7 +325,7 @@ final class Hints {
     private static List<Row> foot() {
         var l = new ArrayList<Row>();
         var p = ClientBook.page();
-        if (p != null && !Gesture.raises(p) && (Modes.of(p).size() > 1 || Lines.strung(p))) l.add(new Row("modes", Cue.of(Keys.MODE, How.HOLD)));
+        if (p != null && (Modes.of(p).size() > 1 || Lines.strung(p))) l.add(new Row("modes", Cue.of(Keys.MODE, How.HOLD)));
         l.add(new Row("undo", Cue.of(Keys.UNDO, How.CLICK)));
         l.add(new Row("close", Cue.of(Keys.BOOK, How.CLICK)));
         l.removeIf(r -> !r.cue.works());
