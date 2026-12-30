@@ -136,7 +136,7 @@ final class Bench {
 
     void page(Page p) {
         for (int i = 0; i < BookData.PAGES; i++)
-            if (Page.of(data.pages.getStackInSlot(i)) == p) {
+            if (Page.of(data.rune(i)) == p) {
                 data.page = i;
                 return;
             }

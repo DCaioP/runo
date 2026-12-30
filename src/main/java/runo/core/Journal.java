@@ -15,6 +15,8 @@ public final class Journal {
     public final Draft movedBack;
     /** What each cut block turned into, so stone cut as cobblestone goes back in as cobblestone. */
     public final Map<BlockState, Item> gave = new HashMap<>();
+    /** Where it was all for nothing. */
+    public final Gratis free = new Gratis();
 
     public Journal(ResourceKey<Level> dim) {
         this.dim = dim;

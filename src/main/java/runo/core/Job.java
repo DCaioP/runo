@@ -78,6 +78,8 @@ public final class Job {
     /** Grows when another one is joined to it. */
     public int total;
     private final Map<BlockState, Item> swaps;
+    /** On the way back: where the land is given back for nothing, and gives nothing, for that is how it was changed. */
+    private final Gratis lent;
 
     public Status status = Status.WORKING;
     public Item missing = Items.AIR;
@@ -131,12 +133,17 @@ public final class Job {
     private int clock;
 
     public Job(UUID owner, String ownerName, @Nullable BlockPos monolith, Draft todo, boolean undo, Map<BlockState, Item> swaps) {
-        this(UUID.randomUUID(), owner, ownerName, monolith, todo, undo, swaps, todo.map.size(), new Journal(todo.dim));
+        this(UUID.randomUUID(), owner, ownerName, monolith, todo, undo, swaps, Gratis.NONE, todo.map.size(), new Journal(todo.dim));
+    }
+
+    /** What takes back what that one tells of, or, with {@code undo} off, does it again after it was taken back. */
+    public Job(UUID owner, String ownerName, Draft todo, boolean undo, Journal of) {
+        this(UUID.randomUUID(), owner, ownerName, null, todo, undo, of.gave, undo ? of.free.back() : Gratis.NONE, todo.map.size(), new Journal(todo.dim));
     }
 
     /** The same work, which had stopped, going on with what was left of it: what it did before counts, and is taken back together with the rest. */
     public Job again(Draft rest) {
-        var j = new Job(id, owner, ownerName, monolith, rest, undo, swaps, total, journal);
+        var j = new Job(id, owner, ownerName, monolith, rest, undo, swaps, lent, total, journal);
         j.cut = cut;
         j.placed = placed;
         j.moved = moved;
@@ -145,7 +152,7 @@ public final class Job {
         return j;
     }
 
-    private Job(UUID id, UUID owner, String ownerName, @Nullable BlockPos monolith, Draft todo, boolean undo, Map<BlockState, Item> swaps, int total, Journal journal) {
+    private Job(UUID id, UUID owner, String ownerName, @Nullable BlockPos monolith, Draft todo, boolean undo, Map<BlockState, Item> swaps, Gratis lent, int total, Journal journal) {
         this.id = id;
         this.owner = owner;
         this.ownerName = ownerName;
@@ -153,6 +160,7 @@ public final class Job {
         this.todo = todo;
         this.undo = undo;
         this.swaps = swaps;
+        this.lent = lent;
         this.total = Math.max(1, total);
         this.journal = journal;
         order();
@@ -274,6 +282,11 @@ public final class Job {
         for (int i = fillAt; i < fills.length; i++) all.add(ChunkPos.asLong(BlockPos.getX(fills[i]) >> 4, BlockPos.getZ(fills[i]) >> 4));
         for (long p : todo.map.cells.keySet()) all.add(ChunkPos.asLong(BlockPos.getX(p) >> 4, BlockPos.getZ(p) >> 4)); // what has to be dried
         return new LongArrayList(all);
+    }
+
+    /** Where it asks for nothing: going back, wherever it was done that way; and otherwise everywhere, or nowhere. */
+    public Gratis gratis(boolean free) {
+        return undo ? lent : free ? Gratis.ALL : Gratis.NONE;
     }
 
     // ---- one tick
@@ -456,10 +469,12 @@ public final class Job {
             drop(p, Skip.OWNED);
             return false;
         }
-        var tool = w.rack().pick(there);
-        if (tool == null) return stop(Status.NO_TOOL);
+        boolean gratis = gratis(w.free()).cuts(p);
+        var tool = gratis ? ItemStack.EMPTY : w.rack().pick(there);
+        if (tool == null && !w.free()) return stop(Status.NO_TOOL);
+        if (tool == null) tool = ItemStack.EMPTY; // in creative the hand breaks anything
         if (!undo && w.power().stored() < cost) return stop(Status.NO_ENERGY);
-        var drops = Block.getDrops(there, w.level(), pos, null, w.actor(), tool);
+        var drops = gratis ? List.<ItemStack>of() : Block.getDrops(there, w.level(), pos, null, w.actor(), tool);
         for (var d : drops) if (w.stock().give(d, true) > 0) {
             full = d.copyWithCount(1);
             return stop(Status.NO_ROOM);
@@ -476,13 +491,14 @@ public final class Job {
         }
         if (bill != null) bill.cut(drops, cost > 0, cost);
         if (drops.size() == 1 && drops.get(0).getCount() == 1 && drops.get(0).getItem() instanceof net.minecraft.world.item.BlockItem) journal.gave.putIfAbsent(there, drops.get(0).getItem());
-        if (!(w.actor() instanceof FakePlayer) && !undo) {
+        if (!(w.actor() instanceof FakePlayer) && !undo && !gratis) {
             int xp = there.getExpDrop(w.level(), w.level().random, pos, EnchantmentHelper.getTagEnchantmentLevel(Enchantments.BLOCK_FORTUNE, tool), EnchantmentHelper.getTagEnchantmentLevel(Enchantments.SILK_TOUCH, tool));
             if (xp > 0) w.actor().giveExperiencePoints(xp);
         }
-        bite = there.getDestroySpeed(w.level(), pos) == 0 ? 1 : Rack.bite(tool, there); // what goes at a touch does not ask for a tool
+        bite = gratis || there.getDestroySpeed(w.level(), pos) == 0 ? 1 : Rack.bite(tool, there); // what goes at a touch does not ask for a tool
         if (!tool.isEmpty() && Config.TOOL_WEAR.get() && !w.actor().getAbilities().instabuild) tool.mineBlock(w.level(), there, pos, w.actor());
         if (!journal.before.cells.containsKey(p)) journal.before.put(p, there, false);
+        Gratis.mark(journal.free.took(), p, gratis);
         w.level().setBlock(pos, there.getFluidState().createLegacyBlock(), 3);
         t.cutAt.add(p);
         t.cutState.add(there);
@@ -521,7 +537,7 @@ public final class Job {
             if (bill != null) bill.spent(0);
             return true;
         }
-        boolean gift = undo && Cost.isBorrowed(price.item()) || undo && want.canBeReplaced() && price.item().isEmpty() || undo && Terrain.isGrowth(want) && want.canBeReplaced();
+        boolean gratis = gratis(w.free()).puts(p), gift = undo && gratis || undo && Cost.isBorrowed(price.item()) || undo && want.canBeReplaced() && price.item().isEmpty() || undo && Terrain.isGrowth(want) && want.canBeReplaced();
         if (price.impossible() && !gift) {
             drop(p, Skip.NO_ITEM);
             return true;
@@ -542,7 +558,7 @@ public final class Job {
         }
         int cost = open ? Config.PLACE.get() : Config.PAINT.get();
         if (!undo && w.power().stored() < cost) return stop(Status.NO_ENERGY);
-        var found = gift ? new Found(want, ItemStack.EMPTY) : find(w.stock(), want, price, todo.map.loose.contains(p));
+        var found = gift || gratis ? new Found(want, ItemStack.EMPTY) : find(w.stock(), want, price, todo.map.loose.contains(p));
         var itself = open ? ItemStack.EMPTY : Cost.substitute(want);
         if (found == null && !itself.isEmpty() && there.getBlock().asItem() == itself.getItem()) found = new Found(want, itself); // dirt that turns to grass pays with what it is
         if (found == null) {
@@ -568,8 +584,9 @@ public final class Job {
                 return stop(Status.NO_MATERIAL);
             }
         }
+        Gratis.mark(journal.free.put(), p, gratis);
         air.add(new Landing(p, found.state, Cost.isBorrowed(found.item) ? ItemStack.EMPTY : found.item, cost, clock + FLIGHT));
-        if (bill != null) bill.put(Bill.line(want), Cost.isBorrowed(price.item()) ? 0 : price.item().getCount(), todo.map.loose.contains(p), cost);
+        if (bill != null) bill.put(Bill.line(want), Cost.isBorrowed(price.item()) || undo && gratis ? 0 : price.item().getCount(), todo.map.loose.contains(p), cost);
         todo.map.remove(p);
         flying.put(p, found.state, false);
         t.fillAt.add(p);
@@ -897,6 +914,7 @@ public final class Job {
             s.add(c);
         });
         t.put("swaps", s);
+        if (!lent.took().isEmpty() || !lent.put().isEmpty()) t.put("lent", lent.save());
         if (aside) {
             t.putByte("aside", (byte) status.ordinal());
             t.putString("missing", String.valueOf(BuiltInRegistries.ITEM.getKey(missing)));
@@ -915,7 +933,7 @@ public final class Job {
             var id = ResourceLocation.tryParse(((CompoundTag) x).getString("i"));
             if (id != null) swaps.put(NbtUtils.readBlockState(blocks, ((CompoundTag) x).getCompound("s")), BuiltInRegistries.ITEM.get(id));
         }
-        var j = new Job(t.getUUID("id"), t.getUUID("owner"), t.getString("name"), t.contains("monolith") ? BlockPos.of(t.getLong("monolith")) : null, d, t.getBoolean("undo"), swaps, t.getInt("total"), new Journal(d.dim));
+        var j = new Job(t.getUUID("id"), t.getUUID("owner"), t.getString("name"), t.contains("monolith") ? BlockPos.of(t.getLong("monolith")) : null, d, t.getBoolean("undo"), swaps, Gratis.load(t.getCompound("lent")), t.getInt("total"), new Journal(d.dim));
         int[] n = t.getIntArray("count");
         if (n.length == 4) {
             j.cut = n[0];

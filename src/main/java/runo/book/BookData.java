@@ -117,6 +117,13 @@ public final class BookData {
 
     // ---- only while the game runs
     public boolean open, floating, inHand;
+    /** In creative: every rune is at hand, lent, and what is really in the pages waits there untouched until survival comes back. */
+    public boolean free;
+    /** The page that was open when they were lent. */
+    private int own;
+    /** Where each of them is then, by how much it is used: the ones for the land on the first bar, and on the other those that build, measure and copy. */
+    public static final List<Page> LENT = List.of(Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOUNTAIN, Page.PEBBLE, Page.RAIN, Page.MOSS,
+            Page.TRAIL, Page.COMPASS, Page.RIVER, Page.TIDE, Page.SEED, Page.STAKE, Page.PLATE, Page.PLUMB, Page.LINK);
     public final Wings wings = new Wings();
     public int page;
     /** The tool was put aside for what is in the hand, until a page is chosen again. */
@@ -269,14 +276,34 @@ public final class BookData {
         dirty.run();
     }
 
+    /** What is on that page: one of the lent ones is made to be seen, and is nowhere it could be taken from. */
+    public ItemStack rune(int i) {
+        return free ? new ItemStack(runo.registry.ModRegistry.PAGES.get(LENT.get(i)).get()) : pages.getStackInSlot(i).copy();
+    }
+
+    /** Lends the runes, or takes them back. The one that is open stays open, wherever it is from then on. */
+    void lend(boolean on) {
+        var at = Page.of(rune(page));
+        if (on) own = page;
+        free = on;
+        int to = -1;
+        for (int i = 0; i < PAGES && at != null; i++) if (Page.of(rune(i)) == at) to = i;
+        page = to >= 0 ? to : on ? 0 : own;
+        wield(Rack.HAND);
+        bill = null;
+        stores = null;
+        billNow = true;
+    }
+
     public boolean has(Page p) {
+        if (free) return true;
         for (int i = 0; i < PAGES; i++) if (Page.of(pages.getStackInSlot(i)) == p) return true;
         return false;
     }
 
     @Nullable
     public Page current() {
-        return bare || wield != Rack.HAND ? null : Page.of(pages.getStackInSlot(page));
+        return bare || wield != Rack.HAND ? null : Page.of(rune(page));
     }
 
     /** Takes up one of the tools, or puts it down. */

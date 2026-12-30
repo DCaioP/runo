@@ -76,6 +76,11 @@ public final class Works extends SavedData {
         return mine;
     }
 
+    /** The same, and what Monoliths do for that player. */
+    public List<Job> of(UUID owner) {
+        return jobs.stream().filter(j -> j.owner.equals(owner)).toList();
+    }
+
     /** The one of them that it is at, or else the one that is next. */
     @Nullable
     public Job byBook(UUID owner) {

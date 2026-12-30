@@ -19,6 +19,11 @@ public record Tempo(double cutting, double placing, int lift) {
         return new Tempo(cutting, placing * haste, Math.max(SHORTEST, (int) Math.round(Job.LIFT / Math.cbrt(haste))));
     }
 
+    /** One pace for everything, whatever there is in the book: that of creative. */
+    public static Tempo of(int all) {
+        return new Tempo(all, all, SHORTEST);
+    }
+
     /** Going back is twice as fast. */
     public Tempo back() {
         return new Tempo(cutting * 2, placing * 2, lift);

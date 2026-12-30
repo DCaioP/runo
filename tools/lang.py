@@ -196,6 +196,7 @@ w('runo.hud.mold.plain', '%s: street, bridge, wall…', '%s: rua, ponte, muralha
 w('runo.said.mold', 'The trail now makes: %s', 'A trilha agora faz: %s')
 w('runo.said.mold.plain', 'The trail is a plain path again', 'A trilha voltou a ser um caminho simples')
 w('runo.hud.no_tools', 'No tools in the book', 'Sem ferramentas no livro')
+w('runo.hud.creative', 'Creative', 'Criativo')
 w('runo.hud.open', '%s: open the book', '%s: abrir o livro')
 w('runo.hud.pick', '%s: block to the hand', '%s: bloco para a mão')
 w('runo.hud.by_hand', 'by hand', 'à mão')
@@ -272,6 +273,7 @@ SAY = {
     'monolith_too_wide': ('Too wide for this monolith: up to %s × %s', 'Largo demais para este Monólito: até %s × %s'), 'delivered': ('The monolith took the draft', 'O Monólito ficou com o rascunho'),
     'queued': ('The monolith took the draft. Ahead of it: %s', 'O Monólito ficou com o rascunho. Na frente dele: %s'),
     'done': ('Done: %s cut, %s placed', 'Pronto: %s cortados, %s colocados'), 'done_moved': ('Done: %s cut, %s placed, %s moved', 'Pronto: %s cortados, %s colocados, %s mudados'),
+    'undone_free': ('The land remembered', 'A terra lembrou'),
     'undone': ('The land remembered. The blocks came back, the energy did not', 'A terra lembrou. Os blocos voltaram, a energia não'),
     'left': ('Left as they were:', 'Ficaram como estavam:'),
     'no_material': ('Out of %s. The land does not work on credit', 'Acabou: %s. A terra não vende fiado'), 'no_energy': ('Out of energy. The land does not work on credit', 'Acabou a energia. A terra não vende fiado'),
@@ -318,7 +320,8 @@ for k, en, pt in [
     ('title', 'Grimoire', 'Grimório'), ('tab.pages', 'Pages', 'Páginas'), ('tab.draft', 'Drafts', 'Rascunhos'), ('tab.diary', 'Diary', 'Diário'), ('tab.plans', 'Plans', 'Plantas'), ('tab.guide', 'Guide', 'Guia'), ('tab.language', 'Language', 'Idioma'),
     ('guide.index', 'Contents', 'Índice'), ('guide.back', 'Back', 'Voltar'), ('guide.next', 'Next: %s', 'A seguir: %s'), ('guide.norecipe', 'This world has no recipe for it', 'Este mundo não tem receita para isso'),
     ('language.note', 'Only for Runo. The rest of the game stays as it is.', 'Vale só para o Runo. O resto do jogo continua como está.'), ('language.game', 'Same as the game', 'Igual ao do jogo'),
-    ('bar', 'Page bars', 'Barras de páginas'),
+    ('bar', 'Page bars', 'Barras de páginas'), ('creative.bar', 'Page bar %s', 'Barra de páginas %s'), ('creative', 'Creative: every rune is here, and works are free.', 'Criativo: todas as runas estão aqui, e tudo sai de graça.'),
+    ('creative.own', 'What you put in this book waits here for survival.', 'O que você pôs neste livro espera aqui pela sobrevivência.'),
     ('tools', 'Tools', 'Ferramentas'), ('tools.auto', 'The book picks the right one', 'O livro escolhe a certa'), ('tools.locked', 'Always this one', 'Sempre esta'), ('tools.lock', 'Click the lock to always use this one', 'Clique no cadeado para usar sempre esta'),
     ('link.title', 'Base stock', 'Estoque da base'), ('link.need', 'Craft a Link: it is a page, like the runes', 'Fabrique um Elo: ele é uma página, como as runas'),
     ('link.none', '1. Put the Link on a page bar, like a rune', '1. Ponha o Elo numa barra de páginas, como uma runa'), ('link.how', '2. With it in hand, {use} on a chest or a network', '2. Com ele na mão, {use} num baú ou numa rede'),
@@ -428,6 +431,7 @@ def h(en, pt): return 'h', en, pt
 def l(en, pt, *to): return 'l', en, pt, list(to)
 def r(item): return 'r', item
 def i(*items): return 'i', list(items)
+def c(en, pt): return 'c', en, pt  # only in creative, before all the rest: it comes last here, for the others to keep their numbers
 
 
 # The contents: all of it is on the first two leaves, so that nothing has to be looked for, and this is also the order of the chapters.
@@ -448,7 +452,9 @@ GUIDE = [
         t('This first book only teaches. The next one, the grimoire, moves the land, and the guide goes on inside it.',
           'Este primeiro livro só ensina. O próximo, o grimório, é o que mexe na terra, e o guia continua dentro dele.'),
         t('Follow the first list of the contents from top to bottom. Each step you finish gets a mark.',
-          'Siga a primeira lista do índice, de cima para baixo. Cada passo que você termina ganha uma marca.')]),
+          'Siga a primeira lista do índice, de cima para baixo. Cada passo que você termina ganha uma marca.'),
+        c('You are in creative: the grimoire already has every rune, and no work asks for anything. Take one, draw, and press {execute}.',
+          'Você está no criativo: o grimório já tem todas as runas, e a obra não pede nada. Pegue um, desenhe e aperte {execute}.')]),
     ('shard', 'telurite_shard', 'root', 'Find telurite', 'Achar telurita', [
         t('Telurite has no ore of its own. It hides inside amethyst.', 'A telurita não tem um minério só dela. Ela se esconde na ametista.'),
         i('minecraft:amethyst_cluster', 'telurite_shard'),
@@ -482,13 +488,16 @@ GUIDE = [
         t('The rune you choose turns into a tool in your hand. Close the book and your hotbar is back.', 'A runa escolhida vira uma ferramenta na sua mão. Feche o livro e a sua barra de itens volta.'),
         t('There are two page bars, so every page fits. {bar} goes to the other one, and so does {sprint} + wheel.', 'São duas barras de páginas, e cabe tudo. {bar} passa para a outra, e {sprint} + roda também.'),
         t('To put a block by hand, aim at one like it and press the {pick}: it goes to your hand, from the bag or from the base. The page brings the rune back.', 'Para colocar um bloco à mão, mire num igual e aperte o {pick}: ele vai para a sua mão, da mochila ou da base. A página traz a runa de volta.'),
-        l('Tools has room for more than tools. Each of these has a chapter of its own:', 'Em Ferramentas cabe mais que ferramenta. Cada coisa tem o seu capítulo:', 'tools', 'fly', 'far', 'faster')]),
+        l('Tools has room for more than tools. Each of these has a chapter of its own:', 'Em Ferramentas cabe mais que ferramenta. Cada coisa tem o seu capítulo:', 'tools', 'fly', 'far', 'faster'),
+        c('You are in creative: every rune is already here, lent. Click one on the Pages leaf and draw. What you put in the book yourself waits for survival.',
+          'Você está no criativo: todas as runas já estão aqui, emprestadas. Clique numa na folha Páginas e desenhe. O que você mesmo pôs no livro espera pela sobrevivência.')]),
     ('energy', 'telurite_shard', None, 'Give it energy', 'Dar energia', [
         t('Every block that is moved costs energy:', 'Cada bloco mexido custa energia:'),
         t('cutting: {cut} FE\nplacing: {place} FE\npainting: {paint} FE\nmoving: {move} FE', 'cortar: {cut} FE\ncolocar: {place} FE\npintar: {paint} FE\nmudar de lugar: {move} FE'),
         s('Hold a telurite shard and press the {use}: {shard} FE go into the book.', 'Segure uma lasca de telurita e aperte o {use}: {shard} FE vão para o livro.'),
         s('Or put the book in any item charger of another mod. It charges like a battery.', 'Ou ponha o livro em qualquer carregador de itens de outro mod. Ele carrega como uma bateria.'),
-        t('The golden bar on the Pages leaf shows how much there is. Drawing costs nothing.', 'A barra dourada na folha Páginas mostra quanto tem. Desenhar não custa nada.')]),
+        t('The golden bar on the Pages leaf shows how much there is. Drawing costs nothing.', 'A barra dourada na folha Páginas mostra quanto tem. Desenhar não custa nada.'),
+        c('You are in creative: no work asks for energy, nor for blocks and tools.', 'Você está no criativo: a obra não pede energia, nem blocos, nem ferramentas.')]),
     ('draw', 'stake', 'first_draft', 'Draw', 'Desenhar', [
         t('Let us level a piece of ground. Nothing changes in the world yet.', 'Vamos nivelar um pedaço de chão. Nada muda no mundo ainda.'),
         s('Open the book ({book}) and choose the Rune of the Plain.', 'Abra o livro ({book}) e escolha a Runa da Planície.'),
@@ -703,6 +712,9 @@ for key, icon, adv, en, pt, body in GUIDE:
         if x[0] in 'tshl':
             w(f'{b}.{n}', x[1], x[2])
             out.append({x[0]: f'{b}.{n}', **({'to': x[3]} if x[0] == 'l' else {})})
+        elif x[0] == 'c':
+            w(f'{b}.creative', x[1], x[2])
+            out.insert(0, {'c': f'{b}.creative'})
         elif x[0] == 'k':
             for name, a, c in x[1]: w(f'{b}.{name}', a, c)
             out.append({'k': [name for name, _, _ in x[1]]})

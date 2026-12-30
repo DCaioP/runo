@@ -124,7 +124,7 @@ public final class FarHand {
     }
 
     private static boolean ready(ServerPlayer p, BookData d) {
-        return d.open && d.bare && d.wield == Rack.HAND && d.holds(ModRegistry.SPYGLASS.get()) && p.isAlive() && !p.isSpectator();
+        return d.open && d.bare && d.wield == Rack.HAND && (d.free || d.holds(ModRegistry.SPYGLASS.get())) && p.isAlive() && !p.isSpectator();
     }
 
     /** What is seen from there, past the reach of the player. The client asks the same, and has to have found the same. */
@@ -274,7 +274,7 @@ public final class FarHand {
             refuse(p, "owned");
             return;
         }
-        boolean pays = !put.paid.isEmpty() && !p.getAbilities().instabuild, hand = p.getMainHandItem().isEmpty();
+        boolean pays = !put.paid.isEmpty(), hand = p.getMainHandItem().isEmpty();
         Stock bag = new Stock.OfPlayer(p), to = bag.give(put.paid, true) == 0 ? bag : Grimoire.stock(p, d);
         if (pays && !hand && to.give(put.paid, true) > 0) {
             refuse(p, "no_room");

@@ -68,6 +68,26 @@ public final class Grimoire {
         return book.getItem() instanceof BookItem b ? b.cover : 0;
     }
 
+    /** The cover that says how much may be drawn: in creative any of them is as good as the best. */
+    private static int cover(ServerPlayer p) {
+        return free(p) ? Config.NETHERITE : cover(find(p));
+    }
+
+    /** Whether the book asks for nothing: the runes are lent, and a work takes nothing and gives nothing. */
+    public static boolean free(ServerPlayer p) {
+        return p.isCreative() && Config.CREATIVE.get();
+    }
+
+    /** Creative lends and forgives, and survival ends it, from one moment to the next and in the middle of a work as well. */
+    private static void lend(ServerPlayer p, BookData d, boolean free) {
+        d.lend(free);
+        d.stamp++;
+        for (var j : Works.of(p.server).of(p.getUUID())) {
+            j.bill = null;
+            if (free && j.aside) j.vain = 0; // what it stood still for may no longer be asked for
+        }
+    }
+
     public static void say(ServerPlayer p, Tone tone, String key, Object... args) {
         Net.to(p, new ToClient.Say(Component.translatable("runo.say." + key, args), tone));
     }
@@ -78,12 +98,14 @@ public final class Grimoire {
 
     public static void openPages(ServerPlayer p, ItemStack held) {
         var mine = find(p);
-        if (mine.isEmpty() || held.getItem() instanceof BookItem && held != mine) {
+        var d = BookStore.of(p);
+        // Out of the creative tab comes one book after another: they all open the same one.
+        if (free(p) && !mine.isEmpty() && held.getItem() instanceof BookItem && BookItem.bookId(held) == null) BookItem.bind(held, d.book, p);
+        if (mine.isEmpty() || held.getItem() instanceof BookItem && held != mine && !(free(p) && d.book.equals(BookItem.bookId(held)))) {
             say(p, Tone.BAD, "not_yours");
             p.displayClientMessage(Component.translatable("runo.say.not_yours"), true);
             return;
         }
-        var d = BookStore.of(p);
         sendAll(p, d);
         d.stores = null;
         sendBill(p, d, mine); // the leaf with the list opens on what is missing
@@ -96,6 +118,7 @@ public final class Grimoire {
     public static void tick(ServerPlayer p) {
         var d = BookStore.of(p);
         var book = d.book == null && p.tickCount % 20 != 0 ? ItemStack.EMPTY : find(p);
+        if (free(p) != d.free) lend(p, d, !d.free);
         boolean had = d.open || d.floating || d.inHand;
         boolean hand = !book.isEmpty() && p.getOffhandItem() == book;
         if (hand != d.inHand) {
@@ -163,20 +186,29 @@ public final class Grimoire {
 
     private static void sendBook(ServerPlayer p, BookData d, ItemStack book) {
         var pages = new ArrayList<ItemStack>();
-        var tools = new ArrayList<ItemStack>();
-        for (int i = 0; i < BookData.PAGES; i++) pages.add(d.pages.getStackInSlot(i).copy());
-        for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
+        var tools = tools(d);
+        for (int i = 0; i < BookData.PAGES; i++) pages.add(d.rune(i));
         boolean settled = settled(p);
         boolean here = d.selection != null && p.level().dimension().location().toString().equals(d.selectionDim);
         Net.to(p, new ToClient.Book(!book.isEmpty(), d.open, d.floating, d.inHand, d.bare, d.wield, d.page, pages, tools, d.wings.shown(), d.locked(), d.link == null ? null : d.link.pos(),
-                d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, flipHere(p, d), List.copyOf(d.palette), List.copyOf(d.plants), cover(book), Config.SIDE[cover(book)].get(), chapters(p), settled));
+                d.link == null ? "" : d.link.dimension().location().toString(), here ? d.selection : null, flipHere(p, d), List.copyOf(d.palette), List.copyOf(d.plants), cover(book), Config.SIDE[cover(p)].get(), chapters(p), settled, d.free));
         Net.watching(p, holder(p, d, book));
     }
 
     public static ToClient.Holder holder(ServerPlayer p, BookData d, ItemStack book) {
-        var tools = new ArrayList<ItemStack>();
-        for (int i = 0; i < Rack.SLOTS; i++) tools.add(d.tools.getStackInSlot(i).copy());
-        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.bare || d.wield != Rack.HAND ? ItemStack.EMPTY : d.pages.getStackInSlot(d.page).copy(), d.wield == Rack.HAND ? Rack.HAND : d.wielded, tools, d.wings.shown(), List.copyOf(d.mix()), d.link != null, Works.busy(p), settled(p));
+        return new ToClient.Holder(p.getId(), d.floating, d.open, d.inHand, cover(book), d.bare || d.wield != Rack.HAND ? ItemStack.EMPTY : d.rune(d.page), d.wield == Rack.HAND ? Rack.HAND : d.wielded, tools(d), d.wings.shown(), List.copyOf(d.mix()), d.link != null, Works.busy(p), settled(p));
+    }
+
+    /** What is seen in its places. In creative only the powers are: the tools have nothing to do, and the Spyglass is there for everybody. */
+    private static List<ItemStack> tools(BookData d) {
+        var all = new ArrayList<ItemStack>();
+        for (int i = 0; i < Rack.SLOTS; i++) all.add(d.free && !Rack.isGift(d.tools.getStackInSlot(i)) ? ItemStack.EMPTY : d.tools.getStackInSlot(i).copy());
+        var glass = ModRegistry.SPYGLASS.get();
+        if (d.free && !d.holds(glass)) for (int i = 0; i < Rack.SLOTS; i++) if (all.get(i).isEmpty()) {
+            all.set(i, new ItemStack(glass));
+            break;
+        }
+        return all;
     }
 
     private static boolean settled(ServerPlayer p) {
@@ -276,12 +308,12 @@ public final class Grimoire {
         if (book.isEmpty()) return null;
         var d = BookStore.of(p);
         var rack = d.rack();
-        var tempo = tempo(book, rack);
-        return new Worker(level, p, stock(p, d), new BookPower(p, d, book), rack, p.blockPosition().above(), undo ? tempo.back() : tempo);
+        var tempo = tempo(p, book, rack);
+        return new Worker(level, p, stock(p, d), new BookPower(p, d, book), rack, p.blockPosition().above(), undo ? tempo.back() : tempo, free(p));
     }
 
-    private static Tempo tempo(ItemStack book, Rack rack) {
-        return Tempo.of(Config.CUTTING[cover(book)].get(), Config.PLACING[cover(book)].get(), rack.glasses());
+    private static Tempo tempo(ServerPlayer p, ItemStack book, Rack rack) {
+        return free(p) ? Tempo.of(Config.CREATIVE_PACE.get()) : Tempo.of(Config.CUTTING[cover(book)].get(), Config.PLACING[cover(book)].get(), rack.glasses());
     }
 
     // ---- the bill
@@ -299,14 +331,15 @@ public final class Grimoire {
         d.wants.clear();
         tellLayers(p, d, mine);
         var tasks = new ArrayList<ToClient.Task>();
-        var tempo = tempo(book, d.rack());
+        var tempo = tempo(p, book, d.rack());
+        boolean free = free(p);
         long left = power;
         boolean counted = false;
         for (var j : mine) {
             counted |= recount(p, d, works, j, counted);
             boolean at = j.id.equals(d.looking);
             if (at && list) sendStores(p, d, j.bill, purse);
-            var lines = purse.pay(j.bill, craftable);
+            var lines = free && !j.undo ? granted(j.bill) : purse.pay(j.bill, craftable);
             if (j.undo) lines.clear(); // going back asks nobody for blocks
             long energy = j.undo ? 0 : j.bill.energy;
             left -= energy;
@@ -326,13 +359,27 @@ public final class Grimoire {
         var b = slot < 0 ? null : count(p, d, d.drafts[slot]);
         if (list && (d.looking == null || BookData.ALL.equals(d.looking))) sendStores(p, d, b, purse);
         if (b == null) {
-            Net.to(p, new ToClient.Bills(-1, 0, 0, 0, 0, 0, power, reach(p, d), List.of(), done, total, status, -1));
+            Net.to(p, new ToClient.Bills(-1, 0, 0, 0, 0, 0, power, reach(p, d, free), List.of(), done, total, status, -1));
             return;
         }
-        var lines = purse.pay(b, craftable);
+        var lines = free ? granted(b) : purse.pay(b, craftable);
         if (d.looking == null) for (var l : lines) if (l.missing() > 0) d.wants.merge(l.item().getItem(), l.missing(), Long::sum);
         var halt = d.halts.get(d.drafts[slot]);
-        Net.to(p, new ToClient.Bills(slot, b.cuts, b.fills, b.moves, b.blocked, b.energy, power, reach(p, d), first(lines), done, total, status, halt == null ? -1 : halt.done()));
+        Net.to(p, new ToClient.Bills(slot, b.cuts, b.fills, b.moves, b.blocked, b.energy, power, reach(p, d, free), first(lines), done, total, status, halt == null ? -1 : halt.done()));
+    }
+
+    /** What it is made of, when nobody is asked for any of it. */
+    private static List<ToClient.Line> granted(Bill b) {
+        var lines = new ArrayList<ToClient.Line>();
+        b.need.forEach((i, n) -> lines.add(new ToClient.Line(new ItemStack(i), n, n, 0, 0, false)));
+        if (b.loose > 0) lines.add(new ToClient.Line(ItemStack.EMPTY, b.loose, b.loose, 0, 0, false));
+        lines.sort((x, y) -> Integer.compare(y.need(), x.need()));
+        return lines;
+    }
+
+    /** In creative nothing is taken from what the book is tied to, so there is nothing to say about it. */
+    private static Networks.Reach reach(ServerPlayer p, BookData d, boolean free) {
+        return free ? Networks.Reach.NONE : reach(p, d);
     }
 
     private static List<ToClient.Line> first(List<ToClient.Line> lines) {
@@ -342,7 +389,7 @@ public final class Grimoire {
     /** The bill of the drawing at hand, worked out again only when there is something new in it, or after a while. */
     private static Bill count(ServerPlayer p, BookData d, Draft draft) {
         if (d.bill == null || d.billOf != draft || d.billVersion != draft.version || p.tickCount - d.billAt > 200) {
-            d.bill = Bill.of(p.serverLevel(), draft, d.rack(), p, ahead(p));
+            d.bill = Bill.of(p.serverLevel(), draft, d.rack(), p, ahead(p), free(p) ? Gratis.ALL : Gratis.NONE);
             d.billOf = draft;
             d.billVersion = draft.version;
             d.billAt = p.tickCount;
@@ -362,7 +409,7 @@ public final class Grimoire {
         boolean there = level != null && (next == null || level.isLoaded(next));
         if (j.bill != null && !there) return false; // land that is not there cannot be counted
         long began = System.nanoTime();
-        j.bill = level == null ? new Bill() : Bill.of(level, j.todo, d.rack(), p, works.layers(j.owner, j.todo.dim, j));
+        j.bill = level == null ? new Bill() : Bill.of(level, j.todo, d.rack(), p, works.layers(j.owner, j.todo.dim, j), j.gratis(free(p)));
         j.counted = now;
         j.took = there ? (int) Math.max(200, (System.nanoTime() - began) / 1_000_000 * 40) : 40;
         return true;
@@ -375,18 +422,18 @@ public final class Grimoire {
         var tasks = new ArrayList<ToClient.Task>();
         var purse = new Purse(m.worker(p.serverLevel(), mine.get(0)).stock(), null);
         long now = p.server.getTickCount();
-        boolean counted = false;
+        boolean counted = false, free = free(p);
         for (var j : mine) {
             if (!counted && (j.bill == null || now - j.counted > Math.max(j.took, 200))) {
                 long began = System.nanoTime();
                 var w = m.worker(p.serverLevel(), j);
-                j.bill = Bill.of(p.serverLevel(), j.todo, w.rack(), w.actor(), runo.core.Layers.NONE);
+                j.bill = Bill.of(p.serverLevel(), j.todo, w.rack(), w.actor(), runo.core.Layers.NONE, j.gratis(w.free()));
                 j.counted = now;
                 j.took = (int) ((System.nanoTime() - began) / 1_000_000 * 40);
                 counted = true;
             }
             var b = j.bill == null ? new Bill() : j.bill;
-            var lines = purse.pay(b, i -> false);
+            var lines = free && j.owner.equals(p.getUUID()) ? granted(b) : purse.pay(b, i -> false);
             var lacks = lines.stream().filter(l -> l.missing() > 0).toList();
             tasks.add(new ToClient.Task(j.id, j.todo.rune, false, false, j != mine.get(0), j.status.ordinal(), Math.max(0, j.total - j.remaining()), j.total, b.cuts, b.fills, b.moves, b.energy, b.seconds(m.tempo(), false), false, false, false,
                     lacks.isEmpty() ? Items.AIR : lacks.get(0).item().getItem(), lacks.stream().mapToLong(ToClient.Line::missing).sum(), lacks.size(), lines.size() > 8 ? List.copyOf(lines.subList(0, 8)) : lines));
@@ -480,7 +527,7 @@ public final class Grimoire {
             }
             case WIELD -> {
                 d.stamp++; // told anyway: what the client took for granted may not be so
-                if (!d.open || arg == d.wield || arg != Rack.HAND && !d.rack().wields(arg)) return;
+                if (!d.open || d.free || arg == d.wield || arg != Rack.HAND && !d.rack().wields(arg)) return;
                 d.wield(arg);
                 sound(p, ModRegistry.SOUND_PAGE, 0.4f, 1.2f + p.getRandom().nextFloat() * 0.1f);
             }
@@ -543,8 +590,8 @@ public final class Grimoire {
             erase(p, d, Op.eraser(op.type(), op.a(), op.face(), op.radius()), gesture);
             return;
         }
-        int radius = op.whole() ? (Config.SIDE[cover(find(p))].get() - 1) / 2 : op.radius(); // a whole face is as wide as the cover allows
-        var b = op.type() == Op.Type.TIDE ? op.a().east(Config.SIDE[cover(find(p))].get() - 1) : op.b(); // so is a lake
+        int radius = op.whole() ? (Config.SIDE[cover(p)].get() - 1) / 2 : op.radius(); // a whole face is as wide as the cover allows
+        var b = op.type() == Op.Type.TIDE ? op.a().east(Config.SIDE[cover(p)].get() - 1) : op.b(); // so is a lake
         op = new Op(op.type(), op.a(), b, op.face(), op.amount(), radius, op.mode(), op.alt(), sel, op.type() == Op.Type.SEED ? d.plants : d.palette, false, op.path(), op.only(), op.mold());
         if (op.type() == Op.Type.MOSS && d.palette.isEmpty()) {
             say(p, Tone.BAD, "no_palette");
@@ -554,7 +601,7 @@ public final class Grimoire {
         if (draft == null) return;
         boolean chips = op.type() == Op.Type.PEBBLE && op.amount() == Op.CHIP;
         if (!chips) d.forget();
-        var got = Flip.draw(op, new View(p.level(), chips ? d.before(draft, gesture) : draft.map, ahead(p)), flipHere(p, d), Config.SIDE[cover(find(p))].get());
+        var got = Flip.draw(op, new View(p.level(), chips ? d.before(draft, gesture) : draft.map, ahead(p)), flipHere(p, d), Config.SIDE[cover(p)].get());
         merge(p, d, draft, got, null, op, gesture);
     }
 
@@ -564,7 +611,7 @@ public final class Grimoire {
         if (slot < 0) return;
         var draft = d.drafts[slot];
         var world = new View(p.level(), draft.map, ahead(p));
-        var got = Flip.draw(op, world, flipHere(p, d), Config.SIDE[cover(find(p))].get());
+        var got = Flip.draw(op, world, flipHere(p, d), Config.SIDE[cover(p)].get());
         if (got.cells.keySet().longStream().anyMatch(draft::isPinned)) // half a building does not move: it goes back whole
             for (var pins : List.of(draft.moves.keySet(), draft.sources))
                 for (var it = pins.iterator(); it.hasNext(); ) {
@@ -614,7 +661,7 @@ public final class Grimoire {
             if (last == null && !erase) say(p, Tone.PLAIN, owned > 0 ? "owned" : "nothing");
             return false;
         }
-        int cover = cover(find(p)), side = Config.SIDE[cover].get(), most = Config.BLOCKS[cover].get();
+        int cover = cover(p), side = Config.SIDE[cover].get(), most = Config.BLOCKS[cover].get();
         var a = draft.map.bounds();
         var b = set.bounds();
         if (b != null) {
@@ -708,7 +755,7 @@ public final class Grimoire {
         var d = BookStore.of(p);
         if (!ready(p, d, null) || !d.has(Page.STAKE)) return;
         if (box != null) {
-            int side = Config.SIDE[cover(find(p))].get();
+            int side = Config.SIDE[cover(p)].get();
             if (!near(p, box.getCenter())) return;
             if (box.getXSpan() > side || box.getZSpan() > side) {
                 say(p, Tone.BAD, "too_wide", side, side);
@@ -735,8 +782,8 @@ public final class Grimoire {
                     return;
                 }
                 long volume = (long) sel.getXSpan() * sel.getYSpan() * sel.getZSpan();
-                if (volume > 4L * Config.BLOCKS[cover(find(p))].get()) {
-                    say(p, Tone.BAD, "too_many", String.format("%,d", Config.BLOCKS[cover(find(p))].get()));
+                if (volume > 4L * Config.BLOCKS[cover(p)].get()) {
+                    say(p, Tone.BAD, "too_many", String.format("%,d", Config.BLOCKS[cover(p)].get()));
                     return;
                 }
                 var plan = Plan.capture(new View(p.level(), null), sel, use == ToServer.Use.TAKE);
@@ -744,8 +791,8 @@ public final class Grimoire {
                     say(p, Tone.BAD, "empty_plan");
                     return;
                 }
-                if (plan.blocks.size() > Config.BLOCKS[cover(find(p))].get()) {
-                    say(p, Tone.BAD, "too_many", String.format("%,d", Config.BLOCKS[cover(find(p))].get()));
+                if (plan.blocks.size() > Config.BLOCKS[cover(p)].get()) {
+                    say(p, Tone.BAD, "too_many", String.format("%,d", Config.BLOCKS[cover(p)].get()));
                     return;
                 }
                 d.plan = plan;
@@ -927,7 +974,7 @@ public final class Grimoire {
         }
         var draft = draftHere(p, d, row.from());
         if (draft == null) return;
-        int cover = cover(find(p)), side = Config.SIDE[cover].get(), most = Config.BLOCKS[cover].get();
+        int cover = cover(p), side = Config.SIDE[cover].get(), most = Config.BLOCKS[cover].get();
         var land = new View(p.level(), draft.map, ahead(p));
         if (!plan.move) {
             var got = Flip.draw(row.from(), v -> plan.lay(row.spots(v, plan.size, plan.blocks.size(), side, most)), land, flipHere(p, d), side);
@@ -972,7 +1019,7 @@ public final class Grimoire {
         }
         var draft = draftHere(p, d, grove.at());
         if (draft == null) return;
-        int cover = cover(find(p));
+        int cover = cover(p);
         var got = Flip.draw(grove.at(), v -> grove.draw(plan, v, Config.BLOCKS[cover].get()), new View(p.level(), d.before(draft, gesture), ahead(p)), flipHere(p, d), Config.SIDE[cover].get());
         draft.rune = Page.PLATE.ordinal();
         merge(p, d, draft, got, null, null, gesture);
@@ -983,7 +1030,7 @@ public final class Grimoire {
     public static void importPlan(ServerPlayer p, ToServer.Import m) {
         var d = BookStore.of(p);
         if (find(p).isEmpty() || !d.has(Page.PLATE)) return;
-        int most = Config.BLOCKS[cover(find(p))].get();
+        int most = Config.BLOCKS[cover(p)].get();
         if (m.first()) IMPORTING.put(p.getUUID(), new BlockMap());
         var all = IMPORTING.get(p.getUUID());
         if (all == null) return;
@@ -1112,6 +1159,7 @@ public final class Grimoire {
 
     /** Whether what a work stands still for is there now. It takes all of it, or a good load: what is picked up one by one is not swallowed by the way. */
     static boolean able(ServerPlayer p, Job j, Worker w) {
+        if (w.free() && !j.undo && j.status != Job.Status.AWAY) return true;
         return switch (j.status) {
             case NO_MATERIAL -> {
                 var d = BookStore.of(p);
@@ -1126,7 +1174,7 @@ public final class Grimoire {
                 yield w.power().stored() >= Math.max(1, j.bill == null ? enough : Math.min(enough, j.bill.energy));
             }
             case NO_ROOM -> j.full.isEmpty() || w.stock().give(j.full.copyWithCount(j.full.getMaxStackSize()), true) == 0;
-            case NO_TOOL -> !w.level().isLoaded(BlockPos.of(j.stuck)) || w.rack().pick(w.level().getBlockState(BlockPos.of(j.stuck))) != null;
+            case NO_TOOL -> w.free() || !w.level().isLoaded(BlockPos.of(j.stuck)) || w.rack().pick(w.level().getBlockState(BlockPos.of(j.stuck))) != null;
             case AWAY -> w.level().isLoaded(BlockPos.of(j.stuck));
             default -> true;
         };
@@ -1246,13 +1294,13 @@ public final class Grimoire {
             if (!more) w.level().playSound(null, c, ModRegistry.SOUND_FINISH.get(), SoundSource.BLOCKS, 2, 1);
         }
         if (p == null) return;
-        if (job.undo) say(p, Tone.GOOD, "undone");
+        if (job.undo) say(p, Tone.GOOD, free(p) ? "undone_free" : "undone");
         else if (job.moved > 0) say(p, Tone.GOOD, "done_moved", job.cut, job.placed, job.moved);
         else say(p, Tone.GOOD, "done", job.cut, job.placed);
         int left = job.skipped.values().stream().mapToInt(Integer::intValue).sum();
         if (left > 0) p.displayClientMessage(skippedLine(job), false);
         if (!job.undo && job.placed + job.cut > 0) chapter(p, "first_work");
-        if (!job.undo && job.todo.mountain >= Config.DEBT.get() && job.placed >= Config.DEBT.get()) settle(p);
+        if (!job.undo && job.todo.mountain >= Config.DEBT.get() && job.placed - job.journal.free.put().size() >= Config.DEBT.get()) settle(p); // what was put for nothing pays for nothing
     }
 
     private static MutableComponent skippedLine(Job job) {
@@ -1414,7 +1462,7 @@ public final class Grimoire {
             }
             d.halts.values().removeIf(h -> h.job().journal == w.journal());
             // Going back is a favour of the land; going forward again is a work like any other, and is paid as one.
-            var job = new Job(p.getUUID(), p.getGameProfile().getName(), null, land, back, w.journal().gave);
+            var job = new Job(p.getUUID(), p.getGameProfile().getName(), land, back, w.journal());
             if (back) d.returning.add(job.id);
             else d.undo.push(new BookData.Queued(job.journal, land));
             works.start(job);

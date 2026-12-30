@@ -378,6 +378,16 @@ final class LessonScene {
                     var said = net.minecraft.network.chat.Component.translatable(key, key.contains("missing") || key.contains("halted") ? 100 : "N", 9);
                     if (font.width(said) > wide) no.add(font.width(said) + " of " + wide + ": " + said.getString());
                 });
+                if (font.width(all.getOrDefault("runo.hud.creative")) > 84) no.add(all.getOrDefault("runo.hud.creative"));
+                if (font.width(net.minecraft.network.chat.Component.translatable("runo.screen.creative.bar", "II")) > 117 - 14) no.add(all.getOrDefault("runo.screen.creative.bar"));
+                for (var key : List.of("runo.screen.creative", "runo.screen.creative.own")) { // at the foot of the leaf of the runes, in small letters
+                    int rows = font.split(net.minecraft.network.chat.Component.translatable(key), 167).size();
+                    if (rows > 2) no.add(rows + " rows: " + all.getOrDefault(key));
+                }
+                for (var p : runo.book.Page.values()) { // on that same leaf, each on one line
+                    var name = new net.minecraft.world.item.ItemStack(runo.registry.ModRegistry.PAGES.get(p).get()).getHoverName();
+                    if (font.width(name) > 88 / 0.7f) no.add(font.width(name) + " of 125: " + name.getString());
+                }
                 for (var store : List.of("chest", "network")) {
                     var parts = all.getOrDefault("runo.screen.bill.bag") + " 999  " + all.getOrDefault("runo.screen.bill." + store) + " 999  " + all.getOrDefault("runo.screen.bill.cut") + " 999";
                     if (font.width(parts) > 195) no.add(font.width(parts) + " of 195: " + parts);

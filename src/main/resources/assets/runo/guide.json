@@ -6,6 +6,9 @@
   "done": "runo:apprentice",
   "body": [
    {
+    "c": "runo.guide.start.creative"
+   },
+   {
     "t": "runo.guide.start.0"
    },
    {
@@ -96,6 +99,9 @@
   "done": "runo:first_rune",
   "body": [
    {
+    "c": "runo.guide.rune.creative"
+   },
+   {
     "t": "runo.guide.rune.0"
    },
    {
@@ -138,6 +144,9 @@
   "group": "first",
   "icon": "runo:telurite_shard",
   "body": [
+   {
+    "c": "runo.guide.energy.creative"
+   },
    {
     "t": "runo.guide.energy.0"
    },

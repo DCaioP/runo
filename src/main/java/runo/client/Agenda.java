@@ -179,7 +179,7 @@ final class Agenda {
         var time = Component.literal(clock(seconds));
         Hud.fit(g, font, tr("screen.queue.all"), x, y + 1, WIDE - font.width(time) - 6, 1, Reading.RUST);
         g.drawString(font, time, x + WIDE - font.width(time), y + 1, Reading.FAINT, false);
-        Hud.fit(g, font, lacks > 0 ? begins(tr("bill.missing", Hud.number(lacks))) : tr("bill.ok"), x, y + 11, WIDE, 0.85f, lacks > 0 ? Reading.RUST : Reading.LEAF);
+        if (lacks > 0 || !ClientBook.free()) Hud.fit(g, font, lacks > 0 ? begins(tr("bill.missing", Hud.number(lacks))) : tr("bill.ok"), x, y + 11, WIDE, 0.85f, lacks > 0 ? Reading.RUST : Reading.LEAF);
     }
 
     private static void task(BookScreen on, GuiGraphics g, ToClient.Task t, int i, int x, int y, int mx, int my, boolean hot) {
@@ -242,7 +242,7 @@ final class Agenda {
         tip.add(Component.literal(i + 1 + ". ").append(name));
         tip.add(tr("bill.cuts", Words.number(t.cuts())).copy().append(", ").append(tr("bill.fills", Words.number(t.fills()))).withStyle(ChatFormatting.GRAY));
         if (t.moves() > 0) tip.add(tr("bill.moves", Words.number(t.moves())).copy().withStyle(ChatFormatting.GRAY));
-        tip.add(tr("screen.energy").copy().append(": " + Words.number(t.energy())).withStyle(ChatFormatting.GRAY));
+        if (!ClientBook.free()) tip.add(tr("screen.energy").copy().append(": " + Words.number(t.energy())).withStyle(ChatFormatting.GRAY));
         tip.add(tr("screen.queue.time").copy().append(": " + clock(t.seconds())).withStyle(ChatFormatting.GRAY));
         return tip;
     }

@@ -13,8 +13,8 @@ public final class Config {
 
     public static final IntValue CUT, PLACE, PAINT, MOVE, SHARD_ENERGY, FLIGHT, DRAFT_DISTANCE, REACH, HAND_REACH, UNDO_STEPS, BOOK_QUEUE;
     public static final IntValue[] CAPACITY = new IntValue[3], SIDE = new IntValue[3], BLOCKS = new IntValue[3], CUTTING = new IntValue[3], PLACING = new IntValue[3];
-    public static final IntValue MONOLITH_CAPACITY, MONOLITH_SIDE, MONOLITH_CUTTING, MONOLITH_PLACING, MONOLITH_RANGE, MONOLITH_QUEUE, HEART_SIDE, HEART_RANGE, HEART_CUTTING, HEART_PLACING, DEBT, GLASS_HASTE, TICK_TIME;
-    public static final BooleanValue TOOL_WEAR, TOOL_SPEED, MONOLITH_LOADS_CHUNKS;
+    public static final IntValue MONOLITH_CAPACITY, MONOLITH_SIDE, MONOLITH_CUTTING, MONOLITH_PLACING, MONOLITH_RANGE, MONOLITH_QUEUE, HEART_SIDE, HEART_RANGE, HEART_CUTTING, HEART_PLACING, DEBT, GLASS_HASTE, TICK_TIME, CREATIVE_PACE;
+    public static final BooleanValue TOOL_WEAR, TOOL_SPEED, MONOLITH_LOADS_CHUNKS, CREATIVE;
     public static final DoubleValue SHARD_CHANCE, SHARD_FORTUNE, NEST_CHANCE;
     public static final ForgeConfigSpec SERVER_SPEC;
 
@@ -66,6 +66,9 @@ public final class Config {
         HEART_PLACING = b.defineInRange("heartPlacesPerSecond", 600, 1, 100_000);
         MONOLITH_QUEUE = b.comment("How many drafts it holds: the one it is working on, and those that wait for their turn.").defineInRange("drafts", 8, 1, 64);
         MONOLITH_LOADS_CHUNKS = b.comment("Keep the area it is working on loaded while it works.").define("loadsChunks", true);
+        b.pop().push("creative");
+        CREATIVE = b.comment("Whoever is in creative finds every rune in the book, and a work asks for no block, no tool and no energy, and gives nothing. Without it the book is the same in every mode.").define("free", true);
+        CREATIVE_PACE = b.comment("Blocks cut, placed or painted per second by a book in creative, whatever its cover and what is in it. It takes no more of a tick than workMilliseconds allows.").defineInRange("creativeBlocksPerSecond", 8_000, 1, 100_000);
         b.pop().push("server");
         // The best tools in a Monolith with its heart ask for more than any tick has: measured, that alone took some 60 ms of the 50 that there are. With this it stops at about 4500 blocks a second, and a book, at 2600, does not get there.
         TICK_TIME = b.comment("Most milliseconds of each tick (there are 50) that all the works together may take. What does not fit waits for the next tick: a work that asks for too much goes slower, and the game does not. 0 for no limit.").defineInRange("workMilliseconds", 15, 0, 1_000);
