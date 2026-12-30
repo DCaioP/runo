@@ -610,6 +610,71 @@ public final class PaceTests {
         steps.thenExecute(b::done);
     }
 
+    /** A stone with a shovel in it, on land that nobody is near, wide enough for that much to be done around it. */
+    private static MonolithBlockEntity remote(Bench b, BlockPos o, int wide) {
+        for (int x = -16; x < wide + 16; x += 16) for (int z = -16; z < wide + 16; z += 16) b.level.getChunk(o.offset(x, 0, z));
+        for (int x = 0; x < wide; x++) for (int z = 0; z < wide; z++) b.level.setBlock(o.offset(x, 0, z), Blocks.GLASS.defaultBlockState(), 2); // it leaves nothing, so no chest has to take it
+        var c = o.offset(-8, 0, -8);
+        b.level.setBlock(c, ModRegistry.MONOLITH.get().defaultBlockState(), 3);
+        ModRegistry.MONOLITH.get().setPlacedBy(b.level, c, ModRegistry.MONOLITH.get().defaultBlockState(), null, ItemStack.EMPTY);
+        var m = (MonolithBlockEntity) b.level.getBlockEntity(c);
+        m.setEnergy(Integer.MAX_VALUE);
+        var shovel = new ItemStack(Items.IRON_SHOVEL);
+        shovel.getOrCreateTag().putBoolean("Unbreakable", true);
+        m.items.setStackInSlot(0, shovel);
+        return m;
+    }
+
+    /** Nobody is near the stone: it keeps loaded what it works on, and must not stand still each time it comes to the next bit of land. */
+    @GameTest(template = T, timeoutTicks = 6000, batch = "far")
+    public static void a_stone_far_from_everybody_does_not_dawdle(GameTestHelper t) {
+        var b = new Bench(t);
+        var works = Works.of(b.level.getServer());
+        var o = b.abs(0, 0, 0).offset(1600, 0, 0);
+        int wide = 128;
+        var m = remote(b, o, wide);
+        double pace = m.tempo().cutting() * Rack.bite(new ItemStack(Items.IRON_SHOVEL), Blocks.GLASS.defaultBlockState());
+        var d = new Draft(b.level.dimension());
+        for (int x = 0; x < wide; x++) for (int z = 0; z < wide; z++) d.map.put(o.offset(x, 0, z).asLong(), BlockMap.AIR, false);
+        var job = new Job(b.player.getUUID(), "runo", m.getBlockPos(), d, false, Map.of());
+        int[] began = new int[1];
+        t.startSequence().thenIdle(400).thenExecute(() -> { // until all of it was forgotten
+            b.check(!b.level.isLoaded(o.offset(wide / 2, 0, wide / 2)), "the land is still there");
+            works.start(job);
+            began[0] = b.level.getServer().getTickCount();
+        }).thenWaitUntil(() -> {
+            if (!job.isDone()) throw new net.minecraft.gametest.framework.GameTestAssertException("still at it: " + job.status + ", " + job.remaining() + " left");
+        }).thenExecute(() -> {
+            int took = b.level.getServer().getTickCount() - began[0];
+            runo.Runo.LOG.info("[pace] a stone far from everybody: {} blocks in {} ticks, {} a second of {}", job.cut, took, job.cut * 20 / took, pace);
+            b.same(job.cut, wide * wide, "all of it is dug");
+            b.check(took < wide * wide * 20 / pace * 1.15, took + " ticks for what takes " + Math.round(wide * wide * 20 / pace));
+        }).thenIdle(100).thenExecute(() -> b.check(!b.level.isLoaded(o.offset(wide / 2, 0, wide / 2)), "it lets the land go when it is done")).thenExecute(b::done);
+    }
+
+    /** What goes from one end of that land to the other needs both of them at once. */
+    @GameTest(template = T, timeoutTicks = 2000, batch = "farther")
+    public static void a_stone_far_from_everybody_moves_things_far(GameTestHelper t) {
+        var b = new Bench(t);
+        var o = b.abs(0, 0, 0).offset(0, 0, 1600);
+        int wide = 128;
+        var m = remote(b, o, wide);
+        BlockPos from = o.offset(2, 1, wide - 3), to = o.offset(wide - 3, 1, 2); // and neither is beside the stone
+        b.level.setBlock(from, Blocks.BRICKS.defaultBlockState(), 2);
+        var d = new Draft(b.level.dimension());
+        d.addMove(to.asLong(), new Draft.Move(from.asLong(), net.minecraft.world.level.block.Rotation.NONE, net.minecraft.world.level.block.Mirror.NONE));
+        d.map.put(to.asLong(), Blocks.BRICKS.defaultBlockState(), false);
+        d.map.put(from.asLong(), BlockMap.AIR, false);
+        var job = new Job(b.player.getUUID(), "runo", m.getBlockPos(), d, false, Map.of());
+        t.startSequence().thenIdle(400).thenExecute(() -> {
+            b.check(!b.level.isLoaded(to) && !b.level.isLoaded(from), "the land is still there");
+            Works.of(b.level.getServer()).start(job);
+        }).thenIdle(200).thenExecute(() -> {
+            b.check(job.isDone(), "it never went: " + job.status);
+            b.check(b.level.getBlockState(to).is(Blocks.BRICKS) && b.level.getBlockState(from).isAir(), "it is there");
+        }).thenExecute(b::done);
+    }
+
     /** However little time there is, each work goes on: one block in each tick at the least, and what one does not use is for the others. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void a_late_server_slows_the_work_and_does_not_stop_it(GameTestHelper t) {

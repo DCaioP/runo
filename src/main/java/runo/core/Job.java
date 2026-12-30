@@ -1,6 +1,7 @@
 package runo.core;
 
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -257,6 +259,23 @@ public final class Job {
         return !dry.isEmpty() ? BlockPos.of(dry.getLong(0)) : !dams.isEmpty() ? BlockPos.of(dams.getLong(0)) : null;
     }
 
+    /** The chunks of all that is left to do, in the order in which it comes to them. */
+    public LongArrayList land() {
+        var all = new LongLinkedOpenHashSet();
+        for (int i = cutAt; i < cuts.length; i++) all.add(ChunkPos.asLong(BlockPos.getX(cuts[i]) >> 4, BlockPos.getZ(cuts[i]) >> 4));
+        todo.moves.forEach((to, m) -> {
+            all.add(ChunkPos.asLong(BlockPos.of(to)));
+            all.add(ChunkPos.asLong(BlockPos.of(m.src())));
+        });
+        for (var h : held) {
+            all.add(ChunkPos.asLong(BlockPos.of(h.dst)));
+            all.add(ChunkPos.asLong(BlockPos.of(h.src)));
+        }
+        for (int i = fillAt; i < fills.length; i++) all.add(ChunkPos.asLong(BlockPos.getX(fills[i]) >> 4, BlockPos.getZ(fills[i]) >> 4));
+        for (long p : todo.map.cells.keySet()) all.add(ChunkPos.asLong(BlockPos.getX(p) >> 4, BlockPos.getZ(p) >> 4)); // what has to be dried
+        return new LongArrayList(all);
+    }
+
     // ---- one tick
 
     public Tick tick(Worker w) {
@@ -268,7 +287,7 @@ public final class Job {
         var t = new Tick();
         clock++;
         land(w, false);
-        if (status != Status.WORKING && ++waited % 10 != 0) return t;
+        if (status != Status.WORKING && ++waited % 10 != 0 && status != Status.AWAY) return t; // whether the land is there costs nothing to ask
         var before = status;
         status = Status.WORKING;
         time = Math.min(time + TICK, KEPT);

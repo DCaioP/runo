@@ -1,5 +1,7 @@
 package runo.book;
 
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
@@ -38,7 +40,13 @@ public final class Works extends SavedData {
     private static final double SEEN_FROM = 160;
     private final List<Job> jobs = new ArrayList<>();
     /** Chunks kept loaded for each monolith's job. */
-    private final Map<UUID, ChunkPos> held = new HashMap<>();
+    private final Map<UUID, Land> held = new HashMap<>();
+    /** How many of them are asked for in one tick: each is read from disk then and there. */
+    private static final int CHUNKS = 4;
+
+    /** What one job has loaded, what it still has to ask for, and whether it stands still, and then one is enough. */
+    private record Land(LongOpenHashSet have, LongArrayList want, boolean still) {}
+
     /** What each book is at. */
     private final Map<UUID, Job> now = new HashMap<>();
     /** How often what stands still is looked at again, and after how long without a step it stands still. */
@@ -251,24 +259,36 @@ public final class Works extends SavedData {
         return p != null && p.isAlive() && p.level() == level ? Grimoire.worker(p, job.undo) : null;
     }
 
+    /** All the land of a work, for as long as it goes on: it is done on the slant, from border to border, and would stop at each. One that waits for something keeps only the place where it stands. */
     private void keepLoaded(ServerLevel level, Job job) {
         if (!Config.MONOLITH_LOADS_CHUNKS.get()) return;
-        var next = job.next();
-        var want = next == null ? null : new ChunkPos(next);
-        var have = held.get(job.id);
-        if (java.util.Objects.equals(want, have)) return;
-        if (have != null) ForgeChunkManager.forceChunk(level, Runo.ID, job.id, have.x, have.z, false, true);
-        else ForgeChunkManager.forceChunk(level, Runo.ID, job.monolith, job.monolith.getX() >> 4, job.monolith.getZ() >> 4, true, true);
-        if (want != null) {
-            ForgeChunkManager.forceChunk(level, Runo.ID, job.id, want.x, want.z, true, true);
-            held.put(job.id, want);
-        } else held.remove(job.id);
+        boolean still = job.waited > PATIENCE && job.status != Job.Status.AWAY;
+        var land = held.get(job.id);
+        if (land == null) ForgeChunkManager.forceChunk(level, Runo.ID, job.monolith, job.monolith.getX() >> 4, job.monolith.getZ() >> 4, true, true);
+        if (land == null || land.still != still) {
+            var want = job.land();
+            if (still && want.size() > 1) want.removeElements(1, want.size());
+            var have = land == null ? new LongOpenHashSet() : land.have;
+            for (long c : have.toLongArray()) if (still && !want.contains(c)) {
+                have.remove(c);
+                force(level, job, c, false);
+            }
+            want.removeIf(have::contains);
+            held.put(job.id, land = new Land(have, want, still));
+        }
+        int n = Math.min(CHUNKS, land.want.size());
+        for (int i = 0; i < n; i++) if (land.have.add(land.want.getLong(i))) force(level, job, land.want.getLong(i), true);
+        land.want.removeElements(0, n);
+    }
+
+    private static void force(ServerLevel level, Job job, long chunk, boolean on) {
+        ForgeChunkManager.forceChunk(level, Runo.ID, job.id, ChunkPos.getX(chunk), ChunkPos.getZ(chunk), on, true);
     }
 
     private void letGo(ServerLevel level, Job job) {
         if (job.monolith == null) return;
-        var have = held.remove(job.id);
-        if (have != null) ForgeChunkManager.forceChunk(level, Runo.ID, job.id, have.x, have.z, false, true);
+        var land = held.remove(job.id);
+        if (land != null) for (long c : land.have) force(level, job, c, false);
         ForgeChunkManager.forceChunk(level, Runo.ID, job.monolith, job.monolith.getX() >> 4, job.monolith.getZ() >> 4, false, true);
     }
 
