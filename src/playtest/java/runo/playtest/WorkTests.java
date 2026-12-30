@@ -1163,7 +1163,7 @@ public final class WorkTests {
         }
         b.op(Page.SEED, b.abs(20, 8, 20), b.abs(20, 8, 20), Direction.UP, 0, 16);
         b.same(b.draftSize(), plan.size(), "twice is once");
-        b.rub(Page.SEED, b.abs(12, 8, 12), Direction.UP, 3);
+        b.rub(Page.SEED, BlockPos.of(plan.keySet().iterator().next()).below(), Direction.UP, 3); // where something was sown: what comes up is by where in the world it is, and there may be none at a place chosen here
         b.check(b.draftSize() < plan.size(), "and some of it can be taken back");
         int left = b.draftSize(), poppies = (int) b.drawing().values().stream().filter(s -> s.is(Blocks.POPPY)).count(), halves = (int) b.drawing().values().stream().filter(s -> s.hasProperty(net.minecraft.world.level.block.DoublePlantBlock.HALF)).count() / 2;
         b.act(Action.EXECUTE);
