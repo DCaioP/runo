@@ -692,7 +692,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 files = Plans.files();
             }
         });
-        head(g, tr("screen.plans.files"), RIGHT, 12, "copy.7", null, mx, my);
+        head(g, tr("screen.plans.files"), RIGHT, 12, "copy.10", null, mx, my);
         if (files.isEmpty()) wrapped(g, tr("screen.plans.nofiles"), RIGHT, 30, WIDE, FAINT);
         rows = 15;
         scroll = Mth.clamp(scroll, 0, Math.max(0, files.size() - rows));
