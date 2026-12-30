@@ -81,6 +81,7 @@ final class MoldScreen extends Screen {
     private static boolean mirrored = true;
 
     private final Paper paper = new Paper();
+    private final Keys.Still still = new Keys.Still();
     private final List<Word> words = new ArrayList<>();
     private final ArrayDeque<Mold> back = new ArrayDeque<>(), ahead = new ArrayDeque<>();
     private EditBox name, search;
@@ -920,7 +921,14 @@ final class MoldScreen extends Screen {
     }
 
     @Override
+    public boolean keyReleased(int key, int scan, int mods) {
+        still.up(key, scan);
+        return super.keyReleased(key, scan, mods);
+    }
+
+    @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (still.is(key, scan)) return true;
         for (var box : List.of(name, search))
             if (box.visible && box.isFocused() && key != GLFW.GLFW_KEY_ESCAPE && key != GLFW.GLFW_KEY_ENTER) {
                 box.keyPressed(key, scan, mods);

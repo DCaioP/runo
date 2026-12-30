@@ -74,6 +74,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     private Tab tab;
     private final Paper paper = new Paper();
+    private final Keys.Still still = new Keys.Still();
     private final EnumMap<Tab, Reading> readings = new EnumMap<>(Tab.class);
     private final List<Word> words = new ArrayList<>();
     private final List<Seal> seals = new ArrayList<>();
@@ -886,6 +887,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     @Override
     public boolean keyReleased(int key, int scan, int mods) {
+        still.up(key, scan);
         Lesson.keyUp(InputConstants.getKey(key, scan));
         return super.keyReleased(key, scan, mods);
     }
@@ -909,6 +911,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (still.is(key, scan)) return true;
         for (var box : List.of(name, search))
             if (box.visible && box.isFocused() && key != GLFW.GLFW_KEY_ESCAPE) {
                 box.keyPressed(key, scan, mods);

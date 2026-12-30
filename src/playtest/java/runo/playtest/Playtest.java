@@ -371,6 +371,7 @@ public final class Playtest {
         m.put("gradient", GradientScene::run);
         m.put("loft", LoftScene::run);
         m.put("mold", MoldScene::run);
+        m.put("chord", ChordScene::run);
         m.put("molds", PathScene::molds);
         m.put("paths", PathScene::ground);
         m.put("paths_over", PathScene::over);

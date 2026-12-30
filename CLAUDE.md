@@ -86,7 +86,9 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - A prévia certa não prova o traço certo: a Maré mostrava a água alta e, ao soltar, desenhava a de baixo. No teste, comparar o que foi desenhado com o que se via, e não com "mais de 300".
 - "O livro está ocupado" não é uma pergunta só: `Works.byBook` é a obra que está andando (ou a próxima), `queue` são todas, `busy` é se alguma anda agora. Uma que espera bloco não ocupa o livro.
 - Quem desenha ou mostra terra usa `View` com as camadas (`Grimoire.ahead`, `ClientBook.view`), nunca `level.getBlockState` direto: senão o traço ignora o que a fila ainda vai fazer.
-- O jogo não vê `X` sem nada quando Shift está segurado, e o robô não tem teclado de verdade: `X` e `Shift + X` se decidem em `Keys.pressed`, pelo que veio com a tecla.
+- O jogo não vê `X` sem nada quando Shift está segurado, e o robô, sem o `Keyboard`, não tem teclado de verdade: `X` e `Shift + X` se decidem em `Keys.pressed`, pelo que veio com a tecla.
+- O mesmo vale para toda tecla do livro: com Ctrl, Shift ou Alt segurado, o jogo cala a tecla que não os pede. Por isso todas nascem de `Keys.reading` (`Own`), nunca de `new KeyMapping`. Ele pergunta à janela, e só um
+  teclado de verdade mostra isso: a cena `chord` aperta teclas pelo `xdotool` (`Keyboard`), porque as do robô entram por outro caminho e passavam.
 - Uma linha pega de novo é desenhada outra vez, e não movida: tudo que mudou nela depois (bloco trocado, pedaço apagado) tem de estar no `Strand`, ou volta ao que era. O servidor e a prévia usam o mesmo `Dress`.
 - O índice do guia está cheio: 32 linhas, 16 por folha. Capítulo novo pede tirar ou juntar um.
 - As folhas do guia mudam de lugar conforme o idioma e as aulas: achar trecho pelo nome do texto (`Reading.find`), nunca pelo número da folha.
