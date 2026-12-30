@@ -450,11 +450,12 @@ final class Gesture {
     /** What the shape is made of, or would be if it began here. */
     static List<BlockState> stuff() {
         if (ClientBook.page() == Page.TRAIL && ClientBook.mold() != null) return ClientBook.mold().kinds().stream().limit(Mix.KINDS).map(net.minecraft.world.level.block.Block::defaultBlockState).toList();
-        if (ClientBook.page() == Page.TRAIL) return ClientBook.book == null ? List.of() : Lines.own != null ? Lines.own.op().palette() : way == Op.GROUND || path.isEmpty() ? ClientBook.book.palette() : Lines.op(null).stuff(view(path.get(0)));
+        if (ClientBook.page() == Page.TRAIL) return ClientBook.book == null ? List.of() : Lines.own != null ? Lines.stuff() : way == Op.GROUND || path.isEmpty() ? ClientBook.book.palette() : Lines.op(null).stuff(view(path.get(0)));
         if (ClientBook.page() == Page.SLOPE) {
             var at = start != null ? start : aim == null ? null : aim.getBlockPos();
             return at == null || ClientBook.book == null ? List.of() : make(Page.SLOPE, at, at, Direction.UP).stuff(view(at));
         }
+        if (Lines.own != null && !Lines.own.op().palette().isEmpty()) return Lines.stuff();
         var from = start != null ? start : aim == null ? null : aim.getBlockPos().relative(aim.getDirection());
         if (from == null || ClientBook.book == null) return List.of();
         return new Op(Op.Type.COMPASS, from, from, start != null ? face : aim.getDirection(), 0, 0, false, null, ClientBook.book.palette()).stuff(view(from));
@@ -1294,6 +1295,7 @@ final class Gesture {
             if (mirror(now.a()) != null) got = Flip.draw(now, land, ClientBook.flip(), ClientBook.side());
         } else got = Flip.draw(now, land, Lines.own != null ? Lines.own.flip() : ClientBook.flip(), ClientBook.side());
         var d = ClientBook.draftAt(now.a());
+        if (Lines.own != null) Lines.own.dress().put(got, land, d == null ? new BlockMap() : d.map);
         for (var e : got.cells.long2ObjectEntrySet()) {
             if (d != null && d.map.get(e.getLongKey()) == e.getValue()) continue;
             var at = BlockPos.of(e.getLongKey());

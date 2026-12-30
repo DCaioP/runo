@@ -152,6 +152,62 @@ public final class LineTests {
         t.succeed();
     }
 
+    /** Its blocks were changed for others, and then a point goes somewhere else: all of it is of the new ones, where it was and where it comes to. */
+    @GameTest(template = T, timeoutTicks = 200)
+    public static void changed(GameTestHelper t) {
+        var b = hills(t);
+        BlockPos[] at = {b.abs(6, 13, 8), b.abs(18, 17, 24), b.abs(34, 13, 20)};
+        var to = List.of(at[0], at[1].offset(3, 0, -11), at[2]);
+        b.data.palette.add(Blocks.OAK_PLANKS.defaultBlockState());
+        var across = shape(Shape.Kind.WALL, 5, Line.PLAIN, b.abs(18, 12, 6), b.abs(20, 12, 34));
+        draw(b, across);
+        var wall = shape(Shape.Kind.WALL, 5, Line.PLAIN, at);
+        int id = draw(b, wall);
+        var oak = b.drawing();
+        Grimoire.swap(b.player, null, false, Map.of(Blocks.OAK_PLANKS, Blocks.SPRUCE_PLANKS.defaultBlockState(), Blocks.OAK_STAIRS, Blocks.SPRUCE_STAIRS.defaultBlockState()));
+        var spruce = b.drawing();
+        check(spruce.size() == oak.size() && spruce.values().stream().allMatch(s -> s.is(Blocks.SPRUCE_PLANKS)), "it did not change");
+        move(b, id, wall.through(to, Line.PLAIN));
+        var moved = b.drawing();
+        var other = moved.values().stream().filter(s -> !s.is(Blocks.SPRUCE_PLANKS)).toList();
+        check(other.isEmpty(), other.size() + " of " + moved.size() + " are of the old block again");
+        check(!moved.keySet().equals(spruce.keySet()), "it did not move");
+        // One more change on top of it, and it is of that; and every step can be taken back, with what the line is made of.
+        Grimoire.swap(b.player, null, false, Map.of(Blocks.SPRUCE_PLANKS, Blocks.BRICKS.defaultBlockState()));
+        move(b, id, wall);
+        check(b.drawing().values().stream().allMatch(s -> s.is(Blocks.BRICKS)) && b.drawing().keySet().equals(oak.keySet()), "not all of it is of bricks");
+        b.act(Action.UNDO);
+        b.act(Action.UNDO);
+        same(b.drawing(), moved, "before the bricks");
+        b.act(Action.UNDO);
+        same(b.drawing(), spruce, "before it moved");
+        b.act(Action.UNDO);
+        same(b.drawing(), oak, "before anything changed");
+        move(b, id, wall.through(to, Line.PLAIN));
+        check(b.drawing().values().stream().allMatch(s -> s.is(Blocks.OAK_PLANKS)), "taken back, it is of the first block");
+        t.succeed();
+    }
+
+    /** A fence that became a wall holds on to what is beside it, wherever the line goes; and what the land has already is not changed. */
+    @GameTest(template = T, timeoutTicks = 200)
+    public static void joined(GameTestHelper t) {
+        var b = new Bench(t);
+        b.flat(10);
+        b.data.palette.add(Blocks.OAK_FENCE.defaultBlockState());
+        var line = shape(Shape.Kind.LINE, 0, new Line(Line.STRAIGHT, 0), b.abs(5, 11, 10), b.abs(20, 11, 10), b.abs(35, 11, 10));
+        int id = draw(b, line);
+        Grimoire.swap(b.player, null, false, Map.of(Blocks.OAK_FENCE, Blocks.COBBLESTONE_WALL.defaultBlockState()));
+        move(b, id, line.through(List.of(b.abs(5, 11, 16), b.abs(20, 11, 16), b.abs(35, 11, 16)), new Line(Line.STRAIGHT, 0)));
+        var now = b.drawing();
+        check(now.size() == 31, now.size() + " blocks");
+        for (int x = 6; x < 35; x++) {
+            var s = now.get(b.abs(x, 11, 16).asLong());
+            check(s != null && s.is(Blocks.COBBLESTONE_WALL), "at " + x + " is " + s);
+            check(s.getValue(net.minecraft.world.level.block.WallBlock.EAST_WALL) != net.minecraft.world.level.block.state.properties.WallSide.NONE && s.getValue(net.minecraft.world.level.block.WallBlock.WEST_WALL) != net.minecraft.world.level.block.state.properties.WallSide.NONE, "at " + x + " it stands alone: " + s);
+        }
+        t.succeed();
+    }
+
     /** A line in the hand is never lost: with anything else that is done, and with a stroke that is refused, it is where it was. */
     @GameTest(template = T, timeoutTicks = 200)
     public static void givenUp(GameTestHelper t) {

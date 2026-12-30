@@ -245,7 +245,7 @@ public final class Grimoire {
     /** The lines of a drawing whose points can be taken. */
     private static void sendLines(ServerPlayer p, BookData d, int slot) {
         var draft = d.drafts[slot];
-        Net.to(p, new ToClient.Lines(slot, draft == null ? List.of() : draft.strands.stream().map(s -> new ToClient.Strung(s.id(), s.op(), s.flip())).toList()));
+        Net.to(p, new ToClient.Lines(slot, draft == null ? List.of() : draft.strands.stream().map(s -> new ToClient.Strung(s.id(), s.op(), s.flip(), s.dress())).toList()));
     }
 
     public static void keep(ServerPlayer p, int at, @Nullable Mold m) {
@@ -626,7 +626,7 @@ public final class Grimoire {
         if (!chips) d.forget();
         if (op.isLine()) {
             var map = draft.map.copy();
-            var line = Strand.draw(++d.strand, op, flipHere(p, d), map, hand(p, draft));
+            var line = Strand.draw(++d.strand, op, flipHere(p, d), Dress.NONE, map, hand(p, draft));
             var lines = new ArrayList<>(draft.strands);
             lines.add(line);
             merge(p, d, draft, change(p, draft.map, map), null, op, gesture, List.copyOf(lines.subList(Math.max(0, lines.size() - Strand.MOST), lines.size())));
@@ -643,8 +643,10 @@ public final class Grimoire {
         var level = p.serverLevel();
         var ahead = ahead(p);
         var world = new View(level, null, ahead);
-        return (op, flip, on, set, gone) -> {
-            var got = Flip.draw(op, new View(level, on, ahead), flip, Config.SIDE[cover(p)].get());
+        return (op, flip, dress, on, set, gone) -> {
+            var land = new View(level, on, ahead);
+            var got = Flip.draw(op, land, flip, Config.SIDE[cover(p)].get());
+            dress.put(got, land, on);
             for (var e : got.cells.long2ObjectEntrySet()) {
                 long k = e.getLongKey();
                 var at = BlockPos.of(k);
@@ -1094,7 +1096,8 @@ public final class Grimoire {
             return;
         }
         var halt = d.halts.get(draft);
-        if (!merge(p, d, draft, got, null, null, 0)) return;
+        var lines = draft.strands.isEmpty() ? null : draft.strands.stream().map(s -> s.dressed(with, loose, draft.map, got)).toList(); // one that is moved later is of the new blocks too
+        if (!merge(p, d, draft, got, null, null, 0, lines)) return;
         say(p, Tone.GOOD, with.size() > 1 ? "swapped_all" : "swapped", many, chosen.getBlock().getName());
         if (halt != null && !halt.job().undo) d.halts.put(draft, halt);
     }

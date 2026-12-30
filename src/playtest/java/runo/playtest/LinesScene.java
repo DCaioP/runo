@@ -459,6 +459,27 @@ final class LinesScene {
         check("and its foot on the ground", foot.getY() == Land.height(foot.getX(), foot.getZ()) + 1, foot);
         check("still without a hole", server(() -> tight(s -> !s.isAir(), new BlockPos(0, 0, 0))), "open");
         shot("wall-1-moved");
+        // Other blocks are asked for, and then a corner goes back: it is of the new ones all along, and is shown like that before it is let go.
+        var earth = drawing().values().stream().filter(s -> !s.isAir()).map(BlockState::getBlock).distinct().toList();
+        game(() -> {
+            var with = new java.util.LinkedHashMap<net.minecraft.world.level.block.Block, BlockState>();
+            for (var k : earth) with.put(k, net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState());
+            runo.net.Net.toServer(new runo.net.ToServer.Swap(null, false, with));
+            return null;
+        });
+        rest(8);
+        toPoint(2);
+        button(USE, true);
+        rest(3);
+        look(8.5, Land.height(8, 4) + 1 + 4.9, 4.5, 8);
+        rest(3);
+        seen = shown();
+        shot("wall-1-other-blocks");
+        button(USE, false);
+        rest(8);
+        same("a corner of it is moved, of other blocks", seen);
+        var old = drawing().values().stream().filter(s -> !s.isAir() && !s.is(net.minecraft.world.level.block.Blocks.STONE_BRICKS)).toList();
+        check("and none of the old ones is in it", old.isEmpty(), old.size() + " of " + drawing().size() + ", from " + earth);
         var plan = drawing();
         tap(code("key.runo.execute"));
         check("the wall is built", finish(1500), "still working");

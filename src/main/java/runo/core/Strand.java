@@ -1,40 +1,71 @@
 package runo.core;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A line that was drawn, for as long as its points can still be taken and moved: until the drawing is handed over to be done.
  *
  * @param op    how it is drawn
  * @param flip  the mirror that was up then, whatever is up now
+ * @param dress what its blocks became since, when others were asked for in their place
  * @param cells the places it changed in the drawing; {@code laid} what it put there and {@code had} what there was before, where there was anything
  */
-public record Strand(int id, Op op, @Nullable Flip flip, LongOpenHashSet cells, BlockMap laid, BlockMap had) {
+public record Strand(int id, Op op, @Nullable Flip flip, Dress dress, LongOpenHashSet cells, BlockMap laid, BlockMap had) {
     /** Lines of one drawing that can be moved. The oldest one stays as it is when there are more. */
     public static final int MOST = 16;
 
     /** What a stroke changes in a drawing: only what it would keep. A place that it gives back to the world is in {@code gone}. */
     public interface Hand {
-        void draw(Op op, @Nullable Flip flip, BlockMap on, BlockMap set, LongOpenHashSet gone);
+        void draw(Op op, @Nullable Flip flip, Dress dress, BlockMap on, BlockMap set, LongOpenHashSet gone);
     }
 
     /** Draws it on a drawing, and keeps what there was. */
-    public static Strand draw(int id, Op op, @Nullable Flip flip, BlockMap on, Hand hand) {
+    public static Strand draw(int id, Op op, @Nullable Flip flip, Dress dress, BlockMap on, Hand hand) {
         var laid = new BlockMap();
         var had = new BlockMap();
         var cells = new LongOpenHashSet();
-        hand.draw(op, flip, on, laid, cells);
+        hand.draw(op, flip, dress, on, laid, cells);
         cells.addAll(laid.cells.keySet());
         for (var it = cells.iterator(); it.hasNext(); ) {
             long k = it.nextLong();
             copy(on, had, k);
             copy(laid, on, k);
         }
-        return new Strand(id, op, flip, cells, laid, had);
+        return new Strand(id, op, flip, dress, cells, laid, had);
+    }
+
+    /**
+     * The same line after some blocks of the whole drawing became others: what it is made of, and what there would be without it.
+     *
+     * @param was the drawing before that, and {@code got} what changed in it
+     */
+    public Strand dressed(Map<Block, BlockState> with, boolean loose, BlockMap was, BlockMap got) {
+        var one = Dress.NONE.then(with, loose);
+        var now = dressed(one, laid, was, got);
+        var under = dressed(one, had, was, got);
+        return now == null && under == null ? this : new Strand(id, op, flip, now == null ? dress : dress.then(with, loose), cells, now == null ? laid : now, under == null ? had : under);
+    }
+
+    @Nullable
+    private static BlockMap dressed(Dress one, BlockMap from, BlockMap was, BlockMap got) {
+        var out = from.copy();
+        boolean any = false;
+        for (var e : from.cells.long2ObjectEntrySet()) {
+            long k = e.getLongKey();
+            var s = e.getValue();
+            var to = was.get(k) != s ? one.of(s, from.loose.contains(k)) : got.get(k); // where it is what is seen, it is what was made of that
+            if (to == null || to == s) continue;
+            out.put(k, to, false);
+            any = true;
+        }
+        return any ? out : null;
     }
 
     private static void copy(BlockMap from, BlockMap to, long k) {
@@ -52,7 +83,7 @@ public record Strand(int id, Op op, @Nullable Flip flip, LongOpenHashSet cells, 
     public record Taken(BlockMap map, List<Strand> rest, Strand line, BlockMap touched, LongOpenHashSet bare) {
         /** Puts it back in the drawing as it is now. What was done to it by other means stays where the line is the same. */
         public Strand lay(Op op, BlockMap on, Hand hand) {
-            var s = draw(line.id, op, line.flip, on, hand);
+            var s = draw(line.id, op, line.flip, line.dress, on, hand);
             for (var it = s.cells.iterator(); it.hasNext(); ) {
                 long k = it.nextLong();
                 if (!line.cells.contains(k) || s.laid.get(k) != line.laid.get(k)) continue;
@@ -82,7 +113,7 @@ public record Strand(int id, Op op, @Nullable Flip flip, LongOpenHashSet cells, 
         var rest = new ArrayList<>(all.subList(0, at));
         var after = new LongOpenHashSet();
         for (var s : all.subList(at + 1, all.size())) {
-            var again = draw(s.id, s.op, s.flip, map, hand);
+            var again = draw(s.id, s.op, s.flip, s.dress, map, hand);
             rest.add(again);
             after.addAll(again.cells);
         }

@@ -174,9 +174,14 @@ final class Lines {
         return fades && blends(ClientBook.page()) ? Gesture.blend : 0;
     }
 
+    /** What the line in the hand is made of, when it was drawn before. */
+    static List<net.minecraft.world.level.block.state.BlockState> stuff() {
+        return own == null ? List.of() : own.op().palette().stream().map(s -> own.dress().of(s, false)).toList();
+    }
+
     /** From one block to the same there is no way: it takes two of them. */
     static boolean plain() {
-        return (own != null ? own.op().palette() : ClientBook.mix()).stream().distinct().count() < 2;
+        return (own != null ? stuff() : ClientBook.mix()).stream().distinct().count() < 2;
     }
 
     /** The wheel on the line itself, or, for a way over the ground, anywhere but on a point: how much its blocks run into each other. */

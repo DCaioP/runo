@@ -70,7 +70,7 @@ public final class ToClient {
     }
 
     /** A line of a drawing whose points can still be moved. */
-    public record Strung(int id, Op op, @Nullable runo.core.Flip flip) {}
+    public record Strung(int id, Op op, @Nullable runo.core.Flip flip, runo.core.Dress dress) {}
 
     /** All those of one draft, in the order in which they were drawn. */
     public record Lines(int slot, List<Strung> all) implements Net.Packet {
@@ -81,11 +81,12 @@ public final class ToClient {
                 f.writeVarInt(s.id);
                 s.op.write(f);
                 f.writeNullable(s.flip, (g, m) -> m.write(g));
+                s.dress.write(f);
             });
         }
 
         static Lines read(FriendlyByteBuf b) {
-            return new Lines(b.readVarInt(), b.readList(f -> new Strung(f.readVarInt(), Op.read(f), f.readNullable(runo.core.Flip::read))));
+            return new Lines(b.readVarInt(), b.readList(f -> new Strung(f.readVarInt(), Op.read(f), f.readNullable(runo.core.Flip::read), runo.core.Dress.read(f))));
         }
     }
 
