@@ -56,6 +56,10 @@ final class Plot {
     boolean working;
     float rate = 24;
     int moved;
+    /** What was drawn after that, and waits for its turn; only shown. */
+    @Nullable int[][] later;
+    /** It makes no noise: what goes on by itself, over and over, is not to be listened to. */
+    boolean quiet;
     private float clock;
     private double heard;
 
@@ -74,6 +78,11 @@ final class Plot {
 
     interface Shape {
         int at(int x, int z);
+    }
+
+    /** From that height up it is of the {@link #stuff}, and not of the land. */
+    void rock(int x, int z, int from) {
+        built[x][z] = from;
     }
 
     /** Flat but for a hill, with some hollows beside it. */
@@ -482,7 +491,7 @@ final class Plot {
         else send(x, y, z, to[0], to[1], true);
     }
 
-    private void send(float x, float y, float z, int tx, int tz, boolean from) {
+    void send(float x, float y, float z, int tx, int tz, boolean from) {
         int ty = high[tx][tz] + coming[tx][tz]++;
         fly(x, y, z, tx, ty, tz, stuff != null ? stuff : skin[tx][tz], from, true, () -> {
             coming[tx][tz]--;
@@ -593,7 +602,7 @@ final class Plot {
 
     private void rustle(boolean off) {
         double t = Light.time();
-        if (t - heard < 0.045) return;
+        if (quiet || t - heard < 0.045) return;
         heard = t;
         Paper.play(off ? SoundEvents.GRASS_BREAK : SoundEvents.GRASS_PLACE, 0.85f + 0.4f * (float) Math.random(), 0.3f);
     }
@@ -669,7 +678,7 @@ final class Plot {
         float k = 0.75f + 0.25f * Light.pulse(3, 0);
         for (int x = 0; x < W; x++)
             for (int z = 0; z < W; z++) {
-                int h = high[x][z] + coming[x][z], w = want[x][z];
+                int h = high[x][z] + coming[x][z], w = later != null && later[x][z] != high[x][z] ? later[x][z] : want[x][z];
                 for (int y = w; y < high[x][z]; y++) Pen.box(g, Light.CUT, Light.fade(0xFF4030, 0.85f * k), x - 0.02f, y, z - 0.02f, x + 1.02f, y + 1.02f, z + 1.02f);
                 for (int y = h; y < w; y++) Pen.box(g, Light.FILL, Light.fade(0x5FB4FF, 0.8f * k), x + 0.03f, y + 0.03f, z + 0.03f, x + 0.97f, y + 0.97f, z + 0.97f);
                 if (paint[x][z] != null && paint[x][z] != skin[x][z]) top(g, x, z, Light.FILL, Light.fade(Light.GREEN, 0.8f * k));

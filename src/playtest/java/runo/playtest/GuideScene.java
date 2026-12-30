@@ -36,7 +36,7 @@ final class GuideScene {
     static void run() {
         game(() -> {
             Words.choose("");
-            MC.options.guiScale().set(3);
+            MC.options.guiScale().set(4); // the most the window takes: 3 in the usual one, 4 from 1920x1080 up
             MC.resizeDisplay();
         });
         give(new ItemStack(ModRegistry.PRIMER.get()), new ItemStack(Items.AMETHYST_SHARD, 3));
@@ -59,7 +59,8 @@ final class GuideScene {
         check("the mod speaks it", I18n.get("runo.screen.tab.guide").equals("Guia") && new ItemStack(ModRegistry.PRIMER.get()).getHoverName().getString().equals("Grimório do Aprendiz"), I18n.get("runo.screen.tab.guide"));
         read("pt_br", stone, 40);
         // Follows a line of the contents, and comes back by the word at the foot.
-        at(14 + 40, 14 + 19 + 20 + 6);
+        var shard = game(() -> LessonScene.line("shard"));
+        at(shard[0], shard[1]);
         rest(10);
         check("a line of the contents leads to its chapter", page() > 0, page());
         shot("guide-3-followed");
@@ -130,8 +131,11 @@ final class GuideScene {
         check("the rest of the game stays as it was in " + code, I18n.get("block.minecraft.stone").equals(stone), I18n.get("block.minecraft.stone"));
         var words = game(() -> all(code));
         check("every line of the contents fits in " + code, words.isEmpty(), words);
+        var hidden = game(GuideScene::hidden);
+        check("the whole contents are on the first two leaves in " + code, hidden.isEmpty(), hidden);
         var alone = game(GuideScene::alone);
         check("nothing is left alone on a leaf in " + code, alone.isEmpty(), alone);
+        while (page() > 0) wheel(1); // it opens where it was left
         settle();
         shot("guide-2-" + code + "-00");
         for (int k = 1; k < leaves; k++) {
@@ -184,6 +188,17 @@ final class GuideScene {
         });
     }
 
+    /** Chapters whose line is not on the first two leaves, or is lower than the paper. */
+    private static java.util.List<String> hidden() {
+        var bad = new java.util.ArrayList<String>();
+        for (var k : net.minecraft.locale.Language.getInstance().getLanguageData().keySet()) {
+            if (!k.matches("runo\\.guide\\.[a-z]+")) continue;
+            var at = LessonScene.line(k.substring(11));
+            if (at == null || at[1] > 226 - 20) bad.add(k + (at == null ? "" : " at " + at[1]));
+        }
+        return bad;
+    }
+
     /** What does not fit on one line of the contents. */
     private static java.util.List<String> all(String code) {
         var bad = new java.util.ArrayList<String>();
@@ -191,8 +206,8 @@ final class GuideScene {
         for (var e : net.minecraft.locale.Language.getInstance().getLanguageData().entrySet()) {
             var k = e.getKey();
             int w = MC.font.width(e.getValue());
-            if (k.matches("runo\\.guide\\.[a-z]+")) {
-                if (java.util.List.of("start", "shard", "book", "rune", "energy", "draw", "work").contains(k.substring(11)) ? MC.font.split(net.minecraft.network.chat.Component.literal(e.getValue()), 117 - 21 - 10).size() > 2 : w > 104 * (whole ? 1 : 1.35f)) bad.add(e.getValue());
+            if (k.matches("runo\\.guide\\.[a-z]+")) { // beside its picture, and with room for the sign that it was done
+                if (w > (117 - 13 - 10) * (whole ? 1.17f : 1.35f)) bad.add(w + " " + e.getValue());
             } else if (k.matches("runo\\.diary\\.[a-z_]+") && w > 117 * (whole ? 1.1f : 1.35f)) bad.add(e.getValue());
         }
         return bad;

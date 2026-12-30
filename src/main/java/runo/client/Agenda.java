@@ -148,7 +148,7 @@ final class Agenda {
     static void draw(BookScreen on, GuiGraphics g, int mx, int my) {
         var font = Minecraft.getInstance().font;
         int x = on.getGuiLeft() + X, y0 = on.getGuiTop();
-        on.head(g, tr("screen.queue"), X, 12, "work.7", mx, my);
+        on.head(g, tr("screen.queue"), X, 12, "queue.1", mx, my);
         var all = rows();
         scroll = Mth.clamp(scroll, 0, Math.max(0, all.size() - ROWS));
         for (int i = scroll; i < Math.min(all.size(), scroll + ROWS); i++) {

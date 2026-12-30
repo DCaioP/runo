@@ -20,6 +20,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** What there is to read in a grimoire: how everything is done, step by step; the diary, as far as it is written; and the languages of both. */
 final class Guide {
@@ -112,36 +113,58 @@ final class Guide {
 
     // ---- the guide
 
+    private static final String FIRST = "first";
+
+    private static String group(JsonObject chapter) {
+        return chapter.get("group").getAsString();
+    }
+
+    /** All there is, on the two leaves the guide opens at: what has to be looked for on another one is not found. Two groups to a leaf, in the order they come. */
+    private static void contents(Reading r, List<JsonObject> all, int[] first) {
+        String group = null;
+        int groups = 0;
+        boolean found = false;
+        for (int i = 0; i < all.size(); i++) {
+            var o = all.get(i);
+            boolean step = group(o).equals(FIRST);
+            if (!group(o).equals(group)) {
+                if (groups % 2 == 0) r.leaf();
+                r.group(tr("screen.guide." + (group = group(o))), groups++ % 2 == 0 ? 0 : 4);
+            }
+            int to = i;
+            var id = o.get("id").getAsString();
+            boolean done = done(o.has("done") ? o.get("done").getAsString() : null), tried = tried(id), now = step && !done && !tried && !found;
+            found |= now;
+            r.entry("runo.guide." + id, stack(o.get("icon").getAsString()), tr("guide." + id), step ? 13 : 10, done, done ? null : now ? Reading.NOW : tried ? Reading.TRIED : null, () -> r.go(first[to]));
+        }
+    }
+
+    /** One line inside a chapter that leads to another one. */
+    private static void line(Reading r, List<JsonObject> all, String id, int[] first) {
+        for (int i = 0; i < all.size(); i++) {
+            int to = i;
+            if (all.get(i).get("id").getAsString().equals(id)) r.lead(stack(all.get(i).get("icon").getAsString()), tr("guide." + id), () -> r.go(first[to]));
+        }
+    }
+
     static Reading guide(int spread) {
         var r = new Reading(spread);
         var all = new ArrayList<JsonObject>();
         for (var e : file("guide.json")) all.add(e.getAsJsonObject());
         int[] first = new int[all.size()];
-        var steps = all.stream().filter(o -> o.get("first").getAsBoolean()).toList();
-        boolean found = false;
-        for (boolean firsts : new boolean[]{true, false}) {
-            r.leaf().title(tr(firsts ? "screen.guide.first" : "screen.guide.more"));
-            for (int i = 0; i < all.size(); i++) {
-                var o = all.get(i);
-                if (o.get("first").getAsBoolean() != firsts) continue;
-                int to = i;
-                var id = o.get("id").getAsString();
-                boolean done = done(o.has("done") ? o.get("done").getAsString() : null), tried = tried(id), now = firsts && !done && !tried && !found;
-                found |= now;
-                r.link(stack(o.get("icon").getAsString()), tr("guide." + id), Reading.INK, firsts ? 20 : 11, done, done ? null : now ? Reading.NOW : tried ? Reading.TRIED : null, () -> r.go(first[to]));
-            }
-        }
+        var steps = all.stream().filter(o -> group(o).equals(FIRST)).toList();
+        contents(r, all, first);
         for (int i = 0; i < all.size(); i++) {
             var o = all.get(i);
             int to = i + 1;
-            boolean step = o.get("first").getAsBoolean(), more = step && to < steps.size();
+            boolean step = group(o).equals(FIRST), more = step && to < steps.size();
             var lesson = Lessons.of(o.get("id").getAsString());
             var after = more ? tr("screen.guide.next", tr("guide." + all.get(to).get("id").getAsString())) : null;
             int[] from = new int[1];
             r.chapter(lesson != null, () -> {
                 from[0] = r.at();
                 first[to - 1] = r.at() / 2;
-                chapter(r, o);
+                chapter(r, o, id -> line(r, all, id, first));
                 if (more) r.next(after, () -> r.go(first[to]));
             });
             if (lesson != null) {
@@ -158,7 +181,7 @@ final class Guide {
         return r;
     }
 
-    private static void chapter(Reading r, JsonObject o) {
+    private static void chapter(Reading r, JsonObject o, Consumer<String> lead) {
         var name = "guide." + o.get("id").getAsString();
         r.place("runo." + name).title(tr(name));
         int step = 1;
@@ -173,6 +196,11 @@ final class Guide {
                 case "h" -> {
                     r.head(Words.fill(what.getAsString(), KEY));
                     step = 1;
+                }
+                case "l" -> {
+                    r.above(Words.fill(what.getAsString(), KEY));
+                    for (var to : row.getAsJsonArray("to")) lead.accept(to.getAsString());
+                    r.gap(5);
                 }
                 case "r" -> r.recipe(Runo.id(what.getAsString()));
                 case "i" -> r.items(stacks(ids(what.getAsJsonArray())));
@@ -220,7 +248,7 @@ final class Guide {
         for (var e : all) {
             int to = i++;
             boolean open = (known >> to & 1) == 1;
-            r.link(null, open ? tr("diary." + e.getAsJsonObject().get("id").getAsString()) : tr("screen.locked"), open ? Reading.INK : BLANK, 14, false, null, open ? () -> r.go(first[to]) : null);
+            r.link(open ? tr("diary." + e.getAsJsonObject().get("id").getAsString()) : tr("screen.locked"), open ? Reading.INK : BLANK, 14, false, open ? () -> r.go(first[to]) : null);
         }
         if (known != (1 << i) - 1) r.gap(6).text(tr("screen.locked.hint"), Reading.FAINT, 0);
         i = 0;
@@ -245,9 +273,9 @@ final class Guide {
         var r = new Reading(0);
         var now = Words.chosen();
         r.leaf().title(tr("screen.tab.language")).text(tr("screen.language.note"), Reading.INK, 10);
-        r.link(null, tr("screen.language.game"), Reading.INK, 15, now.equals(Words.GAME), null, choose(Words.GAME, chosen));
+        r.link(tr("screen.language.game"), Reading.INK, 15, now.equals(Words.GAME), choose(Words.GAME, chosen));
         r.leaf();
-        for (var code : Words.all()) r.link(null, Component.literal(Words.name(code)), Reading.INK, 15, code.equals(now), null, choose(code, chosen));
+        for (var code : Words.all()) r.link(Component.literal(Words.name(code)), Reading.INK, 15, code.equals(now), choose(code, chosen));
         return r;
     }
 

@@ -75,7 +75,7 @@ final class Field extends Lesson {
             case "stock" -> new Field(id, Page.LINK);
             case "farm" -> new Farm();
             case "covers" -> new Covers();
-            default -> null;
+            default -> Arts.of(id);
         };
     }
 

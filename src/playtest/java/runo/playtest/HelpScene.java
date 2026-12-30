@@ -3,6 +3,7 @@ package runo.playtest;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 import runo.block.MonolithBlock;
 import runo.block.MonolithMenu;
@@ -179,7 +180,68 @@ final class HelpScene {
         tap(GLFW.GLFW_KEY_ESCAPE);
         rest(3);
         stone();
+        blocks();
+        molds();
         game(() -> Words.choose("game"));
+    }
+
+    /** The list of blocks and the queue, which are leaves of their own over the drafts. */
+    private static void blocks() {
+        BlocksScene.gale(new ItemStack(Items.DIRT, 6), new ItemStack(Items.STONE_BRICKS, 64));
+        lookup("blocks.0");
+        server(() -> {
+            for (int i = 1; i < 9; i++) me().getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
+        });
+        QueueScene.speed(1);
+        try {
+            tap(code("key.runo.execute"));
+            check("a work goes on", until(20, () -> server(() -> runo.book.Works.busy(me()))), queue());
+            lookup("queue.1");
+        } finally {
+            QueueScene.speed(24);
+        }
+    }
+
+    /** Presses that one on what the key of the blocks opens, and comes back. */
+    private static void lookup(String place) {
+        tap(code("key.runo.blocks"));
+        check("the key opens the list", until(30, () -> MC.screen instanceof BookScreen), MC.screen);
+        rest(12);
+        var m = marks().stream().filter(x -> x.place.equals("runo.guide." + place)).findFirst();
+        check(place + " has its question mark", m.isPresent(), marks());
+        if (m.isPresent()) {
+            click(m.get());
+            check(place + " opens the guide", tab().equals("GUIDE") && shown(m.get().place), tab());
+            read("help-" + place);
+            back();
+            Hands.click(HIT);
+            rest(6);
+            check("the button leads back to the list", tab().equals("DRAFTS"), tab());
+        }
+        while (MC.screen != null) {
+            tap(GLFW.GLFW_KEY_ESCAPE);
+            rest(4);
+        }
+    }
+
+    /** The one over the molds has a screen of its own. */
+    private static void molds() {
+        fresh(Page.TRAIL);
+        page(Page.TRAIL);
+        MoldScene.enter();
+        var s = game(() -> call(MC.screen, "help", net.minecraft.network.chat.Component.translatable("runo.screen.molds")));
+        var m = new Mark((int) field(s, "x"), (int) field(s, "y"), (int) field(s, "w"), (String) field(s, "place"));
+        click(m);
+        check(m.place + " opens the guide over the molds", MC.screen instanceof GuideScreen && shown(m.place), MC.screen);
+        read("help-molds");
+        back();
+        Hands.click(HIT);
+        rest(3);
+        check("closing it goes back to the molds", MC.screen != null && MC.screen.getClass().getSimpleName().equals("MoldScreen"), MC.screen);
+        while (MC.screen != null) {
+            tap(GLFW.GLFW_KEY_ESCAPE);
+            rest(4);
+        }
     }
 
     private static void stone() {

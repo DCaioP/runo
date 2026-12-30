@@ -319,7 +319,7 @@ final class MoldScreen extends Screen {
     }
 
     private Seal help(Component c) {
-        return new Seal(left + LEFT, top + 12, Math.min(WIDE, font.width(c) + Seal.ROOM), "runo.guide.path.9");
+        return new Seal(left + LEFT, top + 12, Math.min(WIDE, font.width(c) + Seal.ROOM), "runo.guide.molds.2");
     }
 
     private void small(GuiGraphics g, net.minecraft.util.FormattedCharSequence l, int x, int y, int rgb) {

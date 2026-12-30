@@ -373,6 +373,8 @@ public final class Playtest {
         m.put("tongues", GuideScene::tongues);
         m.put("lessons_a", LessonScene::lessonsA);
         m.put("lessons_b", LessonScene::lessonsB);
+        m.put("arts_a", LessonScene::artsA);
+        m.put("arts_b", LessonScene::artsB);
         m.put("lean", LessonScene::grimoire);
         m.put("words", LessonScene::words);
         m.put("help", HelpScene::run);

@@ -96,7 +96,7 @@ final class BlocksScene {
     }
 
     /** Land with holes in it, and the Wind over them, with almost no earth in the bag. */
-    private static void gale(ItemStack... bag) {
+    static void gale(ItemStack... bag) {
         fresh(Page.PLUMB, Page.STAKE, Page.PLAIN, Page.WIND, Page.SLOPE, Page.SPROUT, Page.WELL, Page.MOSS, Page.PLATE, Page.LINK);
         server(() -> {
             for (int x = -12; x <= 0; x++) for (int z = -11; z <= -1; z++) if ((x * 7 + z * 5 & 7) < 3) for (int k = 0; k < 3; k++) level().setBlock(new BlockPos(x, Land.height(x, z) - k, z), Blocks.AIR.defaultBlockState(), 2 | 16);
