@@ -9,11 +9,11 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 - `src/main/java/runo/`
   - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`). `View` é a terra como vai ficar: mundo, obras da fila (`Layers`) e rascunho. `Mold` é o molde da trilha, `Cast` o assenta numa linha com curvas, `Joints` liga cercas e muros antes de existirem.
     `Rack` são os 5 espaços do livro e do Monólito (ferramenta, pilha de ampulhetas ou, só no livro, um `Gift`): escolhe a ferramenta por bloco e diz quanto ela corta.
-  - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar. `Wings` é o voo da Pluma, só emprestado; `FarHand` é a mão que chega longe (Luneta de Telurita): só coloca e só tira o que colocou.
+  - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar. `Wings` é o voo da Pluma, só emprestado; `FarHand` é a mão que chega longe (Luneta de Telurita): só coloca e só tira o que colocou; `Wield` põe uma ferramenta do livro na mão para quebrar bloco (`H`), só dentro da chamada, para não haver como duplicar.
     `Works` é a fila de obras (do livro e do Monólito), e `Purse` a previsão do que cada uma vai gastar.
   - `block/`: Monólito, ninho e brotos de telurita, e o ninho que nasce em geodo (`NestFeature`). `net/`: mensagens. `compat/`: AE2, Curios e JEI, todos opcionais.
   - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`, `MoldScreen` (onde se pinta o molde); `Choosing` é a lista de blocos do desenho (`N`) e `Agenda`, a folha da fila; `Reading` escreve as folhas, `Pen` as letras em
-    runa, `Paper` a virada; `Lesson`/`Lessons`/`Field`/`Plot` são as aulas; `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen` são mão e ferramentas; `Pace` é o ritmo e a conta dele, nas duas telas; `Finale` é a luz
+    runa, `Paper` a virada; `Lesson`/`Lessons`/`Arts`/`Field`/`Plot` são as aulas (`Arts`, as do que vai no livro, da fila, dos blocos e dos moldes); `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen`, `Wielded` são mão e ferramentas; `Veil` é o quadro à parte onde toda prévia é desenhada antes de ir para a tela (abre o buraco do corte e atravessa a água); `Pace` é o ritmo e a conta dele, nas duas telas; `Finale` é a luz
     que percorre a obra quando ela acaba; `Chime` escolhe a voz e a nota de cada som, e `Music` sorteia e toca a música da obra (cinco, que se revezam); `Plumes` é o que se vê do voo (asas e penas), `Updraft`, a luz que gira em volta (degrau, fitas, runas, rastro), `Poise`, como o corpo se move, e `Spyglass`, o que a Luneta mostra (mira, prévia, fio de luz).
 - `src/playtest/`: o robô que joga de verdade. `src/test/`: JUnit. As regras em servidor ficam nos GameTests.
 - `src/generated/`, texturas, sons, idiomas e modelos são **escritos por script**: `tools/lang.py`, `tools/data.py`, `tools/art.py`, `tools/logo.py`,
@@ -27,6 +27,7 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 ./gradlew --offline build                     # compila, JUnit, jar em build/libs
 tools/play/rules.sh                           # GameTests: as quatro leis num servidor
 tools/play/rules.sh -Ptests=runo_mold         # só os do molde, numa pasta à parte (dá para rodar junto com o -Ptests=runo); os da fila são runo_queue
+tools/play/rules.sh -Ptests=runo_wield        # só os da ferramenta do livro na mão
 tools/play/rules.sh -Ptests=runo_pace         # só os do ritmo; o log diz, em [pace], quantos ms por tique uma obra rápida custa
 tools/play/play.sh help                       # o robô joga a cena; imagens em run-playtest/playtest
 tools/play/play.sh lessons_a words,wake,lean  # dois jogos ao mesmo tempo
@@ -40,6 +41,7 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - **Testar jogando**, e olhar as imagens. Toda função nova ganha uma cena do robô que a usa com tecla e mouse; depois, com shader e com a tela inclinada.
 - Tela: conferir nos 10 idiomas (a cena `words` mede o que é apertado) e em `guiScale` 4. Na janela de 1600x900 do robô o jogo só chega a 3, por mais que se peça 4: usar
   `WINDOW=1920x1080 tools/play/play.sh cena`, que é o menor caso comum (480x270 pontos). O `DISPLAY_TEST` tem de ser uma tela nova, desse tamanho.
+- Prévia nova: `Mesh.draw` só desenha entre `Veil.begin` e `Veil.end`. Fora do `WorldView`, não aparece nada.
 - Idioma: o livro tem o seu próprio, sem mudar o do jogo. Todo texto passa por `Component.translatable("runo....")` e por `Words`.
 - Ensinar fazendo: aula curta, animada, com ajuda pontual (`Seal`) e um jeito óbvio de voltar. Nada de manual seco.
 - Commits: Conventional Commits, corpo em português, um por tipo de mudança. Push só com o ok da pessoa.
@@ -66,6 +68,8 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - `ItemStackHandler.deserializeNBT` usa o tamanho que foi salvo, e `setSize` apaga tudo: para aumentar um inventário, trocar o `Size` do NBT antes de ler.
 - Agachar voando faz descer: no robô, depois de mexer no pincel com a tecla de agachar, chamar `hover` de novo.
 - Cena de som muda no segundo jogo: conferir `sounds` em `run-playtest2/config/runo-client.toml`, que uma cena interrompida pode ter deixado desligado.
+- Tempo medido entre dois avisos do jogo erra 1 tique para cada lado com a máquina cheia: repetir até duas medidas baterem (`WieldScene.steady`), em vez de afrouxar o limite.
+- Caminho, conta e ritmo são calculados dos dois lados, no jogo e no servidor: mudou um deles, os dois trocam de jar juntos, mesmo sem mensagem nova.
 - Teclas: há quem troque agachar e correr. Nunca supor Shift; perguntar ao mapeamento.
 - O Fresh Animations reescreve o braço em 3ª pessoa; `Seen.arm` é o ponto que outros mods consultam por reflexão. Não renomear sem avisar em `CHANGELOG`.
 - Som: tom de ré; o que toca por cima da música fica em cinco notas (ré, mi, sol, lá, dó), que cabem em todos os acordes dela; o nome RUNO é lá-ré-mi-lá. Som posto no mundo tem de ter um canal só,
