@@ -18,6 +18,10 @@ final class Cast {
     final double[] high, off;
     /** The side and the slice of the mold it gets. */
     final int[] side, along;
+    /** The step of the line that is closest. */
+    final int[] step;
+    /** From one end to the other. */
+    final double all;
     final Direction[] way;
     private final int more, half, x0, z0;
     private final Mold mold;
@@ -38,12 +42,13 @@ final class Cast {
         off = new double[n];
         side = new int[n];
         along = new int[n];
+        step = new int[n];
         way = new Direction[n];
         var best = new double[n];
         var gone = new double[mid.size()];
         var end = new boolean[n]; // a rail may stop there
         for (int k = 1; k < gone.length; k++) gone[k] = gone[k - 1] + Math.hypot(mid.get(k)[0] - mid.get(k - 1)[0], mid.get(k)[2] - mid.get(k - 1)[2]);
-        double all = gone[gone.length - 1];
+        all = gone[gone.length - 1];
         java.util.Arrays.fill(best, Double.MAX_VALUE);
         java.util.Arrays.fill(off, Double.MAX_VALUE);
         for (int k = 0; k <= last; k++) {
@@ -57,6 +62,7 @@ final class Cast {
                     if (far >= best[i] - NEAR) continue;
                     best[i] = far;
                     high[i] = Mth.lerp(in, a[1], b[1]);
+                    step[i] = in > 0.5 ? k + 1 : k;
                     boolean out = !loop && (k == 0 && t < 0 || k == last && t > 1);
                     double right = (pz * dx - px * dz) / l, run = gone[k] + (out ? t : in) * l, s = out ? Math.abs(right) : Math.sqrt(far);
                     off[i] = Math.hypot(Math.max(0, s - half - 0.5 - NEAR), Math.max(0, Math.max(-run, run - all) - 0.5 - NEAR));

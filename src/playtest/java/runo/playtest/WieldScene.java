@@ -103,6 +103,79 @@ final class WieldScene {
         rest(6);
     }
 
+    private static boolean grounded() {
+        return game(() -> MC.player.onGround() && !MC.player.getAbilities().flying);
+    }
+
+    /** Breaking from the air: by the plume as on the ground, by any other flight five times slower, as the game has it. */
+    static void aloft() {
+        fresh(Page.PLUMB, Page.STAKE, Page.PLAIN, Page.WIND);
+        server(() -> {
+            var p = at();
+            for (int x = -5; x <= 5; x++) for (int y = -2; y <= 8; y++) for (int z = -3; z <= 4; z++) // a level spot
+                level().setBlock(p.offset(x, y, z), (y == -2 ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState(), 2);
+            me().getInventory().clearContent();
+            me().getInventory().setItem(20, book(1));
+            me().getAbilities().mayfly = me().getAbilities().flying = false;
+            me().onUpdateAbilities();
+            data().tools.setStackInSlot(0, new ItemStack(Items.IRON_PICKAXE));
+            data().tools.setStackInSlot(3, new ItemStack(ModRegistry.PLUME.get()));
+            data().changed();
+        });
+        stand(X + 0.5, -14.2, X + 0.5, at().getY() + 0.5, Z + 0.5);
+        check("the plume lets them fly, and they stand", until(60, () -> grounded() && game(() -> MC.player.getAbilities().mayfly)), "no");
+        int jump = MC.options.keyJump.getKey().getValue(), sneak = MC.options.keyShift.getKey().getValue(), key = code("key.runo.tools");
+        long[][] ticks = new long[2][3]; // by a pick of one's own and by the one of the book; on the ground, by the plume, by another flight
+        for (int how = 0; how < 3; how++) {
+            if (how == 1) {
+                tap(jump);
+                tap(jump);
+                check("up they go", until(10, () -> game(() -> MC.player.getAbilities().flying)), "no");
+                rest(30);
+            }
+            if (how == 2) {
+                down(sneak);
+                until(100, WieldScene::grounded);
+                up(sneak);
+                server(() -> {
+                    data().tools.setStackInSlot(3, ItemStack.EMPTY);
+                    data().changed();
+                });
+                rest(10);
+                hover(X + 0.5, at().getY() + 0.2, -14.2, X + 0.5, at().getY() + 0.5, Z + 0.5);
+            }
+            look(X + 0.5, at().getY() + 0.5, Z + 0.5);
+            rest(4);
+            for (int i = 0; i < 2; i++) {
+                hand(i == 0 ? new ItemStack(Items.IRON_PICKAXE) : ItemStack.EMPTY);
+                if (i == 1) {
+                    tap(key);
+                    tap(GLFW.GLFW_KEY_2);
+                    rest(8);
+                    check("the pick of the book is up", wield() == 0, wield());
+                }
+                breaks(Blocks.DIRT); // the first one after another block waits a little less
+                ticks[i][how] = steady(Blocks.STONE);
+                if (how == 1) {
+                    check("and still in the air", game(() -> MC.player.getAbilities().flying && !MC.player.onGround()), "on the ground");
+                    put(Blocks.OBSIDIAN);
+                    button(HIT, true);
+                    film("aloft-" + (i == 0 ? "hand" : "book"), 3, 3);
+                    button(HIT, false);
+                    rest(4);
+                }
+                if (i == 1) tap(key);
+                rest(4);
+            }
+        }
+        for (int i = 0; i < 2; i++) { // the few ticks before the first blow and after the last are the same everywhere, so it is not five times on the clock
+            String what = i == 0 ? "a pick in the hand" : "the pick of the book";
+            Runo.LOG.info("[playtest] {}: {} ticks on the ground, {} by the plume, {} by another flight", what, ticks[i][0], ticks[i][1], ticks[i][2]);
+            check(what + ": by the plume it takes as long as on the ground", Math.abs(ticks[i][1] - ticks[i][0]) <= 1, ticks[i][1] + " for " + ticks[i][0]);
+            check(what + ": by another flight it is as slow as ever", ticks[i][2] > ticks[i][0] * 3, ticks[i][2] + " for " + ticks[i][0]);
+        }
+    }
+
     static void run() {
         fresh(Page.PLUMB, Page.STAKE, Page.PLAIN, Page.WIND);
         server(() -> {

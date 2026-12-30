@@ -248,6 +248,12 @@ public final class ClientEvents {
             if (e.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS) Keys.pressed(e.getKey(), e.getScanCode(), e.getModifiers());
         }
 
+        /** The server reckons the same for itself: see {@link runo.book.Wings}. */
+        @SubscribeEvent(priority = EventPriority.LOW)
+        public static void aloft(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed e) {
+            if (e.getEntity() == Minecraft.getInstance().player && Plumes.ready()) runo.book.Wings.steady(e);
+        }
+
         /** The server reckons the same for itself: see {@link runo.book.Wield}. */
         @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
         public static void speed(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed e) {

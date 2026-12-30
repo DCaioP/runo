@@ -13,6 +13,9 @@ The file has to be changed on the server and on every client at the same time.
 - A ruler goes along every line, with a knot at every five blocks and a number at every ten, and says how long it is and how high the point under the pointer stands.
 - Undo goes back one step of a line at a time: a point that was put, moved, raised or taken away. What was done to a line that was drawn already is one step in the drawing.
 - One new chapter in the guide, Lines with points, with its own small scene.
+- A Trail over the ground no longer fills a lake with earth. Where the water is too deep to stand in, from two blocks on, that stretch is a bridge by itself: a floor one block over the water, on piers. Shallow
+  water is still a ford. It is the same for the molds, which get piers if they have none, and for half steps; and what would fall, as gravel does, gets something under it in a mold, and is left out of the plain floor.
+- Whoever the Telurite Plume holds up breaks blocks by hand as fast as on the ground, with what is in the hand or with the tools of the book. The game makes it five times slower in the air, and still does for any other flight.
 
 ## 1.1.0 for Minecraft 1.20.1 (Forge)
 

@@ -1,6 +1,7 @@
 package runo.playtest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -153,6 +154,77 @@ final class PathScene {
             rest(20);
             bare("paths-3-walk-" + i);
         }
+    }
+
+    /** Over the ground, with a lake in the way: where the water is deep it is a bridge by itself, and nobody asked for one. */
+    static void lake() {
+        fresh(BAR);
+        page(Page.TRAIL);
+        int g = Land.height(0, 0);
+        server(() -> { // shallow at its edge, and too deep to stand in after a few steps
+            for (int x = -24; x <= 24; x++) for (int z = -26; z <= 26; z++) {
+                int deep = (int) Math.round(Mth.clamp((13 - Math.abs(x + 1.5 * Math.sin(z * 0.25))) * 0.9, 0, 6)), bed = g - deep;
+                for (int y = g - 9; y <= g + 14; y++) level().setBlock(new BlockPos(x, y, z), (y < bed - 2 ? Blocks.STONE : y < bed ? Blocks.DIRT : y == bed ? deep > 0 ? Blocks.SAND : Blocks.GRASS_BLOCK : y <= g ? Blocks.WATER : Blocks.AIR).defaultBlockState(), 2);
+            }
+        });
+        rest(10);
+        var names = List.of("earth", "gravel", "garden");
+        double[][][] at = {{{-19.5, -15.5}, {0.5, -9.5}, {19.5, -14.5}}, {{-19.5, 2.5}, {19.5, 0.5}}, {{-19.5, 17.5}, {2.5, 13.5}, {19.5, 18.5}}};
+        for (int i = 0; i < at.length; i++) {
+            boolean gravel = i == 1;
+            server(() -> {
+                data().palette.clear();
+                if (gravel) data().palette.add(Blocks.GRAVEL.defaultBlockState());
+                data().changed();
+            });
+            rest(4);
+            if (i == 2) {
+                enter();
+                card("runo.mold.garden");
+                use();
+            }
+            check(names.get(i) + ": it is told to go over the ground", (int) kept("Gesture", "way") == Op.GROUND, kept("Gesture", "way"));
+            hover(-6, g + 16, at[i][0][1] - 19, 0, g, at[i][0][1]);
+            var seen = posts(at[i]);
+            shot("lake-0-" + names.get(i));
+            same(names.get(i), seen);
+            var plan = plan();
+            int floor = 0, low = 0, earth = 0;
+            for (var e : plan.entrySet()) {
+                var p = BlockPos.of(e.getKey());
+                if (Math.abs(p.getX()) > 8 || e.getValue().isAir()) continue;
+                if (p.getY() == g + 1) floor++;
+                if (p.getY() < g) low++;
+                if (e.getValue().is(Blocks.DIRT) || e.getValue().is(Blocks.SAND)) earth++;
+            }
+            check(names.get(i) + ": over the water it is a floor on piers, and no wall of earth", floor > 30 && low > 0 && low < floor && earth == 0, floor + " of floor, " + low + " under the water, " + earth + " of earth");
+            walked(names.get(i), plan, s -> !s.isAir() && !s.is(Blocks.DIRT) && !s.is(Blocks.GRASS_BLOCK) && !s.is(Blocks.SAND) && s.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) || s.is(Blocks.DIRT_PATH));
+            pay();
+            server(() -> { // a path of earth is paid with earth
+                for (int k = 0; k < 6; k++) me().getInventory().add(new ItemStack(Blocks.DIRT, 64));
+            });
+            make(names.get(i));
+        }
+        int fallen = server(() -> level().getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, me().getBoundingBox().inflate(60)).size());
+        check("nothing of it falls", fallen == 0, fallen);
+        hover(-26, g + 9, -30, 0, g, -8);
+        rest(40);
+        bare("lake-1-side");
+        hover(0.5, g + 44, 0.4, 0.5, g, 0.5);
+        rest(20);
+        bare("lake-2-above");
+        for (int i = 0; i < at.length; i++) {
+            double x = -17, z = at[i][0][1];
+            hover(x, g + 2.6, z, 4, g + 1, i == 1 ? 1.5 : z - 4);
+            rest(12);
+            bare("lake-3-walk-" + names.get(i));
+        }
+        hover(-3, g - 1.4, -19, 0, g - 1, -10);
+        rest(30);
+        bare("lake-4-under");
+        enter();
+        card("runo.screen.molds.without");
+        use();
     }
 
     /** Over water and over nothing, with ends that are not of one height. */

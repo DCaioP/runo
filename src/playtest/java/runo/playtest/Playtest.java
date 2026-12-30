@@ -359,6 +359,7 @@ public final class Playtest {
         m.put("molds", PathScene::molds);
         m.put("paths", PathScene::ground);
         m.put("paths_over", PathScene::over);
+        m.put("lake", PathScene::lake);
         m.put("seed", SeedScene::run);
         m.put("reap", SeedScene::reap);
         m.put("rain", RainScene::run);
@@ -393,6 +394,7 @@ public final class Playtest {
         m.put("both", HandsScene::both);
         m.put("empty", BareScene::run);
         m.put("wield", WieldScene::run);
+        m.put("aloft", WieldScene::aloft);
         m.put("creative", CreativeScene::run);
         m.put("creative_words", CreativeScene::words);
         m.put("seen", SeenScene::run);
