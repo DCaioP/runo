@@ -707,6 +707,7 @@
   "runo.screen.family.on": "Нажми, и они сменятся вместе",
   "runo.screen.family.off": "Нажми, чтобы сменить только: %s",
   "runo.screen.family.stays": "%s: без изменений",
+  "runo.screen.family.stay": "Остальные (%s): без изменений",
   "runo.screen.palette": "Блоки смеси",
   "runo.screen.palette.add": "Нажми, чтобы выбрать",
   "runo.screen.palette.off": "Нажми, чтобы убрать",

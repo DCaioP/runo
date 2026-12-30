@@ -707,6 +707,7 @@
   "runo.screen.family.on": "Haz clic y cambian juntos",
   "runo.screen.family.off": "Haz clic para cambiar solo %s",
   "runo.screen.family.stays": "%s se queda como está",
+  "runo.screen.family.stay": "Otras %s se quedan como están",
   "runo.screen.palette": "Bloques de la mezcla",
   "runo.screen.palette.add": "Haz clic para elegir",
   "runo.screen.palette.off": "Haz clic para quitarlo",

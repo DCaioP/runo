@@ -707,6 +707,7 @@
   "runo.screen.family.on": "클릭하면 함께 바뀝니다",
   "runo.screen.family.off": "클릭하면 %s만 바뀝니다",
   "runo.screen.family.stays": "%s: 그대로",
+  "runo.screen.family.stay": "다른 %s가지: 그대로",
   "runo.screen.palette": "섞을 블록",
   "runo.screen.palette.add": "클릭해서 고르기",
   "runo.screen.palette.off": "클릭해서 빼기",

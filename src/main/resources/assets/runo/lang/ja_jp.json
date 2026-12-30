@@ -707,6 +707,7 @@
   "runo.screen.family.on": "クリックすると、いっしょに変わります",
   "runo.screen.family.off": "クリックすると、%sだけを変えます",
   "runo.screen.family.stays": "%sはそのまま",
+  "runo.screen.family.stay": "ほかの%s種類はそのまま",
   "runo.screen.palette": "混ぜるブロック",
   "runo.screen.palette.add": "クリックして選ぶ",
   "runo.screen.palette.off": "クリックして外す",

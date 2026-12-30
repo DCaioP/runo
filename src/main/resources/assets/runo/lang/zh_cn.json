@@ -707,6 +707,7 @@
   "runo.screen.family.on": "点击后一起更换",
   "runo.screen.family.off": "点击后只更换%s",
   "runo.screen.family.stays": "%s保持不变",
+  "runo.screen.family.stay": "其余%s种保持不变",
   "runo.screen.palette": "混合用的方块",
   "runo.screen.palette.add": "点击选择",
   "runo.screen.palette.off": "点击移除",

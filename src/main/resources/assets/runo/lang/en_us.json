@@ -452,6 +452,7 @@
   "runo.screen.family.on": "Click and they change together",
   "runo.screen.family.off": "Click to change only %s",
   "runo.screen.family.stays": "%s stays as it is",
+  "runo.screen.family.stay": "%s others stay as they are",
   "runo.screen.palette": "Blocks of the mix",
   "runo.screen.plants": "What to sow",
   "runo.screen.palette.add": "Click to choose",

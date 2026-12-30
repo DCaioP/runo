@@ -204,7 +204,9 @@ final class Kin {
             var x = with(o.own, c);
             if (x != null) l.add(Component.literal("+ " + Words.number(o.many) + " ").append(x.getName()).withStyle(enough.test(Map.entry(x, o.many)) ? ChatFormatting.GREEN : ChatFormatting.GRAY));
         }
-        for (var o : all) if (with(o.own, c) == null) l.add(tr("screen.family.stays", o.own.getName()).copy().withStyle(ChatFormatting.DARK_GRAY));
+        var stay = all.stream().filter(o -> with(o.own, c) == null).toList(); // the strip shows which they are, and a line for each would cover all that is on offer
+        if (stay.size() > 2) l.add(tr("screen.family.stay", stay.size()).copy().withStyle(ChatFormatting.DARK_GRAY));
+        else for (var o : stay) l.add(tr("screen.family.stays", o.own.getName()).copy().withStyle(ChatFormatting.DARK_GRAY));
         return l;
     }
 
