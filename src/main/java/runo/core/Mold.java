@@ -284,6 +284,19 @@ public final class Mold {
         return List.of(street(), wood(), stone(), covered(), mine());
     }
 
+    /** All there is to choose from: what books begin with, and what came later and is in none until it is used. */
+    public static List<Mold> examples() {
+        var all = new ArrayList<>(ready());
+        all.addAll(List.of(garden(), lane(), wall()));
+        return all;
+    }
+
+    /** What it is laid over best: a way with pillars wants to be a bridge, and one with beams over it to go through the rock. */
+    public int wants() {
+        for (boolean f : feet) if (f) return Op.BRIDGE;
+        return name.equals(READY + "mine") ? Op.TUNNEL : Op.GROUND;
+    }
+
     private static BlockState of(Block b) {
         return b.defaultBlockState();
     }
@@ -347,6 +360,28 @@ public final class Mold {
         for (int up = 1; up < 4; up++) m = m.both(2, up, 0, along(Blocks.SPRUCE_LOG, Direction.Axis.Y));
         for (int i = 0; i < 3; i++) m = m.both(i, 4, 0, along(Blocks.STRIPPED_SPRUCE_LOG, Direction.Axis.X));
         return m.put(0, 3, 0, HUNG);
+    }
+
+    /** Gravel and old stones between two hedges, with a lamp now and then. */
+    private static Mold garden() {
+        var m = empty(READY + "garden").length(7).put(0, 0, ALL, of(Blocks.GRAVEL)).both(1, 0, ALL, of(Blocks.MOSSY_COBBLESTONE)).both(2, 1, ALL, clean(of(Blocks.AZALEA_LEAVES)));
+        for (int j : new int[]{2, 5}) m = m.both(1, 0, j, of(Blocks.GRAVEL)).put(0, 0, j, of(Blocks.MOSSY_COBBLESTONE)).both(2, 1, j, clean(of(Blocks.FLOWERING_AZALEA_LEAVES)));
+        return m.both(2, 1, 0, of(Blocks.MOSSY_COBBLESTONE_WALL)).both(2, 2, 0, of(Blocks.LANTERN));
+    }
+
+    /** Hard earth between two fences, as it goes through fields. */
+    private static Mold lane() {
+        var m = empty(READY + "lane").length(6).put(0, 0, ALL, of(Blocks.PACKED_MUD)).both(1, 0, ALL, of(Blocks.COARSE_DIRT)).both(2, 1, ALL, of(Blocks.OAK_FENCE));
+        return m.put(0, 0, 1, of(Blocks.COARSE_DIRT)).both(1, 0, 3, of(Blocks.PACKED_MUD)).both(2, 1, 0, along(Blocks.OAK_LOG, Direction.Axis.Y));
+    }
+
+    /** Around a town, to be walked on. */
+    private static Mold wall() {
+        var m = empty(READY + "wall").length(8);
+        for (int up = 0; up < 5; up++) m = m.both(2, up, ALL, of(up == 0 ? Blocks.COBBLESTONE : Blocks.STONE_BRICKS));
+        for (int i = 0; i < 2; i++) for (int up = 0; up < 4; up++) m = m.both(i, up, ALL, of(up == 3 ? Blocks.STONE_BRICKS : Blocks.COBBLESTONE));
+        for (int j : new int[]{0, 1, 4, 5}) m = m.both(2, 5, j, of(Blocks.STONE_BRICKS));
+        return m.both(2, 6, 0, of(Blocks.LANTERN));
     }
 
     // ---- wire and disk

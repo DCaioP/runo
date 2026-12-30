@@ -466,11 +466,11 @@ final class ShowScene {
         }, () -> {
             MoldScene.enter();
             rest(8);
-            for (int i = 2; i < 5; i++) {
-                MoldScene.line(i);
+            for (var k : new String[]{"wood", "stone", "covered"}) {
+                MoldScene.card("runo.mold." + k);
                 rest(16);
             }
-            MoldScene.word("molds.add");
+            MoldScene.card("runo.screen.molds.add");
             rest(8);
             MoldScene.take(Blocks.POLISHED_ANDESITE, "polished andesite");
             MoldScene.at(-3, 0);
@@ -542,7 +542,7 @@ final class ShowScene {
             look(0, g + 1, 4, 14);
             rest(10);
             MoldScene.enter();
-            MoldScene.line(0);
+            MoldScene.card("runo.screen.molds.without");
             tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
         }, Page.TRAIL, Page.MOSS);
 

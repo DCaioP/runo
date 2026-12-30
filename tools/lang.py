@@ -128,6 +128,7 @@ w('runo.mode.trail.1', 'bridge', 'ponte')
 w('runo.mode.trail.2', 'tunnel', 'túnel')
 w('runo.mode.trail.3', 'path in half steps', 'caminho em meio degrau')
 w('runo.mode.trail.4', 'bridge in half steps', 'ponte em meio degrau')
+w('runo.mode.trail.molds', 'molds: street, bridge, wall…', 'moldes: rua, ponte, muralha…')
 w('runo.mode.slope.0', 'ramp of earth', 'rampa de terra')
 w('runo.mode.slope.1', 'half steps', 'meio degrau')
 w('runo.mode.compass.0', 'line', 'linha')
@@ -187,7 +188,11 @@ w('runo.hud.shape', '%s: another shape', '%s: outra forma')
 w('runo.hud.sculpt', '%s: polish, carve, add or roughen', '%s: polir, tirar, pôr ou lascar')
 w('runo.hud.only', 'only %s', 'só %s')
 w('runo.hud.choose', '%s: choose from a list', '%s: escolher numa lista')
-w('runo.hud.molds', '%s: how it is made', '%s: como ela é feita')
+w('runo.hud.molds', '%s: streets, bridges and walls, ready to use', '%s: ruas, pontes e muralhas, prontas para usar')
+w('runo.hud.mold', '%s: choose another', '%s: escolher outro')
+w('runo.hud.mold.plain', '%s: street, bridge, wall…', '%s: rua, ponte, muralha…')
+w('runo.said.mold', 'The trail now makes: %s', 'A trilha agora faz: %s')
+w('runo.said.mold.plain', 'The trail is a plain path again', 'A trilha voltou a ser um caminho simples')
 w('runo.hud.no_tools', 'No tools in the book', 'Sem ferramentas no livro')
 w('runo.hud.open', '%s: open the book', '%s: abrir o livro')
 w('runo.hud.pick', '%s: block to the hand', '%s: bloco para a mão')
@@ -284,19 +289,21 @@ for k, v in SAY.items(): w('runo.say.' + k, *v)
 for k, en, pt in [('owned', '%s with an owner', '%s com dono'), ('protected', '%s protected', '%s protegidos'), ('no_item', '%s without an item', '%s sem item'), ('no_support', '%s without support', '%s sem apoio')]: w('runo.skip.' + k, en, pt)
 
 # ---- the molds of the trail
-for k, en, pt in [('street', 'Street with lamps', 'Rua com lampiões'), ('wood', 'Wooden bridge', 'Ponte de madeira'), ('stone', 'Stone bridge', 'Ponte de pedra'), ('covered', 'Covered bridge', 'Ponte coberta'), ('mine', 'Mine', 'Mina')]:
+for k, en, pt in [('street', 'Street with lamps', 'Rua com lampiões'), ('wood', 'Wooden bridge', 'Ponte de madeira'), ('stone', 'Stone bridge', 'Ponte de pedra'), ('covered', 'Covered bridge', 'Ponte coberta'), ('mine', 'Mine', 'Mina'), ('garden', 'Garden path', 'Trilha de jardim'), ('lane', 'Country lane', 'Estrada de sítio'), ('wall', 'Town wall', 'Muralha')]:
     w('runo.mold.' + k, en, pt)
 for k, en, pt in [
-    ('', 'Mold of the trail', 'Molde da trilha'), ('.mine', 'Your molds', 'Seus moldes'), ('.open', 'Molds…', 'Moldes…'), ('.name', 'Name', 'Nome'), ('.new', 'Way %s', 'Caminho %s'),
-    ('.none', 'Without a mold the trail is made of the blocks you pick. Choose one on the other leaf, or begin your own.', 'Sem molde, a trilha é feita dos blocos que você escolhe. Pegue um na outra folha, ou comece o seu.'),
+    ('', 'Mold of the trail', 'Molde da trilha'), ('.mine', 'Choose a way', 'Escolha um caminho'), ('.open', 'Molds…', 'Moldes…'), ('.name', 'Name', 'Nome'), ('.new', 'Way %s', 'Caminho %s'),
+    ('.none', 'A plain path is made of the blocks you pick. To have a street, a bridge or a wall:', 'O caminho simples é feito dos blocos que você escolhe. Para ter uma rua, uma ponte ou uma muralha:'),
+    ('.step.1', 'Click one on the other leaf.', 'Clique em um na outra folha.'), ('.step.2', 'Paint over it here, if you like.', 'Pinte por cima dele aqui, se quiser.'), ('.step.3', 'Use it: the trail makes it from post to post.', 'Use: a trilha o repete de poste em poste.'),
+    ('.use', 'Use this one', 'Usar este'), ('.use.plain', 'Use the plain path', 'Usar o caminho simples'),
     ('.how', 'Left: paint   Right: erase   Middle: take the block', 'Esquerdo: pintar   Direito: apagar   Meio: pegar o bloco'),
     ('.all', 'All along', 'Toda ela'), ('.length', 'Its length. After this many blocks it begins again', 'O comprimento. Depois desses blocos ela recomeça'), ('.slice', 'Slice %s of %s', 'Fatia %s de %s'),
     ('.some', 'Not in every slice', 'Não em todas as fatias'), ('.turn', 'Wheel: turn it', 'Roda: girar'),
     ('.foot', 'Pillar: under a bridge, this column goes down to the ground', 'Pilar: embaixo da ponte, esta coluna desce até o chão'),
-    ('.mirror', 'Both sides', 'Dois lados'), ('.no_mirror', 'One side', 'Um lado'), ('.pick', 'Choose a block', 'Escolher bloco'), ('.without', 'No mold', 'Sem molde'),
-    ('.add', 'New', 'Novo'), ('.copy', 'Copy', 'Copiar'), ('.sure', 'Erase it?', 'Apagar mesmo?'), ('.world', 'From the world', 'Do mundo'),
-    ('.world.tip', 'Reads what is inside the area marked with the Stake, seen from where you stand', 'Lê o que está dentro da área marcada com a Estaca, visto de onde você está'),
-    ('.no_area', 'Mark an area with the Stake first', 'Marque antes uma área com a Estaca'), ('.too_large', 'Nothing there, or too large: up to %s wide, %s high and %s long', 'Nada ali, ou grande demais: até %s de largura, %s de altura e %s de comprimento'),
+    ('.mirror', 'Both sides', 'Dois lados'), ('.no_mirror', 'One side', 'Um lado'), ('.pick', 'Choose a block', 'Escolher bloco'), ('.without', 'Plain path', 'Caminho simples'),
+    ('.add', 'Begin a new one', 'Começar um novo'), ('.copy', 'Copy', 'Copiar'), ('.sure', 'Erase it?', 'Apagar mesmo?'), ('.world', 'From the world', 'Do mundo'),
+    ('.world.tip', 'Copy one from the world: mark a piece of it with the Stake, stand at one of its ends looking along it, and click here', 'Copiar um do mundo: marque um pedaço dele com a Estaca, fique numa das pontas olhando ao longo dele e clique aqui'),
+    ('.no_area', 'First mark a piece of road with the Stake', 'Marque antes um pedaço de estrada com a Estaca'), ('.too_large', 'Nothing there, or too large: up to %s wide, %s high and %s long', 'Nada ali, ou grande demais: até %s de largura, %s de altura e %s de comprimento'),
     ('.full', 'The book keeps up to %s. Erase one first', 'O livro guarda até %s. Apague um antes'),
 ]: w('runo.screen.molds' + k, en, pt)
 
@@ -526,7 +533,7 @@ GUIDE = [
         t('It is level from side to side and never too steep to walk. It is worn earth, or the blocks you choose with the {hit} before the first post.', 'Ela é plana de um lado ao outro e nunca íngreme demais para andar. É de terra batida, ou dos blocos que você escolher com o {hit} antes do primeiro poste.'),
         t('{mode} turns it into a bridge or a tunnel, from the first post to the last. A straight bridge stands on piers; the wheel makes it an arch, or lets it hang. A tunnel walls off the water it meets.', '{mode} faz dela uma ponte ou um túnel, do primeiro poste ao último. A ponte reta fica sobre pilares; a roda faz dela um arco, ou a deixa pender. O túnel fecha a água que encontrar.'),
         t('The last two ways of {mode} are the path and the bridge in half steps, like the ramp.', 'Os dois últimos modos do {mode} são o caminho e a ponte em meio degrau, como na ladeira.'),
-        t('{sneak} + {mode} opens the molds: how your ways are made. Paint one from behind, block by block: floor, kerb, rail, roof. The trail lays it from post to post, on the ground, over it or through it.', '{sneak} + {mode} abre os moldes: como os seus caminhos são feitos. Pinte um visto de trás, bloco por bloco: piso, guia, grade, telhado. A trilha repete ele de poste em poste, no chão, por cima ou por dentro.'),
+        t('Hold {mode} and let go on the last picture, or press {sneak} + {mode}: the molds open. Streets, bridges and walls stand there ready to use. Paint over one, seen from behind, and it is yours. The trail then lays it from post to post, until you choose the plain path again.', 'Segure {mode} e solte na última figura, ou aperte {sneak} + {mode}: abrem os moldes. Lá há ruas, pontes e muralhas prontas para usar. Pinte por cima de um, visto de trás, e ele é seu. A trilha então o repete de poste em poste, até você escolher de novo o caminho simples.'),
         r('rune_river'),
         t('Rune of the River: hold the {use} where the river begins and let go where it ends. Before letting go, the wheel changes the depth.', 'Runa do Rio: segure o {use} onde o rio começa e solte onde ele termina. Antes de soltar, a roda muda a profundidade.'),
         t('It wanders as rivers do. To choose the way yourself, press the {hit} while you hold: it bends there and goes on to where you aim.', 'Ele faz curvas sozinho, como rio de verdade. Para escolher o caminho, aperte o {hit} enquanto segura: ele dobra ali e segue até onde você mira.'),

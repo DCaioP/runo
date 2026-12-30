@@ -218,6 +218,8 @@ final class Gesture {
         loose = false;
     }
 
+    /** Whether the way the trail goes was set by the mold that was chosen, and not by hand: then the next mold may set it back. */
+    static boolean led;
     /** How much wider than its mold the trail is, to each side. */
     static int wider;
 

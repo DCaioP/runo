@@ -309,7 +309,7 @@ final class Hud {
         else if (p == Page.COMPASS) c = Component.translatable("runo.mode.compass." + Gesture.shape);
         else if (p == Page.TRAIL && Gesture.middle.size() > 1) c = Gesture.closes() ? Component.translatable("runo.hud.trail.end") : Component.translatable("runo.hud.trail", walked()).append(Component.literal("  ")).append(bent())
                 .append(Component.translatable("runo.hud.pull", number(Gesture.ghost.size())).withStyle(ChatFormatting.GRAY));
-        else if (p == Page.TRAIL) c = Component.translatable("runo.mode.trail." + Gesture.way).append(ClientBook.mold() == null ? Component.empty() : Component.literal("  ").append(MoldScreen.called(ClientBook.mold())).withStyle(ChatFormatting.GOLD));
+        else if (p == Page.TRAIL) c = Component.translatable("runo.mode.trail." + Gesture.way).append(Component.literal("  ").append(ClientBook.mold() == null ? Component.translatable("runo.screen.molds.without") : MoldScreen.called(ClientBook.mold())).withStyle(ClientBook.mold() == null ? ChatFormatting.GRAY : ChatFormatting.GOLD));
         else if (p == Page.SLOPE && Gesture.ramp > 0) c = Component.translatable("runo.mode.slope.1");
         else if (p == Page.SEED) c = Component.translatable("runo.mode.seed." + Gesture.sown);
         else if (p == Page.RAIN) c = Component.translatable("runo.mode.rain." + Gesture.rain);
@@ -342,8 +342,14 @@ final class Hud {
             default -> Gesture.seen(aim.getBlockPos()).getBlock().getName(); // many look the same from here
         };
         // On a small screen what the book says comes up to here: then a hint that nobody is waiting for gives way.
-        if (c != null && (Gesture.dragging() || h - 86 - LIFT - 13 * (saying() - 1) >= h / 2 + 24)) center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
-        if ((Gesture.mixes(p) || p == Page.TRAIL) && ClientBook.book != null) {
+        int said = h - 86 - LIFT - 13 * (saying() - 1);
+        if (c != null && (Gesture.dragging() || said >= h / 2 + 24)) center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
+        // The hints go away after a while, and the molds are easily missed: the way to them stays, for as long as no path is begun.
+        if (p == Page.TRAIL && Config.HINTS.get() && Gesture.middle.size() <= 1 && !Modes.isOpen()) {
+            int y = h / 2 + (Gesture.stuff().isEmpty() ? 25 : 45);
+            if ((saying() == 0 ? h - 78 : said) >= y + 11) center(g, mc.font, Component.translatable(ClientBook.mold() == null ? "runo.hud.mold.plain" : "runo.hud.mold", molds()), w / 2, y, 0xE6D8B4, 0.8f);
+        }
+        if ((Gesture.mixes(p) || p == Page.TRAIL) && ClientBook.book != null && (Gesture.dragging() || said >= h / 2 + 42)) { // what it says is not to be read through the blocks
             var pal = p == Page.COMPASS || p == Page.TRAIL || p == Page.SLOPE ? Gesture.stuff() : p == Page.SEED && Gesture.sown == runo.core.Op.FELL ? List.<net.minecraft.world.level.block.state.BlockState>of() : ClientBook.mix();
             int band = pal.size() > 1 ? Gesture.band() : -1;
             var kinds = runo.core.Mix.kinds(pal);
@@ -728,6 +734,11 @@ final class Hud {
         return Words.key(k).getString();
     }
 
+    /** The keys that open the molds of the trail. */
+    private static String molds() {
+        return capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE);
+    }
+
     /** Xaero's minimap lives in the upper left corner: the hints go to the other side, above the bill. */
     private static final boolean MINIMAP = net.minecraftforge.fml.ModList.get().isLoaded("xaerominimap") || net.minecraftforge.fml.ModList.get().isLoaded("xaerominimapfair");
     private static int billTop;
@@ -756,7 +767,7 @@ final class Hud {
         if (bare && Spyglass.ready()) for (var part : Words.hints("runo.hint.far")) rows.addAll(f.split(Component.literal(part), room));
         if (p == Page.PLATE) rows.addAll(f.split(Component.translatable("runo.hud.plate", key(Keys.MODE)), room));
         if (p == Page.MOSS || p == Page.SEED) rows.addAll(f.split(Component.translatable("runo.hud.choose", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
-        if (p == Page.TRAIL) rows.addAll(f.split(Component.translatable("runo.hud.molds", capital(key(Minecraft.getInstance().options.keyShift)) + " + " + key(Keys.MODE)), room));
+        if (p == Page.TRAIL) rows.addAll(f.split(Component.translatable("runo.hud.molds", molds()), room));
         if (p == Page.TRAIL && runo.core.Op.span(Gesture.way) == runo.core.Op.BRIDGE) rows.addAll(f.split(Component.translatable("runo.hud.bend"), room));
         if (p == Page.COMPASS) rows.addAll(f.split(Component.translatable("runo.hud.shape", key(Keys.MODE)), room));
         if (p == Page.PEBBLE) rows.addAll(f.split(Component.translatable("runo.hud.sculpt", key(Keys.MODE)), room));
