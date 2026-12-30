@@ -61,9 +61,10 @@ public final class Rack {
         return isGlass(s) || isTool(s) || isGift(s);
     }
 
-    /** One use away from breaking counts as worn out: the book never destroys a tool. */
+    /** One use away from breaking counts as worn out: the book never destroys a tool. A blade pays two for each block. */
     public static boolean isWorn(ItemStack s) {
-        return s.isDamageableItem() && s.getDamageValue() >= s.getMaxDamage() - 1;
+        int use = s.getItem() instanceof net.minecraft.world.item.SwordItem || s.getItem() instanceof net.minecraft.world.item.TridentItem ? 2 : 1;
+        return s.isDamageableItem() && s.getDamageValue() >= s.getMaxDamage() - use;
     }
 
     /** How many hourglasses count, in all of the places. */
