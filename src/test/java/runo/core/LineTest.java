@@ -13,7 +13,7 @@ class LineTest {
 
     private static List<int[]> cells(Shape.Kind k, List<double[]> points, int high, int thick, Line how) {
         var all = new ArrayList<int[]>();
-        Shape.chain(k, points, high, thick, false, how, (x, y, z) -> all.add(new int[]{x, y, z}));
+        Shape.chain(k, points, high, thick, false, how, (x, y, z, part) -> all.add(new int[]{x, y, z}));
         assertEquals(all.size(), all.stream().map(java.util.Arrays::toString).distinct().count(), "none two times");
         return all;
     }
@@ -79,7 +79,7 @@ class LineTest {
     @Test
     void hangsFromPointToPoint() {
         var rope = new ArrayList<int[]>();
-        Shape.chain(Shape.Kind.LINE, List.of(new double[]{0, 0, 9}, new double[]{12, 0, 9}, new double[]{24, 0, 9}), 3, 1, true, Line.PLAIN, (x, y, z) -> rope.add(new int[]{x, y, z}));
+        Shape.chain(Shape.Kind.LINE, List.of(new double[]{0, 0, 9}, new double[]{12, 0, 9}, new double[]{24, 0, 9}), 3, 1, true, Line.PLAIN, (x, y, z, part) -> rope.add(new int[]{x, y, z}));
         for (int x : new int[]{0, 12, 24}) assertTrue(rope.stream().anyMatch(c -> c[0] == x && c[1] == 9), "tied at " + x);
         for (int x : new int[]{6, 18}) assertTrue(rope.stream().anyMatch(c -> c[0] == x && c[1] == 6), "hangs at " + x);
         assertEquals(1, pieces(rope));
@@ -113,5 +113,20 @@ class LineTest {
         var c = line.get(1);
         double turn = ((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) / Curve.far(a, b) / Curve.far(b, c);
         assertTrue(turn > 0.9, "no corner where it closes: " + turn);
+    }
+
+    @Test
+    void howFarAlongItIsGoesFromTheFirstPointToTheLast() {
+        for (var kind : new Shape.Kind[]{Shape.Kind.LINE, Shape.Kind.WALL}) {
+            var part = new double[]{-1, 2, -1}; // the last one that was told, and the least and the most of all
+            Shape.chain(kind, BENDS.stream().map(p -> new double[]{p[0], p[1], 0}).toList(), kind == Shape.Kind.WALL ? 1 : 0, 1, false, Line.PLAIN, (x, y, z, at) -> {
+                assertTrue(at >= part[0] - 1e-9, kind + " goes back: " + part[0] + ", " + at);
+                part[0] = at;
+                part[1] = Math.min(part[1], at);
+                part[2] = Math.max(part[2], at);
+            });
+            assertEquals(0, part[1], 1e-9);
+            assertEquals(1, part[2], 1e-9);
+        }
     }
 }

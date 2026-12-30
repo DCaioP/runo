@@ -960,6 +960,18 @@ final class LessonScene {
         tap(code("key.runo.execute"));
         rest(40);
         shot("lesson-line-9-made");
+
+        open("gradient");
+        rest(34);
+        shot("lesson-gradient-0");
+        rest(56);
+        shot("lesson-gradient-0-hint");
+        drag(USE, () -> over(1, 4), () -> over(3, 4), () -> over(5, 4), () -> over(7, 4), () -> expect("dragged to the other place", 1), () -> rest(8), () -> shot("lesson-gradient-1"),
+                () -> wheel(1), () -> wheel(1), () -> wheel(1), () -> expect("mixed more", 2), () -> rest(8), () -> shot("lesson-gradient-2"));
+        finished("gradient");
+        tap(code("key.runo.execute"));
+        rest(40);
+        shot("lesson-gradient-9-made");
         end();
     }
 

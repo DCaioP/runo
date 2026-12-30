@@ -221,6 +221,9 @@ public final class Playtest {
                 var way = Class.forName("runo.client.Lines").getDeclaredField("style");
                 way.setAccessible(true);
                 way.setInt(null, 0);
+                var fades = Class.forName("runo.client.Lines").getDeclaredField("fades");
+                fades.setAccessible(true);
+                fades.setBoolean(null, false);
                 var drop = Class.forName("runo.client.Lines").getDeclaredMethod("drop"); // nor a line that was only half marked
                 drop.setAccessible(true);
                 drop.invoke(null);
@@ -359,6 +362,7 @@ public final class Playtest {
         m.put("lines", LinesScene::run);
         m.put("lines_walls", LinesScene::others);
         m.put("lines_lake", LinesScene::lake);
+        m.put("gradient", GradientScene::run);
         m.put("mold", MoldScene::run);
         m.put("molds", PathScene::molds);
         m.put("paths", PathScene::ground);
