@@ -47,9 +47,9 @@ final class Gesture {
     static boolean whole;
     /** What the compass draws, as in {@link Shape.Kind}; how tall each was made last, over what is natural to it; and where the other point is. */
     static int shape = Shape.Kind.TOWER.ordinal();
-    private static final int[] TALL = {0, 4, 1, 4, 1, 6, 0, 0, 0};
+    private static final int[] TALL = {0, 4, 1, 4, 1, 6, 0, 0, 0, 0};
     /** How thick the outside of each is; 0 is full, as floors are for most. */
-    private static final int[] THICK = {1, 1, 0, 1, 0, 1, 1, 1, 1};
+    private static final int[] THICK = {1, 1, 0, 1, 0, 1, 1, 1, 1, 1};
     @Nullable private static BlockPos tip;
     /** The points the trail goes through so far; whether it is being drawn by hand, without letting go; and the middle of it, as it will be. */
     static final List<BlockPos> path = new java.util.ArrayList<>();
@@ -288,7 +288,7 @@ final class Gesture {
             default -> {
                 shape = o.mode();
                 THICK[shape] = o.radius();
-                wheel = shape() == Shape.Kind.LINE ? by : o.amount() - TALL[shape];
+                wheel = shape() == Shape.Kind.LINE || shape() == Shape.Kind.SHEET ? by : o.amount() - TALL[shape];
             }
         }
         middle = List.of(); // that is of what was there before
@@ -467,7 +467,7 @@ final class Gesture {
     /** Layers of the shape being drawn. For a line, how far its middle is from straight, and below zero when it hangs. */
     static int tall() {
         var k = shape();
-        if (k == Shape.Kind.LINE) return Mth.clamp(wheel, -Op.MAX_AMOUNT, Op.MAX_AMOUNT);
+        if (k == Shape.Kind.LINE || k == Shape.Kind.SHEET) return Mth.clamp(wheel, -Op.MAX_AMOUNT, Op.MAX_AMOUNT);
         return Mth.clamp(Shape.natural(k, across()) + TALL[shape] + wheel, 1, Op.MAX_AMOUNT);
     }
 
@@ -475,7 +475,7 @@ final class Gesture {
     static int across() {
         if (start == null || tip == null) return 0;
         int x = tip.getX() - start.getX(), z = tip.getZ() - start.getZ();
-        return shape() == Shape.Kind.LINE ? (int) Math.round(Math.sqrt(start.distSqr(tip))) : Shape.radius(x, z);
+        return shape() == Shape.Kind.LINE || shape() == Shape.Kind.SHEET ? (int) Math.round(Math.sqrt(start.distSqr(tip))) : Shape.radius(x, z);
     }
 
     /** Where what is being drawn ends, for the runes that go from one place to another. */
@@ -586,7 +586,7 @@ final class Gesture {
                 if (p == Page.MOUNTAIN || p == Page.TIDE) face = Direction.UP;
                 if (p == Page.COMPASS) tip = start = at.relative(face); // a shape stands on what was touched
                 if (p == Page.TRAIL) mark(foot());
-                else if (!path.isEmpty()) { // one more point, that goes with the pointer until the button is up
+                else if (!path.isEmpty() && !Lines.waits()) { // one more point, that goes with the pointer until the button is up
                     var to = place(p);
                     start = tip = null;
                     if (!to.equals(path.get(path.size() - 1))) Lines.addAndHold(to);
@@ -756,7 +756,7 @@ final class Gesture {
         } else if (pressing && p != null && (p.pulls() || p == Page.RIVER || p == Page.COMPASS)) wheel += by;
         else if (sneak && p != null && (p != Page.PLATE || grove > 0) && p.max > 0) {
             if (whole(p)) whole = false; // whoever asks for a size wants the brush
-            else if (p == Page.COMPASS) THICK[shape] = Mth.clamp(THICK[shape] + by, shape <= Shape.Kind.WALL.ordinal() ? 1 : 0, p.max); // a line has no inside
+            else if (p == Page.COMPASS) THICK[shape] = Mth.clamp(THICK[shape] + by, shape().strung() ? 1 : 0, p.max); // a line has no inside
             else if (p == Page.TRAIL && ClientBook.mold() != null) wider = Mth.clamp(wider + by, 0, p.max);
             else SIZE.put(p, Mth.clamp(size(p) + by, p.min, p.max));
         }
@@ -1029,7 +1029,7 @@ final class Gesture {
 
     /** The other point of the compass. A line ends on whatever is looked at; everything else lies on the plane it was begun on, whatever the land does there. */
     private static void point() {
-        if (shape() == Shape.Kind.LINE || shape() == Shape.Kind.WALL && aim != null && aim.getDirection() == Direction.UP) {
+        if (shape() == Shape.Kind.LINE || shape() == Shape.Kind.SHEET || shape() == Shape.Kind.WALL && aim != null && aim.getDirection() == Direction.UP) {
             if (aim != null) tip = within(aim.getBlockPos().relative(aim.getDirection()));
             return;
         }
@@ -1080,7 +1080,7 @@ final class Gesture {
     static boolean closes() {
         if (path.size() < 2 || pressing && loose || Lines.grabbed >= 0 || Lines.rests()) return false;
         var on = Lines.lit;
-        return on != null ? on.line() == null && on.point() == path.size() - 1 : ClientBook.page() == Page.TRAIL && onLast();
+        return on != null ? on.line() == null && Lines.ends(on.point()) : ClientBook.page() == Page.TRAIL && onLast();
     }
 
     /** Whether the pointer is on the last point of the trail, or on the ground close to it. */
@@ -1216,13 +1216,18 @@ final class Gesture {
         } else if (p.op != null && (goes(p) || p.pulls())) {
             var end = goes(p) ? end() : start;
             if (Lines.strung(p) && start.equals(end) && BENDS.isEmpty()) Lines.add(start); // a click begins one that goes from point to point
+            else if (Lines.sheet() && end != null) { // and drawn from one end to the other, it is one of the two lines of a sheet
+                Lines.whole(start, end);
+                start = tip = null;
+                return;
+            }
             if (again(p) > 0 && farthest == 0) wheel = again(p);
             if (p == Page.TIDE && ghost.isEmpty() && make(p, start, end, face).equals(op)) Motion.did(Motion.Act.REFUSED); // nothing holds water here
             else if (end != null && (!p.pulls() || p == Page.TIDE || amount() > 0) && (!goes(p) || !end.equals(start))) {
                 Net.toServer(new ToServer.Stroke(make(p, start, end, face), id));
                 letGo = ClientBook.ticks;
                 if (p.pulls()) LAST.put(p, amount());
-                if (p == Page.COMPASS && shape() != Shape.Kind.LINE && Shape.natural(shape(), 1) == 0) TALL[shape] = tall(); // the next tower is as tall as this one
+                if (p == Page.COMPASS && shape() != Shape.Kind.LINE && shape() != Shape.Kind.SHEET && Shape.natural(shape(), 1) == 0) TALL[shape] = tall(); // the next tower is as tall as this one
             }
         }
         start = tip = null;
@@ -1237,8 +1242,9 @@ final class Gesture {
         if (p != null && p.op != null && !rubbing) {
             if (Lines.strung(p) && !path.isEmpty()) {
                 var more = Lines.grabbed >= 0 || Lines.lit != null || Lines.rests() || closes() || path.size() >= Op.MAX_PATH ? null : place(p);
-                if (more != null && (p == Page.COMPASS ? more.equals(path.get(path.size() - 1)) : flat(more, path.get(path.size() - 1)) <= 1)) more = null;
-                now = path.size() + (more == null ? 0 : 1) < 2 ? null : Lines.op(more);
+                if (Lines.swells(more) || more != null && (p == Page.COMPASS ? more.equals(path.get(path.size() - 1)) : flat(more, path.get(path.size() - 1)) <= 1)) more = null;
+                boolean other = pressing && start != null && Lines.waits(); // the second line of a sheet, from one end to the other
+                now = other ? Lines.with(end() == null || end().equals(start) ? List.of(start) : List.of(start, end())) : path.size() + (more == null ? 0 : 1) < 2 ? null : Lines.op(more);
                 if (now == null) Lines.marks = path.stream().map(q -> new Vec3(q.getX() + 0.5, q.getY() + (p == Page.COMPASS ? 0.1 : 1.1), q.getZ() + 0.5)).toList();
             } else if (goes(p)) now = pressing && start != null && end() != null && !end().equals(start) && !(p == Page.MOSS && ClientBook.book.palette().isEmpty()) ? make(p, start, end(), face) : null;
             else if (p == Page.TRAIL) now = null;
@@ -1273,7 +1279,7 @@ final class Gesture {
             if (!path.isEmpty()) Lines.traced(now, land);
         }
         ghost.cells.putAll(cells(now, land).cells);
-        ghostMesh.telling = now.line().mix() > 0 || now.type() == Op.Type.MOSS && now.mode() == Op.FADE;
+        ghostMesh.telling = now.line().mix() > 0 || now.isSheet() || now.type() == Op.Type.MOSS && now.mode() == Op.FADE;
         ghostMesh.touchAll(ghost);
     }
 

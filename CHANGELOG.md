@@ -16,7 +16,10 @@ The file has to be changed on the server and on every client at the same time.
   Where two of them meet there is no stripe: grains of the one come up in the other. While the button is down, the wheel says how much they mix, from only where they meet to all the way. It paints land, cliffs, walls and what is
   only drawn, as wide as the brush, or the whole area of the Stake.
 - A trail, and the lines and walls of the Compass, can do the same from their first point to their last: it is at the end of the list of the mode key. The wheel on the line says how much, and a loop goes there and comes back.
-- Two new chapters in the guide, Lines with points and Gradients, each with its own small scene.
+- A surface between two lines: a roof between the eave and the ridge, a hull, a sail, a tent, a slope. It is one more shape of the Rune of the Compass. Mark the first line, one click for each point, and click on its last one again;
+  then mark the other, and blocks are stretched from the one to the other, without a hole, following the aim. Held and dragged, the button makes a whole line at once: two strokes make a roof. A second line of one point runs to a
+  tip, and a click on the first point of a line closes both all around. The wheel makes it swell or sink, its points can be moved and raised like those of any line, and a gradient goes from the first line to the second.
+- Three new chapters in the guide, Lines with points, Gradients and Surfaces, each with its own small scene. The contents are still on two leaves: what is about the work stands beside what goes in the book.
 - A Trail over the ground no longer fills a lake with earth. Where the water is too deep to stand in, from two blocks on, that stretch is a bridge by itself: a floor one block over the water, on piers. Shallow
   water is still a ford. It is the same for the molds, which get piers if they have none, and for half steps; and what would fall, as gravel does, gets something under it in a mold, and is left out of the plain floor.
 - Whoever the Telurite Plume holds up breaks blocks by hand as fast as on the ground, with what is in the hand or with the tools of the book. The game makes it five times slower in the air, and still does for any other flight.

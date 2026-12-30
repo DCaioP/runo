@@ -6,11 +6,16 @@ import java.util.BitSet;
 public final class Shape {
     /** In the order of the fan and of the words {@code runo.mode.compass.N}. */
     public enum Kind {
-        LINE, WALL, FLOOR, BOX, DISC, TOWER, DOME, SPHERE, CONE;
+        LINE, WALL, FLOOR, BOX, DISC, TOWER, DOME, SPHERE, CONE, SHEET;
 
         /** Drawn around a centre: the other point says how far the edge is. */
         public boolean round() {
-            return ordinal() >= DISC.ordinal();
+            return ordinal() >= DISC.ordinal() && this != SHEET;
+        }
+
+        /** Goes from point to point, along a line or, for a sheet, along two. */
+        public boolean strung() {
+            return this == LINE || this == WALL || this == SHEET;
         }
 
         /** Stands on the ground: where the land goes down under it, it goes down too. */
@@ -62,8 +67,8 @@ public final class Shape {
         dx = clamp(dx);
         dy = clamp(dy);
         dz = clamp(dz);
-        if (k == Kind.LINE) {
-            line(dx, dy, dz, hangs ? -high : high, thick, out);
+        if (k == Kind.LINE || k == Kind.SHEET) { // of a sheet there is only the first line yet
+            line(dx, dy, dz, k == Kind.SHEET ? 0 : hangs ? -high : high, thick, out);
             return;
         }
         int h = Math.max(1, high), r = radius(dx, dz), t = Math.max(1, thick);

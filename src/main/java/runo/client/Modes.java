@@ -24,7 +24,7 @@ final class Modes {
     private static final List<String> PICTURES = List.of("brush", "whole", "water", "dry", "wind1", "wind2", "wind3", "wind4", "wind5", "polish", "carve", "grow", "turn0", "turn1", "turn2", "turn3",
             "line", "wall", "floor", "box", "disc", "tower", "dome", "sphere", "cone", "ground", "bridge", "tunnel", "sow0", "sow1", "sow2", "mow", "fell", "rain0", "rain1", "rain2", "slide", "measure", "mirror", "quarters", "mix", "bands", "cliffs", "only",
             "level", "step2", "step3", "step4", "step6", "peak", "range", "mesa", "dune", "crater", "chip", "grove0", "grove1", "grove2", "ramp", "steps", "pave", "treads", "shave", "fill",
-            "bent", "corner", "dashed", "unbroken", "loop", "open", "fade", "blend", "mixed");
+            "bent", "corner", "dashed", "unbroken", "loop", "open", "fade", "blend", "mixed", "sheet");
     /** Milliseconds the key is down before the fan opens, and those it has to be open to have been seen. Not ticks: a game that lags runs many at once, and a tap would last as long as a hold. */
     private static final int HOLD = 240, SEEN = 160;
     private static final int WIDE = 24;
@@ -92,7 +92,7 @@ final class Modes {
                 for (int i = 0; i < runo.core.Grove.WAYS; i++) l.add(new Mode("grove" + i, Component.translatable("runo.mode.grove." + i)));
             }
             case COMPASS -> {
-                for (var k : runo.core.Shape.Kind.values()) if (!Lines.inHand() || k.ordinal() <= runo.core.Shape.Kind.WALL.ordinal()) l.add(new Mode(k.name().toLowerCase(java.util.Locale.ROOT), Component.translatable("runo.mode.compass." + k.ordinal())));
+                for (var k : runo.core.Shape.Kind.values()) if (!Lines.inHand() || Lines.sheet() == (k == runo.core.Shape.Kind.SHEET) && k.strung()) l.add(new Mode(k.name().toLowerCase(java.util.Locale.ROOT), Component.translatable("runo.mode.compass." + k.ordinal())));
             }
             case TRAIL -> {
                 for (int i = 0; i < 5; i++) l.add(new Mode(List.of("ground", "bridge", "tunnel", "pave", "treads").get(i), Component.translatable("runo.mode.trail." + i)));
@@ -121,7 +121,7 @@ final class Modes {
             case WIND -> Gesture.wind - 1;
             case PEBBLE -> Gesture.sculpt;
             case PLATE -> Gesture.grove > 0 ? 3 + Gesture.grove : Gesture.turn;
-            case COMPASS -> Gesture.shape;
+            case COMPASS -> Lines.inHand() && Lines.sheet() ? 0 : Gesture.shape; // two lines are not made into one
             case TRAIL -> Gesture.way;
             case SEED -> Gesture.sown;
             case RAIN -> Gesture.rain;
@@ -145,6 +145,7 @@ final class Modes {
                 if (i < 4) Gesture.turn = i;
             }
             case COMPASS -> {
+                if (Lines.inHand() && Lines.sheet()) return;
                 if (Lines.inHand() && Gesture.shape != i) Gesture.wheel(0); // how tall a wall is says nothing of how far a line bends
                 Gesture.shape = i;
             }
@@ -161,7 +162,7 @@ final class Modes {
     /** Goes over to another one, so many places on. */
     static void step(Page p, int by) {
         int n = of(p).size();
-        if (n < 1) return;
+        if (n < 2) return;
         Lines.changing();
         set(p, Math.floorMod(at(p) + by, n));
     }
@@ -183,7 +184,7 @@ final class Modes {
         l.add(Line.STRAIGHT);
         if (Lines.dashes(p)) l.add(Line.DASHED);
         if (Lines.blends(p)) l.add(Lines.BLEND);
-        if (Gesture.path.size() > 2) l.add(Line.LOOP);
+        if (Lines.first() > 2) l.add(Line.LOOP);
         return l;
     }
 
@@ -239,7 +240,7 @@ final class Modes {
             since = net.minecraft.Util.getMillis();
         }
         if (open && (p != of || !ClientBook.open())) close(false);
-        else if (down && held && !open && !sneaking && !Gesture.handling() && net.minecraft.Util.getMillis() - since >= HOLD && of(p).size() > 1) {
+        else if (down && held && !open && !sneaking && !Gesture.handling() && net.minecraft.Util.getMillis() - since >= HOLD && (of(p).size() > 1 || Lines.strung(p))) {
             Lines.aim(); // the line that is looked at, and not the next one
             Lines.changing();
             open = true;

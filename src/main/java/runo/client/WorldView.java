@@ -65,7 +65,7 @@ final class WorldView {
             if (!Gesture.ghost.isEmpty() || Gesture.op == null) {
                 // Over what is drawn already: a hole that goes deeper opens the bottom of the first one.
                 Gesture.ghostMesh.build(mc.level, Gesture.ghost, Gesture.op == null ? new View(mc.level, null, ClientBook.ahead()) : view(Gesture.op.a()), BUDGET * 2);
-                boolean firm = Gesture.dragging() || Lines.mix() > 0; // which block goes where is what there is to see in a gradient
+                boolean firm = Gesture.dragging() || Lines.mix() > 0 || Gesture.op != null && Gesture.op.isSheet(); // which block goes where is what there is to see in a gradient, and a roof is looked at before it ends
                 Gesture.ghostMesh.draw(pose, e.getProjectionMatrix(), cam, e.getFrustum(), null, 1, 1, firm ? 1 : 0.85f, (firm ? 0.85f : 0.5f) * shown);
             }
             Runnable tool = () -> {
@@ -505,10 +505,10 @@ final class WorldView {
             Light.billboard(tip, 0.5f, 0, Light.DOT, Light.fade(rgb, 0.9f * shown));
         } else {
             post(b, rgb, shown);
-            if (k == runo.core.Shape.Kind.LINE || k == runo.core.Shape.Kind.WALL) Light.line(a, b, 0.06f, Light.fade(Light.PALE, 0.7f * shown));
+            if (k.strung()) Light.line(a, b, 0.06f, Light.fade(Light.PALE, 0.7f * shown));
             else Light.box(new AABB(Math.min(from.getX(), to.getX()), from.getY(), Math.min(from.getZ(), to.getZ()), Math.max(from.getX(), to.getX()) + 1, from.getY() + high, Math.max(from.getZ(), to.getZ()) + 1).inflate(0.03), 0.05f, Light.fade(rgb, 0.85f * shown));
         }
-        if (k == runo.core.Shape.Kind.LINE || high < 2) return;
+        if (k == runo.core.Shape.Kind.LINE || k == runo.core.Shape.Kind.SHEET || high < 2) return;
         // A ruler as tall as it will be, beside the point that is being moved.
         var foot = k.round() ? a : b;
         Light.line(foot, foot.add(0, high, 0), 0.07f, Light.fade(rgb, 0.8f * shown));

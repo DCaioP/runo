@@ -135,7 +135,7 @@ final class Guide {
             var id = o.get("id").getAsString();
             boolean done = done(o.has("done") ? o.get("done").getAsString() : null), tried = tried(id), now = step && !done && !tried && !found;
             found |= now;
-            r.entry("runo.guide." + id, stack(o.get("icon").getAsString()), tr("guide." + id), step ? 13 : 10, done, done ? null : now ? Reading.NOW : tried ? Reading.TRIED : null, () -> r.go(first[to]));
+            r.entry("runo.guide." + id, stack(o.get("icon").getAsString()), tr("guide." + id), 10, done, done ? null : now ? Reading.NOW : tried ? Reading.TRIED : null, () -> r.go(first[to]));
         }
     }
 

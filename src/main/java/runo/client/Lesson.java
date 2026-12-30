@@ -266,10 +266,13 @@ abstract class Lesson {
     /** What the drawing on that land cuts and what it places, over it. */
     static void bill(GuiGraphics g, Plot land, int y) {
         var bill = land.bill();
-        if (bill[0] + bill[1] == 0) return;
+        if (bill[0] + bill[1] > 0) bill(g, bill[0], bill[1], y);
+    }
+
+    static void bill(GuiGraphics g, int cut, int placed, int y) {
         var font = Minecraft.getInstance().font;
-        var out = Component.translatable("runo.bill.cuts", bill[0]);
-        var in = Component.translatable("runo.bill.fills", bill[1]);
+        var out = Component.translatable("runo.bill.cuts", cut);
+        var in = Component.translatable("runo.bill.fills", placed);
         float k = Math.min(1, WIDE / (font.width(out) + font.width(in) + 8f));
         g.pose().pushPose();
         g.pose().translate(0, y, 0);

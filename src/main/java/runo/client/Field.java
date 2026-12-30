@@ -284,7 +284,8 @@ final class Field extends Lesson {
     @Override
     boolean key(int key, int scan) {
         if (ways() && Lessons.is(Keys.MODE, key, scan)) {
-            way = Math.floorMod(way + (held(Minecraft.getInstance().options.keyShift) >= 0 ? -1 : 1), Modes.of(page()).size());
+            int many = page() == Page.COMPASS ? runo.core.Shape.Kind.SHEET.ordinal() : Modes.of(page()).size(); // what goes from line to line has a scene of its own
+            way = Math.floorMod(way + (held(Minecraft.getInstance().options.keyShift) >= 0 ? -1 : 1), many);
             turned = true;
             turnedAt = Light.time();
             Chime.note(1 + way, 0.5f);

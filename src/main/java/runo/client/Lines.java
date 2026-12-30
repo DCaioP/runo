@@ -65,17 +65,20 @@ final class Lines {
     private static double plane, far, tall;
     private static boolean aloft, level;
 
+    /** Of a sheet: how many of the points are of its first line, or 0 for as long as that one is not done. */
+    static int split;
+
     /** Where the points of the line in the hand are, over it. */
     static List<Vec3> marks = List.of();
     private static List<Vec3> traced = List.of();
 
-    private record Step(List<BlockPos> path, int held, boolean loop, int wheel, Gesture.Set set) {}
+    private record Step(List<BlockPos> path, int held, boolean loop, int split, int wheel, Gesture.Set set) {}
 
     /** What was done to the line in the hand, to take it back one by one. */
     private static final ArrayDeque<Step> STEPS = new ArrayDeque<>();
 
     /** A line that was drawn, as it is to be seen. */
-    record Seen(ToClient.Strung line, int version, List<Vec3> way, List<Vec3> marks) {}
+    record Seen(ToClient.Strung line, int version, List<Vec3> way, List<Vec3> marks, int gap) {}
 
     private static final Map<Integer, Seen> SEEN = new HashMap<>();
 
@@ -83,11 +86,70 @@ final class Lines {
 
     /** Whether that page draws lines now. */
     static boolean strung(@Nullable Page p) {
-        return p == Page.TRAIL || p == Page.RIVER || p == Page.COMPASS && Gesture.shape <= Shape.Kind.WALL.ordinal();
+        return p == Page.TRAIL || p == Page.RIVER || p == Page.COMPASS && Gesture.shape().strung();
     }
 
     static boolean inHand() {
         return !Gesture.path.isEmpty();
+    }
+
+    // ---- a sheet is two lines, one after the other, in the same hand
+
+    static boolean sheet() {
+        return ClientBook.page() == Page.COMPASS && Gesture.shape() == Shape.Kind.SHEET;
+    }
+
+    /** How many points the first line has, or the only one. */
+    static int first() {
+        return split > 0 && sheet() ? split : path().size();
+    }
+
+    /** Whether the first line is done, and of the second there is no point yet. */
+    static boolean waits() {
+        return sheet() && split > 0 && split == path().size();
+    }
+
+    /** Where the pointer was when the wheel made it swell: until it goes elsewhere the sheet is shown as it is, and not on its way to one more point. */
+    @Nullable private static BlockPos swollen;
+
+    static boolean swells(@Nullable BlockPos at) {
+        if (swollen != null && (at == null || !sheet() || at.distManhattan(swollen) > 2)) swollen = null;
+        return swollen != null;
+    }
+
+    /** Whether a click on that point is the last one of the line. */
+    static boolean ends(int point) {
+        if (point == last()) return !waits();
+        return sheet() && loop && split > 0 && point == split && path().size() - split > 2;
+    }
+
+    /** One of the two lines at once, from there to there. */
+    static void whole(BlockPos a, BlockPos b) {
+        add(a);
+        add(b);
+        if (split == 0) part();
+        else finish();
+    }
+
+    /** The first line of a sheet is done: from here on the points are of the other. */
+    static void part() {
+        save();
+        split = path().size();
+        lit = null;
+        Chime.note(8, 0.6f);
+    }
+
+    /** At which step of the way the second line of a sheet begins; far beyond it when there is none. */
+    private static int gap(Op o, int[] at) {
+        return o.isSheet() ? at[o.line().split()] : Integer.MAX_VALUE;
+    }
+
+    /** The line that is being told of: of a sheet, the one that is being made. */
+    static List<Vec3> now() {
+        var s = lit == null || lit.line == null ? null : SEEN.get(lit.line.id());
+        var way = way();
+        int cut = s == null ? gap : s.gap;
+        return cut >= way.size() ? way : s != null && lit.point < s.line.op().line().split() ? way.subList(0, cut) : way.subList(cut, way.size());
     }
 
     private static List<BlockPos> path() {
@@ -100,7 +162,7 @@ final class Lines {
 
     /** What there is to say of it. A mold and a tunnel have no pieces, and neither has a river. */
     static Line how() {
-        return new Line((dashes(ClientBook.page()) ? style : style & ~Line.DASHED) | (loop != closing() && path().size() > 2 ? Line.LOOP : 0), held, mix());
+        return new Line((dashes(ClientBook.page()) ? style : style & ~Line.DASHED) | (loop != closing() && first() > 2 ? Line.LOOP : 0), held, mix(), sheet() ? split : 0);
     }
 
     /** What is made of blocks that were picked, and not by a mold, can go from one of them to the next. */
@@ -127,7 +189,7 @@ final class Lines {
 
     /** Whether a click where the pointer is would join the last point to the first, or part them again: then it is shown like that already. */
     static boolean closing() {
-        return path().size() > 2 && !rests() && lit != null && lit.line == null && lit.point == 0 && fresh != 0 && (grabbed < 0 || grabbed == 0 && !moved && !atOnce);
+        return first() > 2 && !rests() && lit != null && lit.line == null && lit.point == 0 && fresh != 0 && (grabbed < 0 || grabbed == 0 && !moved && !atOnce);
     }
 
     /** Whether the wheel has just been at one of its points, or it goes back to its drawing by itself: nobody is about to put one more. */
@@ -136,13 +198,17 @@ final class Lines {
     }
 
     static boolean dashes(@Nullable Page p) {
-        return p == Page.COMPASS || p == Page.TRAIL && ClientBook.mold() == null && Op.span(Gesture.way) != Op.TUNNEL;
+        return p == Page.COMPASS && !sheet() || p == Page.TRAIL && ClientBook.mold() == null && Op.span(Gesture.way) != Op.TUNNEL;
     }
 
     /** The line in the hand, and with one more point. */
     static Op op(@Nullable BlockPos more) {
+        return with(more == null ? List.of() : List.of(more));
+    }
+
+    static Op with(List<BlockPos> more) {
         var all = new ArrayList<>(path());
-        if (more != null) all.add(more);
+        all.addAll(more);
         var o = Gesture.strung(all.get(0), all.get(all.size() - 1)).through(all, how());
         if (own == null) return o;
         var was = own.op();
@@ -151,7 +217,7 @@ final class Lines {
 
     /** How far over what it is made of the light of a line goes. */
     private static double over(Op o) {
-        return o.type() != Op.Type.COMPASS ? 1.1 : o.mode() == Shape.Kind.WALL.ordinal() ? Math.max(1, o.amount()) + 0.1 : 1.1 + (Math.max(1, o.radius()) - 1) / 2.0;
+        return o.type() != Op.Type.COMPASS ? 1.1 : o.mode() == Shape.Kind.WALL.ordinal() ? Math.max(1, o.amount()) + 0.1 : o.mode() == Shape.Kind.SHEET.ordinal() ? 1.1 : 1.1 + (Math.max(1, o.radius()) - 1) / 2.0;
     }
 
     /** The way of a line and where its points are over it. */
@@ -226,9 +292,11 @@ final class Lines {
         var way = Gesture.middle;
         var at = steps;
         if (at.length < path().size()) return;
-        int end = loop && path().size() > 2 ? way.size() - 1 : at[last()];
+        boolean around = loop && at.length == path().size() && (split == 0 ? path().size() : path().size() - split) > 2; // back to its first point, and not on to the pointer
+        int end = waits() && loop ? Math.min(gap, way.size()) - 1 : around ? way.size() - 1 : at[last()];
         double best = 1;
         for (int i = 1; i <= Math.min(end, way.size() - 1); i++) {
+            if (i == gap) continue; // from the one line of a sheet to the other
             double d = near(e, dir, way.get(i - 1), way.get(i), 0.3, THREAD);
             if (d >= best || reach > seen) continue;
             best = d;
@@ -245,10 +313,12 @@ final class Lines {
 
     /** At which steps of the way the points are. */
     private static int[] steps = {};
+    private static int gap = Integer.MAX_VALUE;
 
     /** What was worked out for the preview of the line in the hand. */
     static void traced(Op o, runo.core.View v) {
         steps = o.thread(v).at();
+        gap = gap(o, steps);
         traced = trace(o, v).get(1);
         marks = put();
     }
@@ -269,7 +339,7 @@ final class Lines {
                 var was = SEEN.get(s.id());
                 if (was == null || was.line != s || was.version != d.version) {
                     var t = trace(s.op(), Gesture.view(s.op().a()));
-                    SEEN.put(s.id(), was = new Seen(s, d.version, t.get(0), t.get(1)));
+                    SEEN.put(s.id(), was = new Seen(s, d.version, t.get(0), t.get(1), gap(s.op(), s.op().thread(Gesture.view(s.op().a())).at())));
                 }
                 out.add(was);
             }
@@ -281,7 +351,7 @@ final class Lines {
     // ---- the buttons
 
     private static void save() {
-        STEPS.push(new Step(List.copyOf(path()), held, loop, Gesture.wheel(), Gesture.set()));
+        STEPS.push(new Step(List.copyOf(path()), held, loop, split, Gesture.wheel(), Gesture.set()));
         if (STEPS.size() > 100) STEPS.removeLast();
         changed();
     }
@@ -299,6 +369,7 @@ final class Lines {
         path().addAll(s.op().points());
         held = s.op().line().held();
         loop = s.op().line().loop();
+        split = s.op().line().split();
         before = Gesture.set();
         own = s;
         Gesture.set(s.op());
@@ -331,6 +402,7 @@ final class Lines {
             path().add(n, BlockPos.containing(lit.at.x, lit.at.y - over(o) + 0.5, lit.at.z));
             held = held & (1 << n) - 1 | (held & -(1 << n)) << 1;
             if (p == Page.COMPASS && aloft(lit.at, over(o))) held |= 1 << n;
+            if (split > 0 && n <= split) split++;
             var more = new ArrayList<>(marks);
             more.add(Math.min(n, more.size()), lit.at);
             marks = List.copyOf(more);
@@ -474,12 +546,18 @@ final class Lines {
             if (atOnce) finish();
         } else if (placed) fresh = i;
         else if (atOnce) Chime.note(7, 0.5f); // it stays in the hand
-        else if (i == last() && i > 0) finish();
-        else if (i == 0 && path().size() > 2) {
+        else if (i > 0 && ends(i)) {
+            if (sheet() && split == 0) part();
+            else finish();
+        } else if (i == 0 && first() > 2) {
             save();
             lit = null; // what was only shown is now so
             loop = !loop;
-            finish();
+            if (!sheet()) finish();
+            else if (split == 0) {
+                split = path().size();
+                Chime.note(8, 0.6f);
+            }
         }
     }
 
@@ -492,21 +570,28 @@ final class Lines {
         find(p);
         if (!inHand()) {
             if (lit == null || lit.line.op().points().size() < 3) return false;
+            if (alone(lit.line.op().line().split(), lit.line.op().points().size(), lit.point)) return true;
             take(lit.line);
             remove(lit.point);
             finish();
             return true;
         }
-        if (own != null && path().size() < 3) return true;
+        if (own != null && (path().size() < 3 || alone(split, path().size(), lit != null && !lit.between() ? lit.point : last()))) return true;
         remove(lit != null && !lit.between() ? lit.point : last());
         return true;
     }
 
+    /** The only point one of the two lines of a sheet has: without it there would be no sheet. */
+    private static boolean alone(int split, int all, int point) {
+        return split == 1 && point == 0 || split > 0 && split == all - 1 && point == split;
+    }
+
     private static void remove(int i) {
         save();
+        if (i < split && --split == path().size() - 1) split = 0; // of the second there is nothing yet: then the first goes on
         path().remove(i);
         held = held & (1 << i) - 1 | held >> i + 1 << i;
-        if (path().size() < 3) loop = false;
+        if (first() < 3) loop = false;
         lit = null;
         Chime.note(Math.min(9, path().size() + 1), 0.4f);
         if (!path().isEmpty()) return;
@@ -529,6 +614,7 @@ final class Lines {
         path().addAll(s.path);
         held = s.held;
         loop = s.loop;
+        split = s.split;
         if (own != null) Gesture.set(s.set);
         Gesture.wheel(s.wheel);
         changed = !STEPS.isEmpty();
@@ -540,7 +626,7 @@ final class Lines {
 
     /** What is in the hand becomes a drawing, or goes back to the one it was taken from. */
     static boolean finish() {
-        if (path().size() < 2) return false;
+        if (path().size() < 2 || sheet() && (split == 0 || waits())) return false;
         if (own != null && !changed) {
             drop();
             return true;
@@ -568,7 +654,9 @@ final class Lines {
         path().clear();
         STEPS.clear();
         marks = traced = List.of();
-        held = 0;
+        held = split = 0;
+        swollen = null;
+        gap = Integer.MAX_VALUE;
         loop = changed = brief = atOnce = false;
         grabbed = fresh = wheeled = -1;
         lit = null;
@@ -604,6 +692,10 @@ final class Lines {
     static boolean wheel(@Nullable Page p, int by, boolean sneak) {
         if (!strung(p)) return false;
         int i = grabbed >= 0 ? grabbed : lit != null && !lit.between() ? lit.point : inHand() && wheeled >= 0 && ClientBook.ticks - touched < 16 ? wheeled : -1;
+        if (i < 0 && sheet() && inHand() && !sneak) {
+            if (split == 0) return true; // there is nothing yet that could swell
+            if (path().size() > split + 1) swollen = Gesture.place(p);
+        }
         if (i < 0 || sneak && lit != null && lit.line == null && own == null) return false;
         // Whoever just put a post is about to bend the bridge, or to say how tall the wall is.
         if (i == fresh && own == null && (p == Page.COMPASS && Gesture.shape() == Shape.Kind.WALL || p == Page.TRAIL && Op.span(Gesture.way) == Op.BRIDGE)) return false;
@@ -721,7 +813,7 @@ final class Lines {
             fades = !fades;
             if (fades && plain()) ClientBook.say(Component.translatable("runo.hud.fade.few"), ToClient.Tone.PLAIN);
         } else if (what != Line.LOOP) style ^= what;
-        else if (path().size() > 2) {
+        else if (first() > 2) {
             if (own == null) save();
             loop = !loop;
         }
@@ -749,8 +841,8 @@ final class Lines {
         else for (var s : seen(p)) {
             boolean on = lit != null && lit.line == s.line;
             if (on) {
-                for (int i = 1; i < s.way.size(); i++) Light.line(s.way.get(i - 1), s.way.get(i), 0.05f, Light.fade(rgb, 0.5f * shown));
-                rule(s.way, shown);
+                for (int i = 1; i < s.way.size(); i++) if (i != s.gap) Light.line(s.way.get(i - 1), s.way.get(i), 0.05f, Light.fade(rgb, 0.5f * shown));
+                rules(s.way, s.gap, shown);
             }
             for (int i = 0; i < s.marks.size(); i++) {
                 var at = s.marks.get(i);
@@ -767,10 +859,11 @@ final class Lines {
             for (int i = 1; i < mid.size(); i++) Light.line(mid.get(i - 1), mid.get(i), 0.09f, Light.fade(rgb, 0.5f * shown));
         });
         for (int i = 1; i < mid.size(); i++) {
+            if (i == gap) continue;
             float walk = (float) Math.pow(Math.max(0, Math.cos((i * 0.5 - t * 7) * 0.42)), 18);
             Light.line(mid.get(i - 1), mid.get(i), 0.05f + 0.05f * walk, Light.fade(Light.mix(rgb, Light.PALE, walk), (0.55f + 0.45f * walk) * shown));
         }
-        rule(mid, shown);
+        rules(mid, gap, shown);
         int n = Math.min(marks.size(), path().size()), told = told();
         for (int i = 0; i < n; i++) {
             boolean on = i == grabbed || grabbed < 0 && lit != null && lit.point == i;
@@ -782,7 +875,7 @@ final class Lines {
             Light.billboard(lit.at, size * 1.5f, 0, Light.RING, Light.fade(Light.GOLD, 0.9f * shown));
             Light.billboard(lit.at, size, 0, Light.PLUS, Light.fade(Light.PALE, shown));
         }
-        if (n < 2 || grabbed >= 0) return;
+        if (n < 2 || grabbed >= 0 || waits()) return;
         // The place that ends it asks to be touched.
         boolean closes = Gesture.closes();
         WorldView.hoop(marks.get(n - 1), closes ? 1.1 : 0.75 + 0.2 * Light.pulse(3, 0), t * 2.4, closes ? Light.GOLD : rgb, closes ? shown : 0.6f * shown);
@@ -794,6 +887,11 @@ final class Lines {
         float far = (float) Light.far(at);
         Light.billboard(at.add(0, 1.25, 0), Math.max(on ? 0.5f : 0.3f, far * (on ? 0.014f : 0.007f)), (float) t, Light.GEM, Light.fade(rgb, shown));
         if (on) WorldView.hoop(at, Math.max(0.8, far * 0.018), t * 2.4, Light.GOLD, shown);
+    }
+
+    private static void rules(List<Vec3> way, int gap, float shown) {
+        rule(way.subList(0, Math.min(gap, way.size())), shown);
+        if (gap < way.size()) rule(way.subList(gap, way.size()), shown);
     }
 
     /** A knot at every fifth block along it and a number at every tenth, or fewer when it is long. */
@@ -834,10 +932,11 @@ final class Lines {
     /** What to do with what is under the pointer, or null. */
     @Nullable
     static Component does() {
+        if (grabbed < 0 && !rests() && waits() && lit == null && !Gesture.dragging()) return Component.translatable("runo.hud.sheet.other");
         if (grabbed >= 0 || lit == null || rests()) return null;
         if (lit.between()) return mix() == 0 ? Component.translatable("runo.hud.point.new") : Component.translatable("runo.hud.point.new").append("   ").append(Component.translatable("runo.hud.fade.wheel"));
-        if (Gesture.closes()) return Component.translatable("runo.hud.trail.end");
-        if (inHand() && lit.point == 0 && path().size() > 2 && fresh < 0) return Component.translatable(loop ? "runo.hud.point.open" : "runo.hud.point.loop");
+        if (Gesture.closes()) return Component.translatable(sheet() && split == 0 ? "runo.hud.sheet.next" : "runo.hud.trail.end");
+        if (inHand() && lit.point == 0 && first() > 2 && fresh < 0) return Component.translatable(loop ? "runo.hud.point.open" : "runo.hud.point.loop");
         return fresh >= 0 ? null : Component.translatable(ClientBook.page() == Page.RIVER ? "runo.hud.point.river" : "runo.hud.point");
     }
 }

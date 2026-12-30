@@ -2,6 +2,7 @@ package runo.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -10,13 +11,15 @@ import org.jetbrains.annotations.Nullable;
 import runo.book.Page;
 import runo.core.Blend;
 import runo.core.Curve;
+import runo.core.Line;
+import runo.core.Loft;
 import runo.registry.ModRegistry;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
-/** What a line can do once it is drawn, to be taken by its points, and blocks that change little by little from one to the next. */
+/** What a line can do once it is drawn, to be taken by its points, blocks that change little by little from one to the next, and what is stretched from one line to another. */
 final class Crafts {
     private Crafts() {}
 
@@ -25,6 +28,7 @@ final class Crafts {
         return switch (id) {
             case "line" -> new Points();
             case "gradient" -> new Fade();
+            case "loft" -> new Sheet();
             default -> null;
         };
     }
@@ -387,6 +391,189 @@ final class Crafts {
             var a = where(1.5f, LAND, ROW + 0.5f);
             var b = where(FAR + 0.5f, LAND, ROW + 0.5f);
             sweep(g, t, USE, a.x + 4, a.y + 4, b.x + 4, b.y + 4);
+        }
+    }
+
+    // ---- from one line to another
+
+    /** A roof over two walls: a line along the low one, one along the high one, and what is stretched from the one to the other. */
+    private static final class Sheet extends Lesson {
+        private static final int LAND = 2, FRONT = 7, BACK = 1, LEFT = 1, RIGHT = 7, MOST = 2;
+        private static final BlockState ROOF = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+
+        /** The columns where the points of each line are. */
+        private final List<Integer> first = new ArrayList<>(), second = new ArrayList<>();
+        private final List<int[]> blocks = new ArrayList<>();
+        private Plot land;
+        private int belly, hover = -1;
+        private boolean made;
+        /** How many of its blocks have come, and how many were heard. */
+        private float come;
+        private int heard;
+
+        Sheet() {
+            super("loft", 4);
+            ring = 0.8f;
+            reset();
+        }
+
+        @Override
+        void reset() {
+            land = new Plot((x, z) -> x < LEFT || x > RIGHT ? LAND : z == FRONT ? LAND + 1 : z == BACK ? LAND + 4 : LAND);
+            land.stuff = Blocks.STONE_BRICKS.defaultBlockState();
+            for (int x = LEFT; x <= RIGHT; x++) {
+                land.rock(x, FRONT, LAND);
+                land.rock(x, BACK, LAND);
+            }
+            first.clear();
+            second.clear();
+            belly = 0;
+            hover = -1;
+            made = false;
+            come = heard = 0;
+            stretch();
+        }
+
+        private List<Integer> now() {
+            return step < 2 ? first : second;
+        }
+
+        /** Whether one more point of the line that is being made can be put there: on the top of its wall. */
+        private boolean takes(int c) {
+            return c >= 0 && (step == 0 || step == 2) && c % Plot.W == (step == 0 ? FRONT : BACK) && c / Plot.W >= LEFT && c / Plot.W <= RIGHT && !now().contains(c);
+        }
+
+        /** Where the next click belongs, or -1. */
+        private int wanted() {
+            if (done) return -1;
+            var l = now();
+            if (step == 1 || step == 3) return l.get(l.size() - 1);
+            return (l.isEmpty() || l.get(0) / Plot.W > (LEFT + RIGHT) / 2 ? LEFT : RIGHT) * Plot.W + (step == 0 ? FRONT : BACK);
+        }
+
+        private List<double[]> points(List<Integer> of) {
+            var l = new ArrayList<>(of);
+            if (of == now() && takes(hover)) l.add(hover);
+            return l.stream().map(c -> new double[]{c / Plot.W, c % Plot.W, land.high[c / Plot.W][c % Plot.W]}).toList();
+        }
+
+        /** The same sheet as in the world; and before there are two lines, the first. */
+        private void stretch() {
+            blocks.clear();
+            var a = points(first);
+            var b = points(second);
+            if (a.isEmpty()) return;
+            Loft.each(a, b.isEmpty() ? a : b, b.isEmpty() ? 0 : belly, 1, Line.PLAIN, (x, y, z, part) -> blocks.add(new int[]{x, y, z}));
+        }
+
+        @Override
+        boolean press(int button) {
+            int c = land.at(this);
+            if (made || done || c < 0) return false;
+            if (button == HIT) {
+                back();
+                return false;
+            }
+            if (button != USE) return false;
+            touched();
+            if ((step == 1 || step == 3) && c == wanted()) {
+                Paper.play(ModRegistry.SOUND_LET_DOWN.get(), 1.1f, 0.6f);
+                if (step == 1) next();
+                else finish();
+            } else if (takes(c)) {
+                now().add(c);
+                Paper.play(ModRegistry.SOUND_STAKE.get(), 1.2f, 0.6f);
+                if (now().size() == 2) next();
+            }
+            hover = -1;
+            stretch();
+            return false;
+        }
+
+        /** The last point is taken away again. */
+        private void back() {
+            if (step == 1 || step == 3) step--;
+            else if (step == 2 && second.isEmpty()) step = 0;
+            if (now().isEmpty()) return;
+            now().remove(now().size() - 1);
+            Paper.play(ModRegistry.SOUND_START.get(), 1.4f, 0.6f);
+            touched();
+            stretch();
+        }
+
+        @Override
+        boolean wheel(int by) {
+            if (made || second.size() < 2) return false;
+            int was = belly;
+            belly = Mth.clamp(belly + by, -1, MOST);
+            touched();
+            if (was == belly) return true;
+            stretch();
+            Chime.note(3 + belly, 0.5f);
+            return true;
+        }
+
+        @Override
+        boolean key(int key, int scan) {
+            if (Lessons.is(Keys.UNDO, key, scan)) {
+                if (!done) back();
+                return true;
+            }
+            if (!done || made || !Lessons.is(Keys.EXECUTE, key, scan)) return false;
+            made = true;
+            Paper.play(ModRegistry.SOUND_START.get(), 1, 0.7f);
+            return true;
+        }
+
+        @Override
+        void scene(GuiGraphics g) {
+            enter(g, Plot.SIZE, Plot.W, Plot.W);
+            int c = inside && up > 0.95f ? land.at(this) : -1;
+            if (c != hover && !done) {
+                hover = c;
+                stretch();
+            }
+            if (made && come < blocks.size() + 5) { // the last ones have to come down as well
+                come = Math.min(blocks.size() + 5, come + dt * 34);
+                if (come <= blocks.size() && (int) come / 3 > heard) {
+                    heard = (int) come / 3;
+                    Paper.play(SoundEvents.WOOD_PLACE, 0.9f + 0.3f * (float) Math.random(), 0.35f);
+                }
+            }
+            land.draw(g);
+            int here = Math.min(blocks.size(), (int) Math.ceil(come));
+            for (int i = 0; i < here; i++) {
+                var b = blocks.get(i);
+                float t = Math.min(1, (come - i) / 5);
+                Plot.block(g.pose(), g.bufferSource(), ROOF, b[0], b[1] + 1.6f * (1 - t) * (1 - t), b[2], 0.4f + 0.6f * t);
+            }
+            g.flush();
+            float k = 0.75f + 0.25f * Light.pulse(3, 0);
+            for (int i = here; i < blocks.size(); i++) {
+                var b = blocks.get(i);
+                Pen.box(g, Light.FILL, Light.fade(0x5FB4FF, 0.8f * k), b[0] + 0.03f, b[1] + 0.03f, b[2] + 0.03f, b[0] + 0.97f, b[1] + 0.97f, b[2] + 0.97f);
+            }
+            if (!made) {
+                int wanted = wanted();
+                for (int i : first) spot(g, i, i == wanted);
+                for (int i : second) spot(g, i, i == wanted);
+                if (wanted >= 0 && !now().contains(wanted)) spot(g, wanted, true);
+            }
+            Pen.flush(g);
+            leave(g);
+            if (!made && !blocks.isEmpty()) bill(g, 0, blocks.size(), 0);
+        }
+
+        private void spot(GuiGraphics g, int c, boolean lit) {
+            post(g, c / Plot.W + 0.5f, land.high[c / Plot.W][c % Plot.W], c % Plot.W + 0.5f, lit ? Light.GOLD : 0x5FB4FF, lit);
+        }
+
+        @Override
+        void hint(GuiGraphics g, float t) {
+            int c = wanted();
+            if (c < 0) return;
+            var a = where(c / Plot.W + 0.5f, land.high[c / Plot.W][c % Plot.W], c % Plot.W + 0.5f);
+            mouse(g, a.x + 4, a.y + 4, USE, t % 0.5f > 0.25f, 1);
         }
     }
 }

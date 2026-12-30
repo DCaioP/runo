@@ -99,14 +99,14 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         buf.writeCollection(path, FriendlyByteBuf::writeBlockPos);
         buf.writeVarInt(only == null ? -1 : Block.getId(only));
         buf.writeNullable(mold, (f, m) -> m.write(f));
-        buf.writeVarInt(line.style()).writeVarInt(line.held()).writeVarInt(line.mix());
+        buf.writeVarInt(line.style()).writeVarInt(line.held()).writeVarInt(line.mix()).writeVarInt(line.split());
     }
 
     public static Op read(FriendlyByteBuf buf) {
         return new Op(buf.readEnum(Type.class), buf.readBlockPos(), buf.readBlockPos(), buf.readEnum(Direction.class),
                 buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), readBox(buf),
                 buf.readCollection(n -> new ArrayList<>(Math.min(n, Mix.MOST)), f -> Block.stateById(f.readVarInt())), buf.readBoolean(),
-                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PATH)), FriendlyByteBuf::readBlockPos), readKind(buf), buf.readNullable(Mold::read), new Line(buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PATH)), FriendlyByteBuf::readBlockPos), readKind(buf), buf.readNullable(Mold::read), new Line(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
     }
 
     @Nullable
@@ -127,7 +127,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     /** Whether it is drawn along a line, whose points can be taken and moved afterwards. */
     public boolean isLine() {
-        return !erase && (type == Type.TRAIL || type == Type.RIVER || type == Type.COMPASS && mode <= Shape.Kind.WALL.ordinal());
+        return !erase && (type == Type.TRAIL || type == Type.RIVER || type == Type.COMPASS && Shape.Kind.of(mode).strung());
     }
 
     /** All the points it goes through. */
@@ -148,7 +148,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     }
 
     private boolean loops() {
-        return line.loop() && points().size() > 2;
+        return line.loop() && (isSheet() ? line.split() : points().size()) > 2;
     }
 
     /** The middle of a line as it will be, {@code {x, height, z}} at each step, and at which of them its points are. */
@@ -156,7 +156,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         if (type == Type.TRAIL) return walk(v);
         var points = points();
         if (type == Type.COMPASS) {
-            var r = Shape.trace(chain(), mode == Shape.Kind.WALL.ordinal() ? 0 : alt ? -amount : amount, line);
+            var kind = Shape.Kind.of(mode);
+            var r = isSheet() ? Loft.lines(chain(), line) : Shape.trace(chain(), kind != Shape.Kind.LINE ? 0 : alt ? -amount : amount, line);
             return new Curve.Run(r.line().stream().map(q -> new double[]{q[0] + a.getX(), q[2] + a.getY(), q[1] + a.getZ()}).toList(), r.at());
         }
         var course = bed();
@@ -731,9 +732,14 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         return of.get((int) (HeightMath.noise(x * 0.71 + y * 0.37, z * 0.71 - y * 0.29, 977) * 7919) % of.size());
     }
 
+    /** Whether both of the lines are there that a sheet goes between: then the points from {@link Line#split} on are of the second. */
+    public boolean isSheet() {
+        return type == Type.COMPASS && Shape.Kind.of(mode) == Shape.Kind.SHEET && line.split() > 0 && line.split() < path.size();
+    }
+
     /** The same along a line: when it goes from one of them to the next, it is how far along it is that says which. Around a loop it goes there and comes back. */
     private <S> S pick(List<S> of, double part, int x, int y, int z) {
-        return line.mix() == 0 ? mixed(of, x, y, z) : Blend.pick(of, loops() ? 1 - Math.abs(2 * part - 1) : part, line.mix(), x, y, z);
+        return line.mix() == 0 ? mixed(of, x, y, z) : Blend.pick(of, loops() && !isSheet() ? 1 - Math.abs(2 * part - 1) : part, line.mix(), x, y, z);
     }
 
     private static boolean exposed(View v, int x, int y, int z) {
@@ -839,7 +845,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             foot.merge(BlockPos.asLong(x, 0, z), y, Math::min);
             parts.put(BlockPos.asLong(x, 0, z), part);
         };
-        if (isLine() && (path.size() > 2 || line.dashed() || line.mix() > 0)) Shape.chain(kind, chain(), amount, radius, alt, line, cell);
+        if (isSheet()) Loft.each(chain().subList(0, line.split()), chain().subList(line.split(), path.size()), alt ? -amount : amount, radius, line, cell);
+        else if (isLine() && (path.size() > 2 || line.dashed() || line.mix() > 0)) Shape.chain(kind == Shape.Kind.SHEET ? Shape.Kind.LINE : kind, chain(), kind == Shape.Kind.SHEET ? 0 : amount, radius, alt, line, cell);
         else Shape.each(kind, b.getX() - a.getX(), b.getY() - a.getY(), b.getZ() - a.getZ(), amount, radius, alt, (x, y, z) -> cell.at(x, y, z, 0));
         foot.forEach((k, y) -> {
             int x = BlockPos.getX(k), z = BlockPos.getZ(k), low = y - 1;
