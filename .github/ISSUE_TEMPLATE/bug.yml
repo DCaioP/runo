@@ -24,7 +24,7 @@ body:
     attributes:
       label: Version of Runo · Versão do Runo
       description: It is in the name of the file. · Está no nome do arquivo.
-      placeholder: 1.1.0
+      placeholder: 1.2.0-beta.1
     validations: { required: true }
   - type: input
     id: forge

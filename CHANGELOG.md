@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.2.0-beta.1 for Minecraft 1.20.1 (Forge)
 
-The file has to be changed on the server and on every client at the same time.
+A version to be tried before 1.2.0. The file has to be changed on the server and on every client at the same time: this version does not talk to 1.1.0. Worlds and books stay as they are.
 
 - The Rune of the Tide is about a lake first, and then about how high it stands. Aim at the water, or at the bank beside it, and the whole lake lights up, with its size and its height; nothing is drawn by that. Hold the button and
   pull, and all of its face goes up or down along with the preview, by as many blocks as it says. Before, the pointer went through the water and met the bottom, so that to aim at a lake was to dry it. A click on the bank still brings the water
