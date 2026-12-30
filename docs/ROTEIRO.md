@@ -239,6 +239,8 @@ Vale a régua do Natureza Viva: bonito com e sem shader, sem esconder a visão, 
 - **Monólito:** miniatura da obra se completando; anéis giram conforme a energia.
 - **Voar:** um sopro de penas de luz nos pés de quem sobe, asas pequenas de luz nas costas, uma pena que se solta de vez em quando, e a descida em espiral quando acaba. Quem voa não vê nada na
   frente dos olhos. O ar só se ouve em movimento: parado para construir, silêncio.
+- **Guia:** o índice inteiro cabe nas duas folhas em que ele abre, em quatro grupos (primeiros passos; o que vai no livro; runas; obra, base e ajuda), com o ícone de cada coisa. Tudo que o mod faz tem linha
+  ali: função nova ganha capítulo e aula curta, e o capítulo que toca noutro assunto tem uma linha que leva até ele.
 - **Faltou recurso:** luz vermelha apaga, o que estava no ar pousa. "A terra não vende fiado."
 
 ## Técnica

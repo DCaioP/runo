@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The contents of the guide list everything the mod does, in four groups, still on the two leaves it opens at: the first steps, what goes in the book, the runes, and works, base and help. The Plume, the Spyglass, the Hourglasses,
+  the queue and the molds had no line there: they were only told in the middle of other chapters.
+- Seven new chapters: the book's tools, flying with the Plume, the Spyglass, the Hourglasses, the queue of works, changing the blocks of what is drawn, and road molds. Each has its own small scene, where one does the thing once with
+  the real button: jump twice and fly, place a block over the water, drag hourglasses and see the same floor go faster, send one hill after the other, paint a road and lay it.
+- A chapter that touches on something else has a line that leads there, and the question marks of the tools, the queue, the list of blocks, the molds and the saved plans open the right one.
+
 ## 1.0.0 for Minecraft 1.20.1 (Forge)
 
 First release.
