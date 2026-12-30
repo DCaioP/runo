@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- What a drawing takes away is now shown as the hole it will leave: the ground opens, and one sees its walls and its bottom, darker with every block, with a mark every five and a thread
+  along its edges. The red is light, so that every block can still be told, and the land that is there shows through it like glass. From the side, the outline shows through the ground.
+- The sea hides nothing any more: cuts and buildings drawn at its bottom are seen from above the water and from under it.
+- A second cut made at the bottom of a first one that is only drawn opens it further, as it will be.
+- Beside the crosshair, how deep the cut is where one points, from two blocks on.
+- A block a little lower than the one it replaces, such as a path in the grass, is no longer hidden under it.
+- A very large draft no longer pulls the frames down once it is drawn.
+
 ## 1.0.0 for Minecraft 1.20.1 (Forge)
 
 First release.
