@@ -3,6 +3,7 @@ package runo.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraftforge.client.settings.IKeyConflictContext;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.client.settings.KeyModifier;
@@ -43,6 +44,19 @@ final class Keys {
 
     private static KeyMapping reading(String name, int key) {
         return new KeyMapping("key.runo." + name, READING, InputConstants.Type.KEYSYM, key, GROUP);
+    }
+
+    /**
+     * How one goes from the runes to the tools of the book, and back. The guide says it, as {tools}, and its lesson answers to it, both through here and
+     * nowhere else.
+     */
+    static Component toTools() {
+        return Words.key(Minecraft.getInstance().options.keyShift).copy().append(" + ").append(Words.key(BAR));
+    }
+
+    /** Whether that was it, once, on a screen, where the game does not follow what is held. */
+    static boolean isToTools(int key, int scan) {
+        return BAR.matches(key, scan) && Lesson.held(BAR) < 0.05f && Lesson.held(Minecraft.getInstance().options.keyShift) >= 0;
     }
 
     /** Before anyone looks at the keys: with the book open, 1 to 9 turn the pages of the bar in use, and its other keys are its own. */
