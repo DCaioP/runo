@@ -355,7 +355,7 @@ public final class Grimoire {
             left -= energy;
             var lacks = lines.stream().filter(l -> l.missing() > 0).toList();
             if (at || BookData.ALL.equals(d.looking)) lacks.forEach(l -> d.wants.merge(l.item().getItem(), l.missing(), Long::sum));
-            tasks.add(new ToClient.Task(j.id, j.todo.rune, j.undo, j.aside, j.kept, j.status.ordinal(), Math.max(0, j.all() - j.remaining()), j.all(), j.bill.cuts, j.bill.fills, j.bill.moves, energy,
+            tasks.add(new ToClient.Task(j.id, j.todo.rune, j.undo, j.aside, j.kept, j.status.ordinal(), Math.max(0, j.all() - j.remaining()), j.all(), j.bill.gone(), j.bill.fills, j.bill.moves, energy,
                     j.bill.seconds(j.undo ? tempo.back() : tempo, j.undo), energy > 0 && left < 0, works.beside(j, true) != null, works.beside(j, false) != null,
                     lacks.isEmpty() ? Items.AIR : lacks.get(0).item().getItem(), lacks.stream().mapToLong(ToClient.Line::missing).sum(), lacks.size(), list ? first(lines) : j.aside ? List.copyOf(lacks.subList(0, Math.min(3, lacks.size()))) : List.of(), list ? out(j.todo) : List.of()));
         }
@@ -375,7 +375,7 @@ public final class Grimoire {
         var lines = free ? granted(b) : purse.pay(b, craftable);
         if (d.looking == null) for (var l : lines) if (l.missing() > 0) d.wants.merge(l.item().getItem(), l.missing(), Long::sum);
         var halt = d.halts.get(d.drafts[slot]);
-        Net.to(p, new ToClient.Bills(slot, b.cuts, b.fills, b.moves, b.blocked, b.energy, power, reach(p, d, free), first(lines), done, total, status, halt == null ? -1 : halt.done(), list ? out(d.drafts[slot]) : List.of()));
+        Net.to(p, new ToClient.Bills(slot, b.gone(), b.fills, b.moves, b.blocked, b.energy, power, reach(p, d, free), first(lines), done, total, status, halt == null ? -1 : halt.done(), list ? out(d.drafts[slot]) : List.of()));
     }
 
     /** What was left out of a drawing, for the list. What was drawn there since then is not counted. */
@@ -456,7 +456,7 @@ public final class Grimoire {
             var b = j.bill == null ? new Bill() : j.bill;
             var lines = free && j.owner.equals(p.getUUID()) ? granted(b) : purse.pay(b, i -> false);
             var lacks = lines.stream().filter(l -> l.missing() > 0).toList();
-            tasks.add(new ToClient.Task(j.id, j.todo.rune, false, false, j != mine.get(0), j.status.ordinal(), Math.max(0, j.all() - j.remaining()), j.all(), b.cuts, b.fills, b.moves, b.energy, b.seconds(m.tempo(), false), false, false, false,
+            tasks.add(new ToClient.Task(j.id, j.todo.rune, false, false, j != mine.get(0), j.status.ordinal(), Math.max(0, j.all() - j.remaining()), j.all(), b.gone(), b.fills, b.moves, b.energy, b.seconds(m.tempo(), false), false, false, false,
                     lacks.isEmpty() ? Items.AIR : lacks.get(0).item().getItem(), lacks.stream().mapToLong(ToClient.Line::missing).sum(), lacks.size(), lines.size() > 8 ? List.copyOf(lines.subList(0, 8)) : lines, List.of()));
         }
         return tasks;
@@ -1588,8 +1588,8 @@ public final class Grimoire {
         }
         if (p == null) return;
         if (job.undo) say(p, Tone.GOOD, free(p) ? "undone_free" : "undone");
-        else if (job.moved > 0) say(p, Tone.GOOD, "done_moved", job.cut + job.traded, job.placed, job.moved);
-        else say(p, Tone.GOOD, "done", job.cut + job.traded, job.placed);
+        else if (job.moved > 0) say(p, Tone.GOOD, "done_moved", job.gone(), job.placed, job.moved);
+        else say(p, Tone.GOOD, "done", job.gone(), job.placed);
         int left = job.skipped.values().stream().mapToInt(Integer::intValue).sum();
         if (left > 0) p.displayClientMessage(skippedLine(job), false);
         if (!job.undo && !job.todo.left.isEmpty()) p.displayClientMessage(leftLine(job.todo.left), false);

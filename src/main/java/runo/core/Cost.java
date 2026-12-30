@@ -57,6 +57,15 @@ public final class Cost {
         return s.hasProperty(BlockStateProperties.BED_PART) ? pos.relative(s.getValue(BlockStateProperties.HORIZONTAL_FACING)) : pos.above();
     }
 
+    /** Where the other half of it stands, whichever this one is, or null. */
+    @org.jetbrains.annotations.Nullable
+    static net.minecraft.core.BlockPos twin(BlockState s, net.minecraft.core.BlockPos pos) {
+        if (s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) return pos.above(s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER ? 1 : -1);
+        if (!s.hasProperty(BlockStateProperties.BED_PART)) return null;
+        var on = s.getValue(BlockStateProperties.HORIZONTAL_FACING);
+        return pos.relative(s.getValue(BlockStateProperties.BED_PART) == net.minecraft.world.level.block.state.properties.BedPart.FOOT ? on : on.getOpposite());
+    }
+
     /** Water is only borrowed: carrying a bucket (or having one in the stock) is enough, rivers refill themselves. */
     public static boolean isBorrowed(ItemStack price) {
         return price.is(Items.WATER_BUCKET);

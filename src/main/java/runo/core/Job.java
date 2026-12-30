@@ -88,6 +88,14 @@ public final class Job {
     public int waited, cut, placed, moved, mountainPlaced;
     /** Blocks that left for another to come in their place. The bill counts them among the ones that go, and so does what is said at the end. */
     public int traded;
+    /** How much water it took out. */
+    public int drained;
+
+    /** All that went away: what was broken, what another block took the place of, and water. */
+    public int gone() {
+        return cut + traded + drained;
+    }
+
     /** Put aside for want of something: the ones after it go first, unless they were drawn over it. */
     public boolean aside;
     /** It would go on, but was drawn over one that cannot. */
@@ -128,6 +136,9 @@ public final class Job {
     /** Plants and torches of a place that is to be dried: they would be washed away at once, so they come last. */
     private final LongArrayList frail = new LongArrayList();
     private static final int QUIET_FOR = 16, MOST_LOOKS = 40;
+    /** Where water is to come, and how many of those places were looked at: see {@link #remember}. */
+    private final LongArrayList wet = new LongArrayList();
+    private int seen;
     private final ArrayDeque<Landing> air = new ArrayDeque<>();
     private final List<Held> held = new ArrayList<>();
     private long moveBill = -1;
@@ -154,6 +165,7 @@ public final class Job {
         j.cut = cut;
         j.placed = placed;
         j.traded = traded;
+        j.drained = drained;
         j.moved = moved;
         j.mountainPlaced = mountainPlaced;
         j.skipped.putAll(skipped);
@@ -186,6 +198,7 @@ public final class Job {
                 continue;
             }
             (e.getValue() == BlockMap.DRY ? dry : e.getValue().isAir() ? c : f).add(p);
+            if (e.getValue().getBlock() instanceof LiquidBlock) wet.add(p);
             if (!e.getValue().isAir() && !todo.map.loose.contains(p)) exact.addTo(Bill.line(e.getValue()), Cost.of(e.getValue()).item().getCount());
         }
         cuts = c.toLongArray();
@@ -379,6 +392,7 @@ public final class Job {
         if (status != Status.WORKING && ++waited % 10 != 0 && status != Status.AWAY) return t; // whether the land is there costs nothing to ask
         var before = status;
         status = Status.WORKING;
+        if (!remember(w, until)) return t;
         time = Math.min(time + TICK, KEPT);
         boolean moving = !todo.moves.isEmpty() || !held.isEmpty();
         while (time > 0 && status == Status.WORKING) {
@@ -440,6 +454,23 @@ public final class Job {
         return t;
     }
 
+    /**
+     * What stood where water is to come, before any of it does: the first that is put runs into the places beside it before their turn, and what is found there by
+     * then is not what was there. False while there is more to look at.
+     */
+    @SuppressWarnings("deprecation")
+    private boolean remember(Worker w, long until) {
+        for (int n = 0; seen < wet.size(); n++, seen++) {
+            if (n > 1024 && n % 256 == 0 && System.nanoTime() >= until) return false;
+            long p = wet.getLong(seen);
+            var pos = BlockPos.of(p);
+            if (journal.before.cells.containsKey(p) || !w.level().isLoaded(pos)) continue;
+            var there = w.level().getBlockState(pos);
+            if (Terrain.isOpen(there) || !there.blocksMotion()) journal.before.put(p, there, false); // a wall does not wash away
+        }
+        return true;
+    }
+
     private void drop(long p, Skip why) {
         settle(p);
         skipped.merge(why, 1, Integer::sum);
@@ -496,6 +527,7 @@ public final class Job {
         var pos = BlockPos.of(p);
         if (!w.level().isLoaded(pos)) return stop(Status.AWAY);
         var there = w.level().getBlockState(pos);
+        int broken = cut;
         if (!there.getFluidState().isEmpty()) {
             int cost = dried.contains(p) ? 0 : Config.CUT.get();
             if (!undo && w.power().stored() < cost) return stop(Status.NO_ENERGY);
@@ -511,9 +543,12 @@ public final class Job {
             journal.after.put(p, BlockMap.AIR, false);
             time -= 1 / w.tempo().placing();
         }
-        dried.add(p);
-        if (todo.map.get(p) == BlockMap.DRY) settle(p);
-        if (bill != null) bill.spent(Config.CUT.get());
+        boolean first = dried.add(p);
+        if (todo.map.get(p) == BlockMap.DRY) {
+            settle(p);
+            if (first && cut == broken) drained++; // seagrass and the like were counted as they broke
+            if (first && bill != null) bill.drained(Config.CUT.get());
+        } else if (bill != null) bill.spent(Config.CUT.get());
         return true;
     }
 
@@ -536,6 +571,20 @@ public final class Job {
         cut++;
         time -= 1 / (w.tempo().cutting() * (undo ? Math.max(1, bite) : bite)); // the land remembers as fast as it did, whatever the tools are
         return true;
+    }
+
+    /**
+     * Where the other half of that stands, which is about to go with it: half a door or half a tall plant does not stand by itself. It is written down as it is
+     * now, or only this half would be known when all of it is to come back.
+     */
+    @Nullable
+    private BlockPos twin(Worker w, BlockPos pos, BlockState there) {
+        var twin = Cost.twin(there, pos);
+        if (twin == null || !w.level().isLoaded(twin)) return null;
+        var other = w.level().getBlockState(twin);
+        if (other.getBlock() != there.getBlock() || !pos.equals(Cost.twin(other, twin))) return null;
+        if (!journal.before.cells.containsKey(twin.asLong())) journal.before.put(twin.asLong(), other, false);
+        return twin;
     }
 
     /** Breaks a block as a player with the right tool would. False when it stayed; the status says if it is worth waiting. */
@@ -575,7 +624,9 @@ public final class Job {
         if (!tool.isEmpty() && Config.TOOL_WEAR.get() && !w.actor().getAbilities().instabuild) tool.mineBlock(w.level(), there, pos, w.actor());
         if (!journal.before.cells.containsKey(p)) journal.before.put(p, there, false);
         Gratis.mark(journal.free.took(), p, gratis);
+        var twin = twin(w, pos, there);
         w.level().setBlock(pos, there.getFluidState().createLegacyBlock(), 3);
+        if (twin != null) journal.after.put(twin.asLong(), w.level().getBlockState(twin), false);
         t.cutAt.add(p);
         t.cutState.add(there);
         return true;
@@ -588,6 +639,8 @@ public final class Job {
         if (want == null) return true;
         var there = w.level().getBlockState(pos);
         if (there == want) {
+            var had = journal.before.get(p); // two springs side by side make a third one between them: it came with this work, and goes with it
+            if (had != null && had != want) journal.after.put(p, want, false);
             settle(p);
             return true;
         }
@@ -602,7 +655,8 @@ public final class Job {
             w.level().setBlock(pos, want, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             journal.after.put(p, want, false);
             settle(p);
-            if (bill != null) bill.spent(Config.CUT.get());
+            drained++;
+            if (bill != null) bill.drained(Config.CUT.get());
             time -= 1 / w.tempo().placing();
             return true;
         }
@@ -778,6 +832,7 @@ public final class Job {
                 refund(w, l);
                 continue;
             }
+            var twin = twin(w, pos, there);
             var snap = BlockSnapshot.create(w.level().dimension(), w.level(), pos);
             var state = Block.updateFromNeighbourShapes(l.state, w.level(), pos);
             if (state.isAir()) state = l.state;
@@ -790,6 +845,7 @@ public final class Job {
             }
             if (l.state.getBlock() instanceof DoorBlock || l.state.getBlock() instanceof BedBlock || l.state.getBlock() instanceof DoublePlantBlock)
                 l.state.getBlock().setPlacedBy(w.level(), pos, l.state, w.actor(), l.paid);
+            if (twin != null) journal.after.put(twin.asLong(), w.level().getBlockState(twin), false);
             journal.after.put(l.pos, l.state, false);
             var along = Cost.otherHalf(l.state, pos); // it took the place of something, which has to come back there
             if (along != null && journal.after.cells.containsKey(along.asLong())) journal.after.put(along.asLong(), w.level().getBlockState(along), false);
@@ -987,7 +1043,7 @@ public final class Job {
         t.putInt("total", total);
         t.putInt("leftThen", leftThen);
         t.put("todo", todo.save());
-        t.putIntArray("count", new int[]{cut, placed, moved, mountainPlaced, traded});
+        t.putIntArray("count", new int[]{cut, placed, moved, mountainPlaced, traded, drained});
         var l = new ListTag();
         for (var a : air) {
             var c = new CompoundTag();
@@ -1043,6 +1099,7 @@ public final class Job {
             j.moved = n[2];
             j.mountainPlaced = n[3];
             if (n.length > 4) j.traded = n[4];
+            if (n.length > 5) j.drained = n[5];
         }
         for (Tag x : t.getList("air", Tag.TAG_COMPOUND)) {
             var c = (CompoundTag) x;

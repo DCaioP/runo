@@ -26,6 +26,8 @@ public final class Bill {
     /** Things that cannot be made: no item, an owner, or no tool for them. */
     public int blocked;
     public int cuts, fills, moves;
+    /** Water that is taken out: no tool is needed for it, but it goes away like the rest. */
+    public int drains;
     public long energy;
     /** Places where something has to be done: what the time it takes goes by. */
     public int steps;
@@ -62,10 +64,12 @@ public final class Bill {
             if (there == want) continue;
             b.steps++;
             if (want == BlockMap.DRY) {
+                b.drains++;
                 b.energy += Config.CUT.get();
                 continue;
             }
             if (Cost.onlyDries(there, want)) {
+                b.drains++;
                 b.energy += Config.CUT.get();
                 continue;
             }
@@ -126,6 +130,16 @@ public final class Bill {
         if (!only) return;
         saved -= bare == 0 ? saved : saved / bare;
         bare = Math.max(0, bare - 1);
+        spent(cost);
+    }
+
+    /** All that goes away. */
+    public int gone() {
+        return cuts + drains;
+    }
+
+    void drained(int cost) {
+        drains = Math.max(0, drains - 1);
         spent(cost);
     }
 
