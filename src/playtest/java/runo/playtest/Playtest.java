@@ -211,10 +211,13 @@ public final class Playtest {
     static void fresh(Page... bar) {
         game(() -> { // a scene that ended badly may have left something open, and the next would only click on it
             if (MC.screen != null) MC.setScreen(null);
-            try { // and a brush that was made wider would be as wide in the next
+            try { // and a brush that was made wider would be as wide in the next, and the book would open where it was closed
                 var sizes = Class.forName("runo.client.Gesture").getDeclaredField("SIZE");
                 sizes.setAccessible(true);
                 ((Map<?, ?>) sizes.get(null)).clear();
+                var leaf = Class.forName("runo.client.BookScreen").getDeclaredField("last");
+                leaf.setAccessible(true);
+                leaf.set(null, null);
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e);
             }
