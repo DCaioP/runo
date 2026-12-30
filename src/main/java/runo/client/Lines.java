@@ -63,6 +63,7 @@ final class Lines {
 
     /** Where the points of the line in the hand are, over it. */
     static List<Vec3> marks = List.of();
+    private static List<Vec3> traced = List.of();
 
     private record Step(List<BlockPos> path, int held, boolean loop, int wheel, Gesture.Set set) {}
 
@@ -218,7 +219,13 @@ final class Lines {
     /** What was worked out for the preview of the line in the hand. */
     static void traced(Op o, runo.core.View v) {
         steps = o.thread(v).at();
-        marks = trace(o, v).get(1).stream().limit(Math.max(1, path().size())).toList();
+        traced = trace(o, v).get(1);
+        marks = put();
+    }
+
+    /** Of the points of the preview, the ones that were put: the last may still be where the pointer is. */
+    private static List<Vec3> put() {
+        return traced.stream().limit(Math.max(1, path().size())).toList();
     }
 
     /** The lines of that page that were drawn here, but for the one in the hand. */
@@ -352,6 +359,7 @@ final class Lines {
         if (path().size() >= Op.MAX_PATH) return;
         save();
         path().add(at.immutable());
+        if (traced.size() >= path().size()) marks = put(); // what is seen is the same as before, and is not worked out again
         fresh = last();
         Chime.note(Math.min(9, path().size()), 0.6f);
     }
@@ -528,7 +536,7 @@ final class Lines {
     private static void clear() {
         path().clear();
         STEPS.clear();
-        marks = List.of();
+        marks = traced = List.of();
         held = 0;
         loop = changed = brief = atOnce = false;
         grabbed = fresh = wheeled = -1;
@@ -631,8 +639,15 @@ final class Lines {
         var o = lit.line.op();
         if ((o.line().held() >> lit.point & 1) == 0) return 0;
         var at = o.points().get(lit.point);
-        int ground = Terrain.surface(bare(), at.getX(), at.getZ(), at.getY());
-        return ground == Terrain.NONE ? 0 : at.getY() - ground - (o.type() == Op.Type.COMPASS ? 1 : 0);
+        return over(bare(), at.getX(), at.getY(), at.getZ(), Terrain.surface(bare(), at.getX(), at.getZ(), at.getY()), o.type() == Op.Type.COMPASS);
+    }
+
+    /** How high that is over the land; and where it is under water, over the water, or, for a trail, over the bridge there would be. */
+    private static int over(runo.core.View v, int x, int y, int z, int ground, boolean stands) {
+        if (ground == Terrain.NONE) return 0;
+        int top = ground;
+        while (!v.get(x, top + 1, z).getFluidState().isEmpty()) top++;
+        return y - (stands ? top + 1 : top > ground + 1 ? top + 1 : ground);
     }
 
     /** How high the point that is looked at is over the land, to say it. */
@@ -640,7 +655,7 @@ final class Lines {
         if (i < 0 || i >= marks.size() || i >= path().size()) return 0;
         double over = over(op0());
         int y = (int) Math.round(marks.get(i).y - over), x = path().get(i).getX(), z = path().get(i).getZ(), ground = ground(x, z, y);
-        return ground == Terrain.NONE ? 0 : y - ground - (ClientBook.page() == Page.COMPASS ? 1 : 0);
+        return over(bare(), x, y, z, ground, ClientBook.page() == Page.COMPASS);
     }
 
     /** The point that is held or was just raised, and else the one under the pointer. */
