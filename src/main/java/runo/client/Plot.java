@@ -97,10 +97,12 @@ final class Plot {
 
     /** A hollow, with a lower place in its rim. */
     static Plot bowl() {
-        return new Plot((x, z) -> {
+        var p = new Plot((x, z) -> {
             double r = Math.hypot(x - 4, z - 4);
-            return r < 2.3 ? 1 : r < 3.3 ? 2 : z == 8 && (x == 3 || x == 4) ? 3 : x + z < 8 ? 5 : 4;
+            return r < 2.3 ? 1 : r < 3.3 ? 2 : z == 8 && (x == 3 || x == 4) ? 4 : x + z < 8 ? 6 : 5;
         });
+        for (int x = 0; x < W; x++) for (int z = 0; z < W; z++) if (p.high[x][z] < 2) p.pool[x][z] = p.wantPool[x][z] = 2; // a small lake in it
+        return p;
     }
 
     /** A square block, with nothing round about it. */
@@ -229,9 +231,10 @@ final class Plot {
         return all;
     }
 
-    /** Water comes to the height of that column, or higher; under water, it goes down to it. As outside, it does not go over the rim. */
+    /** The lake that is touched goes up by that much, or down; from the land, water comes to the height of that column, and so much more. As outside, it does not go over the rim. */
     void tide(int x, int z, int by) {
-        int to = Math.min(high[x][z] + by, MOST);
+        int to = Mth.clamp((pool[x][z] > 0 ? pool[x][z] : high[x][z]) + by, 0, MOST);
+        if (pool[x][z] == to) return;
         if (pool[x][z] > to) {
             for (var c : flood(x, z, (i, k) -> pool[i][k] > to)) wantPool[c[0]][c[1]] = to > high[c[0]][c[1]] ? to : 0;
             return;
@@ -704,7 +707,7 @@ final class Plot {
                 if (reap[x][z]) Pen.box(g, Light.CUT, Light.fade(0xFF4030, 0.85f * k), x + 0.1f, h, z + 0.1f, x + 0.9f, h + 0.8f, z + 0.9f);
                 int stands = Math.max(high[x][z], pool[x][z]), then = Math.max(high[x][z], wantPool[x][z]);
                 if (stands != then) {
-                    float y = Math.max(stands, then) - 0.18f;
+                    float y = Math.max(stands, then) - (then > stands ? 0.18f : 0.1f); // what goes is seen over its waves
                     Pen.face(g, then > stands ? Light.FILL : Light.CUT, Light.fade(then > stands ? 0x2F6FE0 : 0xFF4030, (then > stands ? 0.6f : 0.75f) * k), x, y, z, x + 1, y, z, x + 1, y, z + 1, x, y, z + 1);
                 }
                 if (soak[x][z] && !wet[x][z]) top(g, x, z, Light.FILL, Light.fade(0x2F6FE0, 0.5f * k));
@@ -723,6 +726,19 @@ final class Plot {
         Pen.flush(g);
     }
 
+    /** All of the lake that is there, by its face; or only that column, where it is dry. */
+    void lake(GuiGraphics g, int x, int z, int rgb) {
+        if (pool[x][z] <= high[x][z]) {
+            brush(g, x, z, 0, rgb);
+            return;
+        }
+        for (var c : flood(x, z, (i, k) -> pool[i][k] > high[i][k])) {
+            float y = pool[c[0]][c[1]] - 0.1f;
+            Pen.face(g, Light.FILL, Light.fade(rgb, 0.45f), c[0], y, c[1], c[0] + 1, y, c[1], c[0] + 1, y, c[1] + 1, c[0], y, c[1] + 1);
+        }
+        Pen.flush(g);
+    }
+
     // ---- being pointed at
 
     /** The column under the pointer, as {@code x * W + z}, or -1. */
@@ -731,7 +747,7 @@ final class Plot {
         float near = -1e9f;
         for (int x = 0; x < W; x++)
             for (int z = 0; z < W; z++) {
-                float h = high[x][z];
+                float h = Math.max(high[x][z], pool[x][z]); // water is pointed at by its face, not by what is under it
                 float[] d = {hit(l, x, h, z, x + 1, h, z, x + 1, h, z + 1, x, h, z + 1), hit(l, x, h, z + 1, x + 1, h, z + 1, x + 1, 0, z + 1, x, 0, z + 1), hit(l, x + 1, h, z + 1, x + 1, h, z, x + 1, 0, z, x + 1, 0, z + 1)};
                 for (float q : d) if (q > near) {
                     near = q;

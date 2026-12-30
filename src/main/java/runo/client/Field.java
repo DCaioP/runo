@@ -58,6 +58,8 @@ final class Field extends Lesson {
     private static final int[][][] WOOD = {{{3, 1}, {6, 0}, {0, 3}, {3, 4}, {6, 3}, {0, 6}, {6, 6}}, {{5, 0}, {1, 4}, {6, 5}}, {{5, 1}, {3, 6}}};
     private int many;
     private boolean copied, moving;
+    /** Whether the lake went up already, 1, and down, 2. */
+    private int tides;
     private double tied, flash;
 
     @Nullable
@@ -133,6 +135,7 @@ final class Field extends Lesson {
         pending = false;
         box = null;
         copied = moving = false;
+        tides = 0;
         tied = flash = -10;
         palette.clear();
         houses.clear();
@@ -320,7 +323,8 @@ final class Field extends Lesson {
         land.tick(dt);
         if (pending && Light.time() - let > SEEN) {
             pending = false;
-            boolean all = page() != Page.TIDE || land.sinks(); // filled once and dried once
+            if (page() == Page.TIDE) tides |= land.sinks() ? 2 : 1;
+            boolean all = page() != Page.TIDE || tides == 3; // up once, and down once
             land.work();
             if (all) did();
         }
@@ -360,7 +364,10 @@ final class Field extends Lesson {
             default -> { }
         }
         if (c >= 0 && page() == Page.PLATE && sows()) land.brush(g, x, z, size + 1, Light.GOLD);
-        if (c >= 0 && page().op != null) land.brush(g, x, z, page() == Page.SLOPE || page() == Page.RIVER || page() == Page.COMPASS || page() == Page.TRAIL ? 0 : size, page() != Page.PEBBLE || way == Op.POLISH ? Light.GOLD : way == Op.CARVE ? 0xFF6A4A : way == Op.CHIP ? 0xFFD35C : 0x5FB4FF);
+        if (page() == Page.TIDE) {
+            int held = start >= 0 ? start : c;
+            if (held >= 0) land.lake(g, held / Plot.W, held % Plot.W, Light.GOLD);
+        } else if (c >= 0 && page().op != null) land.brush(g, x, z, page() == Page.SLOPE || page() == Page.RIVER || page() == Page.COMPASS || page() == Page.TRAIL ? 0 : size, page() != Page.PEBBLE || way == Op.POLISH ? Light.GOLD : way == Op.CARVE ? 0xFF6A4A : way == Op.CHIP ? 0xFFD35C : 0x5FB4FF);
         var chest = where(2.5f, 2.6f, 5.5f);
         leave(g);
         if (page() == Page.LINK) link(g, chest.x, chest.y);
@@ -426,7 +433,7 @@ final class Field extends Lesson {
                 if (aim != start) land.shape(runo.core.Shape.Kind.of(way), x0, z0, x1, z1);
             }
             case RIVER -> land.river(x0, z0, x1, z1, size);
-            case TIDE -> land.tide(x0, z0, Math.max(0, Math.round((fromY - my) / 6)));
+            case TIDE -> land.tide(x0, z0, Math.round((fromY - my) / 6));
             case SEED -> {
                 if (cuts()) land.reap(x1, z1, size, way == Op.FELL);
                 else land.sow(x1, z1, size, way);
@@ -601,7 +608,7 @@ final class Field extends Lesson {
             case WELL -> sweep(g, t, USE, 60, 44, 60, 76);
             case TIDE -> {
                 if (land.pool[4][4] == 0) mouse(g, 74, 18, USE, t % 0.5f > 0.25f, 1);
-                else mouse(g, 58, 50, USE, t % 0.5f > 0.25f, 1);
+                else sweep(g, t, USE, 58, tides == 1 ? 40 : 58, 58, tides == 1 ? 66 : 32);
             }
             case MOSS -> {
                 if (palette.isEmpty()) mouse(g, 48, 88, HIT, t % 0.5f > 0.25f, 1);

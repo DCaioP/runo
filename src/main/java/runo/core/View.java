@@ -18,6 +18,8 @@ public final class View {
     /** Seen in a mirror: every place is the one across from it. */
     @Nullable private final Flip flip;
     @Nullable private BlockMap overThere;
+    /** Places where the drawing does not count. */
+    @Nullable private it.unimi.dsi.fastutil.longs.LongOpenHashSet less;
     /** Whether something under the drawing was raised with nothing in it. */
     private final boolean husks;
     /** What a place counts as that is left empty inside of what is raised: it is as solid as if it had been filled. */
@@ -49,6 +51,13 @@ public final class View {
         return new View(level, null, under, flip);
     }
 
+    /** The same land without that part of the drawing. */
+    public View without(it.unimi.dsi.fastutil.longs.LongOpenHashSet part) {
+        var v = new View(level, over, under, flip);
+        v.less = part;
+        return v;
+    }
+
     /** Where in the world that place is. */
     public BlockPos there(BlockPos p) {
         return flip == null ? p : flip.at(p);
@@ -75,7 +84,7 @@ public final class View {
 
     /** The land for whoever draws on it. What is hollow inside counts as if it were not: so a hill is a hill, and not the floor of a cave with a roof over it. */
     public BlockState get(int x, int y, int z) {
-        if (over != null) {
+        if (over != null && (less == null || !less.contains(BlockPos.asLong(x, y, z)))) {
             var s = over.get(key(x, y, z));
             if (s == BlockMap.HOLLOW) return FULL;
             if (s != null) return flip == null ? s : flip.at(s);

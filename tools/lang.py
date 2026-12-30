@@ -106,8 +106,8 @@ DO = {
     'flip': ('Mirror it', 'Espelhar'), 'sow_copies': ('Sow copies', 'Semear cópias'), 'tie': ('Tie chest, network', 'Ligar baú ou rede'),
     'tie_monolith': ('Tie a Monolith too', 'Ligar um Monólito'), 'river': ('Draw the river', 'Traçar o rio'), 'by_points': ('Point by point', 'Ponto por ponto'),
     'bend': ('Bend it there', 'Uma curva ali'), 'depth': ('How deep', 'Profundidade'), 'rain': ('Let it rain', 'Fazer chover'),
-    'sculpt': ('Sculpt', 'Lapidar'), 'water': ('Water up to there', 'Água até ali'), 'higher': ('Raise the water', 'Subir a água'),
-    'dry': ('Lake bed: dry it', 'No fundo: secar'), 'sow': ('Sow', 'Semear'), 'pick_plant': ('Pick a plant', 'Escolher planta'),
+    'sculpt': ('Sculpt', 'Lapidar'), 'water': ('Water up to there', 'Água até ali'), 'lake_end': ('Draw where it ends', 'Traçar onde acaba'),
+    'no_line': ('Take the line away', 'Tirar a linha'), 'sow': ('Sow', 'Semear'), 'pick_plant': ('Pick a plant', 'Escolher planta'),
     'cut': ('Cut the plants', 'Ceifar'), 'only_this': ('Cut only this kind', 'Só deste tipo'), 'any_plant': ('Cut any plant', 'Qualquer planta'),
     'post': ('Set a post', 'Fincar um poste'), 'freehand': ('Draw by hand', 'Desenhar à mão'), 'molds': ('Street, bridge, wall…', 'Rua, ponte, muro…'),
     'other_mold': ('Choose another', 'Escolher outro'), 'one_more': ('One more point', 'Mais um ponto'), 'one_here': ('One more point here', 'Mais um ponto aqui'),
@@ -202,6 +202,8 @@ w('runo.hud.wide', '%s thick', 'grossura %s')
 w('runo.mode.wind', 'strength %s of %s', 'força %s de %s')
 w('runo.mode.river.water', 'with water', 'com água')
 w('runo.mode.river.dry', 'dry bed', 'leito seco')
+w('runo.mode.tide.0', 'up to the brim', 'até a borda')
+w('runo.mode.tide.1', 'with a wall', 'com barragem')
 w('runo.mode.turn', 'turned %s°', 'girado %s°')
 w('runo.mode.mirror', 'mirrored', 'espelhado')
 w('runo.mode.grove.0', 'thick wood', 'bosque fechado')
@@ -253,6 +255,16 @@ w('runo.hud.tide.fall', 'water down to y %s', 'água desce até y %s')
 w('runo.hud.tide.none', 'nothing holds water here', 'nada segura a água aqui')
 w('runo.hud.tide.same', 'the water is already there', 'a água já está aí')
 w('runo.hud.tide.gate', 'full to the brim', 'cheio até a borda')
+w('runo.hud.tide.lake', 'lake %s × %s', 'lago %s × %s')
+w('runo.hud.tide.fence', 'fence %s', 'cerca %s')
+w('runo.hud.tide.wall', 'wall %s', 'barragem %s')
+w('runo.hud.tide.far', 'the wall would be too long', 'a barragem ficaria grande demais')
+w('runo.hud.tide.much', 'too much water for one drawing', 'é água demais para um desenho só')
+w('runo.hud.tide.round', 'it runs into the sea: only this piece, radius %s', 'o lago dá no mar: só este pedaço, raio %s')
+w('runo.hud.tide.strait', 'it runs into the sea: closed at the narrows', 'o lago dá no mar: fechado no estreito')
+w('runo.hud.tide.line', 'closed along your line', 'fechado na sua linha')
+w('runo.hud.tide.stakes', 'only between the stakes', 'só entre as estacas')
+w('runo.hud.tide.loose', 'this line does not close it', 'essa linha não fecha o lago')
 w('runo.hud.working', 'Working: %s%%', 'Trabalhando: %s%%')
 w('runo.bill.loose', 'Any earth or rock', 'Qualquer terra ou pedra')
 w('runo.bill.loose.why', 'It stays buried: any of these will do', 'Fica enterrado: qualquer um destes serve')
@@ -601,8 +613,8 @@ GUIDE = [
         l('It also goes from point to point, one click for each, like the Trail. And every point can still be moved:', 'Ele também vai de ponto em ponto, um clique em cada, como a Trilha. E todo ponto ainda pode mudar de lugar:', 'line'),
         t('{mode} chooses between water and a dry bed.', '{mode} escolhe entre água e leito seco.'),
         r('rune_tide'),
-        t('Rune of the Tide: aim at the side of a hollow and click the {use}. The water rises to that height and lies still. Hold and look up to raise it further. One bucket of water in the bag is enough.', 'Runa da Maré: mire na encosta de um buraco e clique o {use}. A água sobe até aquela altura e fica parada. Segure e olhe para cima para subir mais. Basta um balde de água na bolsa.'),
-        t('It never spills: it stops at the lowest place of the rim, and a golden light shows you where that is. Aim at the bottom of a lake and it dries. In the open sea it walls off a round piece; {sneak} and the wheel change its size.', 'Ela nunca transborda: para no ponto mais baixo da borda, e uma luz dourada mostra onde é. Mire no fundo de um lago e ele seca. No mar aberto, ela cerca um pedaço redondo; {sneak} e a roda mudam o tamanho.')]),
+        t('Rune of the Tide: aim at a lake and all of it lights up. Hold the {use} and pull: its whole face goes up or down with you. Or click on the bank, and the water comes up to that block; a dry hollow is filled the same way. One bucket of water in the bag is enough.', 'Runa da Maré: mire num lago e ele acende inteiro. Segure o {use} e puxe: a água toda sobe ou desce com você. Ou clique na margem, e a água vem até aquele bloco; um buraco seco se enche do mesmo jeito. Basta um balde de água na bolsa.'),
+        t('It stops at the lowest place of the rim, where a golden light shows; {mode} builds a wall there instead. A lake that runs into the sea is closed with a fence: at the narrows, or in a round piece, whose size is {sneak} and the wheel. To choose the place yourself, hold the {hit} and draw a line from shore to shore.', 'Ela para no ponto mais baixo da borda, onde acende uma luz dourada; {mode} ergue ali uma barragem. Um lago que dá no mar é fechado com uma cerca: no estreito, ou num pedaço redondo, que muda de tamanho com {sneak} e a roda. Para escolher o lugar, segure o {hit} e trace uma linha de margem a margem.')]),
     ('line', 'minecraft:lead', None, 'Lines with points', 'Linhas com pontos', [
         t('A trail, a river, and the lines and walls of the Compass go from point to point. Until you press {execute}, every point can be changed, even after the line is drawn.', 'Uma trilha, um rio, e as linhas e paredes do Compasso vão de ponto em ponto. Até você apertar {execute}, qualquer ponto pode mudar, mesmo com a linha já desenhada.'),
         s('Aim at a point: it lights up. Hold the {use} and drag it to another place.', 'Mire num ponto: ele acende. Segure o {use} e arraste para outro lugar.'),

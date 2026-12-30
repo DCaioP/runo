@@ -264,7 +264,8 @@ final class Hud {
         else if (p == Page.COMPASS) {
             how = Component.translatable("runo.mode.compass." + Gesture.shape).append(" · ").append(size == 0 ? Component.translatable("runo.hud.full") : Component.translatable(Gesture.shape().strung() ? "runo.hud.wide" : "runo.hud.thick", size));
             if (runo.core.Shape.natural(Gesture.shape(), 1) == 0 && Gesture.shape() != runo.core.Shape.Kind.LINE && !Lines.sheet()) how = how.copy().append(" · ").append(Component.translatable("runo.hud.height", Gesture.tall()));
-        } else if (size >= 0 && (p != Page.PLATE || Gesture.grove > 0)) how = Component.translatable("runo.size", size * 2 + 1);
+        } else if (p == Page.TIDE) how = Shore.sized() ? Component.translatable("runo.size", size * 2 + 1) : Modes.of(p).get(Modes.at(p)).name();
+        else if (size >= 0 && (p != Page.PLATE || Gesture.grove > 0)) how = Component.translatable("runo.size", size * 2 + 1);
         if (p == Page.PLATE && Gesture.grove > 0) how = Component.translatable("runo.mode.grove." + (Gesture.grove - 1)).append(" · ").append(how);
         if (p == Page.SLOPE && Gesture.ramp > 0) how = Component.translatable("runo.mode.slope.1").append(" · ").append(how);
         if (p == Page.PEBBLE) how = Component.translatable("runo.mode.pebble." + Gesture.sculpt).append(" · ").append(how);
@@ -330,7 +331,7 @@ final class Hud {
             c = b == null ? Component.translatable("runo.hud.all").withStyle(ChatFormatting.GRAY) : Component.translatable("runo.hud.area", b.getXSpan(), b.getZSpan(), b.getYSpan());
             int by = Gesture.stretched();
             if (by != 0) c = c.copy().append(Component.literal("  " + (by > 0 ? "+" : "") + by).withStyle(ChatFormatting.LIGHT_PURPLE));
-        } else if (p == Page.TIDE) c = Gesture.tide == null ? null : tide(Gesture.tide);
+        } else if (p == Page.TIDE) c = Shore.says();
         else if (p.pulls() && Gesture.dragging()) c = Component.translatable("runo.hud.pull", (p == Page.WELL ? "-" : "+") + Gesture.amount()).append(spared());
         else if (p == Page.PLUMB && Gesture.fold > 0) {
             var f = Gesture.folded();
@@ -400,7 +401,7 @@ final class Hud {
         int said = h - 86 - LIFT - 13 * (saying() - 1);
         if (c != null && (Gesture.dragging() || said >= h / 2 + 24)) center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
         // The hints go away after a while, and the molds are easily missed: the way to them stays, for as long as no path is begun.
-        int y = h / 2 + (Gesture.fades() ? Lines.plain() ? 26 : 46 : Gesture.stuff().isEmpty() || p == Page.RIVER ? 26 : 46);
+        int y = h / 2 + (Gesture.fades() ? Lines.plain() ? 26 : 46 : Gesture.stuff().isEmpty() || p == Page.RIVER || p == Page.TIDE ? 26 : 46);
         var none = Lines.strung(p) && Lines.turnsOver() ? "runo.hud.sheet.other" : Gesture.fades() && aim != null && Lines.plain() ? "runo.hud.fade.few" : null;
         var does = Lines.strung(p) ? Lines.does() : Gesture.fades() && aim != null ? List.of(Hints.of("fade").get(Gesture.dragging() ? 1 : 0)) : List.<Hints.Row>of();
         var click = Deed.says(); // what the other button is about to do: nobody should find that out by doing it
@@ -408,7 +409,19 @@ final class Hud {
             int under = y + (none != null ? 14 : Cue.HIGH + 7);
             if (click != null && said >= under + 13) Hints.strip(g, mc.font, List.of(click), w / 2, under, 0.85f);
         }
-        if (none != null) {
+        if (p == Page.TIDE) {
+            var why = Shore.why();
+            var rows = Shore.does();
+            if (why != null && !rows.isEmpty() && !Gesture.dragging() && said < y + 27) { // no room for both: one after the other
+                if ((int) (ClientBook.seconds / 3) % 2 == 0) rows = List.of();
+                else why = null;
+            }
+            if (why != null && (Gesture.dragging() || said >= y + 11)) {
+                center(g, mc.font, why, w / 2, y, 0xFFE08A, 0.9f);
+                y += 14;
+            }
+            if (Gesture.dragging() || said >= y + 13) Hints.strip(g, mc.font, rows, w / 2, y, 0.9f);
+        } else if (none != null) {
             if (said >= y + 11) center(g, mc.font, Component.translatable(none), w / 2, y, 0xFFE08A, 0.9f);
         } else if (!does.isEmpty()) {
             if (said >= y + 13) Hints.strip(g, mc.font, does, w / 2, y, 0.95f);
@@ -444,15 +457,6 @@ final class Hud {
     /** What a click does without pulling. */
     private static Component again(Page p) {
         return Component.translatable("runo.hud.again", (p == Page.WELL ? "-" : "+") + Gesture.again(p)).withStyle(ChatFormatting.GRAY);
-    }
-
-    /** The height the water comes to and how much of it there is, in red when the book cannot hold that many; and why it does not rise more. */
-    private static Component tide(runo.core.Tide t) {
-        int n = Gesture.ghost.size(), most = ClientBook.most();
-        if (n == 0) return Component.translatable(t.surface.isEmpty() ? "runo.hud.tide.none" : "runo.hud.tide.same");
-        var c = Component.translatable(t.falls ? "runo.hud.tide.fall" : "runo.hud.tide.fill", t.level).append(Component.literal("  "))
-                .append(Component.translatable("runo.hud.pull", number(n)).withStyle(n > most ? ChatFormatting.RED : ChatFormatting.GRAY));
-        return t.gate == null ? c : c.append(Component.literal("  ")).append(Component.translatable("runo.hud.tide.gate").withStyle(ChatFormatting.GOLD));
     }
 
     /** Of a line, how long it is, how high the point that is touched stands and, when it is in the hand, how many blocks it takes. */

@@ -458,6 +458,8 @@ MODES = {
     'mask_cliff_only': {(x, y, z): ('g' if y == h - 1 and x not in (1, 2, 3) else 'm') for x in range(7) for z in range(7) for h in [5 if x < 2 else 3 if x < 4 else 1] for y in range(h)},
     'mask_all_of_it': {**{(x, 0, z): 'm' for x in range(7) for z in range(7)}, **{p: 'm' for p in COTTAGE}},
     'pairs': {(x, y, z): ('s' if x < 3 else 'm') for x in (0, 1, 2, 4, 5, 6) for y in range(3) for z in (2, 3, 4)},
+    'brim': {**heights(lambda x, z: 4 if min(x, z) < -2 else 2 if max(x, z) > 2 else 1), **{(x, 1, z): 'w' for x in range(1, 6) for z in range(1, 6)}},
+    'dam': {**heights(lambda x, z: 4 if min(x, z) < -2 else 2 if max(x, z) > 2 else 1), **{(x, y, z): 'w' for x in range(1, 6) for z in range(1, 6) for y in (1, 2, 3)}, **{(x, y, z): 'c' for x in range(1, 7) for z in range(1, 7) for y in (2, 3) if max(x, z) == 6}},
 }
 known = re.findall(r'"(\w+)"', re.search(r'PICTURES = List.of\((.*?)\);', open(os.path.join(ROOT, 'src/main/java/runo/client/Modes.java')).read(), re.S)[1])
 assert known == list(MODES), f'Modes.PICTURES must be {list(MODES)}'

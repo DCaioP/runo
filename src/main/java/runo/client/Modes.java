@@ -25,7 +25,7 @@ final class Modes {
             "line", "wall", "floor", "box", "disc", "tower", "dome", "sphere", "cone", "ground", "bridge", "tunnel", "sow0", "sow1", "sow2", "mow", "fell", "rain0", "rain1", "rain2", "slide", "measure", "mirror", "quarters", "mix", "bands", "cliffs", "only",
             "level", "step2", "step3", "step4", "step6", "peak", "range", "mesa", "dune", "crater", "chip", "grove0", "grove1", "grove2", "ramp", "steps", "pave", "treads", "shave", "fill",
             "bent", "corner", "dashed", "unbroken", "loop", "open", "fade", "blend", "mixed", "sheet", "hollow", "full",
-            "mask_auto", "mask_floor_only", "mask_cliff_only", "mask_all_of_it", "pairs");
+            "mask_auto", "mask_floor_only", "mask_cliff_only", "mask_all_of_it", "pairs", "brim", "dam");
     /** Milliseconds the key is down before the fan opens, and those it has to be open to have been seen. Not ticks: a game that lags runs many at once, and a tap would last as long as a hold. */
     private static final int HOLD = 240, SEEN = 160;
     private static final int WIDE = 24;
@@ -104,6 +104,9 @@ final class Modes {
             case RAIN -> {
                 for (int i = 0; i < 4; i++) l.add(new Mode(i < 3 ? "rain" + i : "slide", Component.translatable("runo.mode.rain." + i)));
             }
+            case TIDE -> {
+                for (int i = 0; i < 2; i++) l.add(new Mode(List.of("brim", "dam").get(i), Component.translatable("runo.mode.tide." + i)));
+            }
             default -> { }
         }
         return l;
@@ -126,6 +129,7 @@ final class Modes {
             case TRAIL -> Gesture.way;
             case SEED -> Gesture.sown;
             case RAIN -> Gesture.rain;
+            case TIDE -> Shore.walls ? 1 : 0;
             default -> 0;
         };
     }
@@ -156,6 +160,7 @@ final class Modes {
             }
             case SEED -> Gesture.sown = i;
             case RAIN -> Gesture.rain = i;
+            case TIDE -> Shore.walls = i == 1;
             default -> { }
         }
     }

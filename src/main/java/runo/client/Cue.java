@@ -24,7 +24,7 @@ import runo.Runo;
  * @param digits the keys 1 to 9 do the same
  */
 record Cue(boolean sneak, @Nullable KeyMapping key, How how, @Nullable KeyMapping during, @Nullable Where where, boolean digits) {
-    enum How { CLICK, HOLD, DRAG, PULL, PUSH, WHEEL }
+    enum How { CLICK, HOLD, DRAG, PULL, PUSH, WHEEL, BOTH }
 
     enum Where { POINT, LINE, LAST, FIRST, BESIDE, DRAWN }
 
@@ -101,7 +101,7 @@ record Cue(boolean sneak, @Nullable KeyMapping key, How how, @Nullable KeyMappin
         var one = key == null ? Component.translatable("runo.button.wheel") : Words.key(key);
         return Hud.capital(c.append(switch (how) {
             case CLICK, WHEEL -> one;
-            case HOLD, PULL, PUSH -> Component.translatable("runo.cue.hold", one);
+            case HOLD, PULL, PUSH, BOTH -> Component.translatable("runo.cue.hold", one);
             case DRAG -> Component.translatable("runo.cue.drag", one);
         }).append(where == Where.LAST ? Component.literal(", ").append(Component.translatable("runo.cue.last")) : Component.empty()).getString());
     }
@@ -196,12 +196,12 @@ record Cue(boolean sneak, @Nullable KeyMapping key, How how, @Nullable KeyMappin
     private static void sign(GuiGraphics g, How how, int x, int y, float spun, int way, float a, boolean lit, Ink ink) {
         if (how == How.CLICK) return;
         int rgb = lit && ink == Ink.NIGHT ? 0xFFF3C4 : ink.sign;
-        if (how != How.WHEEL) {
+        if (how != How.WHEEL && how != How.BOTH) {
             tint(rgb, a, g);
             g.blit(TEX, x, y, (how.ordinal() - 1) * 8, 14, 7, 7, 128, 32);
         } else for (int up = 1; up >= -1; up -= 2) { // the one it was turned to goes a little farther
-            boolean now = spun < 0.25f && way == up;
-            tint(now ? 0xFFF3C4 : rgb, now || spun >= 0.25f ? a : 0.45f * a, g);
+            boolean now = how == How.WHEEL && spun < 0.25f && way == up;
+            tint(now ? 0xFFF3C4 : rgb, now || how == How.BOTH || spun >= 0.25f ? a : 0.45f * a, g);
             g.blit(TEX, x, y - (now ? up : 0), up > 0 ? 32 : 40, 14, 7, 7, 128, 32);
         }
         g.setColor(1, 1, 1, 1);

@@ -232,14 +232,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         if (type == Type.SEED) stand(v, drawn, gone);
         if (type == Type.TIDE) { // water goes as it came, all of it that hangs together: half a lake would run into the other half
             gone.removeIf((long k) -> !Tide.drawn(v, drawn, k));
-            var next = new it.unimi.dsi.fastutil.longs.LongArrayList(gone);
-            while (!next.isEmpty()) {
-                long k = next.removeLong(next.size() - 1);
-                for (var d : Direction.values()) {
-                    long n = BlockPos.offset(k, d);
-                    if (Tide.drawn(v, drawn, n) && gone.add(n)) next.add(n);
-                }
-            }
+            Tide.whole(v, drawn, gone, false);
         }
         for (var it = gone.iterator(); it.hasNext(); ) {
             long k = it.nextLong();
@@ -468,7 +461,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     /** Where the water would stand, or what of it would go. */
     public Tide tide(View v) {
-        return Tide.of(v, a, amount, Mth.clamp(b.getX() - a.getX() + 1, 4, 256), Math.max(1, radius), usesSelection() ? selection : null);
+        return Tide.of(v, this, Mth.clamp(b.getX() - a.getX() + 1, 4, 256));
     }
 
     /** How many times over the water runs at each touch of the rain. */

@@ -196,10 +196,8 @@ final class Gesture {
     static boolean turned() {
         return ClientBook.page() == Page.PLUMB ? fold > 0 : ClientBook.page() == Page.SEED ? reaping() : ClientBook.page() == Page.TIDE ? tide != null && tide.falls : dry;
     }
-    /** Where the water would come to from here, or null; and what is to be worked out next, for a whole valley is not looked at while the pointer runs over it. */
+    /** Where the water would come to from here, or null: see Shore. */
     @Nullable static Tide tide;
-    @Nullable private static Op soon;
-    private static long soonAt;
     private static long pressedAt;
     static List<Vec3> middle = List.of();
     /** The face that would move, or null: what it was worked out from, and when. */
@@ -252,6 +250,7 @@ final class Gesture {
         mark = null;
         box = null;
         letGo = -1;
+        Shore.forget();
         dropGhost();
         aim = null;
     }
@@ -442,8 +441,14 @@ final class Gesture {
         if (fades(p)) return blend;
         if (p == Page.COMPASS) return Math.abs(tall());
         if (p == Page.TRAIL) return Math.abs(arch());
-        if (p == null || !p.pulls() || p == Page.TIDE && start == null) return 0; // the start is there until the letting go is done with
+        if (p == Page.TIDE) return Math.min(Math.abs(raised()), Op.MAX_AMOUNT);
+        if (p == null || !p.pulls()) return 0;
         return Mth.clamp((int) Math.round(p == Page.WELL ? -pull : pull) + wheel, 0, Op.MAX_AMOUNT);
+    }
+
+    /** How far the water is pulled up, or down below zero. */
+    static int raised() {
+        return start == null ? 0 : (int) Math.round(pull) + wheel; // the start is there until the letting go is done with
     }
 
     /** How high the steps of the plain are in that way of it, or 0 when it makes none. */
@@ -539,6 +544,8 @@ final class Gesture {
     private static BlockHitResult trace(View view, Vec3 from, Vec3 to, boolean raw) {
         return BlockGetter.traverseBlocks(from, to, view, (v, p) -> {
             BlockState s = raw ? v.now(p.getX(), p.getY(), p.getZ()) : v.get(p);
+            var wet = ClientBook.page() == Page.TIDE ? Shore.touch(v, p, s, from, to) : null;
+            if (wet != null) return wet;
             if (s.isAir() || s.canBeReplaced() || !raw && Terrain.isGrowth(s) && !s.canOcclude() && !s.is(net.minecraft.tags.BlockTags.LEAVES)) return null;
             var hit = v.level.clipWithInteractionOverride(from, to, p, s.getShape(v.level, p), s);
             if (hit == null && s.getShape(v.level, p).isEmpty()) hit = net.minecraft.world.phys.shapes.Shapes.block().clip(from, to, p);
@@ -653,6 +660,7 @@ final class Gesture {
             return true;
         }
         if (!mining && rub(p)) return true;
+        if (p == Page.TIDE && !mining && Shore.hit()) return hitting = true;
         if (p != Page.STAKE && !mixes(p) && p != Page.PLATE) {
             mining = true;
             return false;
@@ -743,7 +751,7 @@ final class Gesture {
 
     /** How wide the other button takes back. What is chosen for the compass is how thick its walls are, which says nothing of that. */
     static int rubber(Page p) {
-        return p == Page.COMPASS ? 2 : p == Page.TRAIL ? Math.max(2, size(p)) : size(p);
+        return p == Page.COMPASS ? 2 : p == Page.TIDE ? 1 : p == Page.TRAIL ? Math.max(2, size(p)) : size(p);
     }
 
     /** Where the brush is. The land rises and sinks as it comes back, so it goes along the plane the gesture began on, not over the land. */
@@ -809,7 +817,8 @@ final class Gesture {
         else if (!path.isEmpty() && p != Page.TRAIL && !sneak && !sprint) {
             Lines.changing();
             wheel = p == Page.RIVER ? Mth.clamp(amount() + by, 1, 12) - 3 : wheel + by;
-        } else if (pressing && p != null && (p.pulls() || p == Page.RIVER || p == Page.COMPASS)) wheel += by;
+        } else if (sneak && p == Page.TIDE && !Shore.sized()) return true; // the whole lake has the size it has
+        else if (pressing && p != null && !(sneak && p == Page.TIDE) && (p.pulls() || p == Page.RIVER || p == Page.COMPASS)) wheel += by;
         else if (sneak && p != null && (p != Page.PLATE || grove > 0) && p.max > 0) {
             if (whole(p)) whole = false; // whoever asks for a size wants the brush
             else if (p == Page.COMPASS) THICK[shape] = Mth.clamp(THICK[shape] + by, shape().strung() ? 1 : 0, p.max); // a line has no inside
@@ -1037,6 +1046,7 @@ final class Gesture {
         }
         look(1);
         Lines.tick(p);
+        Shore.tick(p, mc.options.keyAttack.isDown());
         if (!mc.options.keyAttack.isDown()) {
             if (hitting && boxFace != null && box != null) Net.toServer(new ToServer.Select(box));
             if (rubbing) Motion.did(Motion.Act.LET_GO);
@@ -1240,12 +1250,12 @@ final class Gesture {
     }
 
     private static Op make(Page p, BlockPos a, BlockPos b, Direction f) {
-        if (p == Page.TIDE) b = a.east(ClientBook.side() - 1); // as far as a lake can go
+        if (p == Page.TIDE) b = (a = Shore.still(a)).east(ClientBook.side() - 1); // as far as a lake can go
         if (p == Page.MOUNTAIN) b = ahead(a);
         boolean high = p == Page.MOSS && moss == Op.BY_HEIGHT;
         if (high) b = a.atY(range[0]);
-        var op = new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN ? List.of(Op.LEVEL, Op.SHAVE, Op.FILL, Op.TERRACES).get(Math.min(plain, 3)) : p == Page.MOUNTAIN ? heap : p == Page.SLOPE ? ramp : p == Page.SPROUT && hollow(p) ? Op.HOLLOW : 0,
-                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0 || p != Page.SPROUT && hollow(p), ClientBook.selection(), ClientBook.mix(), false, p == Page.RIVER ? BENDS : List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null, null, Lines.strung(p) ? new Line(Lines.dashes(p) ? Lines.style : Lines.style & ~Line.DASHED, 0, Lines.mix()) : Line.PLAIN);
+        var op = new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN ? List.of(Op.LEVEL, Op.SHAVE, Op.FILL, Op.TERRACES).get(Math.min(plain, 3)) : p == Page.MOUNTAIN ? heap : p == Page.SLOPE ? ramp : p == Page.SPROUT && hollow(p) ? Op.HOLLOW : p == Page.TIDE && Shore.walls ? Tide.WALL : 0,
+                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0 || p != Page.SPROUT && hollow(p) || p == Page.TIDE && raised() < 0, ClientBook.selection(), ClientBook.mix(), false, p == Page.RIVER ? BENDS : p == Page.TIDE ? Shore.lines() : List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null, null, Lines.strung(p) ? new Line(Lines.dashes(p) ? Lines.style : Lines.style & ~Line.DASHED, 0, Lines.mix()) : Line.PLAIN);
         return Masks.has(p) ? op.with(Masks.now()) : op;
     }
 
@@ -1281,7 +1291,9 @@ final class Gesture {
                 return;
             }
             if (again(p) > 0 && farthest == 0) wheel = again(p);
-            if (p == Page.TIDE && ghost.isEmpty() && make(p, start, end, face).equals(op)) Motion.did(Motion.Act.REFUSED); // nothing holds water here
+            if (p == Page.TIDE && ghost.isEmpty() && make(p, start, end, face).equals(op)) { // nothing holds water here; or a lake was only looked at
+                if (tide == null || tide.lake == null || raised() != 0) Motion.did(Motion.Act.REFUSED);
+            }
             else if (end != null && (!p.pulls() || p == Page.TIDE || amount() > 0) && (!goes(p) || !end.equals(start))) {
                 Net.toServer(new ToServer.Stroke(make(p, start, end, face), id));
                 letGo = ClientBook.ticks;
@@ -1317,15 +1329,10 @@ final class Gesture {
             }
         }
         if (now == null && op != null && letGo >= 0 && ClientBook.changedAt < letGo && ClientBook.ticks - letGo < 20) return; // until the real one arrives
-        if (p == Page.TIDE && !pressing && now != null && !now.equals(op)) {
-            if (!now.equals(soon)) {
-                soon = now;
-                soonAt = ClientBook.ticks;
-            }
-            if (ClientBook.ticks - soonAt < 3) return;
-        }
+        boolean same = (now == null ? op == null : now.same(op)) && (now == null || ClientBook.changedAt + 1 < ClientBook.ticks);
+        if (p == Page.TIDE && now != null && !same && !Shore.ready(now, pressing)) return; // a whole valley is not looked at while the pointer runs over it
         if (now != null) letGo = -1;
-        if ((now == null ? op == null : now.same(op)) && (now == null || ClientBook.changedAt + 1 < ClientBook.ticks)) {
+        if (same) {
             if (now != null && Masks.has(p)) Masks.around(view(now.a()));
             return;
         }
@@ -1356,9 +1363,13 @@ final class Gesture {
         var level = Minecraft.getInstance().level;
         BlockMap got;
         if (now.type() == Op.Type.TIDE) {
-            tide = now.tide(land);
-            tide.draw(land, got = new BlockMap());
-            if (mirror(now.a()) != null) got = Flip.draw(now, land, ClientBook.flip(), ClientBook.side());
+            var sides = Shore.tides().iterator();
+            tide = Shore.tides().get(0);
+            got = Flip.draw(now.a(), v -> {
+                var one = new BlockMap();
+                sides.next().draw(v, one);
+                return one;
+            }, land, mirror(now.a()), ClientBook.side());
         } else if (now.type() == Op.Type.MOSS) got = Flip.draw(now.a(), v -> now.apply(v, v == land ? Masks.SPARED : null), land, ClientBook.flip(), ClientBook.side());
         else got = Flip.draw(now, land, Lines.own != null ? Lines.own.flip() : ClientBook.flip(), ClientBook.side());
         var d = ClientBook.draftAt(now.a());

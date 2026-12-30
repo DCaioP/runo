@@ -122,9 +122,8 @@ final class Hints {
             case PEBBLE -> l.add(new Row("sculpt", Cue.use(How.HOLD)));
             case RAIN -> l.add(new Row("rain", Cue.use(How.HOLD)));
             case TIDE -> {
+                l.add(new Row("height", Cue.use(How.BOTH)));
                 l.add(new Row("water", Cue.use(How.CLICK)));
-                l.add(new Row("higher", Cue.use(How.PULL)));
-                l.add(new Row("dry", Cue.use(How.CLICK)));
             }
             case SEED -> {
                 l.add(new Row("sow", Cue.use(How.HOLD)));
@@ -272,6 +271,12 @@ final class Hints {
                 l.add(1, new Row("by_points", Cue.use(How.CLICK)));
                 l.set(l.size() - 1, new Row("thick", Cue.wheel().sneaking(), 1));
             }
+            case TIDE -> {
+                l.add(1, new Row("by_one", Cue.wheel().drawing(), 1));
+                l.add(new Row("lake_end", Cue.hit(How.DRAG), 2));
+                if (Shore.lined()) l.add(new Row("no_line", Cue.hit(How.CLICK), 2));
+                if (!Shore.sized()) drop(l, "size");
+            }
             default -> { }
         }
         for (int i = 0; i < l.size(); i++) { // these say what the way they are in is called
@@ -313,6 +318,11 @@ final class Hints {
         l.removeIf(r -> List.of(ids).contains(r.id));
     }
 
+    /** A line that is called what something else is called already. */
+    static Row named(String id, Cue cue, String key) {
+        return new Row(id, cue, called(key), 0);
+    }
+
     private static Component called(String key) {
         return Component.literal(Hud.capital(Component.translatable(key).getString()));
     }
@@ -341,7 +351,7 @@ final class Hints {
         final boolean sneak = down(Minecraft.getInstance().options.keyShift);
         @Nullable final Where on = pointed();
         final boolean apart = apart();
-        final boolean idle = Deed.kind() == Deed.Kind.NEAR; // with paint so near, that click picks nothing
+        final boolean idle = Deed.kind() == Deed.Kind.NEAR || ClientBook.page() == Page.TIDE && Shore.wet(); // with paint so near that click picks nothing, and on the water it brings none
         double up = Double.MAX_VALUE;
     }
 
@@ -388,13 +398,12 @@ final class Hints {
     }
 
     /** Two lines with the same gesture: the one, and the other. */
-    private static final List<String> NEAR = List.of("tie", "water", "place_block", "break"), FAR = List.of("tie_monolith", "dry", "far_place", "far_take");
+    private static final List<String> NEAR = List.of("tie", "place_block", "break"), FAR = List.of("tie_monolith", "far_place", "far_take");
 
-    /** Whether what is pointed at asks for the other of the two: a Monolith to tie, a lake to dry, a block out of reach. */
+    /** Whether what is pointed at asks for the other of the two: a Monolith to tie, a block out of reach. */
     private static boolean apart() {
         var mc = Minecraft.getInstance();
         if (ClientBook.book != null && ClientBook.book.bare()) return Spyglass.aim != null;
-        if (ClientBook.page() == Page.TIDE) return Gesture.tide != null && Gesture.tide.falls;
         return ClientBook.page() == Page.LINK && mc.level != null && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof runo.block.MonolithBlock;
     }
 
@@ -418,7 +427,7 @@ final class Hints {
             var c = r.cue;
             if (c.sneak() != w.sneak || !(c.key() != null && c.key().getKey().equals(key) || c.digits() && digit(key))) continue;
             if (c.during() != null && !down(c.during()) || (w.apart ? NEAR : FAR).contains(r.id)) continue;
-            if (w.idle && r.id.equals("pick")) continue;
+            if (w.idle && (r.id.equals("pick") || r.id.equals("water"))) continue;
             int k = suits(c, w.on) == 0 ? 0 : suits(c, w.on) + (c.during() != null ? 4 : 0);
             if (c.how() == How.CLICK || c.how() == How.WHEEL ? k > best : k > most) {
                 if (c.how() == How.CLICK || c.how() == How.WHEEL) {
