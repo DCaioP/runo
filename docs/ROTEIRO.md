@@ -57,6 +57,19 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
 - **Dono:** só o dono lê. Perdeu: 1 livro + 1 lasca chama de volta com tudo escrito.
 - **Capas:** cobre, diamante (4 diamantes + 4 lascas), netherite (1 netherite + 8 lascas).
 
+## No criativo
+Pega um livro qualquer, abre e desenha. As leis 1 e 2 são do survival; a 3 vale igual.
+- **As runas são emprestadas:** as 18 páginas aparecem nas duas barras, sempre na mesma ordem, e nunca viram item. O que a pessoa pôs de verdade no livro fica guardado nos mesmos lugares e volta com o survival.
+  Na folha Páginas elas viram uma lista, e um clique escolhe e fecha o livro. A Luneta também é emprestada; a Pluma não (no criativo já se voa), e por isso as asas só aparecem para quem a tem no livro.
+- **Não há conta:** a obra não pede bloco, ferramenta nem energia, e não devolve nada. O painel mostra só quanto sai e quanto entra, e os limites são os da capa de netherite. Refazer também é de graça, e a dívida
+  de Ilara não se paga assim.
+- **Um ritmo só:** 8.000 blocos por segundo (`creativeBlocksPerSecond`), dentro do mesmo teto por tique. Uma obra comum acaba em um ou dois segundos.
+- **Trocar de modo no meio:** vale na hora, para a barra, a tela, a conta e a obra que está andando. Dali em diante ela cobra, ou para de cobrar.
+- **Cada bloco lembra se foi pago** (`Gratis`, no diário do desfazer). O que saiu ou entrou de graça volta de graça, e o que foi pago volta pela mochila, em qualquer modo. Por isso desfazer num modo o que se fez no
+  outro não cria nem perde nada. No criativo, desfazer uma obra do survival só dispensa a ferramenta: se os blocos que ela rendeu já foram usados, eles fazem falta.
+- **Monólito:** é de graça enquanto o dono estiver ali, no criativo. Para os outros, e com o dono fora, cobra como sempre.
+- **Desligar:** `free = false`, em `[creative]` no `runo-server.toml`. O livro volta a ser o mesmo em todos os modos.
+
 ## Rascunho (desenhar antes de pagar)
 1. Clicar, selecionar, arrastar: holograma no lugar, custo zero. Vermelho sai, azul entra. O que sai mostra o buraco que vai ficar: o chão se abre e deixa ver as paredes e o fundo, escurecendo
    a cada bloco, com um risco a cada cinco e um fio nas bordas, num vermelho leve que deixa reconhecer cada bloco; a terra que ainda está lá aparece por cima, como um vidro. Quem olha de lado vê

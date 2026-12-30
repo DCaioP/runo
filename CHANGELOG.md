@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- In creative the book asks for nothing. Take any grimoire, open it and draw: every rune is there, lent, on both bars and on the Pages leaf, where one click takes it. A work needs no block, no tool and no energy, gives
+  nothing back, goes at one high pace and may be as large as with the best cover, and the panel in the corner only says how much goes out and how much comes in. The far hand of the Spyglass is there as well.
+  What is really in the book waits, untouched, for survival. The mode may change at any moment, also half way through a work: from there on it charges, or no longer does. Each block remembers whether it was paid for,
+  so that undoing in one mode what was done in the other neither makes nor loses anything. A Monolith is free while its owner is there in creative. In survival nothing changes.
+- In the server config, under `[creative]`: `free` turns all of that off, and `creativeBlocksPerSecond` is the pace.
 - The tools of the book break blocks by hand. `H`, or sprint and the wheel up, goes from the runes to the tools over them; the wheel or a number takes one, or whichever is best for the block that is looked at.
   It is then in the hand, and the left button breaks as if it really were: as fast, with its level and its enchantments, with the same drops and the same wear, for no energy. It never leaves the book, stops one use
   before it would break, and leaves what is drawn alone. A page, `H` again or the middle button puts it down.
