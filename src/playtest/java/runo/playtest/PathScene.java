@@ -354,7 +354,8 @@ final class PathScene {
         rest(320); // the hints are gone by now
         shot("molds-0-later");
         down(code("key.runo.mode"));
-        rest(10);
+        check("the fan opens", until(40, () -> (boolean) kept("Modes", "open")), "it does not"); // by the clock, and not by the ticks
+        rest(3);
         wheel(1); // back over the first one is the last
         rest(8);
         shot("molds-1-fan");
