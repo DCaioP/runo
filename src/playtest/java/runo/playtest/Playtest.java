@@ -378,6 +378,8 @@ public final class Playtest {
         m.put("both", HandsScene::both);
         m.put("empty", BareScene::run);
         m.put("wield", WieldScene::run);
+        m.put("creative", CreativeScene::run);
+        m.put("creative_words", CreativeScene::words);
         m.put("seen", SeenScene::run);
         m.put("model", ModelScene::run);
         m.put("bars", SeenScene::bars);
