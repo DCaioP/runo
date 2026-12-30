@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["#  ", "## ", "###"], "key": {"#": {"item": "runo_playtest:driftwood_boards"}}, "result": {"item": "runo_playtest:driftwood_steps", "count": 4}}
