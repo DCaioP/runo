@@ -116,34 +116,37 @@ final class LessonScene {
         rest(2);
     }
 
-    /** One of the chapters to look things up in, wherever it is in the contents. */
-    static void open(String id) {
-        int n = 0, steps = 0;
-        try (var in = MC.getResourceManager().open(runo.Runo.id("guide.json"))) {
-            for (var e : com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonArray()) {
-                var c = e.getAsJsonObject();
-                boolean first = c.get("first").getAsBoolean();
-                if (c.get("id").getAsString().equals(id)) {
-                    open(first ? steps : n, first);
-                    return;
-                }
-                if (first) steps++;
-                else n++;
-            }
-        } catch (java.io.IOException x) {
-            throw new java.io.UncheckedIOException(x);
-        }
-        check("there is a chapter called " + id, false, null);
+    /** Back to the contents. */
+    private static void front() {
+        if (lesson() != null) to(-40, 40); // over the land the wheel may be for something else
+        while ((int) game(() -> (int) field(guide(), "spread")) > 0) wheel(1);
     }
 
-    private static void open(int line, boolean first) {
-        while ((int) game(() -> (int) field(guide(), "spread")) > 0) wheel(1);
+    /** Opens a chapter by its line in the contents, wherever that is. */
+    static void open(String id) {
+        front();
         rest(14);
-        point((MC.screen.width - 288) / 2.0 + (first ? 14 : 157) + 40, (MC.screen.height - 226) / 2.0 + 14 + 19 + (first ? 20 : 11) * line + 5);
+        var at = game(() -> line(id));
+        check("the contents have a line for " + id, at != null, null);
+        if (at == null) return;
+        point((MC.screen.width - 288) / 2.0 + at[0], (MC.screen.height - 226) / 2.0 + at[1]);
         rest(1);
         click(HIT);
         rest(2);
         to(-60, 190);
+    }
+
+    /** Where that line is on the first two leaves of the guide, from the corner of the book; null if it is not on them. */
+    static int[] line(String id) {
+        var leaves = (List<?>) field(guide(), "leaves");
+        for (int side = 0; side < 2; side++) {
+            int y = 14;
+            for (var row : (List<?>) leaves.get(side)) {
+                if (("runo.guide." + id).equals(field(row, "place"))) return new int[]{(side == 0 ? 14 : 157) + 40, y + 5};
+                y += (int) field(row, "high");
+            }
+        }
+        return null;
     }
 
     private static void expect(String what, int step) {
@@ -151,7 +154,7 @@ final class LessonScene {
     }
 
     private static void finished(String id) {
-        check(id + " is done", until(160, LessonScene::done), step());
+        check(id + " is done", until(260, LessonScene::done), step());
         rest(18);
         shot("lesson-" + id + "-9-done");
         check(id + " is remembered", game(() -> List.of(Config.LESSONS.get().split(",")).contains(id)), Config.LESSONS.get());
@@ -161,7 +164,7 @@ final class LessonScene {
         game(() -> {
             Words.choose(System.getProperty("runo.playtest.tongue", "pt_br"));
             Config.LESSONS.set("");
-            MC.options.guiScale().set(3);
+            MC.options.guiScale().set(4); // the most the window takes: 3 in the usual one, 4 from 1920x1080 up
             MC.resizeDisplay();
         });
         give(new ItemStack(ModRegistry.PRIMER.get()));
@@ -169,6 +172,7 @@ final class LessonScene {
         rest(5);
         game(() -> GuideScreen.open());
         rest(1);
+        front(); // it opens where the scene before this one left it
     }
 
     static void end() {
@@ -185,7 +189,8 @@ final class LessonScene {
         rest(30);
         shot("lesson-0-contents");
         // The letters of one leaf fly off while the next one is written.
-        point((MC.screen.width - 288) / 2.0 + 14 + 40, (MC.screen.height - 226) / 2.0 + 14 + 19 + 5);
+        var first = game(() -> line("start"));
+        point((MC.screen.width - 288) / 2.0 + first[0], (MC.screen.height - 226) / 2.0 + first[1]);
         click(HIT);
         film("lesson-0-turn", 9, 2);
         rest(20);
@@ -198,7 +203,7 @@ final class LessonScene {
         }
         finished("start");
 
-        open(1, true);
+        open("shard");
         rest(34);
         shot("lesson-shard-0");
         crystal(0);
@@ -217,7 +222,7 @@ final class LessonScene {
         click(HIT);
         finished("shard");
 
-        open(2, true);
+        open("book");
         rest(34);
         shot("lesson-book-0");
         rest(40);
@@ -239,7 +244,7 @@ final class LessonScene {
         tap(book);
         finished("book");
 
-        open(3, true);
+        open("rune");
         rest(34);
         shot("lesson-rune-0");
         to(58, 50);
@@ -266,7 +271,7 @@ final class LessonScene {
 
     static void lessonsB() {
         begin();
-        open(4, true);
+        open("energy");
         rest(34);
         shot("lesson-energy-0");
         to(91, 70);
@@ -281,7 +286,7 @@ final class LessonScene {
         }
         finished("energy");
 
-        open(5, true);
+        open("draw");
         rest(34);
         shot("lesson-draw-0");
         drag(USE, () -> over(8, 8), () -> over(6, 6), () -> over(4, 5), () -> over(3, 4), () -> over(4, 3), () -> over(5, 2), () -> over(6, 3));
@@ -303,7 +308,7 @@ final class LessonScene {
         tap(code("key.runo.undo"));
         finished("draw");
 
-        open(6, true);
+        open("work");
         rest(34);
         shot("lesson-work-0");
         tap(code("key.runo.execute"));
@@ -402,6 +407,8 @@ final class LessonScene {
         rest(4);
         shot("lean-0-turning");
         rest(40);
+        front(); // it opens where the scene before this one left it
+        rest(14);
         turn("rune");
         rest(40);
         to(58, 50);
@@ -435,9 +442,22 @@ final class LessonScene {
         tap(code("key.runo.undo"));
         check("and undone", until(200, LessonScene::done), step());
         shot("lean-4-work");
+        turn("fly");
+        rest(40);
+        int jump = MC.options.keyJump.getKey().getValue();
+        tap(jump);
+        tap(jump);
+        expect("jumping twice flies in the grimoire too", 1);
+        rest(12);
+        shot("lean-4-fly");
+        turn("molds");
+        rest(40);
+        drag(HIT, () -> to(31, 27), () -> to(41, 27), () -> to(51, 27));
+        expect("a mold is painted on a leaning book", 1);
+        shot("lean-4-molds");
         check("nothing was done to the world", server(() -> java.util.Arrays.stream(data().drafts).allMatch(d -> d == null || d.map.isEmpty())), "a draft");
         to(-40, 40);
-        for (int i = 0; i < 40 && (int) game(() -> (int) field(guide(), "spread")) > 0; i++) wheel(1);
+        for (int i = 0; i < 90 && (int) game(() -> (int) field(guide(), "spread")) > 0; i++) wheel(1);
         rest(20);
         shot("lean-5-contents");
         pages();
@@ -449,7 +469,7 @@ final class LessonScene {
     /** Turns leaves until that lesson. */
     private static void turn(String id) {
         if (lesson() != null) to(-40, 40); // over the land the wheel is for the brush
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 90; i++) {
             var l = lesson();
             if (l != null && game(() -> field(l, "id")).equals(id)) return;
             wheel(-1);
@@ -718,5 +738,182 @@ final class LessonScene {
         shot("field-covers-2");
         check("the book has its best cover", done(), step());
         end();
+    }
+
+    // ---- what goes into the book besides its runes, and what is learnt later
+
+    static void artsA() {
+        begin();
+        open("tools");
+        rest(34);
+        shot("lesson-tools-0");
+        rest(40);
+        shot("lesson-tools-0-hint");
+        toTools();
+        expect("the keys go up from the runes to the tools", 1);
+        rest(16);
+        shot("lesson-tools-1");
+        for (int i = 0; i < 24 && !done(); i++) {
+            var l = lesson();
+            var c = game(() -> {
+                var high = (int[][]) field(field(l, "land"), "high");
+                int[] best = {4, 4};
+                for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) if (high[x][z] > 2 && (high[best[0]][best[1]] <= 2 || x + z > best[0] + best[1])) best = new int[]{x, z};
+                return best;
+            });
+            over(c[0], c[1]);
+            button(HIT, true);
+            rest(6);
+            if (i == 1) shot("lesson-tools-2-breaking");
+            rest(3);
+            button(HIT, false);
+        }
+        finished("tools");
+
+        open("fly");
+        rest(34);
+        shot("lesson-fly-0");
+        rest(56);
+        shot("lesson-fly-0-hint");
+        int jump = MC.options.keyJump.getKey().getValue(), sneak = MC.options.keyShift.getKey().getValue();
+        tap(jump);
+        rest(1);
+        check("one jump does not fly", step() == 0, step());
+        tap(jump);
+        expect("two do", 1);
+        rest(3);
+        shot("lesson-fly-1-rise");
+        rest(14);
+        shot("lesson-fly-1");
+        down(jump);
+        check("the key goes up to the light", until(80, () -> step() >= 2), step());
+        up(jump);
+        rest(10);
+        shot("lesson-fly-2");
+        down(sneak);
+        rest(12);
+        shot("lesson-fly-2-down");
+        check("and the other comes down", until(120, LessonScene::done), step());
+        up(sneak);
+        finished("fly");
+
+        open("far");
+        rest(34);
+        over(5, 1);
+        rest(3);
+        shot("lesson-far-0");
+        rest(60);
+        shot("lesson-far-0-hint");
+        click(USE);
+        rest(5);
+        shot("lesson-far-0-flying");
+        expect("the block goes over the water", 1);
+        rest(12);
+        shot("lesson-far-1");
+        over(2, 1);
+        click(HIT);
+        rest(8);
+        check("what was not placed that way stays", step() == 1 && !done(), step());
+        over(5, 1);
+        click(HIT);
+        rest(5);
+        shot("lesson-far-1-back");
+        finished("far");
+        end();
+    }
+
+    static void artsB() {
+        begin();
+        open("faster");
+        rest(44);
+        shot("lesson-faster-0");
+        rest(30);
+        shot("lesson-faster-0-hint");
+        drag(HIT, () -> to(16, 88), () -> to(40, 60), () -> to(60, 30), () -> to(77, 20));
+        expect("the hourglasses go to a place", 1);
+        rest(24);
+        shot("lesson-faster-1");
+        drag(HIT, () -> to(101, 88), () -> to(100, 60), () -> to(95, 20));
+        finished("faster");
+
+        open("queue");
+        rest(34);
+        shot("lesson-queue-0");
+        tap(code("key.runo.execute"));
+        expect("the first hill begins", 1);
+        rest(30);
+        shot("lesson-queue-1");
+        rest(50);
+        shot("lesson-queue-1-hint");
+        drag(USE, () -> over(6, 4), () -> over(5, 3), () -> over(4, 2), () -> over(5, 1), () -> over(6, 0), () -> over(7, 1), () -> over(8, 2), () -> over(7, 3), () -> over(6, 2), () -> over(6, 3));
+        expect("the other is drawn while it goes on", 2);
+        rest(6);
+        shot("lesson-queue-2");
+        tap(code("key.runo.execute"));
+        expect("and waits for its turn", 3);
+        rest(14);
+        shot("lesson-queue-3");
+        rest(40);
+        shot("lesson-queue-3-second");
+        finished("queue");
+
+        open("blocks");
+        rest(34);
+        shot("lesson-blocks-0");
+        tap(code("key.runo.blocks"));
+        expect("the key opens the list", 1);
+        rest(14);
+        shot("lesson-blocks-1");
+        to(91, 80);
+        click(HIT);
+        rest(2);
+        check("one there is too little of does not do", !done(), step());
+        to(58, 80);
+        click(HIT);
+        rest(5);
+        shot("lesson-blocks-1-changing");
+        finished("blocks");
+        var change = lesson();
+        tap(code("key.runo.undo"));
+        rest(2);
+        check("and it can be taken back", game(() -> (int) field(change, "now")) == 0, game(() -> (int) field(change, "now")));
+
+        open("molds");
+        rest(34);
+        shot("lesson-molds-0");
+        rest(56);
+        shot("lesson-molds-0-hint");
+        drag(HIT, () -> to(31, 27), () -> to(41, 27), () -> to(51, 27));
+        expect("the floor is painted on both sides", 1);
+        rest(12);
+        shot("lesson-molds-1");
+        to(90, 17);
+        click(HIT);
+        to(51, 17);
+        rest(2);
+        shot("lesson-molds-1-fence");
+        click(HIT);
+        expect("and a fence at the edge", 2);
+        to(108, 17); // and a lamp on it, which nobody asked for
+        click(HIT);
+        to(51, 7);
+        click(HIT);
+        rest(6);
+        shot("lesson-molds-2");
+        drag(USE, () -> over(4, 8), () -> over(4, 6), () -> over(4, 3), () -> over(4, 0), () -> rest(3), () -> shot("lesson-molds-2-drawn"));
+        rest(16);
+        shot("lesson-molds-2-building");
+        finished("molds");
+        rest(20);
+        shot("lesson-molds-9-road");
+        end();
+    }
+
+    /** From the runes to the tools: when the keys for it change, only here. */
+    static void toTools() {
+        int sneak = MC.options.keyShift.getKey().getValue();
+        down(sneak);
+        tap(code("key.runo.bar"));
+        up(sneak);
     }
 }

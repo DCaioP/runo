@@ -99,14 +99,14 @@ final class WingScene {
         });
     }
 
-    /** The question mark of the tools leads to where the plume is explained, on the leaves that open or on the next ones. */
+    /** The question mark of the tools leads to where they are explained, and the plume comes right after them: on the leaves that open or on the next ones. */
     private static void explained(String code) {
-        var m = HelpScene.marks().stream().filter(x -> x.place().equals("runo.guide.rune.4")).findFirst().orElseThrow();
+        var m = HelpScene.marks().stream().filter(x -> x.place().equals("runo.guide.tools.0")).findFirst().orElseThrow();
         aim(m.x() + m.w() - 6, m.y() + 4);
         rest(1);
         click(HIT);
         boolean told = false;
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 4 && !told; i++) {
             rest(12);
             aim(MC.screen.width / 2.0, MC.screen.height / 2.0);
             click(HIT);
@@ -114,7 +114,7 @@ final class WingScene {
             shot("plume-1-guide-" + code + "-" + i);
             told |= game(() -> {
                 var g = ((java.util.Map<?, ?>) LessonScene.field(MC.screen, "readings")).entrySet().stream().filter(e -> e.getKey().toString().equals("GUIDE")).findFirst().orElseThrow().getValue();
-                var leaf = (Integer) ((java.util.Map<?, ?>) LessonScene.field(g, "places")).get("runo.guide.rune.10");
+                var leaf = (Integer) ((java.util.Map<?, ?>) LessonScene.field(g, "places")).get("runo.guide.fly.1");
                 return leaf != null && leaf / 2 == (int) LessonScene.field(g, "spread");
             });
             wheel(-1);

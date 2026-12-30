@@ -71,7 +71,7 @@ final class QueueScene {
         });
     }
 
-    private static void speed(int blocks) {
+    static void speed(int blocks) {
         server(() -> Config.SPEED[1].set(blocks));
     }
 

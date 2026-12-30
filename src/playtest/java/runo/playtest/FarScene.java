@@ -375,7 +375,7 @@ final class FarScene {
         });
         give(new ItemStack(ModRegistry.PRIMER.get()));
         for (var code : runo.client.Words.all())
-            for (var id : new String[]{"rune", "covers"}) { // the first steps and what is looked up later: the two places where it is told
+            for (var id : new String[]{"far", "covers"}) { // its own chapter, and the one that leads to it
                 game(() -> runo.client.Words.choose(code));
                 game(() -> runo.client.GuideScreen.open());
                 rest(4);
