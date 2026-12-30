@@ -269,7 +269,7 @@ final class ShapeScene {
         rest(2);
         shot("choose-1-leaf");
         // What is carried comes first.
-        aim(s.getGuiLeft() + 14 + 2 + 8 + 19, s.getGuiTop() + 67 + 8);
+        aim(s.getGuiLeft() + 14 + 2 + 8 + 19, s.getGuiTop() + SlipScene.place(field(s, "choosing"), "top") + 8);
         rest(2);
         shot("choose-2-hover");
         press(14 + 2 + 60, 51 + 5);
@@ -278,7 +278,7 @@ final class ShapeScene {
         point(4, 4);
         rest(2);
         shot("choose-3-search");
-        press(14 + 2 + 8, 67 + 8);
+        press(14 + 2 + 8, SlipScene.place(field(s, "choosing"), "top") + 8);
         check("the blocks are changed", until(20, () -> asked().keySet().stream().anyMatch(b -> b.getDescriptionId().contains("sandstone"))), asked());
         rest(8);
         point(4, 4);

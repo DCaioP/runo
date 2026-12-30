@@ -351,6 +351,8 @@ public final class Playtest {
         m.put("family", FamilyScene::run);
         m.put("family_mods", FamilyScene::mods);
         m.put("family_words", FamilyScene::words);
+        m.put("leave", LeaveScene::run);
+        m.put("leave_words", LeaveScene::words);
         m.put("pace", PaceScene::run);
         m.put("haste", HasteScene::run);
         m.put("queue", QueueScene::run);

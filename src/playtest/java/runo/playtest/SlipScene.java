@@ -95,18 +95,23 @@ final class SlipScene {
         rest(6);
     }
 
+    /** Where something of that leaf begins: lower, when there is a family over it. */
+    static int place(Object c, String what) {
+        return game(() -> {
+            var f = c.getClass().getDeclaredMethod(what);
+            f.setAccessible(true);
+            return (int) f.invoke(c);
+        });
+    }
+
     /** Looks for it by name and takes it. */
     private static void take(Block b, String name) {
         var s = (BookScreen) MC.screen;
         var c = choosing();
         check("a block is being chosen", c != null, "none");
         if (c == null) return;
-        int top = game(() -> {
-            var f = c.getClass().getDeclaredMethod("top");
-            f.setAccessible(true);
-            return (int) f.invoke(c);
-        });
-        press(14 + 60, top - 16 + 5);
+        int top = place(c, "top");
+        press(14 + 60, place(c, "first") - 16 + 5); // between the search and the blocks is the way to have none of it
         for (int i = 0; i < 24; i++) tap(GLFW.GLFW_KEY_BACKSPACE);
         type(name);
         rest(4);
