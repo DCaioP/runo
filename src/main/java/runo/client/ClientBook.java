@@ -323,6 +323,12 @@ public final class ClientBook {
         return !open() || book.bare() || book.wield() != Rack.HAND ? null : Page.of(book.pages().get(book.page()));
     }
 
+    /** The rune in the place of the bar that is in use, also while a tool or a block of one's own is in the hand instead of it. */
+    @Nullable
+    static Page rune() {
+        return open() ? Page.of(stackOf(book.page())) : null;
+    }
+
     // ---- the tools of the book, over the bar: one of them can break blocks by hand
 
     /** Whether one of them is in the hand in the place of the rune. */

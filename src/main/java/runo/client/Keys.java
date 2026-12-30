@@ -29,7 +29,7 @@ final class Keys {
     static final KeyMapping BOOK = new KeyMapping("key.runo.book", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, GROUP),
             // Not "pages" nor "screen", its names when it had no key and when it had the middle button: what was saved then would win over this.
             PAGES = reading("leaves", GLFW.GLFW_KEY_B), BLOCKS = reading("blocks", GLFW.GLFW_KEY_N), TOOLS = reading("tools", GLFW.GLFW_KEY_H),
-            EXECUTE = reading("execute", GLFW.GLFW_KEY_X), CANCEL = new KeyMapping("key.runo.cancel", READING, KeyModifier.SHIFT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, GROUP), UNDO = reading("undo", GLFW.GLFW_KEY_Z), REDO = reading("redo", InputConstants.UNKNOWN.getValue()), MODE = reading("mode", GLFW.GLFW_KEY_R), CLEAR = reading("clear", GLFW.GLFW_KEY_C), BAR = reading("bar", GLFW.GLFW_KEY_V);
+            EXECUTE = reading("execute", GLFW.GLFW_KEY_X), CANCEL = new Own("cancel", KeyModifier.SHIFT, GLFW.GLFW_KEY_X), UNDO = reading("undo", GLFW.GLFW_KEY_Z), REDO = reading("redo", InputConstants.UNKNOWN.getValue()), MODE = reading("mode", GLFW.GLFW_KEY_R), CLEAR = reading("clear", GLFW.GLFW_KEY_C), BAR = reading("bar", GLFW.GLFW_KEY_V);
     static final KeyMapping[] ALL = {BOOK, PAGES, BLOCKS, BAR, TOOLS, EXECUTE, CANCEL, UNDO, REDO, MODE, CLEAR};
     private static final KeyMapping[] OWN = {PAGES, BLOCKS, BAR, TOOLS, EXECUTE, CANCEL, UNDO, REDO, MODE, CLEAR};
 
@@ -39,11 +39,46 @@ final class Keys {
     private static final java.util.ArrayDeque<Boolean> STEPS = new java.util.ArrayDeque<>();
     /** What was asked of the works: to do what is drawn, or, false, to give up the one that is going on. */
     private static final java.util.ArrayDeque<Boolean> ORDERS = new java.util.ArrayDeque<>();
+    /** The mode key went down since the last tick; and whether one was sneaking then, or began to before it was over. */
+    private static boolean mode, sneaks;
 
     private Keys() {}
 
     private static KeyMapping reading(String name, int key) {
-        return new KeyMapping("key.runo." + name, READING, InputConstants.Type.KEYSYM, key, GROUP);
+        return new Own(name, KeyModifier.NONE, key);
+    }
+
+    /**
+     * A key of the open book. One without Shift, Ctrl or Alt works while those are held as well: whoever flies fast has the key to sprint down, and whoever sinks or sneaks the other
+     * one. The game would let it go by, as it does with everything that is not a key of its own.
+     */
+    private static final class Own extends KeyMapping {
+        Own(String name, KeyModifier with, int key) {
+            super("key.runo." + name, READING, with, InputConstants.Type.KEYSYM, key, GROUP);
+        }
+
+        @Override
+        public boolean isConflictContextAndModifierActive() {
+            return getKeyModifier() == KeyModifier.NONE ? getKeyConflictContext().isActive() : super.isConflictContextAndModifierActive();
+        }
+
+        @Override
+        public boolean isActiveAndMatches(InputConstants.Key key) {
+            return key != InputConstants.UNKNOWN && key.equals(getKey()) && isConflictContextAndModifierActive();
+        }
+    }
+
+    /** The keys that are down as a screen comes up. Each goes on saying so, as when writing, and until it is let go that is no wish to close what it has just opened. */
+    static final class Still {
+        private final java.util.List<KeyMapping> down = new java.util.ArrayList<>(java.util.Arrays.stream(ALL).filter(KeyMapping::isDown).toList());
+
+        boolean is(int key, int scan) {
+            return down.stream().anyMatch(k -> k.matches(key, scan));
+        }
+
+        void up(int key, int scan) {
+            down.removeIf(k -> k.matches(key, scan));
+        }
     }
 
     /**
@@ -94,9 +129,38 @@ final class Keys {
             ORDERS.add(!cancel);
             return;
         }
-        if (!UNDO.matches(key, scan) || (mods & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) == 0) return;
+        if (MODE.matches(key, scan)) {
+            boolean mine = sneaking();
+            sneaks |= mine;
+            while (MODE.consumeClick()) mine = true; // with something else held it may be the key of another
+            mode |= mine;
+            return;
+        }
+        if (Minecraft.getInstance().options.keyShift.matches(key, scan) && (mode || Modes.waits())) sneaks = true; // the two went down together, this one last
+        if (steps(key, scan, mods)) STEPS.add((mods & GLFW.GLFW_MOD_SHIFT) == 0);
+    }
+
+    /** As in any editor: then it is no press of the undo key alone. */
+    private static boolean steps(int key, int scan, int mods) {
+        if (!UNDO.matches(key, scan) || (mods & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) == 0) return false;
         while (UNDO.consumeClick()) { }
-        STEPS.add((mods & GLFW.GLFW_MOD_SHIFT) == 0);
+        return true;
+    }
+
+    /** A key that is still down says so again. Held with Ctrl it was one step, and with Shift as well one forward. */
+    static void repeated(int key, int scan, int mods) {
+        if (ClientBook.open() && Minecraft.getInstance().screen == null) steps(key, scan, mods);
+    }
+
+    /** A key was let go. Where another mod has something on the two together, the game tells only that one. */
+    static void released(int key, int scan) {
+        if (MODE.matches(key, scan)) MODE.setDown(false);
+    }
+
+    /** Whether one sneaks, or is about to: the finger is there before the body bends, and the body is still bent when the finger has just left. */
+    private static boolean sneaking() {
+        var mc = Minecraft.getInstance();
+        return mc.options.keyShift.isDown() || finger(mc.options.keyShift) || mc.player != null && mc.player.isShiftKeyDown();
     }
 
     private static boolean holds(KeyModifier what, int mods) {
@@ -117,8 +181,11 @@ final class Keys {
     /** Whether the finger is on the key to sprint. Where one press is enough to go on sprinting, the game says yes long after it was let go. */
     static boolean sprint() {
         var o = Minecraft.getInstance().options;
-        var k = o.keySprint;
-        if (!o.toggleSprint().get()) return k.isDown();
+        return o.toggleSprint().get() ? finger(o.keySprint) : o.keySprint.isDown();
+    }
+
+    /** What the window itself says of that key. */
+    private static boolean finger(KeyMapping k) {
         var key = k.getKey();
         long w = Minecraft.getInstance().getWindow().getWindow();
         return switch (key.getType()) {
@@ -140,6 +207,7 @@ final class Keys {
             held = true; // a key that closed a screen is still down
             STEPS.clear();
             ORDERS.clear();
+            mode = sneaks = false;
             Modes.forget();
             for (var k : ALL) while (k.consumeClick()) { }
             return;
@@ -166,8 +234,8 @@ final class Keys {
             Gesture.settle();
             Motion.did(Motion.Act.CLEAR);
         }
-        press = false;
-        while (MODE.consumeClick()) press = true;
-        Modes.tick(press, MODE.isDown(), mc.player.isShiftKeyDown());
+        while (MODE.consumeClick()) mode |= MODE.getKey().getType() == InputConstants.Type.MOUSE; // the keyboard was heard already, and now only says that the key is still down
+        Modes.tick(mode, MODE.isDown(), sneaks || (mode || Modes.waits()) && sneaking());
+        mode = sneaks = false;
     }
 }

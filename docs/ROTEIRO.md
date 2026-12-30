@@ -133,6 +133,7 @@ continuam as mesmas. O livro guarda doze, cinco já dentro dele e mais três pro
 Onde o caminho sobe um degrau, a cerca ou o muro sobe junto e não se parte. A tela mostra todos em miniatura, com a trilha simples em primeiro; os prontos (`Mold.examples`) só ocupam lugar no
 livro quando são usados ou pintados por cima. Pintar vale na hora, e o que está escolhido quando ela fecha é o que a trilha faz dali em diante: quem tem pilar vira ponte sozinho, a mina vira
 túnel, e quem não tem volta ao chão, a não ser que a pessoa já tenha mexido no modo. Abre-se por agachar + tecla de modo, pela última figura do leque da tecla de modo, ou pelo livro.
+Só para trocar, nem é preciso abri-la: com a Runa da Trilha na mão, a folha do `N` mostra no pé todos os moldes em miniatura (`Shelf`), e um clique escolhe o da próxima trilha, pela mesma regra.
 **Meio degrau:** a Ladeira, a Trilha no chão e a ponte têm um modo em meio degrau (`Steps`): laje onde o chão fica meio bloco mais alto e escada onde a laje não basta, para subir andando, sem pular. O material é o que foi escolhido, contanto que exista laje dele (o nome diz: `oak_planks`, `oak_slab`, `oak_stairs`, em qualquer mod); sem escolha, é o bloco onde a rampa começa, ou pedregulho se for terra. Lajes e escadas são pagas como qualquer bloco.
 **Cada peça no lugar dela** (`Paving`): laje e escada escolhidas para uma trilha, ponte ou túnel, em qualquer modo, não são sorteadas pelo chão. No plano vai bloco inteiro ou, se só há laje, laje deitada rente à terra; a laje faz o meio degrau; a
 escada só entra onde o caminho sobe, virada para a subida e com as quinas certas. Escolheu escada e nenhuma laje: não há meio degrau, e cada bloco de subida é uma escada. Escolheu laje e escada: laje na subida leve, escada na forte (mais de um bloco
@@ -147,7 +148,9 @@ terra. Quatro modos: garoa, chuva, tempestade e deslizamento, que faz um paredã
 **Encher e secar:** a Runa da Maré tem uma regra só: a água vem até a altura apontada. Num buraco ela sobe e para no ponto mais baixo da borda, nunca transborda, e uma luz marca onde escaparia;
 num lago ela desce até ali. A prévia aparece antes do clique. O balde é só emprestado (um basta), e cada bloco de água custa a energia de um bloco posto. Lago sem fim (mar, rio) é cercado antes de secar;
 o que foi construído dentro da água fica, e fica seco.
-**Escolher os blocos:** `N`, com o livro aberto no mundo, abre a lista de blocos do desenho, já na primeira linha que falta; `N` ou Esc volta na hora. O painel do canto diz primeiro o que
+**Escolher os blocos:** `N`, com o livro aberto no mundo, serve ao que está na mão. Havendo desenho, abre a lista de blocos dele, já na primeira linha que falta. Sem desenho, abre o que a runa da mão tem para escolher
+(mistura, plantas, moldes). Só sem nada disso vai direto à obra que espera bloco. `N` ou Esc volta na hora. Ao lado da folha saem tiras de papel (`Slips`), uma para o desenho, uma para a runa e uma para cada obra da fila,
+com o que falta em vermelho: um clique passa de uma à outra, também com a escolha de um bloco aberta, e trocar o bloco de uma não mexe nas outras. O painel do canto diz primeiro o que
 falta, e a tecla. Clicar numa linha abre a folha de escolha; o desenho todo troca aquele bloco pelo escolhido e a conta muda junto. Vem primeiro, em verde, o que a pessoa tem em quantidade
 bastante, somando mochila, baú ou rede e o próprio corte, e descontando o que as outras linhas vão gastar.
 O que fica enterrado aceita qualquer enchimento, mas nunca gasta o que falta para as partes que exigem aquele bloco. A folha mostra quais servem e quais a pessoa tem.

@@ -246,7 +246,11 @@ public final class ClientEvents {
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void key(InputEvent.Key e) {
             Keys.alone();
-            if (e.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS) Keys.pressed(e.getKey(), e.getScanCode(), e.getModifiers());
+            switch (e.getAction()) {
+                case org.lwjgl.glfw.GLFW.GLFW_PRESS -> Keys.pressed(e.getKey(), e.getScanCode(), e.getModifiers());
+                case org.lwjgl.glfw.GLFW.GLFW_RELEASE -> Keys.released(e.getKey(), e.getScanCode());
+                default -> Keys.repeated(e.getKey(), e.getScanCode(), e.getModifiers());
+            }
         }
 
         /** The server reckons the same for itself: see {@link runo.book.Wings}. */

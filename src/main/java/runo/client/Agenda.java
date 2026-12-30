@@ -33,6 +33,8 @@ final class Agenda {
 
     /** What is looked at: a work, {@link BookData#ALL} of them, or, for null, the drawing at hand. */
     @Nullable private static UUID at;
+    /** What is looked at is not even that, but the rune in the hand: the blocks it works with, or the molds of the trail. */
+    private static boolean tool;
     private static int scroll;
 
     private Agenda() {}
@@ -72,30 +74,54 @@ final class Agenda {
         return at;
     }
 
+    /** Whether there is a drawing at hand. */
+    static boolean drawn() {
+        return ClientBook.bills != null && ClientBook.bills.slot() >= 0;
+    }
+
+    /** Whether the rune in the hand has something of its own to choose. */
+    static boolean owns() {
+        var p = ClientBook.page();
+        return p != null && (p == Page.TRAIL || Gesture.mixes(p));
+    }
+
+    static boolean tool() {
+        return tool;
+    }
+
+    static void hand() {
+        look(null);
+        tool = true;
+    }
+
     static void look(@Nullable UUID to) {
+        tool = false;
         at = to;
         ClientBook.stores = null;
         Net.toServer(new ToServer.Task(ToServer.With.LOOK, to));
     }
 
-    /** The leaf was opened: at the drawing at hand, or else at the first work; asked for the {@code lacking} one, at the first that will lack something. */
-    static void open(boolean lacking) {
-        var b = ClientBook.bills;
-        boolean drawn = b != null && b.slot() >= 0;
-        UUID to = null;
-        if (lacking && !(drawn && b.lines().stream().anyMatch(l -> l.missing() > 0))) {
-            for (var t : ClientBook.queue.tasks()) if (t.kinds() > 0 && (to == null || t.aside() && !ClientBook.task(to).aside())) to = t.id();
-        }
-        if (to == null && !drawn && any()) to = ClientBook.queue.tasks().get(0).id();
+    /**
+     * The leaf was opened: at the drawing at hand, or else at the first work. Opened to change {@code blocks}, what the hand is busy with comes before any work: the drawing, or the rune, when it
+     * has blocks or molds of its own. Only with neither is it the first work that will lack something.
+     */
+    static void open(boolean blocks) {
         scroll = 0;
+        if (blocks && !drawn() && owns()) {
+            hand();
+            return;
+        }
+        UUID to = null;
+        if (blocks && !drawn()) for (var t : ClientBook.queue.tasks()) if (t.kinds() > 0 && (to == null || t.aside() && !ClientBook.task(to).aside())) to = t.id();
+        if (to == null && !drawn() && any()) to = ClientBook.queue.tasks().get(0).id();
         look(to);
     }
 
     /** A work that is over is no longer looked at. */
     static void keep() {
-        var b = ClientBook.bills;
-        boolean drawn = b != null && b.slot() >= 0;
-        if (at == null ? !drawn && any() : BookData.ALL.equals(at) ? !any() : ClientBook.task(at) == null) look(drawn || !any() ? null : ClientBook.queue.tasks().get(0).id());
+        boolean drawn = drawn();
+        if (tool && owns()) return;
+        if (tool || at == null ? !drawn && any() : BookData.ALL.equals(at) ? !any() : ClientBook.task(at) == null) look(drawn || !any() ? null : ClientBook.queue.tasks().get(0).id());
     }
 
     /** What the leaf beside has to tell, or null when there is nothing. */
@@ -155,7 +181,7 @@ final class Agenda {
             var r = all.get(i);
             int y = y0 + TOP + (i - scroll) * ROW;
             boolean here = r.task != null || ClientBook.bills != null && ClientBook.bills.slot() == r.draft, hot = here && over(on, i - scroll, mx, my) && mx < x + UP - 2;
-            boolean chosen = r.task == null ? here && at == null : r.task.id().equals(at);
+            boolean chosen = r.task == null ? here && at == null && !tool : r.task.id().equals(at);
             if (chosen || hot) g.fill(x - 3, y - 1, x + WIDE + 3, y + ROW - 2, chosen ? 0x50FFC94A : 0x30B5661A);
             if (r.task != null) task(on, g, r.task, i, x, y, mx, my, hot);
             else drawing(on, g, r.draft, here, x, y, mx, my);
@@ -187,15 +213,28 @@ final class Agenda {
         g.renderItem(icon(t), x - 1, y + 1);
         Choosing.tiny(g, String.valueOf(i + 1), x + 17, y + 13);
         int room = UP - 23;
-        boolean going = t == ClientBook.task(), stands = t.aside() || t.kept() || t.status() != Job.Status.WORKING.ordinal(), lacks = t.kinds() > 0 || t.tired();
-        Component says = going || stands ? Hud.stands(t) : t.undo() ? tr("screen.undo") : t.kinds() > 0 ? begins(tr("bill.missing", Hud.number(t.lacks()))) : t.tired() ? tr("status.no_energy") : tr("screen.queue.next");
-        Hud.fit(g, font, says, x + 20, y + 1, room, 0.8f, stands || lacks ? Reading.RUST : going ? 0xFFA86A10 : Reading.INK);
+        boolean going = t == ClientBook.task(), stands = stands(t), lacks = t.kinds() > 0 || t.tired();
+        Hud.fit(g, font, says(t), x + 20, y + 1, room, 0.8f, stands || lacks ? Reading.RUST : going ? 0xFFA86A10 : Reading.INK);
         takes(g, t, x + 20, y + 11, room, Reading.FAINT, Reading.RUST);
         if (t.done() > 0) {
             g.fill(x + 20, y + 20, x + 20 + room, y + 21, 0x40704A2C);
             g.fill(x + 20, y + 20, x + 20 + (int) ((long) room * t.done() / t.total()), y + 21, 0xFFC98A2A);
         }
         buttons(on, g, t, i, x, y, mx, my, hot);
+    }
+
+    private static boolean stands(ToClient.Task t) {
+        return t.aside() || t.kept() || t.status() != Job.Status.WORKING.ordinal();
+    }
+
+    /** How it goes, or what will be missing when its turn comes. */
+    static Component says(ToClient.Task t) {
+        if (t == ClientBook.task() || stands(t)) return Hud.stands(t);
+        return t.undo() ? tr("screen.undo") : t.kinds() > 0 ? begins(tr("bill.missing", Hud.number(t.lacks()))) : t.tired() ? tr("status.no_energy") : tr("screen.queue.next");
+    }
+
+    static Component name(ToClient.Task t) {
+        return t.undo() ? tr("screen.undo") : t.rune() < 0 ? tr("screen.tab.draft") : new ItemStack(ModRegistry.PAGES.get(Page.values()[t.rune()]).get()).getHoverName();
     }
 
     /** What it is going to take, at a glance: what is missing comes first. */
@@ -238,8 +277,7 @@ final class Agenda {
     /** All of it in words. */
     static List<Component> about(ToClient.Task t, int i) {
         var tip = new ArrayList<Component>();
-        var name = t.undo() ? tr("screen.undo") : t.rune() < 0 ? tr("screen.tab.draft") : new ItemStack(ModRegistry.PAGES.get(Page.values()[t.rune()]).get()).getHoverName();
-        tip.add(Component.literal(i + 1 + ". ").append(name));
+        tip.add(Component.literal(i + 1 + ". ").append(name(t)));
         tip.add(tr("bill.cuts", Words.number(t.cuts())).copy().append(", ").append(tr("bill.fills", Words.number(t.fills()))).withStyle(ChatFormatting.GRAY));
         if (t.moves() > 0) tip.add(tr("bill.moves", Words.number(t.moves())).copy().withStyle(ChatFormatting.GRAY));
         if (!ClientBook.free()) tip.add(tr("screen.energy").copy().append(": " + Words.number(t.energy())).withStyle(ChatFormatting.GRAY));

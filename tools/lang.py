@@ -221,6 +221,9 @@ w('runo.hud.mold', '%s: choose another', '%s: escolher outro')
 w('runo.hud.mold.plain', '%s: street, bridge, wall…', '%s: rua, ponte, muralha…')
 w('runo.said.mold', 'The trail now makes: %s', 'A trilha agora faz: %s')
 w('runo.said.mold.plain', 'The trail is a plain path again', 'A trilha voltou a ser um caminho simples')
+w('runo.said.tool', 'There is a tool in your hand. %s: back to the rune', 'Você está com uma ferramenta na mão. %s: voltar à runa')
+w('runo.said.aside', 'The rune is put away. 1-9 or the wheel: back to it', 'A runa está guardada. 1-9 ou a roda: voltar a ela')
+w('runo.said.empty', 'There is no rune in this place of the bar', 'Não há runa neste lugar da barra')
 w('runo.hud.no_tools', 'No tools in the book', 'Sem ferramentas no livro')
 w('runo.hud.creative', 'Creative', 'Criativo')
 w('runo.hud.open', '%s: open the book', '%s: abrir o livro')
@@ -326,7 +329,7 @@ for k, en, pt in [('owned', '%s with an owner', '%s com dono'), ('protected', '%
 for k, en, pt in [('street', 'Street with lamps', 'Rua com lampiões'), ('wood', 'Wooden bridge', 'Ponte de madeira'), ('stone', 'Stone bridge', 'Ponte de pedra'), ('covered', 'Covered bridge', 'Ponte coberta'), ('mine', 'Mine', 'Mina'), ('garden', 'Garden path', 'Trilha de jardim'), ('lane', 'Country lane', 'Estrada de sítio'), ('wall', 'Town wall', 'Muralha')]:
     w('runo.mold.' + k, en, pt)
 for k, en, pt in [
-    ('', 'Mold of the trail', 'Molde da trilha'), ('.mine', 'Choose a way', 'Escolha um caminho'), ('.open', 'Molds…', 'Moldes…'), ('.name', 'Name', 'Nome'), ('.new', 'Way %s', 'Caminho %s'),
+    ('', 'Mold of the trail', 'Molde da trilha'), ('.mine', 'Choose a way', 'Escolha um caminho'), ('.open', 'Paint or change…', 'Pintar ou mudar…'), ('.now', 'Trail: %s', 'Trilha: %s'), ('.next', 'The next trail is made like this', 'A próxima trilha sai assim'), ('.name', 'Name', 'Nome'), ('.new', 'Way %s', 'Caminho %s'),
     ('.none', 'A plain path is made of the blocks you pick. To have a street, a bridge or a wall:', 'O caminho simples é feito dos blocos que você escolhe. Para ter uma rua, uma ponte ou uma muralha:'),
     ('.step.1', 'Click one on the other leaf.', 'Clique em um na outra folha.'), ('.step.2', 'Paint over it here, if you like.', 'Pinte por cima dele aqui, se quiser.'), ('.step.3', 'Use it: the trail makes it from post to post.', 'Use: a trilha o repete de poste em poste.'),
     ('.use', 'Use this one', 'Usar este'), ('.use.plain', 'Use the plain path', 'Usar o caminho simples'),
@@ -357,7 +360,7 @@ for k, en, pt in [
     ('queue.cancel', 'Cancel all', 'Cancelar todas'), ('queue.put', 'To the queue', 'Pôr na fila'), ('queue.up', 'Do it before', 'Fazer antes'), ('queue.down', 'Do it after', 'Fazer depois'), ('queue.out', 'Take it out: it is a drawing again', 'Tirar da fila: volta a ser desenho'), ('queue.time', 'Time', 'Tempo'), ('draft.slot', 'Draft %s', 'Rascunho %s'), ('draft.empty', 'free', 'livre'), ('draft.here', 'here', 'aqui'),
     ('draft.away', '%s blocks away', 'a %s blocos'), ('draft.elsewhere', 'in another dimension', 'em outra dimensão'), ('execute', 'Do the work', 'Executar'), ('stop', 'Stop', 'Parar'), ('order', 'Craft what is missing', 'Fabricar o que falta'), ('erase', 'Erase', 'Apagar'), ('undo', 'Undo', 'Desfazer'), ('redo', 'Redo', 'Refazer'),
     ('bill.head', 'Need', 'Precisa'), ('bill.cut', 'Cut', 'Do corte'), ('bill.bag', 'Bag', 'Mochila'), ('bill.network', 'Network', 'Rede'), ('bill.chest', 'Chest', 'Baú'), ('energy', 'Energy', 'Energia'),
-    ('bill.change', 'Click a block to change it', 'Clique num bloco para trocar'), ('bill.green', 'Green: there is enough of it', 'Em verde: tem o bastante'),
+    ('bill.change', 'Click a block to change it', 'Clique num bloco para trocar'), ('slip', 'Click: see and change its blocks', 'Clique: ver e trocar os blocos'), ('bill.green', 'Green: there is enough of it', 'Em verde: tem o bastante'),
     ('choose.any', 'Any of these will do', 'Qualquer um serve'), ('choose.enough', '%s to spare: enough', 'Sobram %s: dá para tudo'), ('choose.some', 'You have %s of the %s it takes', 'Você tem %s dos %s que precisa'), ('choose.have', 'You have %s', 'Você tem %s'), ('choose.none_of', 'You have none', 'Você não tem'),
     ('choose', 'Change %s', 'Trocar %s'), ('choose.search', 'Search', 'Buscar'), ('choose.none', 'Nothing by that name', 'Nada com esse nome'), ('choose.back', '‹ Back', '‹ Voltar'),
     ('family', 'The family goes along', 'A família vai junto'), ('family.on', 'Click and they change together', 'Clique e elas trocam junto'), ('family.off', 'Click to change only %s', 'Clique para trocar só %s'), ('family.stays', '%s stays as it is', '%s fica como está'), ('family.stay', '%s others stay as they are', 'Outras %s ficam como estão'),
@@ -749,10 +752,10 @@ GUIDE = [
         t('{blocks} opens the list of blocks of the drawing, with what is missing first. Click one and choose another. The whole drawing changes, and {undo} brings it back.', '{blocks} abre a lista de blocos do desenho, com o que falta primeiro. Clique num deles e escolha outro. O desenho inteiro muda, e {undo} volta atrás.'),
         t('The stairs, the slab, the fence and the other shapes of that material go along, each turned as it was. Point at a block, and the strip already shows what they become. One click on the strip, and only that block changes.', 'A escada, a laje, a cerca e as outras peças desse material vão junto, cada uma virada como estava. Aponte para um bloco, e a faixa já mostra o que elas viram. Um clique na faixa, e só aquele bloco troca.'),
         t('In green is what you have enough of, in the bag, in your base or from the cut itself.', 'Em verde fica o que você tem de sobra, na mochila, na base ou no próprio corte.'),
-        t('If a block runs out in the middle of a work, change it here too, and the work goes on.', 'Se um bloco acabar no meio de uma obra, troque por aqui também, e ela continua.')]),
+        t('If a block runs out in the middle of a work, change it here too, and the work goes on. The slips beside the leaf lead from one thing to another: the drawing, the rune in your hand and each work.', 'Se um bloco acabar no meio de uma obra, troque por aqui também, e ela continua. As tiras ao lado da folha levam de uma coisa à outra: o desenho, a runa da mão e cada obra.')]),
     ('molds', 'rune_trail', None, 'Road molds', 'Moldes de estrada', [
         t('A mold says how your road is made: floor, kerb, rail, lamp, roof. The Trail repeats it from post to post, on the ground, over it or through it.', 'O molde diz como é a sua estrada: piso, guia, grade, lampião, telhado. A Trilha repete ele de poste em poste, no chão, por cima ou por dentro.'),
-        s('Choose the Rune of the Trail and press {sneak} + {mode}. The molds open.', 'Escolha a Runa da Trilha e aperte {sneak} + {mode}. Os moldes abrem.'),
+        s('Choose the Rune of the Trail and press {sneak} + {mode}: the molds open. Only to change it, {blocks} shows them all as well, and one click will do.', 'Escolha a Runa da Trilha e aperte {sneak} + {mode}: os moldes abrem. Só para trocar, o {blocks} também mostra todos, e basta um clique.'),
         s('On the right leaf, click a model that is ready, such as the street with lamps, and then Use this one.', 'Na folha direita, clique num que já vem pronto, como a rua com lampiões, e depois em Usar este.'),
         s('Each click of the {use} on the land sets a post; click the last one again, and {execute} makes the road. A mold with pillars makes a bridge by itself. The first model goes back to the plain path.', 'Cada clique do {use} no chão finca um poste; clique de novo no último, e {execute} faz a estrada. Molde com pilar vira ponte sozinho. O primeiro da lista volta ao caminho simples.'),
         h('To make your own', 'Para fazer o seu'),

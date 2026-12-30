@@ -230,14 +230,24 @@ final class Modes {
         Chime.note(1 + i % 8, 0.5f);
     }
 
+    /** Whether the key is down and nothing came of it yet: it may still be a tap, the fan, or what it does with the sneak key. */
+    static boolean waits() {
+        return down && !open && !sneaking;
+    }
+
     /** Once a tick. {@code pressed}: the key went down since the last one, even if it is already up again. */
     static void tick(boolean pressed, boolean held, boolean sneak) {
         outBefore = out;
         var p = ClientBook.page();
         if (pressed && !down) {
             down = true;
-            sneaking = sneak;
+            sneaking = false;
             since = net.minecraft.Util.getMillis();
+        }
+        if (waits() && sneak) { // there is no fan to wait for: it is done as the key goes down
+            sneaking = true;
+            Gesture.mode(true);
+            Motion.did(Motion.Act.MODE);
         }
         if (open && (p != of || !ClientBook.open())) close(false);
         else if (down && held && !open && !sneaking && !Gesture.handling() && net.minecraft.Util.getMillis() - since >= HOLD && (of(p).size() > 1 || Lines.strung(p))) {
@@ -254,11 +264,11 @@ final class Modes {
         }
         if (down && !held) {
             if (open && (drawn > 2 && net.minecraft.Util.getMillis() - opened > SEEN || lit() != first)) close(true);
-            else {
+            else if (!sneaking) {
                 if (open) Lines.same();
                 open = false;
                 extra = -1;
-                Gesture.mode(sneaking);
+                Gesture.mode(false);
                 Motion.did(Motion.Act.MODE);
             }
             down = false;

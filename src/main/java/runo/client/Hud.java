@@ -356,7 +356,7 @@ final class Hud {
             c = Component.translatable("runo.mode.compass." + Gesture.shape);
             if (Lines.mix() > 0) c = c.copy().append("  ").append(Component.translatable("runo.mode.moss.4").withStyle(ChatFormatting.GREEN));
         }
-        else if (p == Page.TRAIL) c = Component.translatable("runo.mode.trail." + Gesture.way).append(Lines.mix() == 0 ? Component.empty() : Component.literal("  ").append(Component.translatable("runo.mode.moss.4")).withStyle(ChatFormatting.GREEN)).append(Component.literal("  ").append(ClientBook.mold() == null ? Component.translatable("runo.screen.molds.without") : MoldScreen.called(ClientBook.mold())).withStyle(ClientBook.mold() == null ? ChatFormatting.GRAY : ChatFormatting.GOLD));
+        else if (p == Page.TRAIL) c = Component.translatable("runo.mode.trail." + Gesture.way).append(Lines.mix() == 0 ? Component.empty() : Component.literal("  ").append(Component.translatable("runo.mode.moss.4")).withStyle(ChatFormatting.GREEN)).append(Component.literal("  ").append(ClientBook.mold() == null ? Component.translatable("runo.screen.molds.without") : Molds.called(ClientBook.mold())).withStyle(ClientBook.mold() == null ? ChatFormatting.GRAY : ChatFormatting.GOLD));
         else if (p == Page.SLOPE && Gesture.ramp > 0) c = Component.translatable("runo.mode.slope.1");
         else if (p == Page.SEED) c = Component.translatable("runo.mode.seed." + Gesture.sown);
         else if (p == Page.RAIN) c = Component.translatable("runo.mode.rain." + Gesture.rain);

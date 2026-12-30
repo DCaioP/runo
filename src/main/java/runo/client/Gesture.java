@@ -3,6 +3,7 @@ package runo.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,6 +29,7 @@ import runo.core.Terrain;
 import runo.core.Tide;
 import runo.core.View;
 import runo.net.Net;
+import runo.net.ToClient;
 import runo.net.ToServer;
 
 import java.util.EnumMap;
@@ -783,10 +785,11 @@ final class Gesture {
     /** A tap of the mode key. */
     static void mode(boolean sneak) {
         var p = ClientBook.page();
-        if ((p == Page.MOSS || p == Page.SEED) && sneak) BookScreen.choose();
-        else if (p == Page.TRAIL && sneak) MoldScreen.open();
+        if (ClientBook.rune() == Page.TRAIL && sneak) MoldScreen.open(); // also from under a tool, or a block of one's own
+        else if (p == null) ClientBook.say(ClientBook.wields() ? Component.translatable("runo.said.tool", Words.key(Keys.TOOLS)) : Component.translatable(ClientBook.rune() == null ? "runo.said.empty" : "runo.said.aside"), ToClient.Tone.BAD);
+        else if ((p == Page.MOSS || p == Page.SEED) && sneak) BookScreen.choose();
         else if (p == Page.PLATE && sneak) mirror = !mirror;
-        else if (p != null) {
+        else {
             Lines.aim();
             Modes.step(p, sneak ? -1 : 1);
         }

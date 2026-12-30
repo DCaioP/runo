@@ -4,6 +4,17 @@
 
 The file has to be changed on the server and on every client at the same time.
 
+- The keys of the open book work while the key to sneak or the key to sprint is held. With Ctrl or Shift down, whichever they are on, the game let most of them go by: the mode key with the sneak key opened the molds of the
+  Trail, or the blocks of the Moss, only when it went down a hair before the other one, and whoever flew fast had no fan and no list of blocks. Now it opens as the key goes down, in any order of the two fingers, on foot or
+  flying, with a line in the hand, and right after another screen.
+- A key that is still held no longer closes the screen it has just opened.
+- The mode key says why nothing happens where there is no rune to do it: a tool is in the hand, the rune is put away, or its place in the bar is empty.
+- The molds of the Trail are also on the leaf of the blocks. With its rune in the hand, the key of the blocks shows them all as small models at the foot of the leaf, whether a block is missing or not: one click, and the next
+  trail is made like that. The one in use is marked, a trail that is still being marked follows it, and what is drawn already stays as it is. The words under them open the leaf where they are painted.
+- The key of the blocks is for what is in the hand. While a work waited for a block, it always led there, and the blocks of anything else that was being made could not be changed. Now it opens on the drawing at hand,
+  whether it lacks something or not; with nothing drawn, on what the rune in the hand has to choose: the mix, the plants, the molds. Only with neither does it lead straight to the work that waits.
+- Slips of paper stick out of the book beside that leaf, one for each thing there is to change: the drawing, the rune in the hand, and every work of the queue, with what it lacks in red. They are also there while a block is
+  being chosen, and one click goes from one to the other, without a change to any of them.
 - Lines have points that can be taken again. A trail, a river, and the lines and walls of the Compass stay alive after they are drawn, until the work is ordered: aim at a point and it lights up; hold the button and drag it,
   also while flying, and the line is drawn again through where it is; turn the wheel over it and it goes up or down. A line passes through the air, and a trail takes its land along, as an embankment or a cut.
   While a line is in the hand, a click on the line itself puts one more point there and the left button takes away the one that is lit. A click on a point of a drawn line takes that line into the hand again.
