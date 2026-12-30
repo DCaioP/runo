@@ -74,6 +74,20 @@ final class WieldScene {
         return gone() ? when[1] - when[0] : 9999;
     }
 
+    /**
+     * The same, until two readings in a row agree. The game counts its own ticks and the server its own, so that on a busy machine one reading may be a tick
+     * too short or too long; what is really slower is slower every time.
+     */
+    private static long steady(Block b) {
+        long last = breaks(b);
+        for (int i = 0; i < 4; i++) {
+            long now = breaks(b);
+            if (now == last) return now;
+            last = now;
+        }
+        return last;
+    }
+
     private static void open(boolean open) {
         if (data().open != open) tap(code("key.runo.book"));
         until(20, () -> data().open == open && runo.client.ClientBook.open() == open);
@@ -196,17 +210,17 @@ final class WieldScene {
                 tap(key);
                 tap(GLFW.GLFW_KEY_2 + i);
                 rest(8);
-                book[i] = breaks(blocks[i]);
+                book[i] = steady(blocks[i]);
                 tap(GLFW.GLFW_KEY_1);
                 rest(8);
-                any[i] = breaks(blocks[i]);
+                any[i] = steady(blocks[i]);
                 tap(key);
                 rest(4);
             }
             open(false);
             for (int i = 0; i < 3; i++) {
                 hand(tools[i].copy());
-                hand[i] = breaks(blocks[i]);
+                hand[i] = steady(blocks[i]);
             }
             hand(ItemStack.EMPTY);
             long bare = breaks(Blocks.STONE);
