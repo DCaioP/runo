@@ -158,6 +158,11 @@ O que fica enterrado aceita qualquer enchimento, mas nunca gasta o que falta par
 Uma faixa na folha mostra essas peças e quantas são; com o ponteiro sobre um bloco oferecido, cada uma já aparece como vai ficar, antes do clique. O bloco clicado troca exatamente como foi pedido. Nas outras, o que
 o material novo não tem vira o parente mais próximo (cerca vira muro, muro vira cerca, madeira vira tronco) ou fica como está, e a faixa diz. Um clique na faixa, e só o bloco clicado troca. Pedir outra forma
 (terra no lugar da escada) é só daquele bloco. Quem é da família de quem sai das receitas, dos nomes e das etiquetas do jogo, então vale para os blocos de outros mods.
+**Deixar de fora:** o primeiro da lista de troca não é um bloco: é nenhum. Um clique, e aquele bloco sai do desenho ou da obra: não é cortado, não é posto e não é cobrado, e **o lugar fica como está hoje no mundo**
+(chão continua chão, ar continua ar; nunca abre buraco). Sai só o bloco clicado: a família fica, e a faixa diz isso com o ponteiro ali. O que se apoiava nele (lanterna pendurada, tapete, porta, muda, areia, cascalho) e
+ficaria sem apoio sai junto, e a folha diz quantos antes do clique; o que ainda tem onde ficar, porque ali já há chão, fica. Cerca e muro se religam como se ele não existisse, e a folhagem de um tronco que saiu passa a ser
+das que não murcham. Uma obra que parou por falta daquele bloco segue sozinha. O que ficou de fora aparece na outra folha, com nome e quantos, e um clique traz de volta; volta só o que tem onde se apoiar. `Z` desfaz num passo.
+Uma linha pega de novo e movida continua sem ele. Vale onde a troca vale: no desenho e nas obras do livro, não nas que já foram entregues ao Monólito. O enchimento que ninguém vê não se deixa de fora: qualquer coisa serve ali.
 
 **Fila de obras:** `X` sempre põe em execução. Parado, o livro começa; trabalhando, o desenho novo entra no fim da fila (até 8, `works` na configuração do servidor). O livro faz uma por vez, na
 ordem. `X` sem nada desenhado não para nada: diz quantas há e qual tecla cancela. `N` mostra a fila: cada obra com o que VAI gastar de blocos, energia e tempo, já descontado o que as de antes

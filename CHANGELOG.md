@@ -36,6 +36,11 @@ The file has to be changed on the server and on every client at the same time.
   and its corner, in one step of undo. A strip on the leaf shows those pieces and how many there are, and with the pointer over a block on offer each of them is already what it would become, before any click.
   What the new material has not got becomes the nearest thing (a fence of wood is a wall of stone, and back) or stays as it is, and the strip says so. One click on the strip, and only that one block changes, as before.
   Which blocks belong together is found out from recipes, names and tags, so it also holds for those of other mods.
+- A block of what is drawn can be left out. On the leaf where it is changed for another, the first on the list is Leave it out: one click, and it is neither put nor asked for, and the place stays as the land has it, so
+  that no hole is opened. It holds for the drawing and for the works of the queue: one that stood still for want of that block goes on by itself without it. Only the block that was clicked goes, and its family stays.
+  What would have nothing to hold it without that block, such as a lantern that hung from it, a carpet, a door or sand, goes too, and the leaf says how many before the click; what still has the land under it stays.
+  What is out is told on the other leaf, by name and number, and one click there lets it in again. Undo takes it back in one step, and a line that is moved afterwards is still without it.
+- Sand and gravel that would have nothing under them once they are put are no longer let fall: they are not put and not charged, and the book says so at the end, as it does with anything else that has nothing to stand on.
 - Fences, walls and panes that change hold on to each other as they will once they are built, and a gate between walls hangs lower.
 - A Trail over the ground no longer fills a lake with earth. Where the water is too deep to stand in, from two blocks on, that stretch is a bridge by itself: a floor one block over the water, on piers. Shallow
   water is still a ford. It is the same for the molds, which get piers if they have none, and for half steps; and what would fall, as gravel does, gets something under it in a mold, and is left out of the plain floor.

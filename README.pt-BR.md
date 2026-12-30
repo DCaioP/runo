@@ -45,7 +45,7 @@ Fortuna, Toque Suave e durabilidade. Vale também quão boa ela é: netherita co
 
 **Dois rascunhos ao mesmo tempo,** guardados até você querer. Desenhar a menos de 128 blocos de um rascunho continua ele. `N` abre
 a lista de blocos do desenho, com o que falta primeiro: qualquer um pode ser trocado por outro que você tenha, e o desenho muda junto.
-A escada, a laje e a cerca do mesmo material vão junto, cada uma virada como estava.
+A escada, a laje e a cerca do mesmo material vão junto, cada uma virada como estava. Um bloco que não faz falta pode ficar de fora: ele não é cobrado, e a terra ali fica como está.
 
 **Uma fila de obras.** Desenhe a próxima coisa enquanto o livro trabalha e aperte `X`: ela espera a vez. A mesma lista mostra o que cada obra vai gastar, e
 todas juntas, e ali você muda a ordem ou tira uma. Nada é pago antes da vez.
