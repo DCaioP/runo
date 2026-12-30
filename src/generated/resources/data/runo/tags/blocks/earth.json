@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "#runo:topsoil",
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:nylium",
+    "#forge:gravel",
+    "minecraft:clay",
+    "minecraft:mud",
+    "minecraft:soul_sand",
+    "minecraft:soul_soil",
+    "minecraft:sculk"
+  ]
+}

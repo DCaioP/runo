@@ -26,7 +26,7 @@ public final class Terrain {
 
     private Terrain() {}
 
-    private static TagKey<Block> tag(String name) {
+    static TagKey<Block> tag(String name) {
         return TagKey.create(Registries.BLOCK, Runo.id(name));
     }
 

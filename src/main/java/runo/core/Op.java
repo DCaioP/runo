@@ -33,10 +33,11 @@ import java.util.List;
  * @param only   paint nothing but this kind of block; for the moss
  * @param mold   how the trail is made, when somebody said how; {@code radius} is then how much wider it is than that, to each side
  * @param line   how it goes from point to point, for what is drawn along a line
+ * @param mask   what the moss leaves alone, and which block becomes which
  */
 public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt,
                  @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path, @Nullable BlockState only,
-                 @Nullable Mold mold, Line line) {
+                 @Nullable Mold mold, Line line, Mask mask) {
     public enum Type { PLAIN, WIND, SLOPE, SPROUT, WELL, MOSS, RIVER, MOUNTAIN, PEBBLE, COMPASS, TRAIL, SEED, RAIN, TIDE }
 
     /** What the plain does: brings all to one height, or to the nearest of many, so many blocks apart; or to one height, but only what is over it, or only what is under it. */
@@ -63,6 +64,11 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         palette = List.copyOf(palette.subList(0, Math.min(palette.size(), Mix.MOST)));
         path = List.copyOf(path.subList(0, Math.min(path.size(), MAX_PATH)));
         if (type != Type.TRAIL || mold != null && mold.isEmpty()) mold = null;
+        if (type != Type.MOSS || erase) mask = Mask.NONE;
+    }
+
+    public Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt, @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path, @Nullable BlockState only, @Nullable Mold mold, Line line) {
+        this(type, a, b, face, amount, radius, mode, alt, selection, palette, erase, path, only, mold, line, Mask.NONE);
     }
 
     public Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, int radius, int mode, boolean alt, @Nullable BoundingBox selection, List<BlockState> palette, boolean erase, List<BlockPos> path, @Nullable BlockState only, @Nullable Mold mold) {
@@ -100,13 +106,19 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         buf.writeVarInt(only == null ? -1 : Block.getId(only));
         buf.writeNullable(mold, (f, m) -> m.write(f));
         buf.writeVarInt(line.style()).writeVarInt(line.held()).writeVarInt(line.mix()).writeVarInt(line.split());
+        mask.write(buf);
     }
 
     public static Op read(FriendlyByteBuf buf) {
         return new Op(buf.readEnum(Type.class), buf.readBlockPos(), buf.readBlockPos(), buf.readEnum(Direction.class),
                 buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), readBox(buf),
                 buf.readCollection(n -> new ArrayList<>(Math.min(n, Mix.MOST)), f -> Block.stateById(f.readVarInt())), buf.readBoolean(),
-                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PATH)), FriendlyByteBuf::readBlockPos), readKind(buf), buf.readNullable(Mold::read), new Line(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+                buf.readCollection(n -> new ArrayList<>(Math.min(n, MAX_PATH)), FriendlyByteBuf::readBlockPos), readKind(buf), buf.readNullable(Mold::read), new Line(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()), Mask.read(buf));
+    }
+
+    /** The same stroke of the moss, where that one says. */
+    public Op with(Mask m) {
+        return new Op(type, a, b, face, amount, radius, mode, alt, selection, palette, erase, path, only, mold, line, m);
     }
 
     @Nullable
@@ -273,13 +285,18 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     }
 
     public BlockMap apply(View v) {
+        return apply(v, null);
+    }
+
+    /** With {@code spared}, also what the moss has under it and leaves as it is. */
+    public BlockMap apply(View v, @Nullable LongOpenHashSet spared) {
         var out = new BlockMap();
         if (erase) {
             rub(v, out);
             return out;
         }
         switch (type) {
-            case MOSS -> paint(v, out);
+            case MOSS -> paint(v, out, new Coat(v, mask, spared));
             case SPROUT, WELL -> pull(v, out);
             case RIVER -> river(v, out);
             case PEBBLE -> sculpt(v, out);
@@ -612,10 +629,17 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     // ---- moss
 
-    private void paint(View v, BlockMap out) {
-        if (palette.isEmpty()) return;
+    /** Whether it draws what the other one does: in an area that is marked, the moss does the same from wherever it is begun. */
+    public boolean same(@Nullable Op o) {
+        if (equals(o)) return true;
+        if (o == null || type != Type.MOSS || o.type != type || mode == FADE || selection == null || !selection.equals(o.selection) || !selection.isInside(a) || !selection.isInside(o.a)) return false;
+        return new Op(type, o.a, mode == BY_HEIGHT ? new BlockPos(o.b.getX(), b.getY(), o.b.getZ()) : o.b, o.face, amount, o.radius, mode, alt, selection, palette, erase, path, only, mold, line, mask).equals(o);
+    }
+
+    private void paint(View v, BlockMap out, Coat coat) {
+        if (palette.isEmpty() && !mask.pairs().on()) return;
         if (mode == FADE) {
-            fade(v, out);
+            fade(v, out, coat);
             return;
         }
         boolean sel = selection != null && selection.isInside(a);
@@ -629,9 +653,11 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                 for (int y = Math.max(r.minY(), v.minY()); y <= Math.min(r.maxY(), v.maxY()); y++) {
                     if (!sel && !inBall(a, x, y, z)) continue;
                     var s = v.get(x, y, z);
-                    if (!Terrain.isGround(s) || only != null && s.getBlock() != only.getBlock() || !exposed(v, x, y, z)) continue;
-                    var pick = mode == BY_HEIGHT || mode == BY_SLOPE ? palette.get(band(x, y, z, land != null && y < land.old[i] ? 90 : steep)) : mixed(palette, x, y, z);
-                    if (s != pick) out.put(x, y, z, pick, false);
+                    if (!coat.sees(s) || only != null && s.getBlock() != only.getBlock() || !exposed(v, x, y, z) || !coat.takes(x, y, z)) continue;
+                    var pick = coat.own(x, y, z);
+                    if (pick == null && palette.isEmpty()) continue;
+                    if (pick == null) pick = mode == BY_HEIGHT || mode == BY_SLOPE ? palette.get(band(x, y, z, land != null && y < land.old[i] ? 90 : steep)) : mixed(palette, x, y, z);
+                    coat.put(v, out, x, y, z, pick);
                 }
             }
     }
@@ -640,7 +666,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
      * From the first block of the mix to the last, on the way from one place to the other: what is as near to it as the brush is wide, or all that is marked.
      * On the land it goes by columns, over bumps and down cliffs; and where it climbs more than it goes ahead, as up a wall, by what is near.
      */
-    private void fade(View v, BlockMap out) {
+    private void fade(View v, BlockMap out, Coat coat) {
         double dx = b.getX() - a.getX(), dy = b.getY() - a.getY(), dz = b.getZ() - a.getZ(), all = dx * dx + dy * dy + dz * dz, wide = radius + 0.5;
         if (all == 0) return;
         boolean sel = selection != null && selection.isInside(a), wall = Math.abs(dy) > Math.hypot(dx, dz);
@@ -653,7 +679,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                     for (int y = Math.max(r.minY(), v.minY()); y <= Math.min(r.maxY(), v.maxY()); y++) {
                         double t = Mth.clamp(((x - a.getX()) * dx + (y - a.getY()) * dy + (z - a.getZ()) * dz) / all, 0, 1);
                         if (!sel && Curve.far(new double[]{x, y, z}, new double[]{a.getX() + t * dx, a.getY() + t * dy, a.getZ() + t * dz}) > wide) continue;
-                        if (Terrain.isGround(v.get(x, y, z)) && exposed(v, x, y, z)) shade(v, out, t, x, y, z);
+                        if (coat.sees(v.get(x, y, z)) && exposed(v, x, y, z)) shade(v, out, coat, t, x, y, z);
                     }
                     continue;
                 }
@@ -662,13 +688,14 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                 int y = Terrain.surface(v, x, z, (int) Math.round(a.getY() + near * dy));
                 if (y == Terrain.NONE) continue;
                 for (; y >= r.minY() && Terrain.isGround(v.get(x, y, z)) && exposed(v, x, y, z); y--)
-                    shade(v, out, Mth.clamp(((x - a.getX()) * dx + (y - a.getY()) * dy + (z - a.getZ()) * dz) / all, 0, 1), x, y, z);
+                    shade(v, out, coat, Mth.clamp(((x - a.getX()) * dx + (y - a.getY()) * dy + (z - a.getZ()) * dz) / all, 0, 1), x, y, z);
             }
     }
 
-    private void shade(View v, BlockMap out, double part, int x, int y, int z) {
-        var pick = Blend.pick(palette, part, amount, x, y, z);
-        if (v.get(x, y, z) != pick) out.put(x, y, z, pick, false);
+    private void shade(View v, BlockMap out, Coat coat, double part, int x, int y, int z) {
+        if (!coat.takes(x, y, z)) return;
+        var own = coat.own(x, y, z);
+        if (own != null || !palette.isEmpty()) coat.put(v, out, x, y, z, own != null ? own : Blend.pick(palette, part, amount, x, y, z));
     }
 
     /** In degrees, over a few blocks: a step of one is no cliff. */
@@ -755,7 +782,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         return line.mix() == 0 ? mixed(of, x, y, z) : Blend.pick(of, loops() && !isSheet() ? 1 - Math.abs(2 * part - 1) : part, line.mix(), x, y, z);
     }
 
-    private static boolean exposed(View v, int x, int y, int z) {
+    public static boolean exposed(View v, int x, int y, int z) {
         for (var d : Direction.values()) if (!v.get(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ()).canOcclude()) return true;
         return false;
     }

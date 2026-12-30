@@ -186,6 +186,14 @@ public final class Family {
         return there != null && p.kind.near().stream().anyMatch(there::containsKey);
     }
 
+    /** That piece, of what another block is of: the stairs of oak, for bricks, are those of bricks. Null where there are none, and for what is no piece at all. */
+    @Nullable
+    public Block shaped(Block piece, Block of) {
+        Place p = places.get(piece), o = places.get(of);
+        if (p == null) return null;
+        return o != null && o.kind == p.kind ? of : with(piece, new Change(p.of, o == null ? of : root(of)));
+    }
+
     /** The one that is called the same but for the material: a barn door of oak and one of spruce. */
     @Nullable
     private Block twin(Block piece, Place p, Block of) {
