@@ -349,28 +349,28 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             }
             p.in[i] = true;
         }
-        var of = type == Type.SLOPE && mode == STEPS ? stepped(v) : null;
+        var of = type == Type.SLOPE && mode == STEPS ? paving(stuff(v), true) : null;
         if (of != null) {
-            tread(v, out, p, p.now.clone(), p.in, of, null);
+            tread(v, out, p, p.now.clone(), p.in, of, null, null);
             return;
         }
         settle(v, out, p, type == Type.MOUNTAIN && mode != DUNE);
     }
 
-    /** The material of what goes in half steps: of what was chosen all that has slabs, or cobblestone if nothing was. Null when it cannot. */
+    /** How it is paved with those, in half steps or with a slab or stairs among them. Null when it is of whole blocks alone. */
     @Nullable
-    public List<Steps> stepped(View v) {
-        var of = stuff(v).stream().map(Steps::of).filter(java.util.Objects::nonNull).toList();
-        return !of.isEmpty() ? of : palette.isEmpty() ? List.of(Steps.of(Blocks.COBBLESTONE.defaultBlockState())) : null;
+    private Paving paving(List<BlockState> of, boolean stepped) {
+        var p = Paving.of(of, stepped, line.mix() > 0);
+        return p == null && stepped && palette.isEmpty() ? Paving.of(List.of(Blocks.COBBLESTONE.defaultBlockState()), true, false) : p;
     }
 
     /**
      * Brings the land to those heights and paves it: whole blocks, slabs where it is half a block higher, and stairs where a slab is not enough.
      *
-     * @param part how far along the way each column is, from 0 to 1
+     * @param part how far along the way each column is, from 0 to 1; and {@code way} where it goes there
      */
-    private void tread(View v, BlockMap out, Patch p, double[] high, boolean[] on, List<Steps> of, @Nullable double[] part) {
-        var f = new Steps.Floor(high, on, p.w);
+    private void tread(View v, BlockMap out, Patch p, double[] high, boolean[] on, Paving of, @Nullable double[] part, @Nullable Direction[] way) {
+        var f = new Steps.Floor(high, on, p.w, of.halves(), of.steep(), way);
         for (int i = 0; i < high.length; i++) if (on[i]) p.now[i] = f.ground(i);
         settle(v, out, p, false);
         for (int i = 0; i < high.length; i++) {
@@ -383,17 +383,30 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                 var g = v.get(x, low, z);
                 long k = BlockPos.asLong(x, low, z);
                 if (Terrain.isGround(g) && Block.isShapeFullBlock(g.getCollisionShape(v.level, BlockPos.of(k)))) out.remove(k);
-                else if (out.get(k) == null) out.put(k, pick(of, at, x, low, z).whole(), false);
+                else if (out.get(k) == null) out.put(k, pick(of.under(), at, x, low, z), false);
                 else out.put(k, Terrain.under(out.get(k)), false);
             }
-            for (int r = f.before[i] + 1; r < y; r++) out.put(x, r, z, pick(of, at, x, r, z).whole(), false);
+            for (int r = f.before[i] + 1; r < y; r++) out.put(x, r, z, pick(of.under(), at, x, r, z), false);
             piece(out, of, at, f, i, x, y, z);
         }
+        turn(v, out, p, f);
     }
 
-    private void piece(BlockMap out, List<Steps> of, double part, Steps.Floor f, int i, int x, int y, int z) {
-        var s = pick(of, part, x, y, z);
-        out.put(x, y, z, f.half[i] ? s.slab() : f.rise[i] != null ? s.rising(f.rise[i]) : s.whole(), false);
+    /** What one walks on, in the topmost place of a column. */
+    private void piece(BlockMap out, Paving of, double part, Steps.Floor f, int i, int x, int y, int z) {
+        var up = f.rise[i];
+        out.put(x, y, z, f.half[i] ? pick(of.half(), part, x, y, z) : up == null ? pick(of.level(), part, x, y, z)
+                : of.stairs().isEmpty() ? pick(of.under(), part, x, y, z) : pick(of.stairs(), part, x, y, z).setValue(net.minecraft.world.level.block.StairBlock.FACING, up), false);
+    }
+
+    /** Stairs beside others turn a corner, as they will once they are there. */
+    private static void turn(View v, BlockMap out, Patch p, Steps.Floor f) {
+        var stairs = new it.unimi.dsi.fastutil.longs.LongArrayList();
+        for (int i = 0; i < f.rise.length; i++) if (f.rise[i] != null) stairs.add(BlockPos.asLong(p.x(i), f.at[i], p.z(i)));
+        if (!stairs.isEmpty()) Joints.fit(v.level, q -> {
+            var s = out.get(q.asLong());
+            return s != null ? s : v.get(q);
+        }, out, stairs);
     }
 
     /** What the mountain adds at a place, counted from its middle. */
@@ -1146,10 +1159,12 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         if (mode == TUNNEL) {
             var top = new int[l.far.length];
             for (int i = 0; i < top.length; i++) top[i] = vault(l.far[i], radius);
-            tunnel(v, out, p, l.high, top, stuff(v), !palette.isEmpty(), l.parts());
+            var of = palette.isEmpty() ? null : paving(stuff(v), false);
+            tunnel(v, out, p, l.high, top, of == null ? stuff(v) : of.under(), !palette.isEmpty(), l.parts());
+            if (of != null) floor(v, out, p, l, of);
             return;
         }
-        var steps = mode == STEPPED_GROUND ? stepped(v) : null;
+        var steps = mode == STEPPED_GROUND || !palette.isEmpty() ? paving(stuff(v), mode == STEPPED_GROUND) : null;
         boolean earth = steps == null && palette.isEmpty();
         var off = new double[l.far.length];
         for (int i = 0; i < off.length; i++) off[i] = l.far[i] - (earth ? worn(p.x(i), p.z(i)) : edge());
@@ -1163,13 +1178,13 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                 on[i] = false;
                 continue;
             }
-            double h = steps != null ? Math.floor(l.high[i] + 0.25) : Math.round(l.high[i]);
+            double h = steps != null && steps.halves() ? Math.floor(l.high[i] + 0.25) : Math.round(l.high[i]);
             if (off[i] > BANK || !on[i] && drowned(v, p.x(i), p.old[i], p.z(i))) continue;
             int beside = on[i] ? 0 : Math.max(1, Mth.ceil(off[i]));
             p.now[i] = Mth.clamp(p.old[i], h - beside, h + beside);
             p.in[i] = true;
         }
-        if (steps != null) tread(v, out, p, l.high, on, steps, l.parts());
+        if (steps != null) tread(v, out, p, l.high, on, steps, l.parts(), l.way);
         else {
             settle(v, out, p, false);
             for (int i = 0; i < off.length; i++) {
@@ -1182,6 +1197,20 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         if (wet) bridge(v, out, p, mid, l, deep);
     }
 
+    /** The floor of a tunnel, with a slab or stairs in it where it goes up or down. */
+    private void floor(View v, BlockMap out, Patch p, Lane l, Paving of) {
+        var on = new boolean[l.far.length];
+        for (int i = 0; i < on.length; i++) on[i] = vault(l.far[i], radius) > 0 && !l.past[i] && v.loaded(p.x(i), p.z(i));
+        var f = new Steps.Floor(l.high, on, p.w, of.halves(), of.steep(), l.way);
+        for (int i = 0; i < on.length; i++) {
+            if (!on[i] || f.ground(i) < v.minY() || f.at[i] > v.maxY()) continue;
+            int x = p.x(i), y = f.at[i], z = p.z(i);
+            if (f.ground(i) < y) lay(v, out, of.under(), l.part(i), x, y - 1, z);
+            piece(out, of, l.part(i), f, i, x, y, z);
+        }
+        turn(v, out, p, f);
+    }
+
     /** What a line goes over: how far each column is from its middle, how high the line is there, and how far along it that is. */
     private static final class Lane {
         final double[] far, high, gone;
@@ -1190,6 +1219,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         /** From one end to the other; and whether a column is beyond one of them. */
         final double all;
         final boolean[] past;
+        /** Where it goes there. */
+        final Direction[] way;
 
         Lane(List<double[]> mid, int pad, int x0, int z0, int w, int d, boolean loop) {
             far = new double[w * d];
@@ -1197,6 +1228,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             gone = new double[far.length];
             step = new int[far.length];
             past = new boolean[far.length];
+            way = new Direction[far.length];
+            var sides = Cast.sides(mid);
             java.util.Arrays.fill(far, Double.MAX_VALUE);
             double run = 0;
             int last = mid.size() - 2;
@@ -1212,6 +1245,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                         high[i] = Mth.lerp(in, a[1], b[1]);
                         gone[i] = run + in * l;
                         step[i] = in > 0.5 ? k + 1 : k;
+                        way[i] = sides[k];
                         past[i] = !loop && (k == 0 && t * l < -0.5 - 1e-6 || k == last && (t - 1) * l > 0.5 + 1e-6);
                     }
                 run += l;
@@ -1287,13 +1321,14 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     private void bridge(View v, BlockMap out, Patch p, List<double[]> mid, Lane l, @Nullable boolean[] only) {
         var of = firm(stuff(v));
         int arch = only != null ? 0 : arched(l.all);
-        var steps = mode == STEPPED_BRIDGE || mode == STEPPED_GROUND ? stepped(v) : null;
+        var steps = paving(of, mode == STEPPED_BRIDGE || mode == STEPPED_GROUND);
         var off = new double[l.far.length];
         for (int i = 0; i < off.length; i++) off[i] = l.past[i] ? BANK : l.far[i] - edge();
         var on = tidy(off, p.w);
         for (int i = 0; i < on.length; i++) on[i] &= !l.past[i] && line.on(l.gone[i], l.all, loops()) && v.loaded(p.x(i), p.z(i)) && (only == null || only[i]);
-        var f = steps == null ? null : new Steps.Floor(l.high, on, p.w);
-        if (f != null) of = steps.stream().map(Steps::whole).toList();
+        var f = steps == null ? null : new Steps.Floor(l.high, on, p.w, steps.halves(), steps.steep(), l.way);
+        if (f != null) of = steps.under();
+        var flat = f == null ? of : steps.level();
         var floor = new int[off.length];
         for (int i = 0; i < off.length; i++) if (on[i]) floor[i] = f == null ? (int) Math.round(l.high[i]) : f.at[i];
         for (int i = 0; i < off.length; i++) if (on[i]) for (int y = floor[i] + 1; y <= floor[i] + ROOM; y++) Terrain.clear(v, out, p.x(i), y, p.z(i), false);
@@ -1305,14 +1340,15 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             for (int y = h - under; y < h; y++) lay(v, out, of, u, x, y, z);
             boolean half = f != null && h < floor[i];
             if (half && h >= v.minY() && h < v.maxY()) {
-                if (!Terrain.isGround(v.get(x, h, z))) out.put(x, h, z, under > 0 || !f.half[i] ? pick(of, u, x, h, z) : pick(steps, u, x, h, z).hung(), false);
+                if (!Terrain.isGround(v.get(x, h, z))) out.put(x, h, z, under > 0 || !f.half[i] ? pick(of, u, x, h, z) : Paving.hung(pick(steps.half(), u, x, h, z)), false);
                 piece(out, steps, u, f, i, x, h + 1, z);
             } else if (h >= v.minY() && h <= v.maxY()) { // on the land too, or it would begin with a hole here and a plank there
                 var there = v.get(x, h, z);
-                if (!Terrain.isGround(there) || there.is(Terrain.NATURAL)) out.put(x, h, z, pick(of, u, x, h, z), false);
+                if (!Terrain.isGround(there) || there.is(Terrain.NATURAL)) out.put(x, h, z, pick(under > 0 ? of : flat, u, x, h, z), false);
             }
             rest(v, out, x, h - under - 1, z, pick(of, u, x, h - under - 1, z));
         }
+        if (f != null) turn(v, out, p, f);
         if (arch == 0) piers(v, out, mid, l.all, of, radius);
     }
 
@@ -1346,7 +1382,12 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         double dx = mid.get(k + 1)[0] - mid.get(k - 1)[0], dz = mid.get(k + 1)[2] - mid.get(k - 1)[2], l = Math.max(1e-6, Math.hypot(dx, dz));
         int top = (int) Math.floor(m[1] + 0.01) - 1;
         double part = k / (mid.size() - 1.0);
-        for (double side = -wide; side <= wide; side += 0.5) lay(v, out, of, part, (int) Math.round(m[0] - dz / l * side), top, (int) Math.round(m[2] + dx / l * side));
+        for (double side = -wide; side <= wide; side += 0.5) {
+            int x = (int) Math.round(m[0] - dz / l * side), z = (int) Math.round(m[2] + dx / l * side);
+            lay(v, out, of, part, x, top, z);
+            var over = out.get(BlockPos.asLong(x, top + 1, z)); // a floor of slabs would hang half a block over it
+            if (over != null && Paving.piece(over) && over.hasProperty(net.minecraft.world.level.block.SlabBlock.TYPE) && over.getValue(net.minecraft.world.level.block.SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.TOP) out.put(x, top + 1, z, Paving.whole(over), false);
+        }
         for (int side = wide == 0 ? 0 : -1; side <= (wide == 0 ? 0 : 1); side += 2) {
             int x = (int) Math.round(m[0] - dz / l * wide * side), z = (int) Math.round(m[2] + dx / l * wide * side), low = top;
             if (!v.loaded(x, z)) continue;
@@ -1390,7 +1431,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         var laid = new it.unimi.dsi.fastutil.longs.LongArrayList();
         for (int i = 0; i < n; i++) if (on[i]) clear(v, out, p.x(i), floor[i], p.z(i), Math.max(ROOM, mold.top(c.of(i))), spans[i]);
         for (int i = 0; i < n; i++) if (on[i]) lay(v, out, p, c, f, i, floor[i], spans[i], laid);
-        if (wet && !mold.stands()) piers(v, out, mid, c.all, firm(stuff(v)).subList(0, 1), mold.half() + radius);
+        if (wet && !mold.stands()) piers(v, out, mid, c.all, List.of(Paving.whole(firm(stuff(v)).get(0))), mold.half() + radius);
         for (int i = p.w; i < n - p.w; i++) if (on[i]) for (int o : new int[]{i - 1, i + 1, i - p.w, i + p.w}) if (on[o] && floor[o] == floor[i] + 1) climb(v, out, p, c, i, o, floor[i], laid);
         Joints.fit(v.level, q -> {
             var s = out.get(q.asLong());
@@ -1432,10 +1473,15 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             if (up < 0 && span == BRIDGE && Terrain.isGround(v.get(x, y, z))) continue; // where it comes to the land it goes into it
             s = s.rotate(v.level, new BlockPos(x, y, z), turn);
             var of = up == 0 && f != null ? Steps.of(s) : null;
-            if (of != null) { // in half steps, but for what has something on it: that would stand on air
+            if (of != null && Paving.piece(s) && mold.at(side, 1, along) == null) { // a kerb of slabs, or stairs at the edge: as they were put there, but for the half step that the floor beside them makes
+                s = Paving.painted(s, f.half[i], f.rise[i]);
+                var under = f.half[i] && s != null ? Paving.hung(of.slab()) : of.whole();
+                for (int r = f.ground(i); r < y; r++) if ((span == BRIDGE || s == null) && !Terrain.isGround(v.get(x, r, z)) && mold.at(side, r - floor, along) == null) out.put(x, r, z, under, false);
+                if (s == null) continue;
+            } else if (of != null) { // in half steps, but for what has something on it: that would stand on air
                 boolean bare = mold.at(side, 1, along) == null;
                 s = bare && f.half[i] ? of.slab() : bare && f.rise[i] != null ? of.rising(f.rise[i]) : of.whole();
-                for (int r = f.ground(i); span == BRIDGE && r < y; r++) if (!Terrain.isGround(v.get(x, r, z)) && mold.at(side, r - floor, along) == null) out.put(x, r, z, f.half[i] ? of.hung() : of.whole(), false);
+                for (int r = f.ground(i); span == BRIDGE && r < y; r++) if (!Terrain.isGround(v.get(x, r, z)) && mold.at(side, r - floor, along) == null) out.put(x, r, z, f.half[i] ? Paving.hung(of.slab()) : of.whole(), false);
             }
             out.put(x, y, z, s, false);
             laid.add(BlockPos.asLong(x, y, z));

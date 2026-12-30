@@ -526,7 +526,7 @@
   "runo.guide.path.6": "Er ist von Seite zu Seite eben und nie zu steil zum Gehen. Er ist aus festgetretener Erde oder aus den Blöcken, die du vor dem ersten Pfosten mit {hit} wählst. Wo das Wasser zum Stehen zu tief ist, wird er von selbst zur Brücke auf Pfeilern.",
   "runo.guide.path.7": "{mode} macht daraus eine Brücke oder einen Tunnel, vom ersten Pfosten bis zum letzten. Eine gerade Brücke steht auf Pfeilern; das Mausrad wölbt sie oder lässt sie hängen. Ein Tunnel mauert das Wasser ab, auf das er trifft.",
   "runo.guide.path.2": "{mode} baut sie in halben Stufen: Platten, und Treppen, wo es steil ist, sodass du ohne Sprung hinaufgehst. {hit} wählt die Blöcke, solange es Platten davon gibt.",
-  "runo.guide.path.8": "Die letzten beiden Arten von {mode} sind der Weg und die Brücke in halben Stufen, wie bei der Rampe.",
+  "runo.guide.path.8": "Die letzten beiden Arten von {mode} sind der Weg und die Brücke in halben Stufen. Gewählte Platten und Treppen liegen immer dort, wo sie passen: Treppen nur, wo es hinaufgeht.",
   "runo.guide.path.9": "Eine eigene Straße, mit Bordstein, Geländer und Laternen, macht man mit einer Form:",
   "runo.guide.pull": "Heben und graben",
   "runo.guide.pull.1": "Rune des Sprosses: auf eine Seite zielen, {use} halten und hoch oder zur Seite schauen, um sie herauszuziehen. Das Mausrad passt Block für Block an.",

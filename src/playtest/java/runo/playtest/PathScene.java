@@ -67,7 +67,7 @@ final class PathScene {
     private static void pay() {
         server(() -> {
             var need = new HashMap<Block, Integer>();
-            for (var s : data().drafts[0].map.cells.values()) if (!s.isAir() && s.getBlock().asItem() != net.minecraft.world.item.Items.AIR) need.merge(s.getBlock(), 1, Integer::sum);
+            for (var s : data().drafts[0].map.cells.values()) if (!s.isAir() && s.getBlock().asItem() != net.minecraft.world.item.Items.AIR) need.merge(s.getBlock(), s.hasProperty(net.minecraft.world.level.block.SlabBlock.TYPE) && s.getValue(net.minecraft.world.level.block.SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.DOUBLE ? 2 : 1, Integer::sum);
             me().getInventory().clearContent();
             me().getInventory().setItem(0, book(2));
             for (var e : need.entrySet()) for (int left = e.getValue(); left > 0; left -= 64) me().getInventory().add(new ItemStack(e.getKey(), Math.min(64, left)));
@@ -313,6 +313,100 @@ final class PathScene {
         card("runo.screen.molds.without");
         use();
         check("the plain path is on the ground again", (int) kept("Gesture", "way") == Op.GROUND, kept("Gesture", "way"));
+    }
+
+    /** A street and a bridge of slabs, stairs and grass, all picked at once: each piece lies where it fits. */
+    static void street() {
+        fresh(BAR);
+        page(Page.TRAIL);
+        int g = Land.height(0, 0);
+        server(() -> { // hills on one side, and a valley with a river on the other
+            for (int x = -30; x <= 30; x++) for (int z = -30; z <= 30; z++) {
+                double hill = z < 2 ? 6 * Math.exp(-(Mth.square(x + 4) + Mth.square(z + 16)) / 90.0) + 3 * Math.exp(-(Mth.square(x - 20) + Mth.square(z + 10)) / 60.0) : 0;
+                int deep = z < 6 ? 0 : (int) Math.round(Math.max(0, 9 - Math.max(0, Math.abs(x) - 5) * 1.3)), top = g + (int) Math.round(hill) - deep;
+                for (int y = g - 12; y <= g + 14; y++) level().setBlock(new BlockPos(x, y, z), (y < top - 2 ? Blocks.STONE : y < top ? Blocks.DIRT : y == top ? deep > 5 ? Blocks.SAND : Blocks.GRASS_BLOCK : z >= 6 && y <= g - 5 ? Blocks.WATER : Blocks.AIR).defaultBlockState(), 2);
+            }
+            data().palette.clear();
+            data().palette.addAll(List.of(Blocks.STONE_BRICK_SLAB.defaultBlockState(), Blocks.BLACKSTONE_SLAB.defaultBlockState(), Blocks.STONE_BRICK_STAIRS.defaultBlockState(), Blocks.GRASS_BLOCK.defaultBlockState()));
+            data().changed();
+        });
+        rest(10);
+        way(Op.GROUND);
+        hover(-4, g + 22, -36, -3, g, -14);
+        var seen = posts(new double[]{-24.5, -8.5}, new double[]{-10.5, -20.5}, new double[]{2.5, -14.5}, new double[]{8.5, -1.5});
+        same("a street of slabs and stairs", seen);
+        shot("street-0-drawn");
+        var plan = plan();
+        check("its stairs climb, and lie nowhere else", fits(plan), "one of them does not");
+        check("there are stairs in it", plan.values().stream().filter(s -> s.is(Blocks.STONE_BRICK_STAIRS)).count() > 8, plan.size());
+        pay();
+        make("the street");
+        hover(20, g + 20, -34, 20, g, -12); // and one that goes right between two sides of the world
+        seen = posts(new double[]{8.5, -23.5}, new double[]{29.5, -2.5});
+        same("a street on a slant", seen);
+        check("its stairs climb too", fits(plan()), "one of them does not");
+        pay();
+        make("the slanted one");
+        way(Op.BRIDGE);
+        hover(-2, g + 14, 0, 0, g, 16);
+        at(-14.5, 16.5, 6);
+        rest(3);
+        click(USE);
+        rest(3);
+        for (int k = 0; k < 4; k++) wheel(1);
+        at(14.5, 18.5, 6);
+        rest(4);
+        seen = ghost();
+        click(USE);
+        rest(3);
+        click(USE);
+        rest(10);
+        same("a bridge of them", seen);
+        plan = plan();
+        check("on the bridge too", fits(plan), "one of them does not");
+        shot("street-1-bridge-drawn");
+        pay();
+        make("the bridge");
+        hover(-4, g + 17, -36, -3, g, -14);
+        rest(30);
+        bare("street-2-above");
+        hover(-19, g + 7, -21, -8, g + 3, -17);
+        rest(20);
+        bare("street-3-up-the-hill");
+        hover(4, g + 9, -24, 2, g + 3, -14);
+        rest(20);
+        bare("street-4-down-the-hill");
+        hover(-16, g + 5, 6, -2, g, 17);
+        rest(20);
+        bare("street-5-bridge");
+        hover(10, g + 8, -29, 20, g + 1, -12);
+        rest(20);
+        bare("street-7-slant");
+        hover(20, g + 17, -12.4, 20, g, -12);
+        rest(20);
+        bare("street-8-slant-above");
+        hover(-15, g + 2.5, 16.5, 0, g + 3, 17.4);
+        rest(20);
+        bare("street-6-on-the-bridge");
+        way(Op.GROUND);
+        server(() -> {
+            data().palette.clear();
+            data().changed();
+        });
+    }
+
+    /** Whether each of the stairs begins on a floor that is one block lower, and has nothing over it. */
+    private static boolean fits(HashMap<Long, BlockState> plan) {
+        return server(() -> {
+            java.util.function.Function<BlockPos, BlockState> there = p -> plan.getOrDefault(p.asLong(), level().getBlockState(p));
+            for (var e : plan.entrySet()) {
+                if (!(e.getValue().getBlock() instanceof net.minecraft.world.level.block.StairBlock)) continue;
+                var p = BlockPos.of(e.getKey());
+                var back = p.relative(e.getValue().getValue(net.minecraft.world.level.block.StairBlock.FACING).getOpposite());
+                if (!there.apply(back).isAir() || there.apply(back.below()).isAir() || !there.apply(p.above()).isAir()) return false;
+            }
+            return true;
+        });
     }
 
     private static void way(int to) {

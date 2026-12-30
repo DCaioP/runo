@@ -39,6 +39,10 @@ The file has to be changed on the server and on every client at the same time.
 - Fences, walls and panes that change hold on to each other as they will once they are built, and a gate between walls hangs lower.
 - A Trail over the ground no longer fills a lake with earth. Where the water is too deep to stand in, from two blocks on, that stretch is a bridge by itself: a floor one block over the water, on piers. Shallow
   water is still a ford. It is the same for the molds, which get piers if they have none, and for half steps; and what would fall, as gravel does, gets something under it in a mold, and is left out of the plain floor.
+- Slabs and stairs among the blocks picked for a Trail, a bridge or a tunnel go where they fit, instead of one here and one there, all turned as they were picked. Where it is level there are whole blocks, or slabs that lie
+  even with the land; a slab makes the half step; and stairs lie only where it climbs, turned the way it goes up, with their corners. This holds in every mode, also in the plain ones. What was not picked and is needed comes
+  from the same material, and the bill says so before anything is paid. With stairs and no slabs there are no half steps, and grass is only ever walked on: it is no beam and no pillar. In a mold, a slab or stairs painted
+  into the floor stay as they were painted.
 - Whoever the Telurite Plume holds up breaks blocks by hand as fast as on the ground, with what is in the hand or with the tools of the book. The game makes it five times slower in the air, and still does for any other flight.
 - A door put into a wall no longer wipes out the block over its foot: it is broken first, comes back to the stock like any other, and stands there again after an undo. And a door, a bed or a tall plant is one block in the
   bill, with the energy of one, as it always was in the work.

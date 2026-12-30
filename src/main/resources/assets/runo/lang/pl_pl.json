@@ -526,7 +526,7 @@
   "runo.guide.path.6": "Jest równa od brzegu do brzegu i nigdy zbyt stroma, by iść. Jest z ubitej ziemi albo z bloków wybranych ({hit}) przed pierwszym słupkiem. Gdzie woda jest zbyt głęboka, by stać, sama staje się mostem na filarach.",
   "runo.guide.path.7": "{mode} robi z niej most albo tunel, od pierwszego słupka do ostatniego. Prosty most stoi na filarach; kółko wygina go w łuk albo pozwala mu zwisać. Tunel zamurowuje wodę, na którą trafi.",
   "runo.guide.path.2": "{mode} robi ją w półstopniach: płyty, a gdzie stromo, schody, więc wchodzisz bez skoku. {hit} wybiera bloki, byle istniały ich płyty.",
-  "runo.guide.path.8": "Dwa ostatnie sposoby {mode} to ścieżka i most w półstopniach, jak rampa.",
+  "runo.guide.path.8": "Dwa ostatnie sposoby {mode} to ścieżka i most w półstopniach. Wybrane płyty i schody leżą zawsze tam, gdzie pasują: schody tylko tam, gdzie jest pod górę.",
   "runo.guide.path.9": "Własną drogę, z krawężnikiem, poręczą i latarniami, robi się formą:",
   "runo.guide.pull": "Wznoszenie i kopanie",
   "runo.guide.pull.1": "Runa pędu: wyceluj w ściankę, trzymaj {use} i spójrz w górę lub w bok, by ją wyciągnąć. Kółko poprawia po bloku.",
