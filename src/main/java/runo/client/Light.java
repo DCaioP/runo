@@ -73,6 +73,11 @@ final class Light {
         return ClientBook.seconds;
     }
 
+    /** Whether a wide, faint glow can be drawn: shader packs cut its edge, so that a solid disc is left of it, and have a bloom of their own. */
+    static boolean soft() {
+        return !Late.shaders();
+    }
+
     /** Everything drawn in there shows through whatever covers it. */
     static void through(Runnable r) {
         through = true;
