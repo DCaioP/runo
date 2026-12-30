@@ -435,6 +435,8 @@ public final class Playtest {
         m.put("lean", LessonScene::grimoire);
         m.put("words", LessonScene::words);
         m.put("help", HelpScene::run);
+        m.put("keys", KeysScene::run);
+        m.put("keys_words", KeysScene::words);
         m.put("fields_a", LessonScene::fieldsA);
         m.put("fields_b", LessonScene::fieldsB);
         m.put("sounds", SoundScene::run);
