@@ -27,10 +27,10 @@ final class Keys {
 
     static final KeyMapping BOOK = new KeyMapping("key.runo.book", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, GROUP),
             // Not "pages" nor "screen", its names when it had no key and when it had the middle button: what was saved then would win over this.
-            PAGES = reading("leaves", GLFW.GLFW_KEY_B), BLOCKS = reading("blocks", GLFW.GLFW_KEY_N),
+            PAGES = reading("leaves", GLFW.GLFW_KEY_B), BLOCKS = reading("blocks", GLFW.GLFW_KEY_N), TOOLS = reading("tools", GLFW.GLFW_KEY_H),
             EXECUTE = reading("execute", GLFW.GLFW_KEY_X), CANCEL = new KeyMapping("key.runo.cancel", READING, KeyModifier.SHIFT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, GROUP), UNDO = reading("undo", GLFW.GLFW_KEY_Z), REDO = reading("redo", InputConstants.UNKNOWN.getValue()), MODE = reading("mode", GLFW.GLFW_KEY_R), CLEAR = reading("clear", GLFW.GLFW_KEY_C), BAR = reading("bar", GLFW.GLFW_KEY_V);
-    static final KeyMapping[] ALL = {BOOK, PAGES, BLOCKS, BAR, EXECUTE, CANCEL, UNDO, REDO, MODE, CLEAR};
-    private static final KeyMapping[] OWN = {PAGES, BLOCKS, BAR, EXECUTE, CANCEL, UNDO, REDO, MODE, CLEAR};
+    static final KeyMapping[] ALL = {BOOK, PAGES, BLOCKS, BAR, TOOLS, EXECUTE, CANCEL, UNDO, REDO, MODE, CLEAR};
+    private static final KeyMapping[] OWN = {PAGES, BLOCKS, BAR, TOOLS, EXECUTE, CANCEL, UNDO, REDO, MODE, CLEAR};
 
     /** The key of the book has not been let go since it was used. */
     private static boolean held;
@@ -53,6 +53,7 @@ final class Keys {
         while (mc.options.keyPickItem.consumeClick()) Gesture.pick();
         for (int i = 0; i < 9; i++) while (mc.options.keyHotbarSlots[i].consumeClick()) {
             if (Modes.isOpen()) Modes.pick(i);
+            else if (ClientBook.wields()) ClientBook.wieldAt(i);
             else ClientBook.turnTo(ClientBook.bar() * BookData.BAR + i);
         }
     }
@@ -137,6 +138,7 @@ final class Keys {
         while (PAGES.consumeClick()) ClientBook.act(Action.SCREEN);
         while (BLOCKS.consumeClick()) BookScreen.blocks();
         while (BAR.consumeClick()) ClientBook.swapBar();
+        while (TOOLS.consumeClick()) ClientBook.climb(!ClientBook.wields());
         while (!ORDERS.isEmpty()) order(ORDERS.poll());
         // From here only what is on a button of the mouse. A key that stays down is pressed again and again, and would give up one work after the other.
         while (CANCEL.consumeClick()) if (CANCEL.getKey().getType() == InputConstants.Type.MOUSE) order(false);

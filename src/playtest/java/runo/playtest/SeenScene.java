@@ -131,7 +131,7 @@ final class SeenScene {
         rest(2);
         wheel(-1);
         check("sprinting, the wheel goes to the other bar", until(10, () -> data().page == 0), data().page);
-        wheel(1);
+        wheel(-1);
         check("and back", until(10, () -> data().page == 9), data().page);
         up(sprint);
         rest(40);

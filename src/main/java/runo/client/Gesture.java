@@ -573,6 +573,15 @@ final class Gesture {
             Modes.scroll(by);
             return true;
         }
+        if (ClientBook.wields()) { // the wheel is of the tools, and down is the way back to the runes
+            if (sprint && !sneak) ClientBook.climb(by > 0);
+            else ClientBook.stepTool(-by);
+            return true;
+        }
+        if (sprint && !sneak && by > 0 && !busy() && ClientBook.bar() == 0 && ClientBook.hasTools()) { // over the first bar are the tools
+            ClientBook.climb(true);
+            return true;
+        }
         if (ClientBook.book.bare()) { // the first thing that comes back is the tool that was put aside
             ClientBook.turnTo(ClientBook.book.page());
             return true;

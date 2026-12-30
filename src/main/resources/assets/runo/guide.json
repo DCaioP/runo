@@ -244,6 +244,7 @@
      "pages",
      "blocks",
      "pick",
+     "tools",
      "sneakbook",
      "execute",
      "cancel",
@@ -675,6 +676,9 @@
    },
    {
     "t": "runo.guide.covers.12"
+   },
+   {
+    "t": "runo.guide.covers.13"
    }
   ]
  },

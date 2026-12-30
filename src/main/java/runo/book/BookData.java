@@ -28,7 +28,9 @@ import runo.core.Rack;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /** Everything written in one player's grimoire. */
@@ -95,7 +97,7 @@ public final class BookData {
         }
     };
     /** What does the work, what hurries it, and what gives powers: each place takes a tool, some hourglasses or a gift, and of each gift there is one. */
-    public final ItemStackHandler tools = new Rack.Places(Rack.SLOTS) {
+    public final Rack.Places tools = new Rack.Places(Rack.SLOTS) {
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack s) {
             if (!Rack.isGift(s)) return super.isItemValid(slot, s);
@@ -119,6 +121,10 @@ public final class BookData {
     public int page;
     /** The tool was put aside for what is in the hand, until a page is chosen again. */
     public boolean bare;
+    /** The place of the tool that breaks blocks by hand in the place of the rune, {@link Rack#ANY}, or {@link Rack#HAND} for none; and the one that is seen in the hand. */
+    public int wield = Rack.HAND, wielded = Rack.HAND;
+    /** The blocks that the game may still have to break by itself, because whoever was breaking them was done before the server was. */
+    final Set<BlockPos> late = new HashSet<>();
     /** How worn the tools were when it was last told. */
     public int worn;
     /** Counts changes, against what the client already knows. */
@@ -270,7 +276,15 @@ public final class BookData {
 
     @Nullable
     public Page current() {
-        return bare ? null : Page.of(pages.getStackInSlot(page));
+        return bare || wield != Rack.HAND ? null : Page.of(pages.getStackInSlot(page));
+    }
+
+    /** Takes up one of the tools, or puts it down. */
+    public void wield(int chosen) {
+        wield = chosen;
+        if (chosen >= 0 && chosen < Rack.SLOTS) wielded = chosen;
+        else if (chosen == Rack.ANY && !rack().wields(wielded)) for (int i = Rack.SLOTS - 1; i >= 0; i--) if (rack().wields(i)) wielded = i;
+        stamp++;
     }
 
     /** The place that is locked. One that was left empty keeps its lock for the tool that comes back, and until then it locks nothing. */

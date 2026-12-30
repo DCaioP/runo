@@ -193,6 +193,7 @@ dentro.
 Teclas de fábrica, todas configuráveis: `G` abre e fecha o livro, `B` abre a tela dele, `N` abre a lista de blocos do desenho, `V` passa para a outra barra de páginas,
 `X` executa ou põe na fila, `Shift+X` cancela a que está andando, `Z` desfaz e `Ctrl+Shift+Z` refaz, `R` muda o modo (segure para ver todos), `C` apaga o rascunho. O botão esquerdo em cima do desenho subtrai aquela parte.
 O botão do meio põe na sua mão o bloco da mira, para você colocar, da mochila ou da rede; escolher uma página traz a runa de volta.
+`H` sobe das runas para as ferramentas do livro, e desce: com uma delas na mão, o botão esquerdo quebra blocos na velocidade dela, sem gastar energia.
 
 ## As quatro leis
 

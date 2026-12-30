@@ -193,6 +193,7 @@ the guide still in it.
 Default keys, all of them configurable: `G` opens and closes the book, `B` opens its screen, `N` opens the list of blocks of the drawing, `V` goes to the other page bar,
 `X` does the work or puts it in the queue, `Shift+X` cancels the one going on, `Z` undoes and `Ctrl+Shift+Z` redoes, `R` changes the mode (hold it to see them all), `C` erases the draft. The left button over a drawing takes that part of it back.
 The middle button puts the block you aim at in your hand, to place it yourself, from the bag or from the network; choosing a page brings the rune back.
+`H` goes up from the runes to the tools of the book, and down again: with one of them in your hand the left button breaks blocks as fast as if you held it, for no energy.
 
 ## The four laws
 

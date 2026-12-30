@@ -105,6 +105,22 @@ final class Together {
         tap(code("key.runo.undo"));
         check("and goes back", until(800, () -> !raised()), "still there");
         rest(20);
+        // A block broken with a tool of the book: here the client only guesses, and the server has to find the same.
+        var stone = new BlockPos(1, -59, 2);
+        say("setblock 1 -59 2 stone");
+        look(1.5, -58.5, 2.5, 6);
+        tap(code("key.runo.tools"));
+        rest(60);
+        button(HIT, true);
+        check("a tool of the book breaks a block", until(30, () -> MC.level.getBlockState(stone).isAir()), MC.level.getBlockState(stone));
+        button(HIT, false);
+        rest(30);
+        check("and the server says so too", MC.level.getBlockState(stone).isAir(), "it came back");
+        var worn = ((runo.net.ToClient.Book) game(() -> LessonScene.field(ClientBook.class, "book"))).tools().stream().mapToInt(net.minecraft.world.item.ItemStack::getDamageValue).sum();
+        check("for one use, beside the ones of the work", worn >= 1, worn);
+        rest(20);
+        tap(code("key.runo.tools"));
+        rest(20);
         // A server throws out whoever flies without leave: it has to know that the plume gave it, up there and on the way down.
         int jump = MC.options.keyJump.getKey().getValue();
         tap(jump);
@@ -163,6 +179,16 @@ final class Together {
         film("watcher-2-work", 4, 8);
         check("and going back", until(1000, () -> !raised()), "still there");
         check("without a book, there is nothing to open", !ClientBook.open(), "open");
+        // Then they take a tool out of it.
+        var wields = Class.forName("runo.client.Seen").getDeclaredMethod("wields", net.minecraft.world.entity.LivingEntity.class);
+        wields.setAccessible(true);
+        look(reader.getX(), reader.getEyeY() - 0.4, reader.getZ());
+        game(() -> MC.options.fov().set(40));
+        check("the tool of the book is seen in the other player's hand", until(400, () -> game(() -> ((net.minecraft.world.item.ItemStack) wields.invoke(null, reader)).is(net.minecraft.world.item.Items.DIAMOND_PICKAXE))), "not seen");
+        rest(8);
+        film("watcher-3-tool", 6, 10);
+        check("and it is gone again", until(400, () -> game(() -> ((net.minecraft.world.item.ItemStack) wields.invoke(null, reader)).isEmpty())), "still there");
+        game(() -> MC.options.fov().set(fov));
         // Then they fly.
         var flyers = (Map<?, ?>) LessonScene.field(Class.forName("runo.client.Plumes"), "FLYERS");
         check("the other player is seen on wings", until(600, () -> game(() -> flyers.get(reader.getId()) != null && (boolean) LessonScene.field(flyers.get(reader.getId()), "up"))), flyers);

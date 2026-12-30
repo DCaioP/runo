@@ -78,6 +78,12 @@ public final class BookItem extends Item {
         return slotChanged || !a.is(b.getItem());
     }
 
+    /** Its energy comes and goes while it is held, as when it carries somebody through the air: that is not another book, and what is being broken stays half broken. */
+    @Override
+    public boolean shouldCauseBlockBreakReset(ItemStack a, ItemStack b) {
+        return !a.is(b.getItem());
+    }
+
     @Override
     public boolean isBarVisible(ItemStack s) {
         return energy(s) > 0;

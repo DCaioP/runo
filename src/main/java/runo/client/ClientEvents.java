@@ -114,6 +114,8 @@ public final class ClientEvents {
             Keys.tick();
             Gesture.tick();
             HandTool.tick();
+            Wielded.tick();
+            if (!mc.options.keyAttack.isDown()) Game.refused = false;
             Seen.tick();
             Floating.tick();
             Flight.tick();
@@ -199,12 +201,45 @@ public final class ClientEvents {
             if (e.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS) Keys.pressed(e.getKey(), e.getScanCode(), e.getModifiers());
         }
 
+        /** The server reckons the same for itself: see {@link runo.book.Wield}. */
+        @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+        public static void speed(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed e) {
+            var tool = e.getEntity() == Minecraft.getInstance().player ? ClientBook.breaks(e.getState()) : null;
+            if (tool != null) runo.book.Wield.speed(e, tool);
+        }
+
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public static void harvest(net.minecraftforge.event.entity.player.PlayerEvent.HarvestCheck e) {
+            var tool = e.getEntity() == Minecraft.getInstance().player ? ClientBook.breaks(e.getTargetBlock()) : null;
+            if (tool != null) runo.book.Wield.harvest(e, tool);
+        }
+
+        @SubscribeEvent
+        public static void use(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+            if (e.getEntity() == Minecraft.getInstance().player && ClientBook.wields()) runo.book.Wield.use(e);
+        }
+
+        @SubscribeEvent
+        public static void use(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem e) {
+            if (e.getEntity() == Minecraft.getInstance().player && ClientBook.wields()) runo.book.Wield.use(e);
+        }
+
+        /** The button is still down from a blow that was refused. */
+        private static boolean refused;
+
+        private static boolean refuses(Minecraft mc) {
+            if (mc.level == null || mc.gameMode == null || !mc.gameMode.canHurtPlayer() || !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult h) || h.getType() != HitResult.Type.BLOCK
+                    || !ClientBook.refuses(mc.level.getBlockState(h.getBlockPos()), !refused)) return false;
+            refused = true;
+            return true;
+        }
+
         /** The open page takes the mouse buttons it uses and leaves the others alone. */
         @SubscribeEvent(priority = EventPriority.HIGH)
         public static void click(InputEvent.InteractionKeyMappingTriggered e) {
             var mc = Minecraft.getInstance();
             if (mc.player == null) return;
-            if (e.isUseItem() ? Gesture.use() || Spyglass.use(e.getHand()) : e.isAttack() && (Gesture.hit() || Spyglass.hit())) {
+            if (e.isUseItem() ? Gesture.use() || Spyglass.use(e.getHand()) : e.isAttack() && (Gesture.hit() || Spyglass.hit() || refuses(mc))) {
                 e.setSwingHand(false);
                 e.setCanceled(true);
                 return;

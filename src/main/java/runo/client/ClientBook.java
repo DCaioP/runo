@@ -11,6 +11,7 @@ import runo.book.BookData;
 import runo.book.Page;
 import runo.core.BlockMap;
 import runo.core.Mold;
+import runo.core.Rack;
 import runo.net.Net;
 import runo.net.ToClient;
 import runo.net.ToServer;
@@ -97,6 +98,11 @@ public final class ClientBook {
     private static long askedAt;
     /** The page of the last answer of the server. */
     private static int told;
+    /** The same of the tool that breaks by hand: what was asked for here, or UNASKED, and what the server said last. */
+    private static int taken = -2, toldTool = Rack.HAND;
+    private static final int UNASKED = -2;
+    /** The tool that was taken up the last time, for the next one; and the one that is in the hand while whatever is best is wanted. */
+    private static int usual = Rack.ANY, best = Rack.HAND;
     private static final int ANSWERS = 30;
 
     private ClientBook() {}
@@ -105,7 +111,10 @@ public final class ClientBook {
         if (m instanceof ToClient.Book b) {
             var before = page();
             told = b.page();
+            toldTool = b.wield();
+            if (!b.open()) taken = UNASKED;
             book = asked >= 0 && b.open() ? at(b, asked) : b;
+            if (taken != UNASKED && (taken == Rack.HAND || rack().wields(taken))) book = with(book, taken);
             if (page() != before) Gesture.settle();
         } else if (m instanceof ToClient.DraftPart d) draft(d);
         else if (m instanceof ToClient.Bills b) bills = b;
@@ -250,6 +259,8 @@ public final class ClientBook {
     static void forgetAll() {
         book = null;
         asked = -1;
+        taken = UNASKED;
+        usual = Rack.ANY;
         bills = null;
         stores = null;
         queue = ToClient.Queue.EMPTY;
@@ -285,12 +296,100 @@ public final class ClientBook {
 
     @Nullable
     static Page page() {
-        return !open() || book.bare() ? null : Page.of(book.pages().get(book.page()));
+        return !open() || book.bare() || book.wield() != Rack.HAND ? null : Page.of(book.pages().get(book.page()));
+    }
+
+    // ---- the tools of the book, over the bar: one of them can break blocks by hand
+
+    /** Whether one of them is in the hand in the place of the rune. */
+    static boolean wields() {
+        return open() && book.wield() != Rack.HAND;
+    }
+
+    static boolean hasTools() {
+        return open() && rack().hasTools();
+    }
+
+    /** The one that is locked is for the works, and has no say here. */
+    private static Rack rack() {
+        return new Rack(book.tools(), Rack.HAND);
+    }
+
+    /** The places that can be chosen, in the order in which they are seen: whatever is best, and each tool. */
+    static int[] places() {
+        return java.util.stream.IntStream.concat(java.util.stream.IntStream.of(Rack.ANY), java.util.stream.IntStream.range(0, Rack.SLOTS).filter(rack()::wields)).toArray();
+    }
+
+    /** Up to the tools, at the one of the last time, or down again to where one was. */
+    static void climb(boolean up) {
+        if (!open() || up == wields() || Gesture.busy()) return;
+        if (!up) wield(Rack.HAND);
+        else if (!hasTools()) say(Component.translatable("runo.hud.no_tools"), ToClient.Tone.BAD);
+        else wield(rack().wields(usual) ? usual : Rack.ANY);
+    }
+
+    /** The one so many places on. */
+    static void stepTool(int by) {
+        var all = places();
+        for (int i = 0; i < all.length; i++) if (all[i] == book.wield()) {
+            wield(all[Math.floorMod(i + by, all.length)]);
+            return;
+        }
+    }
+
+    static void wieldAt(int i) {
+        if (i < places().length) wield(places()[i]);
+    }
+
+    /** Takes it up right away here; the server hears about it at the same time. */
+    private static void wield(int chosen) {
+        if (chosen == book.wield()) return;
+        var mode = Minecraft.getInstance().gameMode;
+        if (mode != null) mode.stopDestroyBlock(); // what was half broken was so with another one
+        int from = book.wield();
+        book = with(book, chosen);
+        taken = chosen;
+        askedAt = ticks;
+        if (chosen != Rack.HAND) usual = chosen;
+        Gesture.settle();
+        Motion.did(Motion.Act.TURN, chosen == Rack.HAND || from != Rack.HAND && chosen % Rack.ANY < from % Rack.ANY ? -1 : 1);
+        act(ToServer.Action.WIELD, chosen);
+    }
+
+    private static ToClient.Book with(ToClient.Book b, int wield) {
+        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), b.bare(), wield, b.page(), b.pages(), b.tools(), b.wings(), b.lock(), b.link(), b.linkDim(), b.selection(), b.flip(), b.palette(), b.plants(), b.cover(), b.side(), b.chapters(), b.settled());
+    }
+
+    /** What breaks that block when it is not what is in the hand; the server finds the same. */
+    @Nullable
+    static ItemStack breaks(net.minecraft.world.level.block.state.BlockState s) {
+        int i = !wields() || runo.book.Wield.asking() ? Rack.HAND : rack().wielded(book.wield(), s);
+        return i < 0 ? null : book.tools().get(i);
+    }
+
+    /** The tool that is seen in the hand, by its place, or {@link Rack#HAND}. Whatever is best is so for what is looked at, and for the last thing that was. */
+    static int inHand() {
+        if (!wields()) return Rack.HAND;
+        if (book.wield() != Rack.ANY) return book.wield();
+        var mc = Minecraft.getInstance();
+        int i = Rack.HAND;
+        if (mc.level != null && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult h && h.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) i = rack().wielded(Rack.ANY, mc.level.getBlockState(h.getBlockPos()));
+        if (i >= 0) best = i;
+        else if (!rack().wields(best)) best = java.util.Arrays.stream(places()).filter(p -> p != Rack.ANY).findFirst().orElse(Rack.HAND);
+        return best;
+    }
+
+    /** The blow would be the last of that tool: then there is none, and it is told once. */
+    static boolean refuses(net.minecraft.world.level.block.state.BlockState s, boolean tell) {
+        int i = wields() ? rack().spent(book.wield(), s) : Rack.HAND;
+        if (i >= 0 && tell) say(Component.translatable("runo.say.worn", book.tools().get(i).getHoverName()), ToClient.Tone.BAD);
+        return i >= 0;
     }
 
     /** The block pointed at goes to the hand. The server answers when it is there, and until then the last page asked for no longer counts. */
     static void grab(BlockPos at, net.minecraft.core.Direction face) {
         asked = -1;
+        taken = UNASKED;
         Net.toServer(new ToServer.Point(ToServer.Use.GRAB, at, face, 0));
     }
 
@@ -388,10 +487,11 @@ public final class ClientBook {
 
     /** Turns the page right away here; the server hears about it at the same time. */
     static void turnTo(int page) {
-        if (!open() || page < 0 || page >= BookData.PAGES || page == book.page() && !book.bare()) return;
+        if (!open() || page < 0 || page >= BookData.PAGES || page == book.page() && !book.bare() && !wields()) return;
         int from = book.page();
         book = at(book, page);
         asked = page;
+        taken = UNASKED;
         askedAt = ticks;
         Gesture.settle();
         Motion.did(Motion.Act.TURN, page - from);
@@ -399,7 +499,7 @@ public final class ClientBook {
     }
 
     private static ToClient.Book at(ToClient.Book b, int page) {
-        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), false, page, b.pages(), b.tools(), b.wings(), b.lock(), b.link(), b.linkDim(), b.selection(), b.flip(), b.palette(), b.plants(), b.cover(), b.side(), b.chapters(), b.settled());
+        return new ToClient.Book(b.present(), b.open(), b.floating(), b.inHand(), false, Rack.HAND, page, b.pages(), b.tools(), b.wings(), b.lock(), b.link(), b.linkDim(), b.selection(), b.flip(), b.palette(), b.plants(), b.cover(), b.side(), b.chapters(), b.settled());
     }
 
     /** Which of the two bars is in use. */
@@ -433,6 +533,13 @@ public final class ClientBook {
             asked = -1;
             if (book != null && book.page() != told) {
                 book = at(book, told);
+                Gesture.settle();
+            }
+        }
+        if (taken != UNASKED && ticks - askedAt > ANSWERS) {
+            taken = UNASKED;
+            if (book != null && book.wield() != toldTool) {
+                book = with(book, toldTool);
                 Gesture.settle();
             }
         }

@@ -34,10 +34,16 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
 - **Leque de modos:** um toque na tecla de modo passa ao próximo; segurada, abre todos em leque, cada um com o seu desenho. A roda ou um número escolhe.
 - **Páginas:** prumo, estaca, runas, placa e elo são itens; colocados no livro viram página. Ordem livre, dá para tirar. São duas barras de nove, e só existem 18
   páginas: cabe tudo, e nenhuma fica num lugar de onde não se possa usar. V, ou correr + roda, passa de uma barra para a outra; a que está guardada aparece pequena ao lado.
+  Da primeira barra, correr + roda para cima sobe para as ferramentas (abaixo).
 - **Cinco espaços livres:** cada um leva uma ferramenta (picareta, pá, machado, paxel, as dos mods), uma pilha de até 5 Ampulhetas de Telurita, ou um item de poder, um de
   cada tipo. A graça é escolher: cada ampulheta dá +25% de ritmo, então quem acha uma ferramenta que faz o trabalho de três ganha lugar para mais pressa, e quem leva poder leva menos.
 - **As ferramentas** orbitam o livro. Ele escolhe a mais rápida por bloco, contando a Eficiência, ou quem joga trava uma. Entre duas iguais, a que tem Fortuna ou Toque de Seda fica com
   os blocos dela. Gasta durabilidade e vale o nível de mineração. Se nenhuma dá conta, o bloco fica. Ferramenta a 1 de quebrar para a obra.
+- **Quebrar à mão com a ferramenta do livro:** **H** (ou correr + roda para cima) sobe da barra de runas para as ferramentas em cima dela; a roda ou 1 a 9 escolhe uma, ou a "melhor ferramenta", que
+  muda conforme o bloco da mira; o mesmo gesto desce, e uma página ou o botão do meio também. Com ela na mão, o botão esquerdo quebra como se estivesse mesmo ali: velocidade, nível, encantamentos, o que cai,
+  desgaste, e as de mods que levam mais de um bloco. É mineração comum, então não gasta energia, e o cadeado (que é das obras) não vale. A 1 de quebrar, ela para e avisa. O desenho não sente os golpes.
+  Ampulheta e poder não se escolhem. Só quebra: não bate em bicho com a força dela, nem ara ou descasca; o botão direito abre porta e baú e não gasta o bloco escondido na barra. Quem manda é o servidor:
+  a ferramenta só vai para a mão dentro de uma chamada, e volta ao lugar antes de qualquer outra coisa, então não há como duplicar nem perder (`Wield`).
 - **A ferramenta conta no corte:** raiz de (velocidade dela no bloco / 6, que é o ferro), entre 0,6 e 3. Colocar, pintar e mover não mudam, e desfazer nunca fica mais lento por
   causa dela. O que quebra num toque (capim, flor) vale 1. O ritmo aparece em cima dos espaços, com a conta ao passar o mouse.
 - **Poder** (`Gift`): item que não quebra nada e dá alguma coisa a quem está com o livro aberto. Ocupa um espaço, um de cada tipo por livro, e esse é o preço de levar: quem

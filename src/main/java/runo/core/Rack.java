@@ -22,6 +22,8 @@ public final class Rack {
     public static final int GLASSES = 5;
     /** What {@link #best} answers when bare hands will do, and when nothing here can take the block. */
     public static final int HAND = -1, NOTHING = -2;
+    /** Not one of the places, but whatever is best in them: what somebody can choose to break with, beside each tool. */
+    public static final int ANY = SLOTS;
     /** How fast an iron tool is at its own work: the measure of all the others. */
     private static final float IRON = 6;
     private static final double SLOWEST = 0.6, FASTEST = 3;
@@ -61,9 +63,10 @@ public final class Rack {
         return isGlass(s) || isTool(s) || isGift(s);
     }
 
-    /** One use away from breaking counts as worn out: the book never destroys a tool. */
+    /** One use away from breaking counts as worn out: the book never destroys a tool. A blade pays two for each block. */
     public static boolean isWorn(ItemStack s) {
-        return s.isDamageableItem() && s.getDamageValue() >= s.getMaxDamage() - 1;
+        int use = s.getItem() instanceof net.minecraft.world.item.SwordItem || s.getItem() instanceof net.minecraft.world.item.TridentItem ? 2 : 1;
+        return s.isDamageableItem() && s.getDamageValue() >= s.getMaxDamage() - use;
     }
 
     /** How many hourglasses count, in all of the places. */
@@ -76,6 +79,24 @@ public final class Rack {
     public boolean hasTools() {
         for (int i = 0; i < SLOTS; i++) if (isTool(tools.apply(i))) return true;
         return false;
+    }
+
+    // ---- to break by hand with one of them, chosen by its place or as ANY
+
+    public boolean wields(int chosen) {
+        return chosen == ANY ? hasTools() : chosen >= 0 && chosen < SLOTS && isTool(tools.apply(chosen));
+    }
+
+    /** The place of the tool that takes that block, or {@link #HAND} when none of them does it better than what is in the hand. */
+    public int wielded(int chosen, BlockState state) {
+        return chosen == ANY ? Math.max(HAND, best(state)) : wields(chosen) ? chosen : HAND;
+    }
+
+    /** The place of the tool that would take that block and must not, for it would be its last, or {@link #HAND}. */
+    public int spent(int chosen, BlockState state) {
+        if (chosen != ANY) return wields(chosen) && isWorn(tools.apply(chosen)) ? chosen : HAND;
+        if (best(state) == NOTHING) for (int i = 0; i < SLOTS; i++) if (isTool(tools.apply(i)) && isWorn(tools.apply(i)) && tools.apply(i).isCorrectToolForDrops(state)) return i;
+        return HAND;
     }
 
     /** Best tool for a block; EMPTY when bare hands will do; null when nothing here can take it. */
@@ -141,6 +162,11 @@ public final class Rack {
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack s) {
             return isGlass(s) || isTool(s);
+        }
+
+        /** Without telling anybody: for what is only gone for a moment. */
+        public void swap(int slot, ItemStack s) {
+            stacks.set(slot, s);
         }
 
         @Override

@@ -37,12 +37,19 @@ final class SeenLayer extends PlayerItemInHandLayer<AbstractClientPlayer, Player
     @Override
     public void render(@NotNull PoseStack ps, @NotNull MultiBufferSource buffers, int light, @NotNull AbstractClientPlayer p, float swing, float amount, float partial, float age, float yaw, float pitch) {
         if (items) super.render(ps, buffers, light, p, swing, amount, partial, age, yaw, pitch);
+        // With both hands empty the game draws nothing at all, and where another mod draws the items it knows nothing of this one.
+        if (!Seen.wields(p).isEmpty() && (!items || p.getMainHandItem().isEmpty() && p.getOffhandItem().isEmpty()))
+            renderArmWithItem(p, p.getMainHandItem(), p.getMainArm() == HumanoidArm.RIGHT ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND, p.getMainArm(), ps, buffers, light);
         Seen.draw(getParentModel(), ps, buffers, light, p, partial);
     }
 
     @Override
     protected void renderArmWithItem(@NotNull LivingEntity who, @NotNull ItemStack s, @NotNull ItemDisplayContext where, @NotNull HumanoidArm side, @NotNull PoseStack ps, @NotNull MultiBufferSource buffers, int light) {
-        if (side == who.getMainArm() && Seen.holds(who)) return;
+        if (side == who.getMainArm()) {
+            if (Seen.holds(who)) return;
+            var tool = Seen.wields(who);
+            if (!tool.isEmpty()) s = tool;
+        }
         var model = getParentModel();
         Seen.raised = Mth.clamp((side == HumanoidArm.RIGHT ? model.rightArm : model.leftArm).xRot * -Mth.RAD_TO_DEG, 0, 120);
         super.renderArmWithItem(who, s, where, side, ps, buffers, light);

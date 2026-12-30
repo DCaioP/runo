@@ -83,7 +83,7 @@ final class Spyglass {
 
     /** Whether the hand goes far now: the book open, with this in it, and the rune put aside. */
     static boolean ready() {
-        return ClientBook.open() && ClientBook.book.bare() && in(ClientBook.book.tools());
+        return ClientBook.open() && ClientBook.book.bare() && !ClientBook.wields() && in(ClientBook.book.tools());
     }
 
     static void tick() {
