@@ -60,6 +60,8 @@ final class Music {
     private static final String TURN = "work.turn";
     /** A work with fewer blocks than this is over before music would make sense. */
     static final int SMALL = 100;
+    /** Milliseconds that have to be left of a work when the first bar comes: with less than that, good tools and many hourglasses end it before the tune is one, and the order and the end stand by themselves. */
+    private static final int LEAST = 2500;
     /** Milliseconds from the order to the first bar: two blows and a call of drums lead into it. So does what is heard when a work is undone, and the passage from one music to another. */
     private static final int CALL = 1200, REWIND = 1450;
     /** A work that takes less than this, in milliseconds, has all of the music from the start. */
@@ -175,7 +177,7 @@ final class Music {
         if (!Minecraft.getInstance().isPaused()) clock += at - seen;
         seen = at;
         if (!on()) {
-            if (cue >= 0 && clock >= cue && going() && total + waiting(false) >= SMALL && wanted() && read(next)) begin(false);
+            if (cue >= 0 && clock >= cue && going() && total + waiting(false) >= SMALL && left() > LEAST && wanted() && read(next)) begin(false);
             return false;
         }
         long left = (long) turns * now.turn - (clock - from);
