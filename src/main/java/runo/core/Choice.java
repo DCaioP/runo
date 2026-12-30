@@ -33,17 +33,13 @@ public final class Choice {
     }
 
     /** Doors and tall plants come in pairs, and only take the place of each other. */
-    private static boolean paired(BlockState s) {
-        return s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || s.hasProperty(BlockStateProperties.BED_PART);
-    }
-
     public static boolean fits(BlockState to, BlockState from) {
-        return can(to) && paired(to) == paired(from);
+        return can(to) && Cost.paired(to) == Cost.paired(from);
     }
 
     /** The same for what goes along with its family: a button is in nobody's way, but another button may take its place. */
     public static boolean follows(BlockState to, BlockState from) {
-        return pays(to) && paired(to) == paired(from) && (to.blocksMotion() || !from.blocksMotion());
+        return pays(to) && Cost.paired(to) == Cost.paired(from) && (to.blocksMotion() || !from.blocksMotion());
     }
 
     /** The new block, turned the way the old one was. Two mods may mean the same by a side of their own each: then it goes by what they call it. */

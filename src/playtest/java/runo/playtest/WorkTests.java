@@ -250,6 +250,51 @@ public final class WorkTests {
         });
     }
 
+    /** A door comes with its upper half. What stood there is broken like the rest, and not wiped out; and the bill says one door, as the book does at the end. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_door_in_a_wall_loses_no_block(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(6);
+        var door = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH);
+        b.set(6, 7, 6, door);
+        b.set(6, 8, 6, door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        for (int x = 18; x <= 32; x++) for (int y = 7; y <= 10; y++) b.set(x, y, 25, Blocks.COBBLESTONE);
+        b.set(28, 7, 25, Blocks.AIR); // one with a wall only over its head, and one with nothing in the way
+        b.set(32, 7, 25, Blocks.AIR);
+        b.set(32, 8, 25, Blocks.AIR);
+        b.give(Items.OAK_DOOR, 3);
+        b.select(6, 7, 6, 6, 8, 6);
+        b.page(Page.PLATE);
+        Grimoire.point(b.player, Use.COPY, b.abs(6, 7, 6), Direction.UP, 0);
+        for (int x : new int[]{20, 28, 32}) Grimoire.point(b.player, Use.PASTE, b.abs(x, 7, 25), Direction.UP, 0);
+        var bill = Bill.of(b.level, b.data.drafts[0], b.data.rack(), b.player);
+        b.same(bill.fills, 3, "doors in the bill");
+        b.same(bill.cuts, 3, "blocks to be broken, in the bill");
+        b.same(bill.yield.getInt(Items.COBBLESTONE), 3, "what comes out of it, in the bill");
+        int had = runo.book.BookItem.energy(b.book);
+        b.act(Action.EXECUTE);
+        var job = b.queue().get(0);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            for (int x : new int[]{20, 28, 32}) b.check(b.at(x, 7, 25).is(Blocks.OAK_DOOR) && b.at(x, 8, 25).is(Blocks.OAK_DOOR), "a whole door at " + x);
+            b.same(b.has(Items.COBBLESTONE), 3, "nothing is lost");
+            b.same(b.has(Items.OAK_DOOR), 0, "doors left");
+            b.same(job.placed, bill.fills, "as many are said to have come");
+            b.same(job.cut + job.traded, bill.cuts, "and to have gone");
+            b.same((long) had - runo.book.BookItem.energy(b.book), (long) bill.energy, "and for as much energy");
+            b.act(Action.UNDO);
+            b.whenDone(() -> {
+                b.check(b.at(20, 7, 25).is(Blocks.COBBLESTONE) && b.at(20, 8, 25).is(Blocks.COBBLESTONE) && b.at(28, 8, 25).is(Blocks.COBBLESTONE), "the wall is back");
+                b.check(b.at(28, 7, 25).isAir() && b.at(32, 7, 25).isAir() && b.at(32, 8, 25).isAir(), "and the holes that were in it");
+                b.same(b.has(Items.COBBLESTONE), 0, "the wall took its stones back");
+                b.same(b.has(Items.OAK_DOOR) + b.litter(), 3, "the doors are back");
+                b.same(b.litter(), 0, "and none on the floor");
+                b.done();
+            });
+        });
+    }
+
     /** Side by side, apart, in rows, on the land there is or all level; and paid for one by one. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void a_plate_that_is_dragged_lays_a_row(GameTestHelper t) {
@@ -316,7 +361,11 @@ public final class WorkTests {
             b.act(Action.UNDO);
             b.same(b.draftSize(), 0, "one step");
         }
-        b.check(n[0] > n[1] && n[1] >= n[2] && n[2] >= 1 && n[0] >= 8, "fewer and fewer: " + java.util.Arrays.toString(n));
+        b.check(n[0] > n[1] && n[1] >= n[2] && n[0] >= 8, "fewer and fewer: " + java.util.Arrays.toString(n));
+        // Where they stand belongs to the place in the world, and the thinnest wood may leave a small brush empty. All over the land there is room for some.
+        Grimoire.sow(b.player, new Grove(at, 19, Grove.WAYS - 1), 59);
+        b.check(b.draftSize() >= 12, "some, even when they are thin");
+        b.act(Action.UNDO);
         Grimoire.sow(b.player, new Grove(at, 12, 0), 60);
         int once = b.draftSize();
         for (var k : b.drawing().keySet()) {

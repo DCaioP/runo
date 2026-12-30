@@ -41,6 +41,22 @@ public final class Cost {
         return new Price(new ItemStack(item, count(s)), false);
     }
 
+    /** The half of a door, a bed or a tall plant that comes with the other one, and is not paid for by itself. */
+    static boolean comesAlong(BlockState s) {
+        return paired(s) && of(s).free();
+    }
+
+    static boolean paired(BlockState s) {
+        return s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || s.hasProperty(BlockStateProperties.BED_PART);
+    }
+
+    /** Where the half is that comes along with this one, or null. */
+    @org.jetbrains.annotations.Nullable
+    static net.minecraft.core.BlockPos otherHalf(BlockState s, net.minecraft.core.BlockPos pos) {
+        if (!paired(s) || of(s).free()) return null;
+        return s.hasProperty(BlockStateProperties.BED_PART) ? pos.relative(s.getValue(BlockStateProperties.HORIZONTAL_FACING)) : pos.above();
+    }
+
     /** Water is only borrowed: carrying a bucket (or having one in the stock) is enough, rivers refill themselves. */
     public static boolean isBorrowed(ItemStack price) {
         return price.is(Items.WATER_BUCKET);

@@ -568,6 +568,7 @@ public final class Job {
             missing = Bill.payer(want, price);
             return stop(Status.NO_MATERIAL);
         }
+        if (!clearOther(w, t, want, pos)) return status == Status.WORKING;
         boolean pays = !found.item.isEmpty() && !Cost.isBorrowed(found.item);
         // With a full bag, what goes out makes room for what is broken; unless that is what pays.
         boolean first = !open && pays && w.stock().count(found.item.getItem()) >= found.item.getCount() && takeAll(w, found.item);
@@ -596,6 +597,26 @@ public final class Job {
         t.fillAt.add(p);
         t.fillState.add(found.state);
         time -= 1 / w.tempo().placing();
+        return true;
+    }
+
+    /**
+     * A door brings its upper half with it, and that would wipe out whatever stands there: so it is broken first, and what comes out of it is kept.
+     * False when it stays, and then the door cannot be there either.
+     */
+    private boolean clearOther(Worker w, Tick t, BlockState want, BlockPos pos) {
+        var at = Cost.otherHalf(want, pos);
+        if (at == null) return true;
+        if (!w.level().isLoaded(at)) return stop(Status.AWAY);
+        var there = w.level().getBlockState(at);
+        if (Terrain.isOpen(there) || Cost.paired(there)) return true;
+        if (!breakBlock(w, t, at, there, Config.CUT.get())) {
+            if (status == Status.WORKING) drop(pos.asLong(), Terrain.isOwned(w.level(), at, there) ? Skip.OWNED : Skip.PROTECTED);
+            return false;
+        }
+        journal.after.put(at.asLong(), BlockMap.AIR, false);
+        cut++;
+        time -= 1 / (w.tempo().cutting() * (undo ? Math.max(1, bite) : bite));
         return true;
     }
 
@@ -697,6 +718,8 @@ public final class Job {
             if (l.state.getBlock() instanceof DoorBlock || l.state.getBlock() instanceof BedBlock || l.state.getBlock() instanceof DoublePlantBlock)
                 l.state.getBlock().setPlacedBy(w.level(), pos, l.state, w.actor(), l.paid);
             journal.after.put(l.pos, l.state, false);
+            var along = Cost.otherHalf(l.state, pos); // it took the place of something, which has to come back there
+            if (along != null && journal.after.cells.containsKey(along.asLong())) journal.after.put(along.asLong(), w.level().getBlockState(along), false);
             placed++;
             carryUp(w.level(), pos);
         }

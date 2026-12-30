@@ -69,6 +69,8 @@ public final class Bill {
                 b.energy += Config.CUT.get();
                 continue;
             }
+            boolean along = Cost.comesAlong(want); // the other half brings it, and only what stands there is work
+            if (along && Cost.paired(there)) continue;
             boolean cut = !Terrain.isOpen(there) || want.isAir() && !there.isAir() && there.getFluidState().isEmpty();
             if (cut) {
                 boolean gives = !free.cuts(p);
@@ -80,7 +82,7 @@ public final class Bill {
                 if (gives) for (var x : drops.computeIfAbsent(there, s -> guess(level, at.immutable(), s, actor, tool)).object2IntEntrySet()) b.yield.mergeInt(x.getKey(), x.getIntValue(), Integer::sum);
                 b.cuts++;
             }
-            if (want.isAir()) {
+            if (want.isAir() || along) {
                 if (!cut) continue;
                 b.energy += Config.CUT.get();
                 b.bare++;
