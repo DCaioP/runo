@@ -161,9 +161,15 @@ qualquer corte. Lavoura e cana ficam, porque têm dono; tronco sem folha natural
 **Chover:** a Runa da Chuva cai sob o pincel e escorre a partir dali: cada lugar manda a água para o vizinho mais baixo, os fios se juntam, e quanto mais água mais fundo o sulco. Onde a encosta
 acaba, a terra fica. Sai exatamente o que entra, bloco por bloco, então ela gasta energia e quase nenhum material. Pedra se gasta menos que terra, e o que não é natural não se gasta nem recebe
 terra. Quatro modos: garoa, chuva, tempestade e deslizamento, que faz um paredão descer até virar encosta. Dentro de uma estaca, a cerca segura a água.
-**Encher e secar:** a Runa da Maré tem uma regra só: a água vem até a altura apontada. Num buraco ela sobe e para no ponto mais baixo da borda, nunca transborda, e uma luz marca onde escaparia;
-num lago ela desce até ali. A prévia aparece antes do clique. O balde é só emprestado (um basta), e cada bloco de água custa a energia de um bloco posto. Lago sem fim (mar, rio) é cercado antes de secar;
-o que foi construído dentro da água fica, e fica seco.
+**Encher e secar:** a Runa da Maré é primeiro o lago, depois o nível. Mirar a água, ou a margem perto dela, acende o lago inteiro, com o tamanho e a altura; mirar não muda nada. Segurar e puxar leva a face toda
+para cima ou para baixo, e soltar desenha. Um clique na margem, ou na encosta de um buraco seco, traz a água até aquele bloco; no fundo do buraco, até a borda. Um lago já desenhado se puxa de novo, a partir de onde está.
+Ela para no ponto mais baixo da borda, nunca transborda, e uma luz marca onde escaparia. No outro modo, com barragem, o que falta da borda é erguido até a altura pedida, pelo caminho que gasta menos blocos; se
+a barragem ficar grande demais para um desenho, a água para na borda e a tela diz por quê. Sem esse modo não entra bloco nenhum que não seja cerca.
+Um lago que dá no mar, ou é maior que um desenho, nunca é pego inteiro: uma cerca fecha a parte de quem usa. Vai no estreito, se houver um de até 24 blocos; senão, em volta de um pedaço redondo, e só nesse
+caso o tamanho conta. Quem quer outro lugar segura o botão de ataque e traça uma linha de margem a margem; ela serve também para mexer em metade de um lago fechado, e um clique na água a tira. A Estaca continua sendo limite. Para subir, a cerca só existe
+acima da água de hoje; para descer, vai até o nível novo. Ela aparece na prévia antes de qualquer clique, numa cor própria.
+O que fica é água parada, dentro e fora da cerca. Cerca de madeira, muro, laje e escada que ficam debaixo d'água se encharcam, a não ser que a água escapasse por eles; ao secar, ficam, e ficam secos. O balde é só emprestado
+(um basta), e cada bloco de água custa a energia de um bloco posto.
 **Escolher os blocos:** `N`, com o livro aberto no mundo, serve ao que está na mão. Havendo desenho, abre a lista de blocos dele, já na primeira linha que falta. Sem desenho, abre o que a runa da mão tem para escolher
 (mistura, plantas, moldes). Só sem nada disso vai direto à obra que espera bloco. `N` ou Esc volta na hora. Ao lado da folha saem tiras de papel (`Slips`), uma para o desenho, uma para a runa e uma para cada obra da fila,
 com o que falta em vermelho: um clique passa de uma à outra, também com a escolha de um bloco aberta, e trocar o bloco de uma não mexe nas outras. O painel do canto diz primeiro o que

@@ -4,6 +4,18 @@
 
 The file has to be changed on the server and on every client at the same time.
 
+- The Rune of the Tide is about a lake first, and then about how high it stands. Aim at the water, or at the bank beside it, and the whole lake lights up, with its size and its height; nothing is drawn by that. Hold the button and
+  pull, and all of its face goes up or down along with the preview, by as many blocks as it says. Before, the pointer went through the water and met the bottom, so that to aim at a lake was to dry it. A click on the bank still brings the water
+  up to that block, a dry hollow is filled the same way, and a lake that is only drawn can be pulled again from where it is.
+- A lake that runs into the sea, or that is larger than one drawing holds, is closed with a fence, and what will be closed is seen before anything is pulled. The fence goes across the narrows by itself when there are any; if not, it goes around a round
+  piece, and only then does the size of the brush count, which the screen says. To choose the place, hold the left button and draw a line from shore to shore; a click on the water takes the line away. To raise the water the fence stands
+  only above it, and the round piece can now be raised as well.
+- The Tide has a second way, with a wall: where the rim is lower than the height that was asked for, the shortest wall there is closes it. By itself it still stops at the brim and adds no block.
+- The search for a lake has a limit in places and in time: it stops as soon as there is more water than one drawing holds, and what a pull changes is worked out a few milliseconds at a time.
+- Fences, walls, slabs and stairs that the Tide covers with water are waterlogged, unless it would run out through them. To take back what the Tide drew takes its fence as well.
+- Undoing a lake that a slow book had raised could leave some of its water behind: what had run ahead of the work was taken for water that was there before. The book now looks at every place before the first water comes.
+- Water that is taken away counts among what goes, in the bill and at the end of the work. A lake that was dried used to end with "0 cut".
+- A work that took only one half of a door, a bed or a tall plant (a fence across the seagrass, a floor through a doorway) let go of the other half, and an undo brought back neither. Both are remembered now.
 - What each button does, beside the view, can be read at a glance. There is one line for each thing, and none of them goes on to a second one, in any of the ten languages. The gesture is a picture: a mouse with the button that
   counts lit, or the cap of the key, with a sign for holding, dragging, pulling, pushing and turning, and a small mark where it matters what it is done on (a point, the line, its last point, beside them, what is drawn). The words
   after it all begin in the same place. What every rune has in common (modes, undo, close) is one small line at the foot. Redo is no longer listed there: the guide has it.
