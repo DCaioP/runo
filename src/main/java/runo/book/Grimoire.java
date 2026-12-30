@@ -933,33 +933,44 @@ public final class Grimoire {
 
     /** One block for another in the whole drawing around the player, or in a work that is still to be done. A step like any other, so it can be undone. */
     public static void swap(ServerPlayer p, @Nullable UUID work, boolean loose, net.minecraft.world.level.block.Block from, BlockState to) {
+        swap(p, work, loose, java.util.Map.of(from, to));
+    }
+
+    /** The same with all of its family: each block of those for the one beside it, in one step. The first is the one that was chosen. */
+    public static void swap(ServerPlayer p, @Nullable UUID work, boolean loose, java.util.Map<net.minecraft.world.level.block.Block, BlockState> with) {
+        if (with.isEmpty()) return;
         var d = BookStore.of(p);
         if (find(p).isEmpty()) return;
         var job = work == null ? null : Works.of(p.server).find(p.getUUID(), work);
         int slot = d.slotAt(p.level().dimension(), p.blockPosition(), Config.DRAFT_DISTANCE.get());
         if (work == null ? slot < 0 : job == null || job.undo) return;
         var draft = job == null ? d.drafts[slot] : job.todo;
+        var chosen = with.values().iterator().next();
         var got = new BlockMap();
         for (var e : draft.map.cells.long2ObjectEntrySet()) {
             var was = e.getValue();
             boolean any = draft.map.loose.contains(e.getLongKey());
-            if (was.isAir() || any != loose || !loose && was.getBlock() != from || draft.isPinned(e.getLongKey()) || !Choice.fits(to, was)) continue;
+            var to = loose ? chosen : with.get(was.getBlock());
+            if (was.isAir() || any != loose || to == null || draft.isPinned(e.getLongKey()) || !Choice.follows(to, was)) continue;
             got.put(e.getLongKey(), Choice.dress(to, was), false);
         }
         if (got.isEmpty()) return;
+        int many = got.size();
+        var level = job == null ? p.serverLevel() : p.server.getLevel(job.todo.dim);
+        if (level != null) Joints.again(new View(level, draft.map, Works.of(p.server).layers(p.getUUID(), draft.dim, job)), draft.map, got);
         if (job != null) {
             d.remember(new BookData.Dressed(job.journal, job.dress(got)), Config.UNDO_STEPS.get());
             d.fresh();
             d.billNow = true;
             sound(p, ModRegistry.SOUND_DRAW, 0.6f, 1);
-            say(p, Tone.GOOD, "swapped", got.size(), to.getBlock().getName());
+            say(p, Tone.GOOD, with.size() > 1 ? "swapped_all" : "swapped", many, chosen.getBlock().getName());
             var w = p.level().dimension() == job.todo.dim ? worker(p, false) : null;
             if (job.aside && w != null && able(p, job, w)) goesOn(p, job);
             return;
         }
         var halt = d.halts.get(draft);
         if (!merge(p, d, draft, got, null, null, 0)) return;
-        say(p, Tone.GOOD, "swapped", got.size(), to.getBlock().getName());
+        say(p, Tone.GOOD, with.size() > 1 ? "swapped_all" : "swapped", many, chosen.getBlock().getName());
         if (halt != null && !halt.job().undo) d.halts.put(draft, halt);
     }
 

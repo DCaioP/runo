@@ -15,6 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import runo.core.Bill;
 import runo.core.Choice;
+import runo.core.Cost;
+import runo.core.Family;
 import runo.core.Mix;
 import runo.core.Op;
 import runo.core.Terrain;
@@ -50,18 +52,24 @@ final class Choosing {
     /** Which of the blocks of that line, when there are more: grass is on the line of dirt. */
     private Block from = Blocks.AIR;
     private Map<Block, Integer> there = Map.of();
+    /** Everything that is drawn, whatever line it is on. */
+    private Map<Block, Integer> all = Map.of();
     private long thereAt = -1;
     @Nullable private ClientBook.Drawn thereIn;
     private boolean blank = true;
     private double gone = -1;
+    /** The other shapes of the same material, which go along. */
+    private final Kin kin = new Kin();
 
-    private final List<Block> all = plants ? runo.core.Plants.all() : Choice.all();
+    private final List<Block> offers = plants ? runo.core.Plants.all() : Choice.all();
     private final Map<Item, Integer> bag = new HashMap<>();
     private List<Block> found = List.of();
     /** What else is there was not told yet when they were put in order. After that they stay where they are, under the hand that is about to take one. */
     private boolean blind;
     @Nullable private String asked;
     private int scroll;
+    /** Where the pointer was when a block was taken. */
+    private int clickX = -1, clickY = -1;
 
     private Choosing(boolean palette, boolean straight, boolean loose, Item line, @Nullable java.util.UUID work) {
         this.work = work;
@@ -116,13 +124,18 @@ final class Choosing {
         thereAt = drawn == null ? 0 : drawn.version;
         thereIn = drawn;
         var count = new HashMap<Block, Integer>();
+        all = new HashMap<>();
         var lines = new HashMap<BlockState, Item>();
         if (drawn != null) {
             var map = drawn.map;
             for (var e : map.cells.long2ObjectEntrySet()) {
                 var s = e.getValue();
-                if (s.isAir() || map.loose.contains(e.getLongKey()) != loose || !loose && lines.computeIfAbsent(s, Bill::line) != line) continue;
-                count.merge(loose ? Blocks.AIR : s.getBlock(), 1, Integer::sum);
+                if (s.isAir() || map.loose.contains(e.getLongKey()) != loose) continue;
+                var on = loose ? Items.AIR : lines.computeIfAbsent(s, Bill::line);
+                if (!loose && on == Items.AIR) continue; // the upper half of a door
+                int n = loose ? 1 : Cost.of(s).item().getCount();
+                if (!loose) all.merge(s.getBlock(), n, Integer::sum);
+                if (loose || on == line) count.merge(loose ? Blocks.AIR : s.getBlock(), n, Integer::sum);
             }
         }
         there = new LinkedHashMap<>();
@@ -131,12 +144,23 @@ final class Choosing {
         if (!there.containsKey(from) && !there.isEmpty()) take(there.keySet().iterator().next());
         else if (!there.isEmpty() && blank) asked = null; // now it is known how many it takes
         blank = there.isEmpty();
+        if (!blank && !loose) kin.look(all, from);
     }
 
     private void take(Block b) {
         from = b;
         asked = null;
         scroll = 0;
+        kin.look(all, b);
+    }
+
+    /** Where what is on offer begins, and how much of it is seen: less, when there is a family over it. */
+    private int top() {
+        return kin.any() ? TOP + Kin.HIGH : TOP;
+    }
+
+    private int rows() {
+        return kin.any() ? ROWS - 1 : ROWS;
     }
 
     private static Set<String> words(Block b) {
@@ -168,14 +192,20 @@ final class Choosing {
         if (!text.equals(asked)) scroll = 0;
         asked = text;
         blind = ClientBook.stores == null;
-        found = search(all, b -> {
+        var of = palette || loose ? null : Kin.family().place(from);
+        boolean button = of != null && of.kind() == Family.Kind.BUTTON; // it stands in nobody's way, so another one can be there as well
+        found = search(button ? java.util.stream.Stream.concat(Kin.family().all(Family.Kind.BUTTON).stream(), offers.stream()).toList() : offers, b -> {
             var s = b.defaultBlockState();
-            return palette ? plants ? runo.core.Plants.isPlant(s) : Terrain.isGround(s) : b != from && (loose || Choice.fits(s, from.defaultBlockState()));
+            return palette ? plants ? runo.core.Plants.isPlant(s) : Terrain.isGround(s) : b != from && (loose || (button ? Choice.follows(s, from.defaultBlockState()) : Choice.fits(s, from.defaultBlockState())));
         }, text, from, bag);
         if (palette) return;
         var much = new HashMap<Block, Long>();
-        for (var b : found) much.put(b, spare(b));
-        found.sort(Comparator.comparing((Block b) -> enough(b) ? 0 : much.get(b) == 0 || !loose && Bill.line(b.defaultBlockState()) == line ? 2 : 1).thenComparing(b -> -much.get(b)));
+        var goes = new HashMap<Block, Integer>();
+        for (var b : found) {
+            much.put(b, spare(b));
+            goes.put(b, kin.goes(from, b));
+        }
+        found.sort(Comparator.comparing((Block b) -> enough(b) ? 0 : much.get(b) == 0 || !loose && Bill.line(b.defaultBlockState()) == line ? 2 : 1).thenComparing(b -> -much.get(b)).thenComparing(b -> -goes.get(b)));
     }
 
     /** Those that go by that name, in the language of the game or as it calls them itself. {@code bag} is told what is carried. */
@@ -199,6 +229,7 @@ final class Choosing {
 
     void draw(BookScreen on, GuiGraphics g, EditBox box, int mx, int my) {
         look();
+        box.setY(on.getGuiTop() + (kin.any() ? SEARCH + Kin.HIGH : SEARCH));
         search(box.getValue());
         int x0 = on.getGuiLeft() + X, y0 = on.getGuiTop();
         var font = Minecraft.getInstance().font;
@@ -220,11 +251,13 @@ final class Choosing {
             if (over(on, i, 28, mx, my)) on.tip(List.of(e.getKey().getName(), Component.literal("× " + Words.number(e.getValue())).withStyle(net.minecraft.ChatFormatting.GRAY)));
             i++;
         }
-        int rows = (found.size() + COLS - 1) / COLS;
-        scroll = Mth.clamp(scroll, 0, Math.max(0, rows - ROWS));
-        for (int n = scroll * COLS; n < Math.min(found.size(), (scroll + ROWS) * COLS); n++) {
+        int rows = (found.size() + COLS - 1) / COLS, seen = rows(), top = top();
+        scroll = Mth.clamp(scroll, 0, Math.max(0, rows - seen));
+        boolean still = there.isEmpty() || mx == clickX && my == clickY; // another one came under the pointer by itself: nobody is asking about that one
+        kin.draw(on, g, x0, from, still ? null : at(on, mx, my), mx, my);
+        for (int n = scroll * COLS; n < Math.min(found.size(), (scroll + seen) * COLS); n++) {
             var b = found.get(n);
-            int c = n % COLS, y = TOP + (n / COLS - scroll) * STEP;
+            int c = n % COLS, y = top + (n / COLS - scroll) * STEP;
             boolean hot = over(on, c, y, mx, my), in = palette && mix().stream().anyMatch(s -> s.is(b)), all = enough(b);
             if (hot || in) place(g, x0 + c * STEP, y0 + y, true);
             else if (all) place(g, x0 + c * STEP, y0 + y, 0x805C8A3A, 0x60C9E59A);
@@ -236,13 +269,14 @@ final class Choosing {
             if (palette && own > 0) tip.add(tr("screen.bill.bag").copy().append(": " + Words.number(own)).withStyle(net.minecraft.ChatFormatting.GRAY));
             else if (all) tip.add(tr("screen.choose.enough", Words.number(own)).copy().withStyle(net.minecraft.ChatFormatting.GREEN));
             else if (!palette && !there.isEmpty() && !ClientBook.free()) tip.add(tr("screen.choose.some", Words.number(own), Words.number(there.getOrDefault(from, 0))).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+            if (!still) tip.addAll(kin.told(from, b, e -> spare(e.getKey()) >= e.getValue()));
             on.tip(tip);
         }
-        if (found.isEmpty()) g.drawString(font, tr("screen.choose.none"), x0, y0 + TOP + 4, Reading.FAINT, false);
-        if (rows > ROWS) { // how far down it is
-            int high = ROWS * STEP - 3, bar = Math.max(8, high * ROWS / rows), at = (high - bar) * scroll / (rows - ROWS);
-            g.fill(x0 + COLS * STEP, y0 + TOP, x0 + COLS * STEP + 2, y0 + TOP + high, 0x308E2A22);
-            g.fill(x0 + COLS * STEP, y0 + TOP + at, x0 + COLS * STEP + 2, y0 + TOP + at + bar, 0xFF8E2A22);
+        if (found.isEmpty()) g.drawString(font, tr("screen.choose.none"), x0, y0 + top + 4, Reading.FAINT, false);
+        if (rows > seen) { // how far down it is
+            int high = seen * STEP - 3, bar = Math.max(8, high * seen / rows), at = (high - bar) * scroll / (rows - seen);
+            g.fill(x0 + COLS * STEP, y0 + top, x0 + COLS * STEP + 2, y0 + top + high, 0x308E2A22);
+            g.fill(x0 + COLS * STEP, y0 + top + at, x0 + COLS * STEP + 2, y0 + top + at + bar, 0xFF8E2A22);
         }
     }
 
@@ -286,8 +320,12 @@ final class Choosing {
     }
 
     private static void place(GuiGraphics g, int x, int y, int edge, int inside) {
-        g.fill(x - 1, y - 1, x + 17, y + 17, edge);
-        g.fill(x, y, x + 16, y + 16, inside);
+        panel(g, x - 1, y - 1, x + 17, y + 17, edge, inside);
+    }
+
+    static void panel(GuiGraphics g, int x0, int y0, int x1, int y1, int edge, int inside) {
+        g.fill(x0, y0, x1, y1, edge);
+        g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, inside);
     }
 
     static void tiny(GuiGraphics g, String s, int right, int y) {
@@ -352,8 +390,22 @@ final class Choosing {
         return mx >= x - 1 && mx < x + 18 && my >= on.getGuiTop() + y - 1 && my < on.getGuiTop() + y + 18;
     }
 
+    /** The block on offer under the pointer. */
+    @Nullable
+    private Block at(BookScreen on, double mx, double my) {
+        for (int c = 0; c < COLS; c++) for (int r = 0; r < rows(); r++) {
+            int n = (scroll + r) * COLS + c;
+            if (n < found.size() && over(on, c, top() + r * STEP, mx, my)) return found.get(n);
+        }
+        return null;
+    }
+
     /** Whether the click was for something here. */
     boolean click(BookScreen on, double mx, double my) {
+        if (kin.click(on, mx, my)) {
+            asked = null;
+            return true;
+        }
         for (int c = 0; c < COLS; c++) {
             if (over(on, c, 28, mx, my)) {
                 if (palette) {
@@ -366,14 +418,13 @@ final class Choosing {
                 take(there.keySet().stream().skip(c).findFirst().orElse(from));
                 return true;
             }
-            for (int r = 0; r < ROWS; r++) {
-                int n = (scroll + r) * COLS + c;
-                if (n >= found.size() || !over(on, c, TOP + r * STEP, mx, my)) continue;
-                choose(found.get(n));
-                return true;
-            }
         }
-        return false;
+        var b = at(on, mx, my);
+        if (b == null) return false;
+        choose(b);
+        clickX = (int) mx;
+        clickY = (int) my;
+        return true;
     }
 
     private void choose(Block b) {
@@ -384,7 +435,9 @@ final class Choosing {
             return;
         }
         if (there.isEmpty()) return;
-        Net.toServer(new ToServer.Swap(work, loose, from, to));
+        var with = kin.with(from, b);
+        Net.toServer(new ToServer.Swap(work, loose, with));
+        kin.go(with);
         // The leaf goes along with them: another one can be tried right away.
         loose = false;
         line = Bill.line(to);

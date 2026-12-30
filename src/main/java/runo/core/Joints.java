@@ -1,15 +1,18 @@
 package runo.core;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelWriter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -22,6 +25,39 @@ public final class Joints {
     /** Whether it reaches out for what is beside it, and looks broken where there is a gap. */
     public static boolean holds(BlockState s) {
         return s.getBlock() instanceof FenceBlock || s.getBlock() instanceof WallBlock || s.getBlock() instanceof IronBarsBlock;
+    }
+
+    /**
+     * Some of a drawing became other blocks: a fence that is a wall now, or stands beside one, looks again for what it can hold on to.
+     *
+     * @param land the drawing over the world, as it was
+     * @param got  what changed; those beside it that are not what they were are put in it too
+     */
+    public static void again(View land, BlockMap drawn, BlockMap got) {
+        var cells = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
+        var beside = new BlockMap();
+        for (long k : got.cells.keySet().toLongArray()) {
+            if (reaches(got.get(k))) cells.add(k);
+            for (var d : Direction.values()) {
+                long n = BlockPos.offset(k, d);
+                if (got.get(n) != null || cells.contains(n) || drawn.loose.contains(n) || !reaches(drawn.get(n))) continue;
+                cells.add(n);
+                beside.put(n, drawn.get(n), false);
+            }
+        }
+        if (cells.isEmpty()) return;
+        beside.cells.forEach((k, s) -> got.put(k, s, false));
+        fit(land.level, p -> {
+            var s = got.get(p.asLong());
+            return s != null ? s : land.get(p);
+        }, got, cells);
+        beside.cells.forEach((k, s) -> {
+            if (got.get(k) == s) got.remove(k);
+        });
+    }
+
+    private static boolean reaches(@Nullable BlockState s) {
+        return s != null && (holds(s) || s.getBlock() instanceof FenceGateBlock);
     }
 
     /**
