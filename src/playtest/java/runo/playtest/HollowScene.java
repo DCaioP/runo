@@ -11,9 +11,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import runo.book.Page;
+import runo.client.Words;
 import runo.core.BlockMap;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static runo.playtest.Hands.*;
@@ -79,6 +81,7 @@ final class HollowScene {
         if (shot != null) shot(shot + "-pull");
         var seen = game(() -> kept("Gesture", "ghost") instanceof BlockMap m ? new HashMap<>(m.cells) : new HashMap<Long, BlockState>());
         button(USE, false);
+        until(60, () -> drawn() > 0); // a server that is behind takes its time
         rest(14);
         return seen;
     }
@@ -333,13 +336,47 @@ final class HollowScene {
         guide();
     }
 
+    /** All that is said about it, in every language, with the letters as large as they are for many. */
+    static void words() {
+        int g = begin(), was = game(() -> MC.options.guiScale().get());
+        brush(4);
+        pick("hollow");
+        game(() -> {
+            MC.options.guiScale().set(4);
+            MC.resizeDisplay();
+        });
+        for (var code : game(() -> List.copyOf(Words.all()))) {
+            game(() -> Words.choose(code));
+            rest(4);
+            game(() -> MC.getToasts().clear());
+            look(0.5, g + 1, 4.5, 5);
+            button(USE, true);
+            rest(2);
+            look(0.5, g + 17, 4.5, 8);
+            rest(5);
+            shot("hollow-words-" + code + "-pull");
+            button(USE, false);
+            until(60, () -> drawn() > 0);
+            rest(14);
+            shot("hollow-words-" + code + "-bill");
+            leaf();
+            rest(70);
+            shot("hollow-words-" + code + "-leaf");
+            game(() -> MC.setScreen(null));
+            rest(4);
+            wiped();
+        }
+        game(() -> {
+            Words.choose("en_us");
+            MC.options.guiScale().set(was);
+            MC.resizeDisplay();
+        });
+        rest(6);
+    }
+
     /** The leaf that tells about it, with the hill that is cut through. */
     private static void guide() {
-        game(() -> {
-            var m = runo.client.GuideScreen.class.getDeclaredMethod("over", String.class, net.minecraft.network.chat.Component.class);
-            m.setAccessible(true);
-            return m.invoke(null, "runo.guide.mountain.5", net.minecraft.network.chat.Component.literal("the field"));
-        });
+        leaf();
         rest(24);
         for (int i = 0; i < 6; i++) {
             rest(20);
@@ -347,5 +384,13 @@ final class HollowScene {
         }
         game(() -> MC.setScreen(null));
         rest(6);
+    }
+
+    private static void leaf() {
+        game(() -> {
+            var m = runo.client.GuideScreen.class.getDeclaredMethod("over", String.class, net.minecraft.network.chat.Component.class);
+            m.setAccessible(true);
+            return m.invoke(null, "runo.guide.mountain.5", net.minecraft.network.chat.Component.literal("the field"));
+        });
     }
 }

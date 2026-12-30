@@ -394,6 +394,7 @@ public final class Playtest {
         m.put("heaps", HeapScene::run);
         m.put("hollow", HollowScene::run);
         m.put("hollow_more", HollowScene::others);
+        m.put("hollow_words", HollowScene::words);
         m.put("row", RowScene::run);
         m.put("grove", GroveScene::run);
         m.put("steps", StepScene::run);
