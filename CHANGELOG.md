@@ -4,6 +4,9 @@
 
 The file has to be changed on the server and on every client at the same time.
 
+- The sounds and the music are softer, and how loud they are is chosen in the book: on the leaf of the language there are ten bars for each of the two. Click one or turn the wheel over them, and it is heard at once; the
+  last bar goes out for silence. All ten are as loud as it was before. They are `soundVolume` and `musicVolume` in the client config.
+- A sound that comes again and again steps back a little each time, and is itself again after half a minute without it. The tune over the brush is silent for longer the more it was heard.
 - The keys of the open book work while the key to sneak or the key to sprint is held. With Ctrl or Shift down, whichever they are on, the game let most of them go by: the mode key with the sneak key opened the molds of the
   Trail, or the blocks of the Moss, only when it went down a hair before the other one, and whoever flew fast had no fan and no list of blocks. Now it opens as the key goes down, in any order of the two fingers, on foot or
   flying, with a line in the hand, and right after another screen.

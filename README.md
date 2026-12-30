@@ -213,7 +213,7 @@ network), **JEI**, **Curios**. Buildings are saved as ordinary `.nbt` structures
 respected through Forge's own break and place events.
 
 The mod has to be installed on both the server and the client. Prices, sizes and speeds are in the server config; the amount of effects, how much the hands move, the sounds
-and a steady light option (no flashing) are in the client config.
+and a steady light option (no flashing) are in the client config. How loud the sounds and the music are is chosen in the book, beside the language.
 
 ## Languages
 
