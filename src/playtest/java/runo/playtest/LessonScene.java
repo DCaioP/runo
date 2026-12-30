@@ -972,6 +972,45 @@ final class LessonScene {
         tap(code("key.runo.execute"));
         rest(40);
         shot("lesson-gradient-9-made");
+
+        open("loft");
+        rest(34);
+        shot("lesson-loft-0");
+        rest(56);
+        shot("lesson-loft-0-hint");
+        over(1, 7);
+        click(USE);
+        rest(3);
+        over(7, 7);
+        rest(4);
+        click(USE);
+        expect("the first line has two ends", 1);
+        rest(8);
+        shot("lesson-loft-1");
+        click(USE);
+        expect("and is done", 2);
+        over(1, 1);
+        rest(8);
+        shot("lesson-loft-2-tip");
+        click(USE);
+        rest(3);
+        over(7, 1);
+        rest(8);
+        shot("lesson-loft-2-other");
+        click(USE);
+        expect("it is stretched to the other line", 3);
+        rest(8);
+        wheel(1);
+        wheel(1);
+        rest(6);
+        shot("lesson-loft-3-swollen");
+        wheel(-1);
+        wheel(-1);
+        click(USE);
+        finished("loft");
+        tap(code("key.runo.execute"));
+        rest(70);
+        shot("lesson-loft-9-made");
         end();
     }
 

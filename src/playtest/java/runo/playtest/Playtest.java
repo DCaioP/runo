@@ -363,6 +363,7 @@ public final class Playtest {
         m.put("lines_walls", LinesScene::others);
         m.put("lines_lake", LinesScene::lake);
         m.put("gradient", GradientScene::run);
+        m.put("loft", LoftScene::run);
         m.put("mold", MoldScene::run);
         m.put("molds", PathScene::molds);
         m.put("paths", PathScene::ground);
