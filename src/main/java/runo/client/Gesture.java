@@ -807,6 +807,7 @@ final class Gesture {
             box = null;
             side = null;
             sideOf = null;
+            deep = 0;
             dropGhost();
             op = null;
             return;
@@ -837,6 +838,7 @@ final class Gesture {
         survey();
         preview(p);
         light(p);
+        deep = deep();
     }
 
     /** Works out which face would move, when it is another one or the land may have changed. */
@@ -1126,6 +1128,26 @@ final class Gesture {
             ghost.put(e.getLongKey(), e.getValue(), false);
         }
         ghostMesh.touchAll(ghost);
+    }
+
+    /** How many blocks go away in the column that is pointed at, one under the other, drawn already or about to be. */
+    static int deep;
+
+    private static int deep() {
+        if (aim == null) return 0;
+        var d = ClientBook.draftAt(aim.getBlockPos());
+        var land = new View(Minecraft.getInstance().level, null, ClientBook.ahead());
+        var at = aim.getBlockPos().mutable();
+        int n = 0;
+        // Down from here with what the button would do, and up from here through what was drawn before it.
+        for (; n < Op.MAX_AMOUNT && leaves(land, ghost.get(at.asLong()), at); at.move(Direction.DOWN)) n++;
+        at.set(aim.getBlockPos()).move(Direction.UP);
+        for (int up = 0; d != null && up < Op.MAX_AMOUNT && leaves(land, d.map.get(at.asLong()), at); at.move(Direction.UP), up++) n++;
+        return n;
+    }
+
+    private static boolean leaves(View land, @Nullable BlockState want, BlockPos at) {
+        return want != null && want.isAir() && Terrain.isGround(land.get(at));
     }
 
     private static void dropGhost() {

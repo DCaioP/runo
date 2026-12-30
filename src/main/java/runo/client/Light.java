@@ -80,11 +80,12 @@ final class Light {
 
     /** Everything drawn in there shows through whatever covers it. */
     static void through(Runnable r) {
+        boolean was = through;
         through = true;
         try {
             r.run();
         } finally {
-            through = false;
+            through = was;
         }
     }
 

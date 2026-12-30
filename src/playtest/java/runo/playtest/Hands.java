@@ -304,6 +304,35 @@ final class Hands {
         await(l);
     }
 
+    /** The middle of what is on the screen, so many points to each side of its centre: red, green and blue, one after the other. */
+    static int[] middle(int r) {
+        var l = new CountDownLatch(1);
+        var out = new int[(2 * r + 1) * (2 * r + 1) * 3];
+        synchronized (FRAMES) {
+            FRAMES.add(() -> {
+                try (var im = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+                    int i = 0;
+                    for (int y = -r; y <= r; y++)
+                        for (int x = -r; x <= r; x++) {
+                            int c = im.getPixelRGBA(im.getWidth() / 2 + x, im.getHeight() / 2 + y);
+                            for (int k = 0; k < 24; k += 8) out[i++] = c >> k & 255;
+                        }
+                } finally {
+                    l.countDown();
+                }
+            });
+        }
+        await(l);
+        return out;
+    }
+
+    /** How far one picture is from another, from 0 to 255. */
+    static double apart(int[] a, int[] b) {
+        double sum = 0;
+        for (int i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+        return sum / a.length;
+    }
+
     /** A few pictures in a row, to judge a movement. */
     static void film(String name, int frames, int every) {
         for (int i = 0; i < frames; i++) {

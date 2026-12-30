@@ -58,7 +58,9 @@ Nome: "Agrimensores" foi recusado (longo, difícil fora do português). "Runo": 
 - **Capas:** cobre, diamante (4 diamantes + 4 lascas), netherite (1 netherite + 8 lascas).
 
 ## Rascunho (desenhar antes de pagar)
-1. Clicar, selecionar, arrastar: holograma no lugar, custo zero. Vermelho sai, azul entra.
+1. Clicar, selecionar, arrastar: holograma no lugar, custo zero. Vermelho sai, azul entra. O que sai mostra o buraco que vai ficar: o chão se abre e deixa ver as paredes e o fundo, escurecendo
+   a cada bloco, com um risco a cada cinco e um fio nas bordas, num vermelho leve que deixa reconhecer cada bloco; a terra que ainda está lá aparece por cima, como um vidro. Quem olha de lado vê
+   o contorno através da terra. A água não esconde nada disso, de fora nem mergulhado. Perto da mira, a profundidade do corte naquele ponto, a partir de dois blocos.
 2. Conta ao vivo: do próprio corte, da mochila, do Applied, falta. Mais FE. Todo bloco aparece com o nome, no painel da direita e na folha Rascunhos: miúdo, muito bloco é igual.
 3. Falta com receita no Applied: um clique manda fabricar.
 4. Fechar o livro esconde o holograma; o rascunho continua salvo. Abrir de novo por perto mostra.

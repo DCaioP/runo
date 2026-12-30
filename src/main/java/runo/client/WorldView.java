@@ -21,6 +21,21 @@ final class WorldView {
 
     private WorldView() {}
 
+    /** Before the water is drawn: what is under it has to be known by then. */
+    static void before() {
+        if (something()) Veil.take();
+    }
+
+    /** Whether any drawing is to be seen. */
+    private static boolean something() {
+        if (Spyglass.shows()) return true;
+        if (ClientBook.shown <= 0.01f && ClientBook.shownBefore <= 0.01f) return false;
+        if (!Gesture.ghost.isEmpty() || ClientBook.page() == Page.PLATE && !ClientBook.plan.isEmpty()) return true;
+        for (var d : ClientBook.pending.values()) if (d.here()) return true;
+        for (var d : ClientBook.drafts) if (d.here()) return true;
+        return false;
+    }
+
     static void draw(RenderLevelStageEvent e) {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
@@ -28,39 +43,57 @@ final class WorldView {
         var pose = e.getPoseStack().last().pose();
         float shown = Mth.lerp(e.getPartialTick(), ClientBook.shownBefore, ClientBook.shown);
         Spyglass.look(e.getPartialTick());
+        if (something()) Veil.begin();
         if (shown > 0.01f) {
             Gesture.look(e.getPartialTick());
             var p = ClientBook.page();
-            float glow = 0.62f + 0.2f * Light.pulse(1.8, 0);
+            float glow = 0.68f + 0.08f * Light.pulse(1.8, 0);
             // What was handed over is still to come: fainter than what is being drawn, and breathing slower.
             long until = System.nanoTime() + BUDGET;
             float dim = (0.44f + 0.06f * Light.pulse(0.9, 1)) * shown;
             for (var d : ClientBook.pending.values()) {
                 if (!d.here()) continue;
-                d.mesh.build(mc.level, d.map, ClientBook.before(d), Math.max(200_000, until - System.nanoTime()));
+                d.mesh.build(mc.level, d.map, new View(mc.level, null, ClientBook.before(d)), Math.max(200_000, until - System.nanoTime()));
                 d.mesh.draw(pose, e.getProjectionMatrix(), cam, e.getFrustum(), null, 1, 0.94f, 0.8f, dim);
             }
             for (var d : ClientBook.drafts) {
                 if (!d.here()) continue;
-                d.mesh.build(mc.level, d.map, ClientBook.ahead(), BUDGET);
+                d.mesh.build(mc.level, d.map, new View(mc.level, null, ClientBook.ahead()), BUDGET);
                 d.mesh.draw(pose, e.getProjectionMatrix(), cam, e.getFrustum(), null, 1, 1, 1, glow * shown);
-                frame(d.map.bounds(), shown);
+                frame(d.bounds(), shown);
             }
             if (!Gesture.ghost.isEmpty() || Gesture.op == null) {
-                Gesture.ghostMesh.build(mc.level, Gesture.ghost, ClientBook.ahead(), BUDGET * 2);
+                // Over what is drawn already: a hole that goes deeper opens the bottom of the first one.
+                Gesture.ghostMesh.build(mc.level, Gesture.ghost, Gesture.op == null ? new View(mc.level, null, ClientBook.ahead()) : view(Gesture.op.a()), BUDGET * 2);
                 boolean firm = Gesture.dragging();
                 Gesture.ghostMesh.draw(pose, e.getProjectionMatrix(), cam, e.getFrustum(), null, 1, 1, firm ? 1 : 0.85f, (firm ? 0.85f : 0.5f) * shown);
             }
-            selection(p, shown, e.getPartialTick());
-            mirror(p, shown);
-            if (p != null) page(p, shown, pose, e, cam);
+            Runnable tool = () -> {
+                selection(p, shown, e.getPartialTick());
+                mirror(p, shown);
+                if (p != null) page(p, shown, pose, e, cam);
+            };
+            if (sunk(e)) Light.through(tool);
+            else tool.run();
         }
         Spyglass.draw(e, shown);
+        Veil.end(pose, e.getProjectionMatrix());
+        // The light that comes now is hidden by what is drawn, as by the land.
+        if (shown > 0.01f) {
+            for (var d : ClientBook.drafts) if (d.here()) d.mesh.stand(pose, e.getProjectionMatrix(), cam, e.getFrustum());
+            Gesture.ghostMesh.stand(pose, e.getProjectionMatrix(), cam, e.getFrustum());
+        }
         Scenes.draw(e.getPartialTick());
         Floating.shine(e.getPartialTick(), cam);
         Flight.shine(e.getPartialTick());
         Plumes.shine(e.getPartialTick());
         Light.flush(pose);
+    }
+
+    /** The tool is at the bottom of the water, and whoever holds it is over it: its light has to be seen through that. */
+    private static boolean sunk(RenderLevelStageEvent e) {
+        var at = Gesture.dragging() && Gesture.start() != null ? Gesture.start() : Gesture.aim == null ? null : Gesture.aim.getBlockPos();
+        return at != null && e.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE && !Minecraft.getInstance().level.getFluidState(at.above()).isEmpty();
     }
 
     /** A faint outline of the area a draft takes, so it can be found from afar. */
@@ -332,7 +365,8 @@ final class WorldView {
         if (!on) return;
         int n = Gesture.amount();
         var from = Vec3.atCenterOf(at).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.52));
-        ruler(from, Vec3.atLowerCornerOf((p == Page.WELL ? face.getOpposite() : face).getNormal()), n, rgb, shown);
+        if (p == Page.WELL) Light.through(() -> ruler(from, Vec3.atLowerCornerOf(face.getOpposite().getNormal()), n, rgb, shown)); // it goes down into what is still ground
+        else ruler(from, Vec3.atLowerCornerOf(face.getNormal()), n, rgb, shown);
     }
 
     /** One point for each block it was pulled, and a larger one for every fifth. */
