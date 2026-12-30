@@ -1295,8 +1295,8 @@ public final class Grimoire {
         }
         if (p == null) return;
         if (job.undo) say(p, Tone.GOOD, free(p) ? "undone_free" : "undone");
-        else if (job.moved > 0) say(p, Tone.GOOD, "done_moved", job.cut, job.placed, job.moved);
-        else say(p, Tone.GOOD, "done", job.cut, job.placed);
+        else if (job.moved > 0) say(p, Tone.GOOD, "done_moved", job.cut + job.traded, job.placed, job.moved);
+        else say(p, Tone.GOOD, "done", job.cut + job.traded, job.placed);
         int left = job.skipped.values().stream().mapToInt(Integer::intValue).sum();
         if (left > 0) p.displayClientMessage(skippedLine(job), false);
         if (!job.undo && job.placed + job.cut > 0) chapter(p, "first_work");

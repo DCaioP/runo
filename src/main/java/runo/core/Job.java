@@ -84,6 +84,8 @@ public final class Job {
     public Status status = Status.WORKING;
     public Item missing = Items.AIR;
     public int waited, cut, placed, moved, mountainPlaced;
+    /** Blocks that left for another to come in their place. The bill counts them among the ones that go, and so does what is said at the end. */
+    public int traded;
     /** Put aside for want of something: the ones after it go first, unless they were drawn over it. */
     public boolean aside;
     /** It would go on, but was drawn over one that cannot. */
@@ -146,6 +148,7 @@ public final class Job {
         var j = new Job(id, owner, ownerName, monolith, rest, undo, swaps, lent, total, journal);
         j.cut = cut;
         j.placed = placed;
+        j.traded = traded;
         j.moved = moved;
         j.mountainPlaced = mountainPlaced;
         j.skipped.putAll(skipped);
@@ -573,6 +576,7 @@ public final class Job {
                 if (first) w.stock().give(found.item, false);
                 return status == Status.WORKING;
             }
+            traded++;
         } else if (!journal.before.cells.containsKey(p)) journal.before.put(p, there, false);
         if (!pay(w, cost)) {
             if (first) w.stock().give(found.item, false);
@@ -886,7 +890,7 @@ public final class Job {
         t.putBoolean("undo", undo);
         t.putInt("total", total);
         t.put("todo", todo.save());
-        t.putIntArray("count", new int[]{cut, placed, moved, mountainPlaced});
+        t.putIntArray("count", new int[]{cut, placed, moved, mountainPlaced, traded});
         var l = new ListTag();
         for (var a : air) {
             var c = new CompoundTag();
@@ -935,11 +939,12 @@ public final class Job {
         }
         var j = new Job(t.getUUID("id"), t.getUUID("owner"), t.getString("name"), t.contains("monolith") ? BlockPos.of(t.getLong("monolith")) : null, d, t.getBoolean("undo"), swaps, Gratis.load(t.getCompound("lent")), t.getInt("total"), new Journal(d.dim));
         int[] n = t.getIntArray("count");
-        if (n.length == 4) {
+        if (n.length >= 4) {
             j.cut = n[0];
             j.placed = n[1];
             j.moved = n[2];
             j.mountainPlaced = n[3];
+            if (n.length > 4) j.traded = n[4];
         }
         for (Tag x : t.getList("air", Tag.TAG_COMPOUND)) {
             var c = (CompoundTag) x;

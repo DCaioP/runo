@@ -13,6 +13,7 @@
 - Sprint and the wheel up, on the first bar, now goes to the tools instead of the other bar; down still goes to the other bar, and so does `V`.
 - The empty hand beside the open book is a hand again: up, in line with the arm, the fingers ahead, for either hand. It is also there on an empty place of the hotbar.
 - Fixed: a sword among the tools could be destroyed by the book, for it wears by two with each block.
+- Fixed: what is said at the end of a work counted only the blocks that left an empty place, and not those that another replaced. It is now the number that the bill told.
 - Fixed: with the book itself in the hand, breaking a block by hand began again each time its energy changed, as it does all the time in flight.
 - The Telurite Plume shows on whoever has it. Taking off is a leap: they bend their knees on a step of light with runes in it and spring from it, about a block up, with a great beat of the wings. In the air
   ribbons of light and runes go round them, the body leans to where it flies, and the tips of the wings draw lines when it goes fast. On the ground the wings are folded at their back.

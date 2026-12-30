@@ -356,6 +356,7 @@ public final class CreativeTests {
         mode(b, doing);
         level(b);
         int size = b.draftSize();
+        var bill = runo.core.Bill.of(b.level, b.data.drafts[0], b.data.rack(), b.player, runo.core.Layers.NONE, doing == CREATIVE ? runo.core.Gratis.ALL : runo.core.Gratis.NONE);
         b.act(Action.EXECUTE);
         var job = b.queue().get(0);
         if (change > 0) t.startSequence().thenIdle(change).thenExecute(() -> {
@@ -370,6 +371,8 @@ public final class CreativeTests {
             else b.check(doing == CREATIVE ? put == job.placed && took >= job.cut : put == 0 && took == 0, "all of it, or none");
             if (doing == CREATIVE && change == 0) b.same(things(b), had, "nothing was spent, and nothing came");
             b.check(size > 300 && job.cut > 100 && job.placed > 100, "it was worth it");
+            b.same(job.cut + job.traded, bill.cuts, "as many are said to have gone as the bill had told, " + job.traded + " of them for another in their place");
+            b.same(job.placed, bill.fills, "and as many to have come");
             mode(b, undoing);
             b.act(Action.UNDO);
             if (change > 0) t.startSequence().thenIdle(change).thenExecute(() -> mode(b, undoing == CREATIVE ? SURVIVAL : CREATIVE));
