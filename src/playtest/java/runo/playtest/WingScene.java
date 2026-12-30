@@ -22,6 +22,7 @@ import java.util.function.BooleanSupplier;
 
 import static runo.playtest.Hands.*;
 import static runo.playtest.Playtest.*;
+import static runo.playtest.WaysScene.kept;
 
 /** Flies with a Telurite Plume as anybody would, in survival: nothing here lifts the player but the plume. */
 final class WingScene {
@@ -374,6 +375,149 @@ final class WingScene {
             MC.getSoundManager().removeListener(EAR);
             MC.options.getSoundSourceOptionInstance(SoundSource.PLAYERS).set(volume);
         });
+    }
+
+    /** What is seen of it: the leap, what goes round them, and that none of it is in the way of whoever draws. */
+    static void soar() {
+        fresh(BAR);
+        server(() -> {
+            me().getAbilities().mayfly = me().getAbilities().flying = false;
+            me().onUpdateAbilities();
+            data().tools.setStackInSlot(2, new ItemStack(ModRegistry.PLUME.get()));
+            data().changed();
+        });
+        until(60, () -> game(() -> MC.player.onGround() && MC.player.getAbilities().mayfly));
+        stand(-10, -14, 0.5, Land.height(0, 0) + 3, 0.5);
+        camera(CameraType.THIRD_PERSON_BACK);
+        rest(30);
+        film("soar-0-stands", 2, 12);
+        camera(CameraType.THIRD_PERSON_FRONT);
+        rest(6);
+        shot("soar-0-front");
+
+        // One leap, with the finger off the key: it is the plume that goes up.
+        System.out.println("[soar] begins " + System.currentTimeMillis());
+        camera(CameraType.THIRD_PERSON_BACK);
+        rest(4);
+        double y = high();
+        rest(30);
+        // Once with no picture taken, for they hold the game up: this one is for who films the screen.
+        for (var c : new CameraType[]{CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_FRONT, CameraType.FIRST_PERSON}) {
+            camera(c);
+            rest(16);
+            System.out.println("[soar] " + c + " " + System.currentTimeMillis());
+            tap(jump());
+            tap(jump());
+            rest(30);
+            down(sneak());
+            until(100, () -> game(() -> MC.player.onGround() && !MC.player.getAbilities().flying));
+            up(sneak());
+        }
+        camera(CameraType.THIRD_PERSON_BACK);
+        rest(30);
+        tap(jump());
+        tap(jump());
+        check("the leap begins", until(6, WingScene::flying), "no");
+        check("on a step of light", until(3, () -> !((List<?>) kept("Updraft", "STEPS")).isEmpty()), "none");
+        film("soar-1-leap", 9, 2);
+        rest(10);
+        double up = high() - y;
+        check("it carries them up by itself", up > 1.1 && up < 3.2, up);
+        System.out.println("[soar] up " + up);
+        rest(20);
+        check("and there they stay", Math.abs(high() - y - up) < 0.1, high() - y);
+        film("soar-2-hangs", 4, 9);
+        camera(CameraType.THIRD_PERSON_FRONT);
+        rest(6);
+        film("soar-3-front", 3, 9);
+
+        // The figure of the inventory only stands there.
+        game(() -> MC.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(MC.player)));
+        rest(6);
+        shot("soar-4-figure");
+        game(() -> MC.setScreen(null));
+
+        // Down, and up again seen from the front.
+        down(sneak());
+        until(100, () -> game(() -> MC.player.onGround() && !MC.player.getAbilities().flying));
+        film("soar-5-lands", 4, 2);
+        up(sneak());
+        rest(20);
+        tap(jump());
+        tap(jump());
+        film("soar-6-leap-front", 8, 2);
+        down(jump());
+        rest(24);
+        up(jump());
+
+        // Fast.
+        camera(CameraType.THIRD_PERSON_BACK);
+        look(-10, high() - 1, 60);
+        int go = MC.options.keyUp.getKey().getValue(), run = MC.options.keySprint.getKey().getValue();
+        down(run);
+        down(go);
+        rest(14);
+        film("soar-7-fast", 4, 4);
+        check("the wings leave a line behind them", game(() -> !((List<?>) LessonScene.field(((java.util.Map<?, ?>) LessonScene.field(Class.forName("runo.client.Plumes"), "FLYERS")).values().iterator().next(), "left")).isEmpty()), "none");
+        camera(CameraType.FIRST_PERSON);
+        rest(6);
+        film("soar-8-own-fast", 3, 3);
+        up(go);
+        up(run);
+        rest(30);
+        check("which ends when they stop", game(() -> ((List<?>) LessonScene.field(((java.util.Map<?, ?>) LessonScene.field(Class.forName("runo.client.Plumes"), "FLYERS")).values().iterator().next(), "left")).isEmpty()), "still there");
+
+        // From their own eyes.
+        server(() -> me().teleportTo(level(), -10, Land.height(-10, -14) + 1, -14, 0, 0));
+        down(sneak());
+        until(100, () -> game(() -> MC.player.onGround() && !MC.player.getAbilities().flying));
+        up(sneak());
+        look(0.5, Land.height(0, 0) + 1, 0.5);
+        rest(20);
+        shot("soar-9-own-stands");
+        rest(12);
+        tap(jump());
+        tap(jump());
+        film("soar-9-own-leap", 8, 2);
+        check("they are up with their own eyes too", flying(), "no");
+        down(jump());
+        rest(20);
+        up(jump());
+        rest(14);
+        look(-8, Land.height(-8, -11), -11);
+        rest(8);
+        shot("soar-10-own-below");
+        page(Page.PLAIN);
+        look(-3.5, Land.height(-4, -6) + 1, -5.5);
+        button(USE, true);
+        rest(3);
+        look(3.5, Land.height(3, 0) + 1, 0.5, 14);
+        shot("soar-11-draws");
+        button(USE, false);
+        rest(4);
+        check("drawing goes on as ever", drawn() > 10, drawn());
+        tap(code("key.runo.undo"));
+        rest(4);
+
+        // Whoever wants none of it keeps the wings, and flies all the same.
+        int was = game(() -> Config.EFFECTS.get());
+        game(() -> Config.EFFECTS.set(0));
+        down(sneak());
+        until(100, () -> game(() -> MC.player.onGround() && !MC.player.getAbilities().flying));
+        up(sneak());
+        rest(30);
+        camera(CameraType.THIRD_PERSON_BACK);
+        tap(jump());
+        tap(jump());
+        check("without effects they still fly", until(6, WingScene::flying), "no");
+        rest(4);
+        check("and there is no step", ((List<?>) kept("Updraft", "STEPS")).isEmpty(), "one");
+        shot("soar-12-plain");
+        game(() -> Config.EFFECTS.set(was));
+        camera(CameraType.FIRST_PERSON);
+        down(sneak());
+        until(100, () -> game(() -> MC.player.onGround() && !MC.player.getAbilities().flying));
+        up(sneak());
     }
 
     private static boolean said(String what) {

@@ -127,7 +127,7 @@ final class Floating {
                 o.nextFlip = o.h.working() ? 5 : 130 + level.random.nextInt(120);
             }
             boolean near = e == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
-            if (!near && o.out > 0.4f && o.h.open() && e != null && o.age % 14 == 0 && Flight.wanted(1)) level.addParticle(runo.registry.ModRegistry.SPARK.get(), o.at.x + (level.random.nextFloat() - 0.5) * 0.5, o.at.y, o.at.z + (level.random.nextFloat() - 0.5) * 0.5, 0, 0.012, 0);
+            if (!near && o.out > 0.4f && o.h.open() && e != null && o.age % 14 == 0 && !Plumes.fast(e) && Flight.wanted(1)) level.addParticle(runo.registry.ModRegistry.SPARK.get(), o.at.x + (level.random.nextFloat() - 0.5) * 0.5, o.at.y, o.at.z + (level.random.nextFloat() - 0.5) * 0.5, 0, 0.012, 0);
             if (!o.h.floating() && !o.h.inHand() && o.out <= 0 && o.tool.form <= 0) it.remove();
         }
     }

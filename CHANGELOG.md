@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The Telurite Plume shows on whoever has it. Taking off is a leap: they bend their knees on a step of light with runes in it and spring from it, about a block up, with a great beat of the wings. In the air
+  ribbons of light and runes go round them, the body leans to where it flies, and the tips of the wings draw lines when it goes fast. On the ground the wings are folded at their back.
+  In first person all of it stays under the eyes and steps back while one draws. `effects` in the client config says how much there is of it. Only the client changes.
+
 ## 1.0.0 for Minecraft 1.20.1 (Forge)
 
 First release.

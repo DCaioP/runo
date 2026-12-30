@@ -164,6 +164,39 @@ public final class ClientEvents {
             Seen.pose(e.getEntity(), e.getRenderer().getModel(), e.getPartialTick());
         }
 
+        private static boolean bent;
+        /** How things stood before, for the name over the head: it does not lean with the body. */
+        private static final org.joml.Matrix4f UPRIGHT = new org.joml.Matrix4f();
+
+        /** Last of all: whoever keeps a player from being drawn has said so by now, and what is begun here is ended below. */
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public static void bend(RenderPlayerEvent.Pre e) {
+            var f = Plumes.of(e.getEntity());
+            bent = f != null && !Seen.figure(e.getPartialTick());
+            if (!bent) return;
+            e.getPoseStack().pushPose();
+            UPRIGHT.set(e.getPoseStack().last().pose());
+            Poise.bend(f, e.getEntity().getId(), e.getPoseStack(), e.getPartialTick());
+        }
+
+        @SubscribeEvent
+        public static void name(net.minecraftforge.client.event.RenderNameTagEvent e) {
+            if (bent && e.getEntity() instanceof net.minecraft.world.entity.player.Player) e.getPoseStack().last().pose().set(UPRIGHT);
+        }
+
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void unbend(RenderPlayerEvent.Post e) {
+            if (bent) e.getPoseStack().popPose();
+            bent = false;
+        }
+
+        @SubscribeEvent
+        public static void eyes(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles e) {
+            var mc = Minecraft.getInstance();
+            var f = mc.player == null || !Updraft.own(mc.player) ? null : Plumes.of(mc.player);
+            if (f != null) e.setPitch(e.getPitch() + Poise.nod(f));
+        }
+
         /** The page draws its own aim, farther than the hand reaches. */
         @SubscribeEvent
         public static void outline(net.minecraftforge.client.event.RenderHighlightEvent.Block e) {
