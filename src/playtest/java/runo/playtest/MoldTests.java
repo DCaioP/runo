@@ -37,6 +37,10 @@ public final class MoldTests {
         return Mold.ready().stream().filter(m -> m.name.equals(Mold.READY + name)).findFirst().orElseThrow();
     }
 
+    private static Mold example(String name) {
+        return Mold.examples().stream().filter(m -> m.name.equals(Mold.READY + name)).findFirst().orElseThrow();
+    }
+
     /** Exactly what the drawing asks for, but for the earth, of which there is plenty. */
     private static Map<Item, Integer> pay(Bench b, Mold m) {
         var need = new HashMap<Item, Integer>();
@@ -126,6 +130,46 @@ public final class MoldTests {
         b.done();
     }
 
+    /** Up and down a hill a fence is one fence from the first post to the last: where the floor goes up, the lower piece of it is as high as the next. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_rail_climbs_with_its_way(GameTestHelper t) {
+        var b = new Bench(t);
+        b.land((x, z) -> 6 + (int) Math.round(4 * Math.sin(Math.PI * Math.min(1, Math.max(0, (x - 4) / 32.0)))));
+        var fence = Mold.empty("fence").length(6); // its posts are of nothing else there is, so that they can be told from the floor
+        for (int side = -2; side <= 2; side++) fence = fence.put(side, 0, Mold.ALL, Blocks.STONE_BRICKS.defaultBlockState());
+        for (int side = -2; side <= 2; side += 4) fence = fence.put(side, 1, Mold.ALL, Blocks.OAK_FENCE.defaultBlockState()).put(side, 1, 0, Blocks.GOLD_BLOCK.defaultBlockState());
+        for (var m : new Mold[]{fence, ready("stone"), example("lane")}) for (int to = 20; to <= 28; to += 8) {
+            b.act(Action.CLEAR);
+            b.trail(m, Op.GROUND, 0, 0, b.abs(5, 6, 20), b.abs(35, 6, to));
+            var plan = b.drawing();
+            var rail = new java.util.HashSet<BlockPos>();
+            int low = 99, high = 0;
+            for (var e : plan.entrySet()) {
+                boolean of = Joints.holds(e.getValue());
+                for (int j = 0; j < m.length && !of; j++) of = m.at(m.half(), 1, j) != null && m.at(m.half(), 1, j).is(e.getValue().getBlock());
+                if (!of) continue;
+                rail.add(BlockPos.of(e.getKey()));
+                low = Math.min(low, BlockPos.getY(e.getKey()));
+                high = Math.max(high, BlockPos.getY(e.getKey()));
+            }
+            b.check(high - low >= 3, m.name + ": the hill is climbed: " + (high - low));
+            // Everything that holds on to something is one piece on each side.
+            int pieces = 0;
+            var left = new java.util.HashSet<>(rail);
+            while (!left.isEmpty()) {
+                var go = new java.util.ArrayDeque<>(java.util.List.of(left.iterator().next()));
+                left.remove(go.peek());
+                while (!go.isEmpty()) {
+                    var at = go.pop();
+                    for (var d : Direction.values()) if (left.remove(at.relative(d))) go.push(at.relative(d));
+                }
+                pieces++;
+            }
+            b.same(pieces, 2, m.name + " to " + to + ": one rail on each side");
+        }
+        b.done();
+    }
+
     /** What is marked as a pillar goes down to the bed; nothing else does. Wider, it has more floor and as many fences. */
     @GameTest(template = T, timeoutTicks = LONG)
     public static void pillars_reach_the_ground(GameTestHelper t) {
@@ -201,7 +245,8 @@ public final class MoldTests {
     public static void a_mold_comes_back_the_same(GameTestHelper t) {
         var b = new Bench(t);
         var blocks = b.level.holderLookup(net.minecraft.core.registries.Registries.BLOCK);
-        for (var m : Mold.ready()) {
+        b.check(Mold.examples().size() > Mold.ready().size() && Mold.examples().containsAll(Mold.ready()), "what books begin with can be found again");
+        for (var m : Mold.examples()) {
             b.same(Mold.load(blocks, m.save()), m, "from disk");
             var wire = new FriendlyByteBuf(Unpooled.buffer());
             m.write(wire);

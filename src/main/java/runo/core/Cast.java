@@ -38,6 +38,7 @@ final class Cast {
         way = new Direction[n];
         var best = new double[n];
         var gone = new double[mid.size()];
+        var end = new boolean[n]; // a rail may stop there
         for (int k = 1; k < gone.length; k++) gone[k] = gone[k - 1] + Math.hypot(mid.get(k)[0] - mid.get(k - 1)[0], mid.get(k)[2] - mid.get(k - 1)[2]);
         double all = gone[gone.length - 1];
         java.util.Arrays.fill(best, Double.MAX_VALUE);
@@ -56,14 +57,16 @@ final class Cast {
                     boolean out = k == 0 && t < 0 || k == last && t > 1;
                     double right = (pz * dx - px * dz) / l, run = gone[k] + (out ? t : in) * l, s = out ? Math.abs(right) : Math.sqrt(far);
                     off[i] = Math.hypot(Math.max(0, s - half - 0.5 - NEAR), Math.max(0, Math.max(-run, run - all) - 0.5 - NEAR));
+                    end[i] = run < 2 || run > all - 2;
                     side[i] = (int) Math.signum(right) * Mth.ceil(s - 0.5 - NEAR);
                     along[i] = (int) Math.floorMod(Math.round(run + NEAR), (long) mold.length);
                     way[i] = Math.abs(dx) >= Math.abs(dz) - NEAR ? dx > 0 ? Direction.EAST : Direction.WEST : dz > 0 ? Direction.SOUTH : Direction.NORTH;
                 }
         }
         for (int i = 0; i < n; i++) if (in(i) && mold.alone(of(i), along[i])) along[i] = mold.calm(of(i));
-        posts(mid, gone, all);
         rails();
+        pens(end);
+        posts(mid, gone, all); // last, for they stand in the rail as it came to be
     }
 
     boolean in(int i) {
@@ -118,7 +121,36 @@ final class Cast {
             }
     }
 
-    private boolean rail(int i) {
+    /** On the inside of a bend a rail can come to stand beside itself, and closes a little pen. The pieces that lead nowhere are floor again. */
+    private void pens(boolean[] end) {
+        int[] by = {1, w, -1, -w};
+        for (int pass = 0; pass < 4; pass++) {
+            boolean some = false;
+            for (int i = w + 1; i < side.length - w - 1; i++) {
+                if (!rail(i)) continue;
+                int rails = 0, floor = 0;
+                boolean pen = false;
+                for (int k = 0; k < 4; k++) {
+                    int o = i + by[k], next = i + by[(k + 1) % 4];
+                    if (like(i, o)) {
+                        rails++;
+                        pen |= like(i, next) && like(i, o + by[(k + 1) % 4]);
+                    } else if (in(o) && Math.abs(side[o]) < Math.abs(side[i])) floor++;
+                }
+                if (!(pen && rails == 2 && floor > 0 || rails == 1 && floor > 1 && !end[i])) continue;
+                side[i] -= Integer.signum(side[i]);
+                some = true;
+            }
+            if (!some) return;
+        }
+    }
+
+    private boolean like(int i, int o) {
+        return rail(o) && of(o) == of(i);
+    }
+
+    /** Whether a piece of a rail is there. */
+    boolean rail(int i) {
         return in(i) && mold.rail(of(i), along[i]);
     }
 }

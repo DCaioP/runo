@@ -30,6 +30,10 @@ final class Modes {
     /** One way to work: its picture, and what it is called. */
     record Mode(String picture, Component name) {}
 
+    /** At the end of the trail's fan there is no way to work but a door: to the molds. */
+    private static final String DOOR = "molds";
+    /** Whether that is where the light stands. */
+    private static boolean leaving;
     private static boolean down, sneaking, open;
     /** Pictures of the fan there have been, and the way it was opened on: what nobody saw was no fan. */
     private static int drawn, first;
@@ -137,7 +141,10 @@ final class Modes {
                 if (i < 4) Gesture.turn = i;
             }
             case COMPASS -> Gesture.shape = i;
-            case TRAIL -> Gesture.way = i;
+            case TRAIL -> {
+                Gesture.way = i;
+                Gesture.led = false;
+            }
             case SEED -> Gesture.sown = i;
             case RAIN -> Gesture.rain = i;
             default -> { }
@@ -150,6 +157,23 @@ final class Modes {
         if (n > 0) set(p, Math.floorMod(at(p) + by, n));
     }
 
+    /** All that is in the fan. */
+    private static List<Mode> fan(@Nullable Page p) {
+        var l = of(p);
+        if (p == Page.TRAIL) l.add(new Mode(DOOR, Component.translatable("runo.mode.trail.molds")));
+        return l;
+    }
+
+    /** Where the light of the fan stands. */
+    private static int lit() {
+        return leaving ? of(of).size() : at(of);
+    }
+
+    private static void light(int i) {
+        leaving = i >= of(of).size();
+        if (!leaving) set(of, i);
+    }
+
     // ---- the key
 
     /** Whether the fan has the wheel and the numbers. Once the key is up they are the bar's again, even before the next tick closes it. */
@@ -158,14 +182,14 @@ final class Modes {
     }
 
     static void scroll(int by) {
-        step(of, -by);
-        Chime.note(1 + at(of) % 8, 0.5f);
+        light(Math.floorMod(lit() - by, fan(of).size()));
+        Chime.note(1 + lit() % 8, 0.5f);
         Motion.did(Motion.Act.WHEEL, by);
     }
 
     static void pick(int i) {
-        if (i >= of(of).size()) return;
-        set(of, i);
+        if (i >= fan(of).size()) return;
+        light(i);
         Chime.note(1 + i % 8, 0.5f);
     }
 
@@ -182,13 +206,14 @@ final class Modes {
         else if (down && held && !open && !sneaking && !Gesture.busy() && net.minecraft.Util.getMillis() - since >= HOLD && of(p).size() > 1) {
             open = true;
             of = p;
+            leaving = false;
             light = first = at(p);
             drawn = 0;
             opened = net.minecraft.Util.getMillis();
             Paper.play(runo.registry.ModRegistry.SOUND_PAGE.get(), 1.35f, 0.5f);
         }
         if (down && !held) {
-            if (open && (drawn > 2 && net.minecraft.Util.getMillis() - opened > SEEN || at(of) != first)) close(true);
+            if (open && (drawn > 2 && net.minecraft.Util.getMillis() - opened > SEEN || lit() != first)) close(true);
             else {
                 open = false;
                 Gesture.mode(sneaking);
@@ -202,11 +227,13 @@ final class Modes {
     private static void close(boolean chosen) {
         open = false;
         if (chosen) Motion.did(Motion.Act.MODE);
+        if (chosen && leaving) MoldScreen.open();
+        leaving = false;
     }
 
     /** The game went to a screen: what was held is held no more. */
     static void forget() {
-        down = open = false;
+        down = open = leaving = false;
         out = outBefore = 0;
     }
 
@@ -217,8 +244,8 @@ final class Modes {
         if (k <= 0.01f || of == null) return;
         drawn++;
         k = 1 - (1 - k) * (1 - k);
-        var all = of(of);
-        int n = all.size(), at = at(of), y0 = h / 2 + 40;
+        var all = fan(of);
+        int n = all.size(), at = lit(), y0 = h / 2 + 40;
         float step = Math.min(WIDE, (w - 40f) / n), dt = Math.min(1, Motion.dt * 16);
         light += (at - light) * dt;
         for (int pass = 0; pass < 2; pass++) // the chosen one last, over its neighbours
@@ -232,7 +259,8 @@ final class Modes {
                 g.blit(Hud.TEX, -11, -11, i == at ? 24 : 0, 0, 22, 22, 128, 64);
                 float dim = 0.7f + 0.3f * near;
                 g.setColor(dim, dim, dim, k);
-                picture(g, all.get(i).picture(), -8, -8, 16);
+                if (all.get(i).picture().equals(DOOR)) MoldScreen.sign(g, 0, 0, 17);
+                else picture(g, all.get(i).picture(), -8, -8, 16);
                 g.setColor(1, 1, 1, 1);
                 g.pose().popPose();
             }

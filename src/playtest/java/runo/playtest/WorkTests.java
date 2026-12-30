@@ -994,6 +994,51 @@ public final class WorkTests {
         });
     }
 
+    /** From one bank to one that is higher, straight and aslant: the floor lies on both of them, has no hole and no lonely step, and every pier under it reaches the bed. */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void a_bridge_meets_both_banks(GameTestHelper t) {
+        var b = new Bench(t);
+        int[] rise = {0, 1, 4};
+        b.land((x, z) -> x > 9 && x < 31 ? 3 : x <= 9 ? 10 : 10 + rise[Math.min(2, z / 14)]);
+        for (int i = 0; i < 3; i++) for (int aslant = 0; aslant <= 5; aslant += 5) {
+            b.act(Action.CLEAR);
+            int z0 = 4 + 14 * i, top = 10 + rise[i];
+            b.trail(Op.BRIDGE, 0, 1, b.abs(6, 10, z0), b.abs(34, top, z0 + aslant));
+            var plan = b.drawing();
+            var what = "rise " + rise[i] + ", aslant " + aslant;
+            var floor = new java.util.TreeMap<Integer, java.util.Set<Integer>>(); // by x: the heights there are
+            for (int x = 6; x <= 34; x++) {
+                int z = z0 + (int) Math.round(aslant * (x - 6) / 28.0), wide = 0;
+                for (int dz = -2; dz <= 2; dz++) for (int y = 10; y <= top; y++) {
+                    var s = plan.get(b.abs(x, y, z + dz).asLong());
+                    if (s == null || s.isAir() || plan.getOrDefault(b.abs(x, y + 1, z + dz).asLong(), Blocks.AIR.defaultBlockState()).blocksMotion()) continue;
+                    floor.computeIfAbsent(x, k -> new java.util.TreeSet<>()).add(y);
+                    if (Math.abs(dz) <= 1) wide++;
+                }
+                b.check(wide >= 3, what + ": the floor at " + x + " is only " + wide + " wide");
+            }
+            int was = 10, steps = 0;
+            for (var e : floor.entrySet()) {
+                int now = e.getValue().stream().mapToInt(Integer::intValue).max().orElse(0);
+                b.check(Math.abs(now - was) <= 1, what + ": a step from " + was + " to " + now + " at " + e.getKey());
+                if (now != was) {
+                    steps++;
+                    b.check(rise[i] > 2 || e.getKey() < 12, what + ": the only step is near the low bank, not at " + e.getKey());
+                }
+                was = now;
+            }
+            b.same(steps, rise[i], what + ": steps");
+            int piers = 0;
+            for (int x = 11; x <= 29; x++) for (int z = z0 - 2; z <= z0 + aslant + 2; z++) {
+                if (plan.getOrDefault(b.abs(x, 6, z).asLong(), Blocks.AIR.defaultBlockState()).isAir()) continue;
+                piers++;
+                for (int y = 4; y <= 9; y++) b.check(!plan.getOrDefault(b.abs(x, y, z).asLong(), Blocks.AIR.defaultBlockState()).isAir(), what + ": the pier at " + x + ", " + z + " goes from the bed to the floor, and not at " + y);
+            }
+            b.same(piers, 4, what + ": two pairs of piers");
+        }
+        b.done();
+    }
+
     /** Where a foot comes to rest on the topmost thing of a column near a height: coming from below, and going on. */
     private static double[] tread(BlockGetter w, BlockPos at, Direction to) {
         for (int y = 2; y >= -2; y--) {

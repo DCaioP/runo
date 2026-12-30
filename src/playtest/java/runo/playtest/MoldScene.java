@@ -42,7 +42,7 @@ final class MoldScene {
         to(n("GRID_X") + (side + Mold.HALF + 0.5) * n("CELL"), n("GRID_Y") + (Mold.UP - up + 0.5) * n("CELL"));
     }
 
-    private static boolean open() {
+    static boolean open() {
         return MC.screen != null && MC.screen.getClass().getSimpleName().equals("MoldScreen");
     }
 
@@ -69,10 +69,35 @@ final class MoldScene {
         check("there is a word for it", false, key);
     }
 
-    static void line(int i) {
-        to(n("RIGHT") + 40, n("LIST_Y") + (i - (int) field(MC.screen, "from")) * n("LINE") + 4);
+    /** Clicks the small model that is called so: the name of its text. */
+    static void card(String key) {
+        var want = game(() -> Component.translatable(key).getString());
+        var names = game(() -> {
+            var f = MC.screen.getClass().getDeclaredMethod("cards");
+            f.setAccessible(true);
+            var l = new ArrayList<String>();
+            for (var c : (List<?>) f.invoke(MC.screen)) l.add(((Component) field(c, "name")).getString());
+            return l;
+        });
+        int i = names.indexOf(want), row = i / n("IN_ROW");
+        check("there is a card for " + want, i >= 0, names);
+        to(n("RIGHT") + 40, n("CARDS_Y") + 20);
+        for (int j = 0; j < 9 && row < (int) field(MC.screen, "from"); j++) wheel(1);
+        for (int j = 0; j < 9 && row >= (int) field(MC.screen, "from") + n("CARD_ROWS"); j++) wheel(-1);
+        rest(2);
+        to(n("RIGHT") + (i % n("IN_ROW") + 0.5) * n("CARD_W"), n("CARDS_Y") + (row - (int) field(MC.screen, "from") + 0.5) * n("CARD_H"));
+        rest(2);
         click(HIT);
         rest(3);
+    }
+
+    /** The large button. */
+    static void use() {
+        to(n("RIGHT") + n("WIDE") / 2.0, n("USE_Y") + 7);
+        rest(2);
+        click(HIT);
+        check("the button leads back to the world", until(20, () -> MC.screen == null), MC.screen);
+        rest(4);
     }
 
     static void slice(int j) {
@@ -98,7 +123,7 @@ final class MoldScene {
         check("and it is what is painted with", ((BlockState) kept("MoldScreen", "paint")).is(b), kept("MoldScreen", "paint"));
     }
 
-    private static Mold mold() {
+    static Mold mold() {
         return (Mold) game(() -> {
             var f = Class.forName("runo.client.ClientBook").getDeclaredMethod("mold");
             f.setAccessible(true);
@@ -107,7 +132,7 @@ final class MoldScene {
     }
 
     /** The server has the same, once the hand is still. */
-    private static void saved() {
+    static void saved() {
         check("the book has it as it is on the leaf", until(40, () -> server(() -> data().mold >= 0 && data().molds.get(data().mold).equals(mold()))), server(() -> data().mold));
     }
 
@@ -120,7 +145,7 @@ final class MoldScene {
     }
 
     /** What the light shows between two posts is what gets drawn. */
-    private static void same(String what, HashMap<Long, BlockState> seen) {
+    static void same(String what, HashMap<Long, BlockState> seen) {
         var drawn = server(() -> new HashMap<>(data().drafts[0] == null ? new java.util.HashMap<Long, BlockState>() : data().drafts[0].map.cells));
         int other = 0;
         for (var e : drawn.entrySet()) if (seen.get(e.getKey()) != e.getValue()) other++;
@@ -128,7 +153,7 @@ final class MoldScene {
         check(what + ": drawn as it was seen", other == 0 && drawn.size() > 100, other + " others, " + seen.size() + " seen, " + drawn.size() + " drawn");
     }
 
-    private static HashMap<Long, BlockState> ghost() {
+    static HashMap<Long, BlockState> ghost() {
         return game(() -> new HashMap<>(((BlockMap) kept0("ghost")).cells));
     }
 
@@ -152,14 +177,14 @@ final class MoldScene {
         rest(4);
         shot("mold-1-none");
         check("a book begins with some that are ready", game(() -> ((List<?>) field(kind("ClientBook"), "molds")).size()) == Mold.ready().size(), "no");
-        line(2);
+        card("runo.mold.wood");
         saved();
         point(4, 4);
         rest(6);
         shot("mold-1-ready");
 
         // One of one's own.
-        word("molds.add");
+        card("runo.screen.molds.add");
         check("a new one is in use", mold() != null && mold().half() == 1, mold());
         to(n("LEFT") + 40, 31);
         click(HIT);
@@ -226,9 +251,8 @@ final class MoldScene {
         tap(GLFW.GLFW_KEY_ESCAPE);
         check("escape closes it", until(20, () -> MC.screen == null), MC.screen);
 
-        // Over the canyon.
-        tap(code("key.runo.mode"));
-        rest(4);
+        // Over the canyon. What has pillars is a bridge, without another word.
+        check("a mold with pillars makes the trail a bridge", (int) kept("Gesture", "way") == Op.BRIDGE, kept("Gesture", "way"));
         look(-8, g + 3, 0.5, 6);
         rest(2);
         click(USE);
@@ -327,7 +351,7 @@ final class MoldScene {
         hover(14, g + 9, 1.5, 22, g + 9, 1.5);
         page(Page.TRAIL);
         enter();
-        word("molds.world");
+        card("runo.screen.molds.world");
         rest(3);
         check("what is marked is read", mold() != null && mold().length == 4 && mold().half() == 1 && mold().at(1, 1, 2) != null && mold().at(0, 0, 0).is(Blocks.BIRCH_PLANKS), mold());
         point(4, 4);
@@ -338,7 +362,7 @@ final class MoldScene {
         check("it asks first", server(() -> data().molds.size()) == had, "gone");
         word("molds.sure");
         check("and then it is gone", until(20, () -> server(() -> data().molds.size()) == had - 1 && data().mold == -1), server(() -> data().molds.size()));
-        line(5);
+        card("runo.mold.mine");
         for (var code : runo.client.Words.all()) {
             game(() -> runo.client.Words.choose(code));
             rest(6);
@@ -349,6 +373,11 @@ final class MoldScene {
                     float k = (float) (int) field(w, "room") / MC.font.width(c);
                     if (k < 0.7f) no.add(c.getString() + " " + k);
                 }
+                for (var k : List.of("molds.use", "molds.use.plain")) if (MC.font.width(Component.translatable("runo.screen." + k)) > (117 - 8) / 0.7f) no.add(k);
+                for (var k : List.of("no_area", "full")) if (MC.font.split(Component.translatable("runo.screen.molds." + k, 12), 117 * 4 / 3).size() > 2) no.add(k + " has too many rows");
+                int rows = MC.font.split(Component.translatable("runo.screen.molds.none"), 117).size();
+                for (int i = 1; i <= 3; i++) rows += MC.font.split(Component.translatable("runo.screen.molds.step." + i), 105).size();
+                if (30 + rows * 10 + 18 > 182) no.add("what to do: " + rows + " rows");
                 for (var k : List.of("molds", "molds.mine", "molds.pick")) if (MC.font.width(Component.translatable("runo.screen." + k)) > (117 - 14) / 0.75f) no.add(k);
                 if (MC.font.split(Component.translatable("runo.screen.molds.how"), 117 * 4 / 3).size() > 2) no.add("how: " + MC.font.split(Component.translatable("runo.screen.molds.how"), 117 * 4 / 3).size() + " rows");
                 return no;
@@ -359,7 +388,7 @@ final class MoldScene {
             shot("mold-10-" + code);
         }
         game(() -> runo.client.Words.choose("en_us"));
-        line(0); // as the other scenes find it
+        card("runo.screen.molds.without"); // as the other scenes find it
         tap(GLFW.GLFW_KEY_ESCAPE);
     }
 

@@ -218,6 +218,8 @@ final class Gesture {
         loose = false;
     }
 
+    /** Whether the way the trail goes was set by the mold that was chosen, and not by hand: then the next mold may set it back. */
+    static boolean led;
     /** How much wider than its mold the trail is, to each side. */
     static int wider;
 
@@ -938,15 +940,36 @@ final class Gesture {
         return true;
     }
 
-    /** With the button held it is drawn by hand: the points follow the pointer. */
+    /** Where the pointer went since the button is down, and the posts there were before. */
+    private static final List<BlockPos> TRACK = new java.util.ArrayList<>(), BEFORE = new java.util.ArrayList<>();
+    /** Blocks from one point to the next of what is drawn by hand; and over how many blocks, and how far to the side, its tremble is taken out. */
+    private static final double APART = 6, STEADY = 4, ASIDE = 2.5;
+
+    /** With the button held it is drawn by hand: the way follows the pointer, but steadier than any hand is. */
     private static void sketch() {
         if (aim == null || ClientBook.ticks - pressedAt < 5 || path.isEmpty()) return;
         var at = foot();
-        if (flat(at, path.get(path.size() - 1)) < 4) return;
-        loose = true;
-        if (path.size() >= Op.MAX_PATH - 1) for (int i = path.size() - 2; i > 0; i -= 2) path.remove(i); // a long one is told with fewer of them
-        path.add(at);
-        Motion.did(Motion.Act.STROKE);
+        if (!loose) {
+            if (flat(at, path.get(path.size() - 1)) < 4) return;
+            loose = true;
+            BEFORE.clear();
+            BEFORE.addAll(path);
+            TRACK.clear();
+            TRACK.add(path.get(path.size() - 1));
+        }
+        if (flat(at, TRACK.get(TRACK.size() - 1)) < 1) return;
+        TRACK.add(at);
+        var line = runo.core.Curve.soft(TRACK.stream().map(p -> new double[]{p.getX(), p.getZ()}).toList(), STEADY, ASIDE);
+        int n = Mth.clamp((int) Math.round(runo.core.Curve.length(line) / APART), 1, Math.max(1, Op.MAX_PATH - 1 - BEFORE.size()));
+        int had = path.size();
+        path.clear();
+        path.addAll(BEFORE);
+        for (int i = 1; i <= n; i++) {
+            var q = line.get((line.size() - 1) * i / n);
+            var by = TRACK.stream().min(java.util.Comparator.comparingDouble(p -> Math.hypot(p.getX() - q[0], p.getZ() - q[1]))).orElse(at);
+            path.add(i == n ? at : new BlockPos((int) Math.round(q[0]), by.getY(), (int) Math.round(q[1])));
+        }
+        if (path.size() != had) Motion.did(Motion.Act.STROKE);
     }
 
     /** What was marked becomes a drawing. */

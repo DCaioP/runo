@@ -38,15 +38,18 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 /**
- * Where the ways of the trail are designed. On the left a way is seen from behind, cut across, and painted block by block, all along it or in one slice only;
- * on the right it stands as it will be, over the molds there are in the book.
+ * Where the ways of the trail are chosen and designed. On the right stand all there are, as small models: one's own and some that are ready made. The one that is chosen stands
+ * over them as it will be, and on the left it is seen from behind, cut across, and painted block by block, all along it or in one slice only. What is chosen when it closes is
+ * what the trail makes from then on.
  */
 final class MoldScreen extends Screen {
     private static final int LEFT = Reading.LEFT, RIGHT = Reading.RIGHT, WIDE = Reading.WIDE, INK = Reading.INK, FAINT = Reading.FAINT, RUST = Reading.RUST, LEAF = Reading.LEAF;
     /** The places of the mold, on the left leaf: how large each is, and where the first one begins. */
     static final int CELL = 10, GRID_X = LEFT + (WIDE - Mold.WIDE * CELL) / 2, GRID_Y = 42, FEET_Y = GRID_Y + Mold.HIGH * CELL + 2;
     static final int SLICES_Y = 156, PAINTS_Y = 171, PAINT = 19, PAINTS = 5;
-    private static final int SHOWN_Y = 26, SHOWN_H = 80, LIST_Y = 110, LINE = 11, LINES = 7;
+    private static final int SHOWN_Y = 26, SHOWN_H = 78;
+    /** The small models: how large the place of each is, how many are in a row, and how many rows are seen. */
+    static final int CARDS_Y = 108, CARD_W = 29, CARD_H = 25, IN_ROW = 4, CARD_ROWS = 3, USE_Y = 187;
     private static final int COLS = 6, ROWS = 8, FOUND_Y = 42;
     private static final int PAINTING = InputConstants.MOUSE_BUTTON_LEFT, RUBBING = InputConstants.MOUSE_BUTTON_RIGHT, TAKING = InputConstants.MOUSE_BUTTON_MIDDLE;
     private static final int STEPS = 60;
@@ -56,6 +59,20 @@ final class MoldScreen extends Screen {
             return Math.min(room, f.width(text));
         }
     }
+
+    /** What there is to choose: nothing but a path, a mold of the book, one that is ready made and in no book yet, a new one, or one that stands in the world. */
+    private enum Sort {PLAIN, OWN, EXAMPLE, NEW, WORLD}
+
+    private record Card(Sort sort, int at, @Nullable Mold mold, Component name) {}
+
+    private static final List<Mold> EXAMPLES = Mold.examples();
+
+    /** A model of a way: what is in it, how large it is, and where in it the middle and the floor are. */
+    private record Shown(BlockMap blocks, BlockPos size, int half, int low) {}
+
+    /** The small ones, for as long as their molds stay what they are. */
+    private static final Map<Mold, Shown> SMALL = new java.util.IdentityHashMap<>();
+    @Nullable private static Shown plain;
 
     // ---- kept while the game is open
     /** What is painted with: the block chosen last is the one in use. */
@@ -73,6 +90,10 @@ final class MoldScreen extends Screen {
     private boolean picking, naming;
     /** What it was before the stroke that goes on. */
     @Nullable private Mold before;
+    /** A ready made one that is only looked at: it takes no place in the book until it is painted over or used. */
+    @Nullable private Mold tried;
+    /** Whether another one was chosen since this opened. */
+    private boolean chosen;
     /** Which mold still has to be told to the server, and since when; and which is about to be thrown away. */
     private int untold = -1, sure = -1;
     private long toldAt, sureAt;
@@ -81,8 +102,7 @@ final class MoldScreen extends Screen {
     // The model, for as long as nothing changes.
     @Nullable private Mold built;
     private int builtWay = -1;
-    private BlockMap model = new BlockMap();
-    private BlockPos size = BlockPos.ZERO;
+    @Nullable private Shown model;
     private float turn;
     private boolean turning;
     // The blocks there are to choose from.
@@ -111,9 +131,9 @@ final class MoldScreen extends Screen {
     }
 
     @Nullable
-    private static Mold mold() {
+    private Mold mold() {
         int i = ClientBook.molded;
-        return i < 0 || i >= ClientBook.molds.size() ? null : ClientBook.molds.get(i);
+        return tried != null ? tried : i < 0 || i >= ClientBook.molds.size() ? null : ClientBook.molds.get(i);
     }
 
     @Override
@@ -146,7 +166,6 @@ final class MoldScreen extends Screen {
         naming = false;
         name.visible = m != null;
         slice = Mold.ALL;
-        from = 0;
         back.clear();
         ahead.clear();
         if (m == null) pick(false);
@@ -171,12 +190,28 @@ final class MoldScreen extends Screen {
     // ---- changing it
 
     private void change(Mold to) {
+        if (to == mold() || !adopt()) return;
         int i = ClientBook.molded;
-        if (to == mold() || i < 0) return;
+        if (i < 0) return;
         if (untold >= 0 && untold != i) tell();
         ClientBook.molds.set(i, to);
         untold = i;
         toldAt = ClientBook.ticks;
+    }
+
+    /** What was only looked at becomes one of the book's. False when there is no place left for it. */
+    private boolean adopt() {
+        if (tried == null) return true;
+        if (ClientBook.molds.size() >= Mold.MOST) {
+            say("screen.molds.full", Mold.MOST);
+            return false;
+        }
+        var m = tried;
+        tried = null;
+        tell();
+        ClientBook.keep(ClientBook.molds.size(), m);
+        ClientBook.mold(ClientBook.molds.size() - 1);
+        return true;
     }
 
     /** One step, that can be taken back. */
@@ -210,11 +245,50 @@ final class MoldScreen extends Screen {
         untold = -1;
     }
 
-    private void use(int i) {
+    /** Another one of the book's, or none, is the one from here on. */
+    private void take(int i) {
         tell();
+        tried = null;
+        chosen = true;
         ClientBook.mold(i);
         pick(false);
         show();
+    }
+
+    private void choose(Card c) {
+        switch (c.sort) {
+            case PLAIN, OWN -> take(c.at);
+            case EXAMPLE -> {
+                tell();
+                tried = c.mold;
+                chosen = true;
+                pick(false);
+                show();
+            }
+            case NEW -> add(blank());
+            case WORLD -> fromWorld();
+        }
+    }
+
+    private boolean chosen(Card c) {
+        return c.sort == Sort.EXAMPLE ? c.mold == tried : tried == null && c.at == ClientBook.molded && (c.sort == Sort.OWN || c.sort == Sort.PLAIN);
+    }
+
+    private List<Card> cards() {
+        var l = new ArrayList<Card>();
+        l.add(new Card(Sort.PLAIN, -1, null, tr("screen.molds.without")));
+        for (int i = 0; i < ClientBook.molds.size(); i++) l.add(new Card(Sort.OWN, i, ClientBook.molds.get(i), called(ClientBook.molds.get(i))));
+        for (var m : EXAMPLES) if (!ClientBook.molds.contains(m)) l.add(new Card(Sort.EXAMPLE, 0, m, called(m)));
+        l.add(new Card(Sort.NEW, 0, null, tr("screen.molds.add")));
+        l.add(new Card(Sort.WORLD, 0, null, tr("screen.molds.world")));
+        return l;
+    }
+
+    /** Back to the world, with the trail that is on the leaf in the hand. */
+    private void use() {
+        if (!adopt()) return;
+        Paper.play(Chime.TOUCH, 1, 0.8f);
+        Minecraft.getInstance().setScreen(null);
     }
 
     private void add(Mold m) {
@@ -224,8 +298,8 @@ final class MoldScreen extends Screen {
         }
         tell();
         ClientBook.keep(ClientBook.molds.size(), m);
-        use(ClientBook.molds.size() - 1);
-        from = Math.max(0, ClientBook.molds.size() + 1 - LINES);
+        take(ClientBook.molds.size() - 1);
+        from = Math.max(0, ClientBook.molds.size() / IN_ROW - CARD_ROWS + 1);
     }
 
     /** What the Stake marked in the world, seen by whoever stands before it. */
@@ -248,6 +322,7 @@ final class MoldScreen extends Screen {
             return;
         }
         sure = untold = -1;
+        chosen = true;
         ClientBook.keep(ClientBook.molded, null);
         show();
     }
@@ -262,7 +337,32 @@ final class MoldScreen extends Screen {
 
     @Override
     public void removed() {
+        boolean kept = adopt();
         tell();
+        if (!chosen || !ClientBook.open()) return;
+        chosen = false;
+        if (!kept) { // it was only looked at, and the book is full: the trail goes on as it was
+            tried = null;
+            ClientBook.say(tr("screen.molds.full", Mold.MOST), ToClient.Tone.BAD);
+            return;
+        }
+        var m = mold();
+        int way = meant(m);
+        Gesture.led = m != null && m.wants() != Op.GROUND && (Gesture.led || way != Gesture.way);
+        Gesture.way = way;
+        ClientBook.say(m == null ? tr("said.mold.plain") : tr("said.mold", called(m)), ToClient.Tone.GOOD);
+    }
+
+    /** How the trail goes with it: a bridge does not follow the ground down to the river. What somebody set themselves stays. */
+    private static int meant(@Nullable Mold m) {
+        boolean stepped = Gesture.way == Op.STEPPED_GROUND || Gesture.way == Op.STEPPED_BRIDGE;
+        int was = !Gesture.led ? Gesture.way : stepped ? Op.STEPPED_GROUND : Op.GROUND;
+        if (m == null || m.wants() == Op.GROUND || Op.span(was) != Op.GROUND) return was;
+        return stepped && m.wants() == Op.BRIDGE ? Op.STEPPED_BRIDGE : m.wants();
+    }
+
+    private int way() {
+        return chosen ? meant(mold()) : Gesture.way;
     }
 
     @Override
@@ -280,10 +380,18 @@ final class MoldScreen extends Screen {
         var m = mold();
         head(g, tr("screen.molds"), LEFT, mx, my);
         if (m == null) {
-            int y = 34;
+            int y = 30;
             for (var l : font.split(tr("screen.molds.none"), WIDE)) {
-                g.drawString(font, l, left + LEFT, top + y, FAINT, false);
+                g.drawString(font, l, left + LEFT, top + y, INK, false);
                 y += 10;
+            }
+            for (int i = 1; i <= 3; i++) {
+                y += 6;
+                g.drawString(font, i + ".", left + LEFT, top + y, RUST, false);
+                for (var l : font.split(tr("screen.molds.step." + i), WIDE - 12)) {
+                    g.drawString(font, l, left + LEFT + 12, top + y, INK, false);
+                    y += 10;
+                }
             }
         } else {
             places(g, m, mx, my);
@@ -502,40 +610,60 @@ final class MoldScreen extends Screen {
     private void shelf(GuiGraphics g, @Nullable Mold m, int mx, int my) {
         head(g, tr("screen.molds.mine"), RIGHT, mx, my);
         g.fill(left + RIGHT, top + SHOWN_Y, left + RIGHT + WIDE, top + SHOWN_Y + SHOWN_H, 0x30201512);
-        if (m != null && !m.isEmpty()) {
-            build(m);
-            float k = 0.5f + 0.5f * Mth.sin((float) (Light.time() % 1000) * 4);
-            int lit = OverlayTexture.pack(OverlayTexture.u(0.12f + 0.3f * k), OverlayTexture.v(false));
-            g.enableScissor(left + RIGHT, top + SHOWN_Y, left + RIGHT + WIDE, top + SHOWN_Y + SHOWN_H);
-            Plans.draw(g, left + RIGHT + WIDE / 2, top + SHOWN_Y + SHOWN_H / 2, 104, model, size, turn - 38 + 9 * Mth.sin((float) (Light.time() % 1000) * 0.45f), p -> slice != Mold.ALL && (size.getZ() - 1 - BlockPos.getZ(p)) % m.length == slice ? lit : OverlayTexture.NO_OVERLAY);
-            g.disableScissor();
+        var now = m == null || m.isEmpty() ? plain() : built(m);
+        g.enableScissor(left + RIGHT, top + SHOWN_Y, left + RIGHT + WIDE, top + SHOWN_Y + SHOWN_H);
+        Plans.draw(g, left + RIGHT + WIDE / 2, top + SHOWN_Y + SHOWN_H / 2, 104, now.blocks, now.size, turn - 38 + 9 * Mth.sin((float) (Light.time() % 1000) * 0.45f), m == null ? p -> OverlayTexture.NO_OVERLAY : lit(m, now, mx, my));
+        g.disableScissor();
+        var cards = cards();
+        int rows = (cards.size() + IN_ROW - 1) / IN_ROW;
+        from = Mth.clamp(from, 0, Math.max(0, rows - CARD_ROWS));
+        for (int i = from * IN_ROW; i < Math.min(cards.size(), (from + CARD_ROWS) * IN_ROW); i++) {
+            var c = cards.get(i);
+            int x = RIGHT + i % IN_ROW * CARD_W, y = CARDS_Y + (i / IN_ROW - from) * CARD_H;
+            boolean on = chosen(c), over = over(x, y, CARD_W, CARD_H, mx, my);
+            g.fill(left + x, top + y, left + x + CARD_W - 1, top + y + CARD_H - 1, on ? 0xFFB5661A : over ? 0xA0B5661A : 0x40704A2C);
+            g.fill(left + x + 1, top + y + 1, left + x + CARD_W - 2, top + y + CARD_H - 2, on ? 0xFFF6E2A8 : 0x60FFF3C4);
+            int cx = left + x + CARD_W / 2, cy = top + y + CARD_H / 2;
+            if (c.sort == Sort.NEW) g.drawCenteredString(font, "+", cx, cy - 4, 0xFFFFE6A0);
+            else if (c.sort == Sort.WORLD) g.renderItem(new ItemStack(runo.registry.ModRegistry.PAGES.get(runo.book.Page.STAKE).get()), cx - 8, cy - 8);
+            else small(g, c.mold, cx, cy, CARD_W - 3, over ? (float) (Light.time() * 40 % 360) : 0);
+            if (over) setTooltipForNextRenderPass(font.split(c.sort == Sort.WORLD ? tr("screen.molds.world.tip") : c.name, 180));
         }
-        int n = ClientBook.molds.size() + 1;
-        from = Mth.clamp(from, 0, Math.max(0, n - LINES));
-        for (int i = from; i < Math.min(n, from + LINES); i++) {
-            int y = LIST_Y + (i - from) * LINE, to = i - 1;
-            boolean on = to == ClientBook.molded, over = over(RIGHT, y - 1, WIDE, LINE, mx, my);
-            if (on || over) g.fill(left + RIGHT - 2, top + y - 2, left + RIGHT + WIDE + 2, top + y + LINE - 2, on ? 0x60FFC94A : 0x30B5661A);
-            var c = to < 0 ? tr("screen.molds.without") : called(ClientBook.molds.get(to));
-            Hud.fit(g, font, c, left + RIGHT + 8, top + y, WIDE - 10, 1, on ? RUST : INK);
-            if (on) Pen.mark(g, left + RIGHT + 3, top + y + 3.5f, 5, 0, Light.GEM, Light.fade(Pen.AMBER, 0.7f + 0.3f * Light.pulse(3, 0)));
+        if (rows > CARD_ROWS) {
+            int high = CARD_ROWS * CARD_H - 1, bar = high * CARD_ROWS / rows, at = (high - bar) * from / (rows - CARD_ROWS), x = left + RIGHT + IN_ROW * CARD_W + 1;
+            g.fill(x, top + CARDS_Y, x + 2, top + CARDS_Y + high, 0x308E2A22);
+            g.fill(x, top + CARDS_Y + at, x + 2, top + CARDS_Y + at + bar, 0xFF8E2A22);
         }
-        Pen.flush(g);
-        if (from + LINES < n) g.drawString(font, "…", left + RIGHT + WIDE - 6, top + LIST_Y + LINES * LINE - 5, FAINT, false);
-        int half = WIDE / 2 - 3;
-        word(RIGHT, 192, half, false, tr("screen.molds.add"), () -> true, 0, () -> add(blank()));
-        word(RIGHT + WIDE - half, 192, half, true, tr("screen.molds.copy"), () -> m != null, 0, () -> add(mold().named(shorter(called(mold()).getString()) + " +")));
-        boolean asked = m != null && sure == ClientBook.molded && ClientBook.ticks - sureAt <= 60;
-        word(RIGHT, 203, 48, false, tr(asked ? "screen.molds.sure" : "screen.erase"), () -> m != null, asked ? RUST : 0, this::drop);
-        word(RIGHT + 52, 203, WIDE - 52, true, tr("screen.molds.world"), () -> ClientBook.selection() != null, 0, this::fromWorld);
-        if (over(words.get(words.size() - 1), mx, my)) setTooltipForNextRenderPass(font.split(tr("screen.molds.world.tip"), 180));
-        if (m == null && note != null && Light.time() - noteAt < 4) {
-            int y = 180;
-            for (var l : font.split(note, WIDE * 4 / 3).stream().limit(2).toList()) {
+        boolean over = over(RIGHT, USE_Y, WIDE, 14, mx, my);
+        g.fill(left + RIGHT, top + USE_Y, left + RIGHT + WIDE, top + USE_Y + 14, 0xFF5E1A15);
+        g.fill(left + RIGHT + 1, top + USE_Y + 1, left + RIGHT + WIDE - 1, top + USE_Y + 13, over ? 0xFFB5661A : RUST);
+        var use = tr(m == null ? "screen.molds.use.plain" : "screen.molds.use");
+        int wide = Math.min(WIDE - 8, font.width(use));
+        Hud.fit(g, font, use, left + RIGHT + (WIDE - wide) / 2, top + USE_Y + 3, WIDE - 8, 1, 0xFFFFE6A0);
+        boolean own = m != null && tried == null, asked = own && sure == ClientBook.molded && ClientBook.ticks - sureAt <= 60;
+        word(RIGHT, 205, WIDE / 2 - 3, false, tr("screen.molds.copy"), () -> m != null, 0, () -> add(mold().named(shorter(called(mold()).getString()) + " +")));
+        word(RIGHT + WIDE / 2 + 3, 205, WIDE / 2 - 3, true, tr(asked ? "screen.molds.sure" : "screen.erase"), () -> own, asked ? RUST : 0, this::drop);
+        if (m == null && note != null && Light.time() - noteAt < 6) {
+            int y = 184;
+            for (var l : font.split(note, WIDE * 4 / 3).stream().limit(4).toList()) {
                 small(g, l, LEFT, y, RUST);
-                y += 7;
+                y += 8;
             }
         }
+    }
+
+    /** What is chosen shines in the model: the slice, or the place the pointer is over on the other leaf. */
+    private java.util.function.LongToIntFunction lit(Mold m, Shown now, int mx, int my) {
+        float k = 0.5f + 0.5f * Mth.sin((float) (Light.time() % 1000) * 4);
+        int lit = OverlayTexture.pack(OverlayTexture.u(0.12f + 0.3f * k), OverlayTexture.v(false));
+        boolean hot = over(GRID_X, GRID_Y, Mold.WIDE * CELL, Mold.HIGH * CELL, mx, my);
+        int side = side(mx), up = up(my);
+        return p -> {
+            int at = BlockPos.getX(p) - now.half;
+            boolean here = slice == Mold.ALL || (now.size.getZ() - 1 - BlockPos.getZ(p)) % m.length == slice;
+            if (hot) here &= BlockPos.getY(p) - now.low == up && (at == side || mirrored && at == -side);
+            return here && (hot || slice != Mold.ALL) ? lit : OverlayTexture.NO_OVERLAY;
+        };
     }
 
     private static String shorter(String s) {
@@ -549,14 +677,17 @@ final class MoldScreen extends Screen {
         return m;
     }
 
-    /** The way as it will be, with a bit of the land it goes over, or of the piles it stands on. */
-    private void build(Mold m) {
-        if (m == built && builtWay == Gesture.way) return;
+    private Shown built(Mold m) {
+        if (m != built || builtWay != way() || model == null) model = shown(m, Op.span(way()), Math.min(20, Math.max(2 * m.length, 9)));
         built = m;
-        builtWay = Gesture.way;
-        int span = Op.span(Gesture.way), half = Math.max(1, m.half()) + (span == Op.GROUND ? 1 : 0), l = Math.min(20, Math.max(2 * m.length, 9)), deep = span == Op.BRIDGE ? 3 : 0, low = Mold.DOWN + deep;
-        model = new BlockMap();
-        int top = 0;
+        builtWay = way();
+        return model;
+    }
+
+    /** The way as it will be, with a bit of the land it goes over, or of the piles it stands on. */
+    private static Shown shown(Mold m, int span, int l) {
+        int half = Math.max(1, m.half()) + (span == Op.GROUND ? 1 : 0), deep = span == Op.BRIDGE ? 3 : 0, low = Mold.DOWN + deep, top = 0;
+        var blocks = new BlockMap();
         for (int side = -half; side <= half; side++)
             for (int j = 0; j < l; j++) {
                 int along = j % m.length, z = l - 1 - j;
@@ -564,19 +695,38 @@ final class MoldScreen extends Screen {
                     var s = m.at(side, up, along);
                     if (s == null && span == Op.GROUND && up == 0) s = Blocks.GRASS_BLOCK.defaultBlockState();
                     if (s == null) continue;
-                    model.put(side + half, up + low, z, s, false);
+                    blocks.put(side + half, up + low, z, s, false);
                     top = Math.max(top, up);
                 }
                 int from = m.bottom(side, along);
-                if (span == Op.BRIDGE && from <= 0 && m.foot(side, along)) for (int y = 0; y < from + low; y++) model.put(side + half, y, z, m.at(side, from, along), false);
+                if (span == Op.BRIDGE && from <= 0 && m.foot(side, along)) for (int y = 0; y < from + low; y++) blocks.put(side + half, y, z, m.at(side, from, along), false);
             }
-        size = new BlockPos(2 * half + 1, low + top + 1, l);
         var level = Minecraft.getInstance().level;
-        var all = new ArrayList<>(model.cells.keySet());
         if (level != null) Joints.fit(level, p -> {
-            var s = model.get(p.asLong());
+            var s = blocks.get(p.asLong());
             return s == null ? BlockMap.AIR : s;
-        }, model, all);
+        }, blocks, new ArrayList<>(blocks.cells.keySet()));
+        return new Shown(blocks, new BlockPos(2 * half + 1, low + top + 1, l), half, low);
+    }
+
+    /** What the trail makes without a mold. */
+    private static Shown plain() {
+        if (plain != null) return plain;
+        var blocks = new BlockMap();
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 9; z++) blocks.put(x, 0, z, (Math.abs(x - 3 - (z > 5 ? 1 : 0)) <= 1 ? Blocks.DIRT_PATH : Blocks.GRASS_BLOCK).defaultBlockState(), false);
+        return plain = new Shown(blocks, new BlockPos(7, 1, 9), 3, 0);
+    }
+
+    /** A small model of a way, around that place; of a plain one without a mold. */
+    private static void small(GuiGraphics g, @Nullable Mold m, int x, int y, int room, float turn) {
+        if (SMALL.size() > 64) SMALL.clear(); // every stroke makes another mold
+        var is = m == null || m.isEmpty() ? plain() : SMALL.computeIfAbsent(m, k -> shown(k, k.wants(), 5));
+        Plans.draw(g, x, y, room, is.blocks, is.size, turn - 38, p -> OverlayTexture.NO_OVERLAY);
+    }
+
+    /** What the trail is made by now, or the first of those there are, as a sign for all of them. */
+    static void sign(GuiGraphics g, int x, int y, int room) {
+        small(g, ClientBook.mold() == null ? EXAMPLES.get(0) : ClientBook.mold(), x, y, room, 0);
     }
 
     private void picker(GuiGraphics g, int mx, int my) {
@@ -700,9 +850,14 @@ final class MoldScreen extends Screen {
                 return true;
             }
         } else {
-            int i = from + Mth.floor((my - top - LIST_Y + 1) / LINE);
-            if (over(RIGHT, LIST_Y - 1, WIDE, LINES * LINE, mx, my) && i <= ClientBook.molds.size()) {
-                if (i - 1 != ClientBook.molded) use(i - 1);
+            if (over(RIGHT, USE_Y, WIDE, 14, mx, my)) {
+                use();
+                return true;
+            }
+            int i = (from + Mth.floor((my - top - CARDS_Y) / CARD_H)) * IN_ROW + Mth.floor((mx - left - RIGHT) / CARD_W);
+            if (over(RIGHT, CARDS_Y, IN_ROW * CARD_W, CARD_ROWS * CARD_H, mx, my) && i < cards().size()) {
+                var c = cards().get(i);
+                if (!chosen(c)) choose(c);
                 Chime.note(i % 9, 0.5f);
                 return true;
             }
