@@ -25,7 +25,7 @@ minecraft {
     runs {
         configureEach {
             property 'forge.logging.console.level', 'info'
-            property 'forge.enabledGameTestNamespaces', findProperty('tests') ?: "${mod_id},${mod_id}_mold,${mod_id}_pace,${mod_id}_far,${mod_id}_queue,${mod_id}_wield,${mod_id}_creative,${mod_id}_family,${mod_id}_lines,${mod_id}_gradient,${mod_id}_loft" // -Ptests=runo_mold: only those, in a folder of their own
+            property 'forge.enabledGameTestNamespaces', findProperty('tests') ?: "${mod_id},${mod_id}_mold,${mod_id}_pace,${mod_id}_far,${mod_id}_queue,${mod_id}_wield,${mod_id}_creative,${mod_id}_family,${mod_id}_lines,${mod_id}_gradient,${mod_id}_loft,${mod_id}_hollow" // -Ptests=runo_mold: only those, in a folder of their own
             mods { "${mod_id}" { source sourceSets.main } }
         }
         client { workingDirectory project.file('run') }
@@ -105,7 +105,7 @@ tasks.register('playtestJar', Jar) {
 reobf { playtestJar {} }
 
 // The tests of the molds, of the pace, of the spyglass, of the queue, of the tools in the hand, of creative, of the families of blocks and of the lines go under names of their own, and use the same patch of land.
-tasks.named('processPlaytestResources').configure { ['mold', 'pace', 'far', 'queue', 'wield', 'creative', 'family', 'lines', 'gradient', 'loft'].each { name -> from('src/playtest/resources/data/runo/structures') { into "data/${mod_id}_${name}/structures" } } }
+tasks.named('processPlaytestResources').configure { ['mold', 'pace', 'far', 'queue', 'wield', 'creative', 'family', 'lines', 'gradient', 'loft', 'hollow'].each { name -> from('src/playtest/resources/data/runo/structures') { into "data/${mod_id}_${name}/structures" } } }
 
 tasks.named('test', Test).configure { useJUnitPlatform() }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

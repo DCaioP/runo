@@ -215,6 +215,9 @@ public final class Playtest {
                 var sizes = Class.forName("runo.client.Gesture").getDeclaredField("SIZE");
                 sizes.setAccessible(true);
                 ((Map<?, ?>) sizes.get(null)).clear();
+                var hollow = Class.forName("runo.client.Gesture").getDeclaredField("HOLLOW");
+                hollow.setAccessible(true);
+                ((java.util.Set<?>) hollow.get(null)).clear();
                 var leaf = Class.forName("runo.client.BookScreen").getDeclaredField("last");
                 leaf.setAccessible(true);
                 leaf.set(null, null);
@@ -389,6 +392,8 @@ public final class Playtest {
         m.put("bands", BandScene::run);
         m.put("terrace", TerraceScene::run);
         m.put("heaps", HeapScene::run);
+        m.put("hollow", HollowScene::run);
+        m.put("hollow_more", HollowScene::others);
         m.put("row", RowScene::run);
         m.put("grove", GroveScene::run);
         m.put("steps", StepScene::run);
