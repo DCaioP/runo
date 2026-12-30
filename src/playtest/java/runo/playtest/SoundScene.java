@@ -266,10 +266,11 @@ final class SoundScene {
             hears("the voice of its rune", "grimoire.draw_" + p.name().toLowerCase(java.util.Locale.ROOT));
             rest(24);
         }
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 12 && drawn() > 0; i++) {
             tap(code("key.runo.undo"));
             rest(4);
         }
+        check("nothing is drawn", until(20, () -> drawn() == 0), drawn());
         rest(20);
 
         // The well, dug from close by, for only from there is the top of the ground what one pushes. A small work: no music, and a quiet end.
@@ -312,7 +313,8 @@ final class SoundScene {
         check("the end is heard once", pitches("work.finish_wide").size() == 1 && pitches("work.finish").isEmpty(), HEARD);
         check("the earth is heard from thirty blocks away", !pitches("work.land").isEmpty(), HEARD);
         notes = song();
-        check("the blocks sing, in tune", notes.size() > 5 && Collections.max(notes) > 1.4f && notes.stream().allMatch(SoundScene::tuned), notes);
+        // Which note comes next is drawn by lot, around one that rises with the land: the top of the hill is not always the topmost note, but it is above where the melody began.
+        check("the blocks sing, in tune", notes.size() > 5 && Collections.max(notes) > 1.3f && Collections.max(notes) > notes.get(0) && notes.stream().allMatch(SoundScene::tuned), notes);
         int stuck = 0, most = 0;
         for (int i = 2; i < notes.size(); i++) most = Math.max(most, stuck = notes.get(i).equals(notes.get(i - 2)) ? stuck + 1 : 0);
         check("and it is a melody, not two notes in turns", most < 3 && notes.stream().distinct().count() > 4, notes);
@@ -484,10 +486,12 @@ final class SoundScene {
             hill();
             rest(10);
             int many = drawn();
+            server(() -> speed(1, Math.max(20, many / 5))); // no hill is as large as the last one, and what is over in three seconds has no music
             HEARD.clear();
             tap(code("key.runo.execute"));
             check("work " + i + ": the order", until(40, () -> !orders().isEmpty()), names());
-            check("work " + i + ": three layers", until(80, () -> played().size() == 3), names());
+            check("work " + i + ": three layers", until(80, () -> played().size() == 3), many + " blocks, " + names());
+            if (played().isEmpty()) return;
             var order = orders().get(0);
             var song = song(played().get(0));
             check("the order is played by who plays the music", order.equals(song.equals("march") ? "work.start_wide" : "work.start_" + song), order + " " + played());
@@ -571,8 +575,9 @@ final class SoundScene {
         hill();
         rest(10);
         HEARD.clear();
+        int first = drawn();
         tap(code("key.runo.execute"));
-        check("the first has music", until(80, () -> played().size() == 3), names());
+        check("the first has music", until(80, () -> played().size() == 3), first + " blocks, " + queue().stream().map(j -> j.total + " " + j.status).toList() + ", " + names());
         var one = state();
         for (int i = 1; i < 3; i++) {
             hill(i * 40);
