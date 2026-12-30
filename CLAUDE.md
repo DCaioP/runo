@@ -7,7 +7,7 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 - `docs/ROTEIRO.md`: história, as quatro leis, preços, jornada. É a referência do que o mod *é*; mudou uma regra, mude lá.
 - `docs/PUBLISHING.md`: lojas e lista de antes de cada versão. O Runo é o projeto de uma pessoa, que pensou a engenharia e responde por tudo, programado com o auxílio de IA: dizer sempre assim, sem esconder a IA. Para o Modrinth, perguntar à moderação antes.
 - `src/main/java/runo/`
-  - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`). `View` é a terra como vai ficar: mundo, obras da fila (`Layers`) e rascunho. `Mold` é o molde da trilha, `Cast` o assenta numa linha com curvas, `Joints` liga cercas e muros antes de existirem.
+  - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`). `View` é a terra como vai ficar: mundo, obras da fila (`Layers`) e rascunho. `Mold` é o molde da trilha, `Cast` o assenta numa linha com curvas, `Joints` liga cercas e muros antes de existirem. `Gratis` diz quais blocos de uma obra foram de graça (criativo), para desfazer noutro modo não criar nem perder item.
     `Rack` são os 5 espaços do livro e do Monólito (ferramenta, pilha de ampulhetas ou, só no livro, um `Gift`): escolhe a ferramenta por bloco e diz quanto ela corta.
   - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar. `Wings` é o voo da Pluma, só emprestado; `FarHand` é a mão que chega longe (Luneta de Telurita): só coloca e só tira o que colocou; `Wield` põe uma ferramenta do livro na mão para quebrar bloco (`H`), só dentro da chamada, para não haver como duplicar.
     `Works` é a fila de obras (do livro e do Monólito), e `Purse` a previsão do que cada uma vai gastar.
@@ -27,7 +27,7 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 ./gradlew --offline build                     # compila, JUnit, jar em build/libs
 tools/play/rules.sh                           # GameTests: as quatro leis num servidor
 tools/play/rules.sh -Ptests=runo_mold         # só os do molde, numa pasta à parte (dá para rodar junto com o -Ptests=runo); os da fila são runo_queue
-tools/play/rules.sh -Ptests=runo_wield        # só os da ferramenta do livro na mão
+tools/play/rules.sh -Ptests=runo_wield        # só os da ferramenta do livro na mão; os do criativo são runo_creative
 tools/play/rules.sh -Ptests=runo_pace         # só os do ritmo; o log diz, em [pace], quantos ms por tique uma obra rápida custa
 tools/play/play.sh help                       # o robô joga a cena; imagens em run-playtest/playtest
 tools/play/play.sh lessons_a words,wake,lean  # dois jogos ao mesmo tempo
@@ -70,6 +70,7 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - Cena de som muda no segundo jogo: conferir `sounds` em `run-playtest2/config/runo-client.toml`, que uma cena interrompida pode ter deixado desligado.
 - Tempo medido entre dois avisos do jogo erra 1 tique para cada lado com a máquina cheia: repetir até duas medidas baterem (`WieldScene.steady`), em vez de afrouxar o limite.
 - Caminho, conta e ritmo são calculados dos dois lados, no jogo e no servidor: mudou um deles, os dois trocam de jar juntos, mesmo sem mensagem nova.
+- Criativo: as runas da barra são emprestadas, só na tela e no servidor enquanto dura o modo. Quem ler as páginas do livro pergunta a ele, e não ao inventário guardado; e tudo que cobra pergunta antes se é de graça.
 - Teclas: há quem troque agachar e correr. Nunca supor Shift; perguntar ao mapeamento.
 - O Fresh Animations reescreve o braço em 3ª pessoa; `Seen.arm` é o ponto que outros mods consultam por reflexão. Não renomear sem avisar em `CHANGELOG`.
 - Som: tom de ré; o que toca por cima da música fica em cinco notas (ré, mi, sol, lá, dó), que cabem em todos os acordes dela; o nome RUNO é lá-ré-mi-lá. Som posto no mundo tem de ter um canal só,
