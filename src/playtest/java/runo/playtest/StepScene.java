@@ -113,10 +113,11 @@ final class StepScene {
         rest(3);
         click(USE);
         rest(10);
-        tap(code("key.runo.mode"));
-        rest(4);
         hover(-4, g + 12, 5, 0, g, 21);
         look(-11.5, g + 1, 21.5, 6);
+        tap(code("key.runo.mode")); // away from the path, or it would be the path that becomes a bridge
+        rest(4);
+        check("the next one is a bridge", (int) kept("Gesture", "way") == 4, kept("Gesture", "way"));
         click(USE);
         look(11.5, g + 1, 21.5, 8);
         for (int i = 0; i < 4; i++) wheel(1);
