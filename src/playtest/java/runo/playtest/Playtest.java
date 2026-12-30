@@ -224,6 +224,10 @@ public final class Playtest {
             d.flip = null;
             d.palette.clear();
             d.plants.clear();
+            d.molds.clear(); // what the scene before made of them is not what this one begins with
+            d.molds.addAll(runo.core.Mold.ready());
+            d.mold = -1;
+            runo.net.Net.to(me(), new runo.net.ToClient.Molds(List.copyOf(d.molds), d.mold));
             d.link = null;
         });
         var bag = new ItemStack[17];
@@ -328,6 +332,9 @@ public final class Playtest {
         m.put("trail", TrailScene::run);
         m.put("span", TrailScene::spans);
         m.put("mold", MoldScene::run);
+        m.put("molds", PathScene::molds);
+        m.put("paths", PathScene::ground);
+        m.put("paths_over", PathScene::over);
         m.put("seed", SeedScene::run);
         m.put("reap", SeedScene::reap);
         m.put("rain", RainScene::run);
