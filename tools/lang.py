@@ -97,7 +97,7 @@ DO = {
     'area': ('Mark an area', 'Marcar uma área'), 'whole': ('Whole house or tree', 'Casa, árvore inteira'), 'face': ('Move a face of it', 'Mover uma face'),
     'unmark': ('Take the area away', 'Tirar a área'), 'level': ('Level the land', 'Nivelar o terreno'), 'smooth': ('Smooth the land', 'Suavizar o terreno'),
     'ramp': ('Draw a ramp', 'Traçar uma rampa'), 'steps': ('Draw steps', 'Traçar degraus'), 'raise': ('Raise', 'Erguer'),
-    'sink': ('Sink', 'Afundar'), 'by_one': ('Block by block', 'Bloco por bloco'), 'whole_face': ('The whole face', 'A face inteira'), 'hollow': ('Modes, hollow too', 'Modos, e oca'),
+    'sink': ('Sink', 'Afundar'), 'by_one': ('Block by block', 'Bloco por bloco'), 'whole_face': ('The whole face', 'A face inteira'),
     'brush': ('Back to the brush', 'Voltar ao pincel'), 'size': ('Brush size', 'Tamanho do pincel'), 'width': ('How wide', 'Largura'),
     'pick': ('Pick a block', 'Escolher bloco'), 'paint': ('Paint', 'Pintar'), 'forget': ('Forget them all', 'Esquecer todos'),
     'list': ('Choose from a list', 'Escolher numa lista'), 'fade': ('First block to last', 'Do primeiro ao último'), 'blend': ('How much they mix', 'Quanto se misturam'),
@@ -893,8 +893,9 @@ bad = 0
 marks = lambda v: sorted(re.findall(r'%(?:\d+\$)?s|%%|\{\w+\}', v))
 for name in sorted(os.listdir(OUT)):
     if name in ('en_us.json', 'pt_br.json'): continue
-    with open(os.path.join(OUT, name), encoding='utf-8') as f: L = json.load(f)
-    wrong = [f'{k}: missing' for k in W if k not in L] + [f'{k}: nobody uses it' for k in L if k not in W]
+    with open(os.path.join(OUT, name), encoding='utf-8') as f: P = json.load(f, object_pairs_hook=list)
+    L = dict(P)
+    wrong = [f'{k}: missing' for k in W if k not in L] + [f'{k}: nobody uses it' for k in L if k not in W] + [f'{k}: said twice' for k in L if [q for q, _ in P].count(k) > 1]
     wrong += [f'{k}: {marks(W[k][0])} became {marks(L[k])}' for k in W if k in L and marks(W[k][0]) != marks(L[k])]
     bad += len(wrong)
     print(name, 'ok' if not wrong else f'{len(wrong)} wrong', *wrong[:40], sep='\n  ' if wrong else ' ')
