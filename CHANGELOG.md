@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+The file has to be changed on the server and on every client at the same time.
+
+- Changing a block of what is drawn takes its whole family along: stairs, slabs, walls, fences, gates, doors, trapdoors, buttons, plates, panes and trunks of that material, each turned as it was, with its water, its half
+  and its corner, in one step of undo. A strip on the leaf shows those pieces and how many there are, and with the pointer over a block on offer each of them is already what it would become, before any click.
+  What the new material has not got becomes the nearest thing (a fence of wood is a wall of stone, and back) or stays as it is, and the strip says so. One click on the strip, and only that one block changes, as before.
+  Which blocks belong together is found out from recipes, names and tags, so it also holds for those of other mods.
+- Fences, walls and panes that change hold on to each other as they will once they are built, and a gate between walls hangs lower.
+
 ## 1.1.0 for Minecraft 1.20.1 (Forge)
 
 The file has to be changed on the server and on every client at the same time: this version does not talk to 1.0.0. Worlds and books stay as they are.

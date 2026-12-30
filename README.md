@@ -45,6 +45,7 @@ and durability all count. So does how good it is: netherite with Efficiency V cu
 
 **Two drafts at a time,** kept until you want them. Drawing within 128 blocks of a draft continues it. `N` opens the list of
 blocks of the drawing, what is missing first: any of them can be changed for another you have, and the drawing changes with it.
+The stairs, slabs and fences of that material go along, each turned as it was.
 
 **A queue of works.** Draw the next thing while the book works and press `X`: it waits its turn. The same list shows what each work is going to take, and all
 of them together, and there you change the order or take one out. Nothing is paid before its turn.
