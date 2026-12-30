@@ -90,6 +90,11 @@ final class Shelf {
         return c >= 0 && c < IN_ROW && r >= 0 && r < ROWS && i < molds.cards().size() ? i : -1;
     }
 
+    /** Somebody asks where they are. */
+    void here() {
+        taken = Light.time();
+    }
+
     /** Whether the click was for one of them. */
     boolean click(BookScreen on, double mx, double my) {
         int i = at(on, mx, my);

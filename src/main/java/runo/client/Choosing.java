@@ -41,7 +41,8 @@ final class Choosing {
 
     /** Asked for with the key of the tool, so there is no other leaf to go back to. */
     final boolean straight;
-    private final boolean palette;
+    /** What a rune works with is chosen, and not a block of what is drawn. */
+    final boolean palette;
     /** For the seed it is plants. */
     private final boolean plants = ClientBook.page() == runo.book.Page.SEED;
     /** The work whose block is changed; null for the drawing at hand. */

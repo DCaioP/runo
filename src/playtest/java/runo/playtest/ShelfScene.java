@@ -96,7 +96,7 @@ final class ShelfScene {
         rest(2);
     }
 
-    private static void take(String key) {
+    static void take(String key) {
         over(key);
         click(HIT);
         rest(3);
@@ -149,13 +149,14 @@ final class ShelfScene {
         point(4, 4);
         rest(6);
         shot("shelf-0-nothing-drawn");
-        check("nothing is being changed", !choosing(), "something is");
+        check("a plain path is made of the mix, and that is there beside them", choosing(), "it is not");
         over("runo.mold.street");
         rest(6);
         shot("shelf-1-pointed-at");
         click(HIT);
         rest(3);
         shot("shelf-1-taken");
+        check("a mold has its own blocks, so the mix goes away", !choosing(), "it does not");
         rest(20);
         check("one click and it is the one", used().equals("runo.mold.street") && MC.screen instanceof BookScreen, used());
         close();

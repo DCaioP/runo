@@ -145,7 +145,9 @@ terra. Quatro modos: garoa, chuva, tempestade e deslizamento, que faz um paredã
 **Encher e secar:** a Runa da Maré tem uma regra só: a água vem até a altura apontada. Num buraco ela sobe e para no ponto mais baixo da borda, nunca transborda, e uma luz marca onde escaparia;
 num lago ela desce até ali. A prévia aparece antes do clique. O balde é só emprestado (um basta), e cada bloco de água custa a energia de um bloco posto. Lago sem fim (mar, rio) é cercado antes de secar;
 o que foi construído dentro da água fica, e fica seco.
-**Escolher os blocos:** `N`, com o livro aberto no mundo, abre a lista de blocos do desenho, já na primeira linha que falta; `N` ou Esc volta na hora. O painel do canto diz primeiro o que
+**Escolher os blocos:** `N`, com o livro aberto no mundo, serve ao que está na mão. Havendo desenho, abre a lista de blocos dele, já na primeira linha que falta. Sem desenho, abre o que a runa da mão tem para escolher
+(mistura, plantas, moldes). Só sem nada disso vai direto à obra que espera bloco. `N` ou Esc volta na hora. Ao lado da folha saem tiras de papel (`Slips`), uma para o desenho, uma para a runa e uma para cada obra da fila,
+com o que falta em vermelho: um clique passa de uma à outra, também com a escolha de um bloco aberta, e trocar o bloco de uma não mexe nas outras. O painel do canto diz primeiro o que
 falta, e a tecla. Clicar numa linha abre a folha de escolha; o desenho todo troca aquele bloco pelo escolhido e a conta muda junto. Vem primeiro, em verde, o que a pessoa tem em quantidade
 bastante, somando mochila, baú ou rede e o próprio corte, e descontando o que as outras linhas vão gastar.
 O que fica enterrado aceita qualquer enchimento, mas nunca gasta o que falta para as partes que exigem aquele bloco. A folha mostra quais servem e quais a pessoa tem.

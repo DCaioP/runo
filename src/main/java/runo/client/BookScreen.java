@@ -92,6 +92,9 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     @Nullable private Choosing choosing;
     /** The ways of the trail, under what the drawing takes. */
     private final Shelf shelf = new Shelf();
+    /** What else there is to change the blocks of. */
+    private final Slips slips = new Slips();
+    private List<Slips.Slip> slip = List.of();
     /** Asked for from the world: the book opens there. */
     private enum Wanted { NOTHING, MIX, LIST }
 
@@ -132,9 +135,9 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         // A book with nothing in it yet belongs to somebody who has to be told what to do with it.
         if (last == null) last = ClientBook.book != null && ClientBook.book.pages().stream().allMatch(ItemStack::isEmpty) ? Words.chosen().equals(Words.UNSET) ? Tab.LANGUAGE : Tab.GUIDE : Tab.PAGES;
         tab = last;
-        if (!begun) Agenda.open(wanted == Wanted.LIST);
+        if (!begun) Agenda.open(wanted != Wanted.NOTHING);
         begun = true;
-        var was = wanted == Wanted.MIX ? Choosing.palette(true) : wanted == Wanted.LIST ? lacking() : choosing;
+        var was = wanted == Wanted.MIX ? Choosing.palette(true) : wanted == Wanted.LIST ? asked() : choosing;
         brief |= wanted == Wanted.LIST;
         wanted = Wanted.NOTHING;
         show(tab, false);
@@ -148,7 +151,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         ClientBook.act(Action.SCREEN);
     }
 
-    /** Opens the book on the list of blocks of the drawing, at the first one that is missing. */
+    /** Opens the book on the list of blocks of what is at hand, at the first one that is missing. */
     static void blocks() {
         last = Tab.DRAFTS;
         wanted = Wanted.LIST;
@@ -164,6 +167,36 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             if (c != null) return c;
         }
         return null;
+    }
+
+    /** What there is to change where the leaf opens. A trail with a mold has the blocks of that one, and not those of the mix. */
+    @Nullable
+    private Choosing asked() {
+        if (!Agenda.tool()) return lacking();
+        var m = shelf.molds.mold();
+        return ClientBook.page() == Page.TRAIL ? m == null || m.isEmpty() ? Choosing.palette(false) : null : Choosing.palette(false);
+    }
+
+    /** From one thing to another, whatever was being changed. */
+    private void go(Slips.Slip s) {
+        switch (s.kind()) {
+            case DRAWING -> Agenda.look(null);
+            case TOOL -> Agenda.hand();
+            case WORK -> Agenda.look(s.task().id());
+            case ALL -> Agenda.look(BookData.ALL);
+        }
+        if (s.kind() == Slips.Kind.TOOL) shelf.here();
+        search.setValue(""); // it was for the other one
+        choosing(s.kind() == Slips.Kind.ALL ? null : asked());
+        scroll = 0;
+        stood = null;
+    }
+
+    /** Which of the slips is of what is on the leaf. */
+    private Object lit() {
+        if (Agenda.tool() || choosing != null && choosing.palette) return Slips.Kind.TOOL;
+        var at = Agenda.at();
+        return at == null ? Slips.Kind.DRAWING : BookData.ALL.equals(at) ? Slips.Kind.ALL : at;
     }
 
     private void choosing(@Nullable Choosing c) {
@@ -259,6 +292,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         menu.slotsShown = tab == Tab.PAGES && !ClientBook.free(); // the mode may change with the book open
         if (free != ClientBook.free()) write();
         if (tab == Tab.DRAFTS) Agenda.keep();
+        if (Agenda.tool() && Shelf.there() && choosing != null && choosing.palette && shelf.molds.mold() != null) choosing(null); // one was taken where they are painted
         var t = brief ? ClientBook.task(Agenda.at()) : null;
         if (t != null && t.aside()) stood = t.id();
         var was = stood == null ? null : ClientBook.task(stood);
@@ -269,7 +303,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     /** Where the bookmarks are, so nothing else is drawn over them. */
     public List<Rect2i> outside() {
-        return List.of(new Rect2i(leftPos - 24, topPos + 8, 26, Paper.STEP * Tab.values().length));
+        var marks = new Rect2i(leftPos - 24, topPos + 8, 26, Paper.STEP * Tab.values().length);
+        return tab != Tab.DRAFTS || slip.isEmpty() ? List.of(marks) : List.of(marks, Slips.room(this, slip));
     }
 
     // ---- drawing
@@ -301,6 +336,9 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         boolean low = tab == Tab.PAGES && !ClientBook.free();
         if (leaving != null) leaving.loose(g, this, leftPos, topPos, way);
         leaving = null;
+        slip = tab == Tab.DRAFTS ? Slips.all(shelf.molds) : List.of();
+        if (slip.isEmpty()) slips.away();
+        else slips.draw(this, g, slip, lit(), mx, my);
         Paper.book(g, leftPos, topPos, low);
         switch (tab) {
             case PAGES -> {
@@ -839,7 +877,16 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             return true;
         }
         if (tab == Tab.DRAFTS) {
-            if (Shelf.there() && shelf.click(this, mx, my)) return true;
+            var to = Slips.at(this, slip, mx, my);
+            if (to != null) {
+                click();
+                go(to);
+                return true;
+            }
+            if (Shelf.there() && shelf.click(this, mx, my)) {
+                if (Agenda.tool()) choosing(asked());
+                return true;
+            }
             if (choosing != null && !choosing.idle() && choosing.click(this, mx, my)) {
                 click();
                 return true;
@@ -855,7 +902,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 var c = hovering(RIGHT, s.y, WIDE, s.h, mx, my) ? Choosing.of(s.item, whose) : null;
                 if (c == null) continue;
                 click();
-                if (!java.util.Objects.equals(whose, Agenda.at())) Agenda.look(whose);
+                if (Agenda.tool() || !java.util.Objects.equals(whose, Agenda.at())) Agenda.look(whose);
                 choosing(c);
                 return true;
             }
@@ -950,7 +997,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         if (Keys.BLOCKS.matches(key, scan)) {
             show(Tab.DRAFTS, true);
             Agenda.open(true);
-            choosing(lacking());
+            choosing(asked());
             return true;
         }
         if (readings.containsKey(tab) && (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT)) {
