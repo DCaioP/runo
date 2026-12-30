@@ -137,8 +137,9 @@ For the big jobs there is the **Monolith**: hand it a draft and it works alone, 
 <td width="96" align="center"><img src="art/readme/hourglass.gif" width="60" alt=""></td>
 <td>
 
-In a hurry? Each **Telurite Hourglass** makes the work 25% faster. The book has five places, and each takes one tool or up to five
-hourglasses: with three tools there is room for ten, and with one tool that does it all, for twenty, which is six times the pace. The Monolith has five places too.
+In a hurry? Breaking is up to the tool: in the book it is worth what it is worth in your hand, Efficiency and all. Building is up to the
+**Telurite Hourglass**: each one adds 70%. The book has five places, and each takes one tool or up to five hourglasses: with three tools there
+is room for ten, and with one tool that does it all, for twenty, which is fifteen times the pace. The Monolith has five places too.
 
 </td>
 </tr>

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Works are much faster, and each thing has its own pace. **Breaking is up to the tools**: in the book each one is worth what it is worth in the hand, with its Efficiency, and that is a difference one feels.
+  **Placing, painting and moving are up to the hourglasses**: each adds 70% (it was 25%), over a base that doubled. With a netherite book, ten hourglasses and netherite tools with Efficiency V it breaks
+  2625 blocks a second (it was 507) and places 960 (it was 210). The other covers and the Monolith went up by the same measure, and nobody is slower than in 1.0.0 with the same things in the book.
+- Over the places of the book and of the Monolith there are two numbers now, one beside a pickaxe and one beside an hourglass, with the reckoning of both under the pointer.
+- A building that is moved spends less time in the air with hourglasses: half of it with ten.
+- A work that ends before its music would become a tune has only its order and its end.
+- A Monolith with nobody near kept only one chunk loaded, and in a wide work it stopped at each border: 128 blocks wide, it did a third of what it said, and what had to move between two places far from everybody never did. Now it keeps all the land of the work, for as long as the work goes on.
+- In the server config these are new: `cutsPerSecond` and `placesPerSecond` for each cover and for the Monolith (`heartCutsPerSecond` and `heartPlacesPerSecond` with a Heart), and `hourglassHaste`. They take the place
+  of `blocksPerSecond`, `heartBlocksPerSecond` and `hourglassSpeed`, which are forgotten, so that a file from before does not keep the old pace.
+
 ## 1.0.0 for Minecraft 1.20.1 (Forge)
 
 First release.
