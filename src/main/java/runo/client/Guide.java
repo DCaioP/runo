@@ -192,6 +192,9 @@ final class Guide {
             r.place(what.isJsonPrimitive() ? what.getAsString() : null);
             switch (kind) {
                 case "t" -> r.text(Words.fill(what.getAsString(), KEY), Reading.INK, 6);
+                case "c" -> { // what is different in creative, and only there
+                    if (ClientBook.free()) r.text(Words.fill(what.getAsString(), KEY), Reading.LEAF, 8);
+                }
                 case "s" -> r.step(step++, Words.fill(what.getAsString(), KEY));
                 case "h" -> {
                     r.head(Words.fill(what.getAsString(), KEY));

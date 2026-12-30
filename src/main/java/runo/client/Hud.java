@@ -206,9 +206,9 @@ final class Hud {
             g.setColor(1, 1, 1, 1);
         }
         if (tools.length == 0) {
-            var c = Component.translatable("runo.hud.no_tools");
+            var c = Component.translatable(ClientBook.free() ? "runo.hud.creative" : "runo.hud.no_tools");
             int room = Math.min(84, f.width(c));
-            fit(g, f, c, at -= room, y + 4, room, 1, 0xFF9A80);
+            fit(g, f, c, at -= room, y + 4, room, 1, ClientBook.free() ? 0xCDB688 : 0xFF9A80);
         } else {
             at -= tools.length * step + (wields ? TAKEN : 0);
             for (int k = wields ? -1 : 0, tx = at; k < tools.length; k++) { // whichever is best goes before them, and the one that is taken up has more room
@@ -424,7 +424,7 @@ final class Hud {
 
     /** The height the water comes to and how much of it there is, in red when the book cannot hold that many; and why it does not rise more. */
     private static Component tide(runo.core.Tide t) {
-        int n = Gesture.ghost.size(), most = runo.Config.BLOCKS[Mth.clamp(ClientBook.book.cover(), 0, 2)].get();
+        int n = Gesture.ghost.size(), most = ClientBook.most();
         if (n == 0) return Component.translatable(t.surface.isEmpty() ? "runo.hud.tide.none" : "runo.hud.tide.same");
         var c = Component.translatable(t.falls ? "runo.hud.tide.fall" : "runo.hud.tide.fill", t.level).append(Component.literal("  "))
                 .append(Component.translatable("runo.hud.pull", number(n)).withStyle(n > most ? ChatFormatting.RED : ChatFormatting.GRAY));
@@ -450,7 +450,7 @@ final class Hud {
     private static Component measured() {
         var d = Gesture.end().subtract(Gesture.start());
         var k = Gesture.shape();
-        int r = Gesture.across() * 2 + 1, n = Gesture.ghost.size(), most = runo.Config.BLOCKS[Mth.clamp(ClientBook.book.cover(), 0, 2)].get();
+        int r = Gesture.across() * 2 + 1, n = Gesture.ghost.size(), most = ClientBook.most();
         var c = switch (k) {
             case LINE -> Component.literal(String.valueOf(Gesture.across())).append(Gesture.tall() == 0 ? "" : (Gesture.tall() > 0 ? "  +" : "  ") + Gesture.tall());
             case WALL -> Component.literal(Gesture.across() + 1 + " × " + Gesture.tall());
@@ -503,7 +503,8 @@ final class Hud {
 
     /** The drawing at hand: what it will take, and what can be done with it. With at most that many blocks by name. Returns how high it is. */
     private static int drawing(GuiGraphics g, Font f, int w, int foot, ToClient.Bills b, Component list, boolean alone, int most, boolean paint) {
-        var missing = b.lines().stream().filter(l -> l.missing() > 0).toList();
+        boolean free = ClientBook.free(); // then nothing is asked for, so there is only how much goes out and comes in
+        var missing = free ? List.<ToClient.Line>of() : b.lines().stream().filter(l -> l.missing() > 0).toList();
         if (b.halted() >= 0) { // it was a work until now: what matters is what it lacks, and how it goes on
             return going(g, f, w, foot, Component.translatable("runo.hud.halted", b.halted()), true, b.halted() / 100f, "", "", Component.translatable("runo.hud.resume", key(Keys.EXECUTE)), missing, null, null, list, Math.min(most, 3), paint);
         }
@@ -518,7 +519,7 @@ final class Hud {
         var fills = Component.translatable("runo.bill.fills", number(b.fills()));
         int pw = least = Math.max(least, bad ? wide(f, w, missing, rows, list, lacks) : 108), x = w - pw - 6;
         boolean oneRow = f.width(go) + f.width(drop) + 18 <= pw, side = f.width(cuts) + f.width(fills) + 38 <= pw;
-        int ph = 28 + (side ? 11 : 22) + (b.moves() > 0 ? 10 : 0) + (bad ? 31 + rows * ROW + (more > 0 ? 9 : 0) : 10) + (oneRow ? 14 : 24), y = Math.max(4, foot - ph);
+        int ph = (free ? 9 : 28) + (side ? 11 : 22) + (b.moves() > 0 ? 10 : 0) + (bad ? 31 + rows * ROW + (more > 0 ? 9 : 0) : free && b.lines().isEmpty() ? 0 : 10) + (oneRow ? 14 : 24), y = Math.max(4, foot - ph);
         if (!paint) return ph;
         billTop = y;
         panel(g, x, y, pw, ph);
@@ -543,6 +544,10 @@ final class Hud {
             square(g, x + 6, cy, 0xFFB893DC);
             g.drawString(f, Component.translatable("runo.bill.moves", number(b.moves())), x + 16, cy, 0xEFE0BD, false);
             cy += 10;
+        }
+        if (free) {
+            if (!b.lines().isEmpty()) fit(g, f, few, x + 6, cy, pw - 12, 1, 0xB89A5A);
+            return ph;
         }
         boolean poor = b.power() < b.energy();
         meter(g, x + 6, cy + 1, pw - 12, b.energy() == 0 ? 1 : (float) Math.min(1, (double) b.power() / b.energy()), poor ? 0xFFFF6A4A : 0xFFFFC94A);

@@ -147,6 +147,7 @@ final class Choosing {
 
     /** How many of them can be had for this: carried, stored or about to be cut, and not needed by another line. */
     private long spare(Block b) {
+        if (ClientBook.free()) return 0; // nobody counts: any of them will do
         if (palette || ClientBook.stores == null) return bag.getOrDefault(b.asItem(), 0);
         var on = Bill.line(b.defaultBlockState());
         var s = ClientBook.stores.of(on);
@@ -234,7 +235,7 @@ final class Choosing {
             var tip = new ArrayList<Component>(List.of(b.getName()));
             if (palette && own > 0) tip.add(tr("screen.bill.bag").copy().append(": " + Words.number(own)).withStyle(net.minecraft.ChatFormatting.GRAY));
             else if (all) tip.add(tr("screen.choose.enough", Words.number(own)).copy().withStyle(net.minecraft.ChatFormatting.GREEN));
-            else if (!palette && !there.isEmpty()) tip.add(tr("screen.choose.some", Words.number(own), Words.number(there.getOrDefault(from, 0))).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+            else if (!palette && !there.isEmpty() && !ClientBook.free()) tip.add(tr("screen.choose.some", Words.number(own), Words.number(there.getOrDefault(from, 0))).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
             on.tip(tip);
         }
         if (found.isEmpty()) g.drawString(font, tr("screen.choose.none"), x0, y0 + TOP + 4, Reading.FAINT, false);
@@ -259,14 +260,15 @@ final class Choosing {
             g.pose().scale(0.7f, 0.7f, 0.7f);
             g.renderItem(new ItemStack(b), 0, 0);
             g.pose().popPose();
-            if (own == 0) {
+            boolean free = ClientBook.free();
+            if (own == 0 && !free) {
                 g.pose().pushPose();
                 g.pose().translate(0, 0, 150);
                 g.fill(x - 1, y - 1, x + 12, y + 12, 0xA0E9D8AE);
                 g.pose().popPose();
             }
             if (mx >= x - 1 && mx < x + 12 && my >= y - 1 && my < y + 12)
-                on.tip(List.of(b.getName(), tr(own > 0 ? "screen.choose.have" : "screen.choose.none_of", Words.number(own)).copy().withStyle(own > 0 ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.GRAY)));
+                on.tip(free ? List.of(b.getName()) : List.of(b.getName(), tr(own > 0 ? "screen.choose.have" : "screen.choose.none_of", Words.number(own)).copy().withStyle(own > 0 ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.GRAY)));
         }
     }
 
