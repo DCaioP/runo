@@ -239,6 +239,10 @@ final class Spyglass {
 
     // ---- to be seen
 
+    static boolean shows() {
+        return aim != null && aim.state != null;
+    }
+
     static void draw(RenderLevelStageEvent e, float shown) {
         var mc = Minecraft.getInstance();
         var cam = e.getCamera().getPosition();

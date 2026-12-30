@@ -341,6 +341,11 @@ final class Hud {
             case runo.core.Op.ONLY -> Component.translatable("runo.hud.only", (Gesture.touched == null ? Gesture.seen(aim.getBlockPos()) : Gesture.touched).getBlock().getName());
             default -> Gesture.seen(aim.getBlockPos()).getBlock().getName(); // many look the same from here
         };
+        // How far down it goes, where one points: the ones that are pulled and the river say it already, and one layer needs no counting.
+        if (Gesture.deep > 1 && !((p.pulls() || p == Page.RIVER) && Gesture.dragging())) {
+            var deep = Component.translatable("runo.hud.depth", Gesture.deep);
+            c = c == null ? deep : c.copy().append("  ").append(deep.withStyle(ChatFormatting.GRAY));
+        }
         // On a small screen what the book says comes up to here: then a hint that nobody is waiting for gives way.
         if (c != null && (Gesture.dragging() || h - 86 - LIFT - 13 * (saying() - 1) >= h / 2 + 24)) center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
         if ((Gesture.mixes(p) || p == Page.TRAIL) && ClientBook.book != null) {

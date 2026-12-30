@@ -144,11 +144,15 @@ final class Late {
 
     /** Also when something went wrong half way through the last time. */
     static void begin(BufferBuilder b) {
+        begin(b, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+    }
+
+    static void begin(BufferBuilder b, VertexFormat.Mode mode, VertexFormat format) {
         if (b.building()) {
             var left = b.endOrDiscardIfEmpty();
             if (left != null) left.release();
         }
-        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        b.begin(mode, format);
     }
 
     /** Where light with this texture goes. */

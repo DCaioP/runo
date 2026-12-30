@@ -1,7 +1,9 @@
 package runo.client;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.InteractionHand;
@@ -17,6 +19,7 @@ import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.sound.PlaySoundEvent;
@@ -64,6 +67,15 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent e) {
             for (var k : Keys.ALL) e.register(k);
+        }
+
+        @SubscribeEvent
+        public static void shaders(RegisterShadersEvent e) {
+            try {
+                e.registerShader(new ShaderInstance(e.getResourceProvider(), Runo.id("veil"), DefaultVertexFormat.POSITION_TEX_COLOR), s -> Veil.copy = s);
+            } catch (java.io.IOException x) {
+                throw new java.io.UncheckedIOException(x);
+            }
         }
 
         @SubscribeEvent
@@ -147,6 +159,8 @@ public final class ClientEvents {
                 Lifted.draw(e.getPartialTick(), cam, e.getPoseStack(), buffers);
                 Scenes.drawSolid(e.getPartialTick(), cam, e.getPoseStack(), buffers);
                 buffers.endBatch();
+            } else if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+                WorldView.before();
             } else if (stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
                 WorldView.draw(e);
                 Late.close();
