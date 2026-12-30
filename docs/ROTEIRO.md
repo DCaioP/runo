@@ -88,6 +88,12 @@ inteira**: anda junto tudo que está no mesmo plano do bloco pego, até o lado q
 desenhado. Lascar é o contrário de polir: mordidas e saliências que são do lugar, contadas a partir de como estava quando o botão foi apertado: segurar não afunda, apertar de novo vai além. No menor tamanho é bloco por bloco. O Vento só mexe na altura do chão, e tem força de 1 a 5 (a 2 é a de antes de haver escolha; começa na 3).
 **Terraços:** a Runa da Planície nivela tudo na altura do primeiro bloco, ou leva cada coluna ao degrau mais próximo, de 2, 3, 4 ou 6 blocos, contado desse mesmo bloco. O morro
 continua morro e a borda segue as curvas de nível. Passar de novo não muda o que já está no degrau.
+**Oca por dentro:** o que a Montanha e o Broto erguem, e o que a Planície enche, pode ser só uma casca de dois blocos (`Husk`), fechada por todos os lados: em cima, na encosta, na quina, na borda do pincel e na da área da Estaca.
+Liga-se no fim do leque do modo, desligada de saída, e cada runa lembra a sua. O miolo não é posto nem cobrado, e a conta diz quantos blocos ele poupa. **Oca é não encher, nunca é cavar:** o que já estava ali
+(terra, planta, água, tronco) fica como estava, e a casca apoia nele. O que cai ganha por baixo uma camada do que não cai (areia, arenito; pó de concreto, concreto; o resto, pedra), que entra na conta. Enquanto é só
+desenho, ou espera na fila, o vazio conta como cheio para quem desenha por cima, e o que se corta nele torna a fechar, com a mesma casca. Depois de pronta é uma caverna como outra qualquer: escura, onde monstro nasce se houver
+lugar, e quem cava entra. O limite da capa conta os blocos postos, com até quatro vezes tantos lugares ao todo.
+
 **Montanhas:** pico, serra, mesa, duna e cratera, todas na altura pedida e dentro do tamanho do pincel. A serra vai da esquerda à direita de quem ergue e a duna tem o lado íngreme à frente;
 a direção é a do momento em que se começa, e uma linha no chão a mostra antes. A cratera cava uma bacia abaixo do terreno, e essa terra paga parte da borda.
 **Pintar:** a Runa do Musgo espalha a mistura de cinco jeitos: ao acaso; por altura, do pé do morro apontado (ou da área marcada) até o topo; por inclinação, do plano
