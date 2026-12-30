@@ -8,12 +8,14 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 - `docs/PUBLISHING.md`: lojas e lista de antes de cada versão. O Runo é o projeto de uma pessoa, que pensou a engenharia e responde por tudo, programado com o auxílio de IA: dizer sempre assim, sem esconder a IA. Para o Modrinth, perguntar à moderação antes.
 - `src/main/java/runo/`
   - `core/`: o motor, sem tela: mapa de blocos, conta (`Bill`), obra em fatias (`Job`, `Worker`), diário do desfazer (`Journal`). `View` é a terra como vai ficar: mundo, obras da fila (`Layers`) e rascunho. `Mold` é o molde da trilha, `Cast` o assenta numa linha com curvas, `Joints` liga cercas e muros antes de existirem. `Gratis` diz quais blocos de uma obra foram de graça (criativo), para desfazer noutro modo não criar nem perder item.
+    `Family` acha a família de um bloco (escada, laje, cerca) e o que troca por quê. `Strand` é uma linha já desenhada cujos pontos ainda se pegam, `Line` o jeito dela (canto, tracejado, laço, altura) e `Dress` no que os blocos dela viraram;
+    `Loft` estica a superfície entre duas linhas, e `Blend` passa de um bloco a outro aos poucos.
     `Rack` são os 5 espaços do livro e do Monólito (ferramenta, pilha de ampulhetas ou, só no livro, um `Gift`): escolhe a ferramenta por bloco e diz quanto ela corta.
   - `book/`: o livro no servidor. O conteúdo é guardado por jogador; o item só aponta para ele, então não há como duplicar. `Wings` é o voo da Pluma, só emprestado; `FarHand` é a mão que chega longe (Luneta de Telurita): só coloca e só tira o que colocou; `Wield` põe uma ferramenta do livro na mão para quebrar bloco (`H`), só dentro da chamada, para não haver como duplicar.
     `Works` é a fila de obras (do livro e do Monólito), e `Purse` a previsão do que cada uma vai gastar.
   - `block/`: Monólito, ninho e brotos de telurita, e o ninho que nasce em geodo (`NestFeature`). `net/`: mensagens. `compat/`: AE2, Curios e JEI, todos opcionais.
-  - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`, `MoldScreen` (onde se pinta o molde); `Choosing` é a lista de blocos do desenho (`N`) e `Agenda`, a folha da fila; `Reading` escreve as folhas, `Pen` as letras em
-    runa, `Paper` a virada; `Lesson`/`Lessons`/`Arts`/`Field`/`Plot` são as aulas (`Arts`, as do que vai no livro, da fila, dos blocos e dos moldes); `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen`, `Wielded` são mão e ferramentas; `Veil` é o quadro à parte onde toda prévia é desenhada antes de ir para a tela (abre o buraco do corte e atravessa a água); `Pace` é o ritmo e a conta dele, nas duas telas; `Finale` é a luz
+  - `client/`: tudo que se vê. `BookScreen` (grimório), `GuideScreen` (livro do aprendiz), `MonolithScreen`, `MoldScreen` (onde se pinta o molde); `Choosing` é a lista de blocos do desenho (`N`), com a faixa da família em `Kin`; `Lines`, a linha que está na mão e os pontos que se pegam; e `Agenda`, a folha da fila; `Reading` escreve as folhas, `Pen` as letras em
+    runa, `Paper` a virada; `Lesson`/`Lessons`/`Arts`/`Field`/`Plot` são as aulas (`Arts`, as do que vai no livro, da fila, dos blocos e dos moldes; `Crafts`, as das linhas, do gradiente e da superfície); `Seal` é o "?" que leva ao guia; `Arm`, `Kit`, `Tools`, `Seen`, `Wielded` são mão e ferramentas; `Veil` é o quadro à parte onde toda prévia é desenhada antes de ir para a tela (abre o buraco do corte e atravessa a água); `Pace` é o ritmo e a conta dele, nas duas telas; `Finale` é a luz
     que percorre a obra quando ela acaba; `Chime` escolhe a voz e a nota de cada som, e `Music` sorteia e toca a música da obra (cinco, que se revezam); `Plumes` é o que se vê do voo (asas e penas), `Updraft`, a luz que gira em volta (degrau, fitas, runas, rastro), `Poise`, como o corpo se move, e `Spyglass`, o que a Luneta mostra (mira, prévia, fio de luz).
 - `src/playtest/`: o robô que joga de verdade. `src/test/`: JUnit. As regras em servidor ficam nos GameTests.
 - `src/generated/`, texturas, sons, idiomas e modelos são **escritos por script**: `tools/lang.py`, `tools/data.py`, `tools/art.py`, `tools/logo.py`,
@@ -28,6 +30,7 @@ ferramentas e energia de verdade. Projeto público, GPL-3.0-or-later: **nada pes
 tools/play/rules.sh                           # GameTests: as quatro leis num servidor
 tools/play/rules.sh -Ptests=runo_mold         # só os do molde, numa pasta à parte (dá para rodar junto com o -Ptests=runo); os da fila são runo_queue
 tools/play/rules.sh -Ptests=runo_wield        # só os da ferramenta do livro na mão; os do criativo são runo_creative
+tools/play/rules.sh -Ptests=runo_lines        # só os das linhas com pontos; gradiente é runo_gradient, superfície runo_loft, família de blocos runo_family
 tools/play/rules.sh -Ptests=runo_pace         # só os do ritmo; o log diz, em [pace], quantos ms por tique uma obra rápida custa
 tools/play/play.sh help                       # o robô joga a cena; imagens em run-playtest/playtest
 tools/play/play.sh lessons_a words,wake,lean  # dois jogos ao mesmo tempo
@@ -84,4 +87,6 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - "O livro está ocupado" não é uma pergunta só: `Works.byBook` é a obra que está andando (ou a próxima), `queue` são todas, `busy` é se alguma anda agora. Uma que espera bloco não ocupa o livro.
 - Quem desenha ou mostra terra usa `View` com as camadas (`Grimoire.ahead`, `ClientBook.view`), nunca `level.getBlockState` direto: senão o traço ignora o que a fila ainda vai fazer.
 - O jogo não vê `X` sem nada quando Shift está segurado, e o robô não tem teclado de verdade: `X` e `Shift + X` se decidem em `Keys.pressed`, pelo que veio com a tecla.
+- Uma linha pega de novo é desenhada outra vez, e não movida: tudo que mudou nela depois (bloco trocado, pedaço apagado) tem de estar no `Strand`, ou volta ao que era. O servidor e a prévia usam o mesmo `Dress`.
+- O índice do guia está cheio: 32 linhas, 16 por folha. Capítulo novo pede tirar ou juntar um.
 - As folhas do guia mudam de lugar conforme o idioma e as aulas: achar trecho pelo nome do texto (`Reading.find`), nunca pelo número da folha.
