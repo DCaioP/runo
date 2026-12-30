@@ -54,7 +54,10 @@ final class LinesScene {
     /** Where a point is seen: of the line in the hand, or of the last one that was drawn. */
     @SuppressWarnings("unchecked")
     static Vec3 mark(int i) {
-        if (points() > 0) return ((List<Vec3>) kept("Lines", "marks")).get(i);
+        if (points() > 0) {
+            until(20, () -> ((List<?>) kept("Lines", "marks")).size() > i);
+            return ((List<Vec3>) kept("Lines", "marks")).get(i);
+        }
         var all = server(() -> data().drafts[0].strands);
         int id = all.get(all.size() - 1).id();
         until(20, () -> ((Map<Integer, ?>) kept("Lines", "SEEN")).containsKey(id));
@@ -174,6 +177,72 @@ final class LinesScene {
     static void run() {
         fresh(BAR);
         trail();
+    }
+
+    /** A trail along a lake, with a point of it dragged over the water: there it is a bridge, and it is seen before the button is let go. */
+    static void lake() {
+        fresh(BAR);
+        page(Page.TRAIL);
+        int g = Land.height(0, 0);
+        PathScene.water(g);
+        hover(-19, g + 17, -19, 0.5, g, 0.5);
+        rest(60); // so much new land takes the game a while, and it would miss a click
+        at(-17.5, g + 1, -13.5);
+        at(-18.5, g + 1, 0.5);
+        at(-17.5, g + 1, 13.5);
+        check("three points on the shore", points() == 3, points());
+        toPoint(2);
+        click(USE);
+        rest(8);
+        check("on the shore it is a path, and no bridge", over(drawing(), g) == 0 && drawing().size() > 10, over(drawing(), g) + " of " + drawing().size());
+        shot("lake-0-shore");
+        toPoint(1);
+        button(USE, true);
+        rest(3);
+        look(-1.5, g + 1, 0.5, 8);
+        rest(4);
+        var seen = shown();
+        check("dragged over the water it is a bridge, before it is let go", over(seen, g) > 20 && piers(seen, g) > 0, over(seen, g) + " of floor, " + piers(seen, g) + " under the water");
+        shot("lake-1-dragged");
+        button(USE, false);
+        rest(8);
+        same("as it was seen", seen);
+        toPoint(1);
+        for (int i = 0; i < 4; i++) wheel(1);
+        rest(4);
+        seen = shown();
+        shot("lake-2-raised");
+        rest(24);
+        same("raised over the water, too", seen);
+        check("and its middle is higher", drawing().keySet().stream().mapToInt(k -> BlockPos.getY(k)).max().orElse(0) >= g + 4, drawing().keySet().stream().mapToInt(k -> BlockPos.getY(k)).max());
+        undo();
+        toPoint(1);
+        click(USE);
+        rest(4);
+        toPoint(0);
+        seen = shown();
+        click(USE);
+        rest(8);
+        same("closed around, from shore to shore and back", seen);
+        shot("lake-3-closed");
+        undo();
+        undo();
+        check("back on the shore", over(drawing(), g) == 0 && drawing().size() > 10, over(drawing(), g));
+    }
+
+    private static void at(double x, int y, double z) {
+        look(x, y, z, 5);
+        rest(2);
+        click(USE);
+        rest(3);
+    }
+
+    private static int over(Map<Long, BlockState> all, int g) {
+        return (int) all.entrySet().stream().filter(e -> !e.getValue().isAir() && BlockPos.getY(e.getKey()) > g && Math.abs(BlockPos.getX(e.getKey())) < 9).count();
+    }
+
+    private static int piers(Map<Long, BlockState> all, int g) {
+        return (int) all.entrySet().stream().filter(e -> !e.getValue().isAir() && BlockPos.getY(e.getKey()) < g && Math.abs(BlockPos.getX(e.getKey())) < 9).count();
     }
 
     /** The same for the lines and walls of the compass, and for a river. */
