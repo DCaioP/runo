@@ -201,7 +201,11 @@ final class WorldView {
             return;
         }
         var aim = Gesture.aim;
-        if (aim == null && !Gesture.dragging() && (p != Page.TRAIL || Gesture.path.isEmpty())) return;
+        if (Lines.strung(p)) Lines.draw(p, color(p), shown);
+        if (aim == null && !Gesture.dragging() || Lines.strung(p) && (Lines.inHand() || Lines.lit != null)) {
+            if (aim != null && Lines.inHand() && Lines.lit == null && Lines.grabbed < 0 && !Lines.rests()) next(p, aim, shown);
+            return;
+        }
         switch (p) {
             case PLUMB -> {
                 if (Gesture.fold == 0) plumb(aim.getBlockPos(), shown);
@@ -215,7 +219,7 @@ final class WorldView {
             case TIDE -> tide(shown);
             case SLOPE, RIVER -> along(p, shown);
             case COMPASS -> compass(shown);
-            case TRAIL -> trail(shown);
+            case TRAIL -> brush(aim.getBlockPos(), Gesture.size(Page.TRAIL), Page.TRAIL, shown);
             case PEBBLE -> {
                 if (aim != null) ball(aim.getBlockPos(), aim.getDirection(), Gesture.size(p), shown);
             }
@@ -508,35 +512,14 @@ final class WorldView {
         Light.billboard(foot.add(0, high, 0), 0.4f, (float) t, Light.GEM, Light.fade(Light.PALE, shown));
     }
 
-    /** A thread over the middle of it, from post to post, with lights that walk along; and what the next click would do. */
-    private static void trail(float shown) {
-        var aim = Gesture.aim;
-        var path = Gesture.path;
-        double t = Light.time();
-        int rgb = color(Page.TRAIL);
-        boolean closes = Gesture.closes();
-        if (aim != null && !closes) brush(aim.getBlockPos(), Gesture.size(Page.TRAIL), Page.TRAIL, shown);
-        var mid = Gesture.middle;
-        if (Gesture.way == Op.TUNNEL) Light.through(() -> { // it is inside the hill, and has to be seen from outside
-            for (int i = 1; i < mid.size(); i++) Light.line(mid.get(i - 1), mid.get(i), 0.09f, Light.fade(rgb, 0.5f * shown));
-        });
-        for (int i = 1; i < mid.size(); i++) {
-            float walk = (float) Math.pow(Math.max(0, Math.cos((i * 0.5 - t * 7) * 0.42)), 18);
-            Light.line(mid.get(i - 1), mid.get(i), 0.05f + 0.05f * walk, Light.fade(Light.mix(rgb, Light.PALE, walk), (0.55f + 0.45f * walk) * shown));
-        }
-        for (int i = 0; i < path.size(); i++) {
-            var at = Vec3.atBottomCenterOf(path.get(i)).add(0, 1.06, 0);
-            post(at, rgb, shown);
-            Light.billboard(at.add(0, 1.25, 0), i == path.size() - 1 ? 0.45f : 0.3f, (float) t, Light.GEM, Light.fade(i == path.size() - 1 ? Light.PALE : rgb, shown));
-        }
-        if (path.size() < 2) return;
-        // The place that ends it asks to be touched.
-        var last = Vec3.atBottomCenterOf(path.get(path.size() - 1)).add(0, 1.08, 0);
-        hoop(last, closes ? 1.1 : 0.75 + 0.2 * Light.pulse(3, 0), t * 2.4, closes ? Light.GOLD : rgb, closes ? shown : 0.6f * shown);
+    /** Where the next point of the line in the hand would be. */
+    private static void next(Page p, net.minecraft.world.phys.BlockHitResult aim, float shown) {
+        if (p != Page.COMPASS) brush(aim.getBlockPos(), Gesture.size(p), p, shown);
+        else Light.box(new AABB(aim.getBlockPos().relative(aim.getDirection())).inflate(-0.02), 0.03f, Light.fade(color(p), 0.8f * shown));
     }
 
     /** A flat circle of light with a brighter spot that goes round it. */
-    private static void hoop(Vec3 c, double r, double turn, int rgb, float shown) {
+    static void hoop(Vec3 c, double r, double turn, int rgb, float shown) {
         int n = Mth.clamp((int) (r * 6), 20, 160);
         Vec3 last = null;
         for (int i = 0; i <= n; i++) {
@@ -548,7 +531,7 @@ final class WorldView {
         }
     }
 
-    private static void post(Vec3 at, int rgb, float shown) {
+    static void post(Vec3 at, int rgb, float shown) {
         Light.upright(at, 0.05f, 1.6f, Light.SOLID, Light.fade(Light.PALE, 0.9f * shown));
         Light.billboard(at.add(0, 1.7, 0), 0.26f, (float) Light.time(), Light.GEM, Light.fade(Light.PALE, shown));
         Light.billboard(at.add(0, 1.7, 0), 0.55f, 0, Light.DOT, Light.fade(rgb, 0.6f * shown));

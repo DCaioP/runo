@@ -69,6 +69,26 @@ public final class ToClient {
         }
     }
 
+    /** A line of a drawing whose points can still be moved. */
+    public record Strung(int id, Op op, @Nullable runo.core.Flip flip) {}
+
+    /** All those of one draft, in the order in which they were drawn. */
+    public record Lines(int slot, List<Strung> all) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeVarInt(slot);
+            b.writeCollection(all, (f, s) -> {
+                f.writeVarInt(s.id);
+                s.op.write(f);
+                f.writeNullable(s.flip, (g, m) -> m.write(g));
+            });
+        }
+
+        static Lines read(FriendlyByteBuf b) {
+            return new Lines(b.readVarInt(), b.readList(f -> new Strung(f.readVarInt(), Op.read(f), f.readNullable(runo.core.Flip::read))));
+        }
+    }
+
     /** One line of the bill. {@code item} is empty for loose filler. */
     public record Line(ItemStack item, int need, int fromCut, long inBag, long inNetwork, boolean craftable) {
         public long missing() {

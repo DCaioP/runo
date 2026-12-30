@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+The file has to be changed on the server and on every client at the same time.
+
+- Lines have points that can be taken again. A trail, a river, and the lines and walls of the Compass stay alive after they are drawn, until the work is ordered: aim at a point and it lights up; hold the button and drag it,
+  also while flying, and the line is drawn again through where it is; turn the wheel over it and it goes up or down. A line passes through the air, and a trail takes its land along, as an embankment or a cut.
+  While a line is in the hand, a click on the line itself puts one more point there and the left button takes away the one that is lit. A click on a point of a drawn line takes that line into the hand again.
+- Lines and walls of the Compass, and rivers, can now be made from point to point as well: click instead of dragging. To drag from one end to the other works as always.
+- A click on the first point closes a line in a loop: a moat, a wall around a house, a trail with no end. What is shown while the pointer is on it is what the click makes.
+- Hold the mode key over a line and at the end of the list are its other ways: with corners instead of curves, in pieces with gaps between them, closed or open.
+- A ruler goes along every line, with a knot at every five blocks and a number at every ten, and says how long it is and how high the point under the pointer stands.
+- Undo goes back one step of a line at a time: a point that was put, moved, raised or taken away. What was done to a line that was drawn already is one step in the drawing.
+- One new chapter in the guide, Lines with points, with its own small scene.
+
 ## 1.1.0 for Minecraft 1.20.1 (Forge)
 
 The file has to be changed on the server and on every client at the same time: this version does not talk to 1.0.0. Worlds and books stay as they are.

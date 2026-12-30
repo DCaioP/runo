@@ -1,0 +1,266 @@
+package runo.client;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+import runo.book.Page;
+import runo.core.Curve;
+import runo.registry.ModRegistry;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+
+/** What a line can do once it is drawn: to be taken by its points. */
+final class Crafts {
+    private Crafts() {}
+
+    @Nullable
+    static Lesson of(String id) {
+        return switch (id) {
+            case "line" -> new Points();
+            default -> null;
+        };
+    }
+
+    /** A point of a line on a leaf: a small post, with a ring round its foot when it is the one that is meant. */
+    private static void post(GuiGraphics g, float x, float y, float z, int rgb, boolean lit) {
+        Pen.box(g, Light.FILL, Light.fade(rgb, 0.95f), x - 0.14f, y, z - 0.14f, x + 0.14f, y + 1.1f, z + 0.14f);
+        float half = lit ? 0.75f + 0.12f * Light.pulse(4, 0) : 0.4f;
+        Pen.face(g, lit ? Light.RING : Light.FACE, Light.fade(rgb, lit ? 1 : 0.7f), x - half, y + 0.06f, z - half, x + half, y + 0.06f, z - half, x + half, y + 0.06f, z + half, x - half, y + 0.06f, z + half);
+    }
+
+    // ---- the points of a trail
+
+    /** A trail that is being marked: one of its points is pulled aside, raised, then there is one more, and a click on the last one ends it. */
+    private static final class Points extends Lesson {
+        private static final int LAND = 2, TOP = 4;
+        private static final BlockState PATH = Blocks.DIRT_PATH.defaultBlockState();
+
+        /** Where each one is, and how high over the land. */
+        private final List<int[]> points = new ArrayList<>();
+        private final ArrayDeque<List<int[]>> before = new ArrayDeque<>();
+        private List<double[]> line = List.of();
+        private int[] at = {};
+        private Plot land;
+        private int grabbed = -1;
+        /** The one that was just raised, and when: it is not under the pointer any more, and is still the one that is meant. */
+        private int wheeled = -1;
+        private double wheeledAt = -10;
+        private boolean made;
+
+        Points() {
+            super("line", 4);
+            ring = 0.8f;
+            reset();
+        }
+
+        @Override
+        void reset() {
+            land = Plot.flat(LAND);
+            points.clear();
+            before.clear();
+            points.add(new int[]{0, 6, 0});
+            points.add(new int[]{4, 6, 0});
+            points.add(new int[]{8, 5, 0});
+            grabbed = -1;
+            made = false;
+            draw();
+        }
+
+        /** The same way through the points as in the world, and the columns under it. */
+        private void draw() {
+            var run = Curve.run(points.stream().map(p -> new double[]{p[0] + 0.5, p[2], p[1] + 0.5}).toList(), false, false);
+            line = run.line();
+            at = run.at();
+            land.forget();
+            for (int x = 0; x < Plot.W; x++) for (int z = 0; z < Plot.W; z++) {
+                double near = 9, high = 0;
+                for (var q : line) {
+                    double d = Math.hypot(q[0] - x - 0.5, q[2] - z - 0.5);
+                    if (d >= near) continue;
+                    near = d;
+                    high = q[1];
+                }
+                if (near > 1) continue;
+                land.want[x][z] = LAND + (int) Math.round(high);
+                land.paint[x][z] = PATH;
+            }
+        }
+
+        private void remember() {
+            before.push(points.stream().map(int[]::clone).toList());
+        }
+
+        // ---- what is under the pointer
+
+        private int point() {
+            int best = -1;
+            float near = 9;
+            for (int i = 0; i < points.size(); i++) {
+                var p = points.get(i);
+                for (float up = 0; up < 1.2f; up += 0.5f) {
+                    var w = where(p[0] + 0.5f, LAND + p[2] + up, p[1] + 0.5f);
+                    float d = (float) Math.hypot(w.x - mx, w.y - my);
+                    if (d >= near) continue;
+                    near = d;
+                    best = i;
+                }
+            }
+            return best;
+        }
+
+        /** Between which points the pointer is on the line: the number of the one after it, or -1. */
+        private int between() {
+            int best = -1;
+            float near = 6;
+            for (int i = 0; i < line.size(); i++) {
+                var q = line.get(i);
+                var w = where((float) q[0], LAND + (float) q[1], (float) q[2]);
+                float d = (float) Math.hypot(w.x - mx, w.y - my);
+                if (d >= near) continue;
+                near = d;
+                best = 1;
+                while (best < at.length - 1 && at[best] < i) best++;
+            }
+            return best;
+        }
+
+        // ---- the buttons
+
+        @Override
+        boolean press(int button) {
+            if (button != USE || made) return false;
+            int p = point();
+            wheeled = -1;
+            wheeledAt = -10;
+            if (p >= 0) {
+                if (step < 3) touched();
+                remember();
+                grabbed = p;
+                Paper.play(ModRegistry.SOUND_STAKE.get(), 1.2f, 0.6f);
+                return true;
+            }
+            int i = between(), c = land.at(this);
+            if (i < 0 || c < 0 || points.size() > 7) return false;
+            remember();
+            var a = points.get(i - 1);
+            var b = points.get(i);
+            points.add(i, new int[]{c / Plot.W, c % Plot.W, (a[2] + b[2] + 1) / 2});
+            draw();
+            Paper.play(ModRegistry.SOUND_STAKE.get(), 1.4f, 0.6f);
+            if (step == 2) next();
+            return false;
+        }
+
+        @Override
+        void release() {
+            if (grabbed < 0) return;
+            var was = before.peek().get(grabbed);
+            boolean moved = was[0] != points.get(grabbed)[0] || was[1] != points.get(grabbed)[1];
+            if (!moved) before.pop();
+            boolean last = grabbed == points.size() - 1;
+            grabbed = -1;
+            if (!moved && last && step == 3) finish();
+            if (!moved) return;
+            Paper.play(ModRegistry.SOUND_LET_DOWN.get(), 1.1f, 0.6f);
+            if (step == 0) next();
+        }
+
+        @Override
+        boolean wheel(int by) {
+            int p = grabbed >= 0 ? grabbed : made ? -1 : Light.time() - wheeledAt < 0.8 ? wheeled : point();
+            if (p < 0) return down;
+            int to = Mth.clamp(points.get(p)[2] + by, 0, TOP);
+            if (to == points.get(p)[2]) return true;
+            if (grabbed < 0 && (p != wheeled || Light.time() - wheeledAt > 0.8)) remember();
+            points.get(p)[2] = to;
+            draw();
+            wheeled = p;
+            wheeledAt = Light.time();
+            Chime.note(1 + to, 0.5f);
+            touched();
+            if (step == 1 && to > 1) next();
+            return true;
+        }
+
+        @Override
+        boolean key(int key, int scan) {
+            if (Lessons.is(Keys.UNDO, key, scan)) {
+                if (before.isEmpty() || made) return true;
+                points.clear();
+                points.addAll(before.pop());
+                wheeledAt = -10;
+                draw();
+                Paper.play(ModRegistry.SOUND_START.get(), 1.4f, 0.6f);
+                return true;
+            }
+            if (!done || made || !Lessons.is(Keys.EXECUTE, key, scan)) return false;
+            made = true;
+            land.work();
+            Paper.play(ModRegistry.SOUND_START.get(), 1, 0.7f);
+            return true;
+        }
+
+        // ---- what it looks like
+
+        @Override
+        void scene(GuiGraphics g) {
+            land.tick(dt);
+            enter(g, Plot.SIZE, Plot.W, Plot.W);
+            int c = inside && up > 0.95f ? land.at(this) : -1;
+            if (grabbed >= 0 && c >= 0) {
+                var p = points.get(grabbed);
+                if (p[0] != c / Plot.W || p[1] != c % Plot.W) {
+                    boolean free = true;
+                    for (int i = 0; i < points.size(); i++) free &= i == grabbed || points.get(i)[0] != c / Plot.W || points.get(i)[1] != c % Plot.W;
+                    if (free) {
+                        p[0] = c / Plot.W;
+                        p[1] = c % Plot.W;
+                        draw();
+                        Chime.stroke(Page.TRAIL, false, 0.3f);
+                        touched();
+                    }
+                }
+            }
+            land.draw(g);
+            int on = grabbed >= 0 ? grabbed : c >= 0 && !down ? point() : -1, gap = on < 0 && c >= 0 && !down ? between() : -1, wanted = step < 2 ? 1 : step == 3 ? points.size() - 1 : -1;
+            if (!made) {
+                for (int i = 0; i + 1 < line.size(); i++) {
+                    var q = line.get(i);
+                    float x = (float) q[0], y = LAND + (float) q[1] + 0.12f, z = (float) q[2];
+                    Pen.box(g, Light.FACE, Light.fade(gap >= 0 && i >= at[gap - 1] && i < at[gap] ? Light.GOLD : Light.PALE, 0.95f), x - 0.09f, y, z - 0.09f, x + 0.09f, y + 0.12f, z + 0.09f);
+                }
+                for (int i = 0; i < points.size(); i++) {
+                    var p = points.get(i);
+                    boolean lit = i == on || on < 0 && i == wanted;
+                    post(g, p[0] + 0.5f, LAND + p[2], p[1] + 0.5f, lit ? Light.GOLD : 0x5FB4FF, lit);
+                }
+                Pen.flush(g);
+            }
+            leave(g);
+            if (!land.busy() && !made) bill(g, land, 0);
+        }
+
+        @Override
+        void hint(GuiGraphics g, float t) {
+            var p = points.get(1);
+            var a = where(p[0] + 0.5f, LAND + p[2], p[1] + 0.5f);
+            if (step == 0) {
+                var b = where(p[0] + 0.5f, LAND, 1.5f);
+                sweep(g, t, USE, a.x + 4, a.y + 4, b.x + 4, b.y + 4);
+            } else if (step == 1) mouse(g, a.x + 4, a.y + 4, WHEEL, t % 0.5f > 0.25f, 1);
+            else if (step == 3) {
+                var z = points.get(points.size() - 1);
+                var b = where(z[0] + 0.5f, LAND + z[2], z[1] + 0.5f);
+                mouse(g, b.x + 4, b.y + 4, USE, t % 0.5f > 0.25f, 1);
+            } else {
+                var q = line.get((at[1] + at[2]) / 2);
+                var b = where((float) q[0], LAND + (float) q[1], (float) q[2]);
+                mouse(g, b.x + 4, b.y + 4, USE, t % 0.5f > 0.25f, 1);
+            }
+        }
+    }
+}

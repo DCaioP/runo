@@ -31,6 +31,8 @@ public final class Draft {
     public int mountain;
     /** The rune it was last drawn with, by the place of its page, or -1: it is told from the others by that. */
     public int rune = -1;
+    /** The lines in it whose points can still be moved, in the order in which they were drawn. */
+    public java.util.List<Strand> strands = java.util.List.of();
     /** Grows with every change, so anything computed from the draft knows when it is stale. */
     public int version;
 

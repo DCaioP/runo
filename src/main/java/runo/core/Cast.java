@@ -22,8 +22,11 @@ final class Cast {
     private final int more, half, x0, z0;
     private final Mold mold;
 
-    /** @param more columns there are beside its middle that the mold has not, to each side */
-    Cast(Mold mold, int more, List<double[]> mid, int pad, int x0, int z0, int w, int d) {
+    /**
+     * @param more columns there are beside its middle that the mold has not, to each side
+     * @param loop it ends where it began, and has no ends
+     */
+    Cast(Mold mold, int more, List<double[]> mid, int pad, int x0, int z0, int w, int d, boolean loop) {
         this.mold = mold;
         this.more = more;
         this.w = w;
@@ -54,10 +57,10 @@ final class Cast {
                     if (far >= best[i] - NEAR) continue;
                     best[i] = far;
                     high[i] = Mth.lerp(in, a[1], b[1]);
-                    boolean out = k == 0 && t < 0 || k == last && t > 1;
+                    boolean out = !loop && (k == 0 && t < 0 || k == last && t > 1);
                     double right = (pz * dx - px * dz) / l, run = gone[k] + (out ? t : in) * l, s = out ? Math.abs(right) : Math.sqrt(far);
                     off[i] = Math.hypot(Math.max(0, s - half - 0.5 - NEAR), Math.max(0, Math.max(-run, run - all) - 0.5 - NEAR));
-                    end[i] = run < 2 || run > all - 2;
+                    end[i] = !loop && (run < 2 || run > all - 2);
                     side[i] = (int) Math.signum(right) * Mth.ceil(s - 0.5 - NEAR);
                     along[i] = (int) Math.floorMod(Math.round(run + NEAR), (long) mold.length);
                     way[i] = Math.abs(dx) >= Math.abs(dz) - NEAR ? dx > 0 ? Direction.EAST : Direction.WEST : dz > 0 ? Direction.SOUTH : Direction.NORTH;
@@ -66,7 +69,7 @@ final class Cast {
         for (int i = 0; i < n; i++) if (in(i) && mold.alone(of(i), along[i])) along[i] = mold.calm(of(i));
         rails();
         pens(end);
-        posts(mid, gone, all); // last, for they stand in the rail as it came to be
+        posts(mid, gone, loop ? all - 1 : all); // last, for they stand in the rail as it came to be
     }
 
     boolean in(int i) {

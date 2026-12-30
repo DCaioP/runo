@@ -505,16 +505,53 @@
     "t": "runo.guide.path.12"
    },
    {
-    "t": "runo.guide.path.13"
+    "l": "runo.guide.path.13",
+    "to": [
+     "line"
+    ]
+   },
+   {
+    "t": "runo.guide.path.14"
    },
    {
     "r": "rune_tide"
    },
    {
-    "t": "runo.guide.path.15"
+    "t": "runo.guide.path.16"
    },
    {
-    "t": "runo.guide.path.16"
+    "t": "runo.guide.path.17"
+   }
+  ]
+ },
+ {
+  "id": "line",
+  "group": "runes",
+  "icon": "minecraft:lead",
+  "body": [
+   {
+    "t": "runo.guide.line.0"
+   },
+   {
+    "s": "runo.guide.line.1"
+   },
+   {
+    "s": "runo.guide.line.2"
+   },
+   {
+    "s": "runo.guide.line.3"
+   },
+   {
+    "s": "runo.guide.line.4"
+   },
+   {
+    "t": "runo.guide.line.5"
+   },
+   {
+    "t": "runo.guide.line.6"
+   },
+   {
+    "t": "runo.guide.line.7"
    }
   ]
  },
@@ -620,7 +657,13 @@
     "t": "runo.guide.shape.4"
    },
    {
-    "t": "runo.guide.shape.5"
+    "l": "runo.guide.shape.5",
+    "to": [
+     "line"
+    ]
+   },
+   {
+    "t": "runo.guide.shape.6"
    }
   ]
  },

@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import runo.Runo;
 import runo.book.Page;
 import runo.core.HeightMath;
+import runo.core.Line;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +23,8 @@ final class Modes {
     /** The pictures of tools/art.py, in the same order: it checks. */
     private static final List<String> PICTURES = List.of("brush", "whole", "water", "dry", "wind1", "wind2", "wind3", "wind4", "wind5", "polish", "carve", "grow", "turn0", "turn1", "turn2", "turn3",
             "line", "wall", "floor", "box", "disc", "tower", "dome", "sphere", "cone", "ground", "bridge", "tunnel", "sow0", "sow1", "sow2", "mow", "fell", "rain0", "rain1", "rain2", "slide", "measure", "mirror", "quarters", "mix", "bands", "cliffs", "only",
-            "level", "step2", "step3", "step4", "step6", "peak", "range", "mesa", "dune", "crater", "chip", "grove0", "grove1", "grove2", "ramp", "steps", "pave", "treads", "shave", "fill");
+            "level", "step2", "step3", "step4", "step6", "peak", "range", "mesa", "dune", "crater", "chip", "grove0", "grove1", "grove2", "ramp", "steps", "pave", "treads", "shave", "fill",
+            "bent", "corner", "dashed", "unbroken", "loop", "open");
     /** Milliseconds the key is down before the fan opens, and those it has to be open to have been seen. Not ticks: a game that lags runs many at once, and a tap would last as long as a hold. */
     private static final int HOLD = 240, SEEN = 160;
     private static final int WIDE = 24;
@@ -32,8 +34,10 @@ final class Modes {
 
     /** At the end of the trail's fan there is no way to work but a door: to the molds. */
     private static final String DOOR = "molds";
-    /** Whether that is where the light stands. */
-    private static boolean leaving;
+    /** Where the light stands when it is on what is no way to work, counted from the last one; or -1. */
+    private static int extra = -1;
+    /** Whether the fan was opened by a page that draws lines: then it also says how they go from point to point. */
+    private static boolean lines;
     private static boolean down, sneaking, open;
     /** Pictures of the fan there have been, and the way it was opened on: what nobody saw was no fan. */
     private static int drawn, first;
@@ -88,7 +92,7 @@ final class Modes {
                 for (int i = 0; i < runo.core.Grove.WAYS; i++) l.add(new Mode("grove" + i, Component.translatable("runo.mode.grove." + i)));
             }
             case COMPASS -> {
-                for (var k : runo.core.Shape.Kind.values()) l.add(new Mode(k.name().toLowerCase(java.util.Locale.ROOT), Component.translatable("runo.mode.compass." + k.ordinal())));
+                for (var k : runo.core.Shape.Kind.values()) if (!Lines.inHand() || k.ordinal() <= runo.core.Shape.Kind.WALL.ordinal()) l.add(new Mode(k.name().toLowerCase(java.util.Locale.ROOT), Component.translatable("runo.mode.compass." + k.ordinal())));
             }
             case TRAIL -> {
                 for (int i = 0; i < 5; i++) l.add(new Mode(List.of("ground", "bridge", "tunnel", "pave", "treads").get(i), Component.translatable("runo.mode.trail." + i)));
@@ -140,7 +144,10 @@ final class Modes {
                 Gesture.grove = Math.max(0, i - 3);
                 if (i < 4) Gesture.turn = i;
             }
-            case COMPASS -> Gesture.shape = i;
+            case COMPASS -> {
+                if (Lines.inHand() && Gesture.shape != i) Gesture.wheel(0); // how tall a wall is says nothing of how far a line bends
+                Gesture.shape = i;
+            }
             case TRAIL -> {
                 Gesture.way = i;
                 Gesture.led = false;
@@ -154,24 +161,47 @@ final class Modes {
     /** Goes over to another one, so many places on. */
     static void step(Page p, int by) {
         int n = of(p).size();
-        if (n > 0) set(p, Math.floorMod(at(p) + by, n));
+        if (n < 1) return;
+        Lines.changing();
+        set(p, Math.floorMod(at(p) + by, n));
+    }
+
+    /** What follows the ways to work: for lines, what they would be like instead of how they are; and at the very end the door. */
+    private static List<Mode> extras(@Nullable Page p) {
+        var l = new ArrayList<Mode>();
+        if (lines) for (int what : toggles(p)) {
+            boolean on = Lines.is(what);
+            var name = what == Line.STRAIGHT ? on ? "bent" : "corner" : what == Line.DASHED ? on ? "unbroken" : "dashed" : on ? "open" : "loop";
+            l.add(new Mode(name, Component.translatable("runo.mode.line." + name)));
+        }
+        if (p == Page.TRAIL && Lines.own == null) l.add(new Mode(DOOR, Component.translatable("runo.mode.trail.molds")));
+        return l;
+    }
+
+    private static List<Integer> toggles(@Nullable Page p) {
+        var l = new ArrayList<Integer>();
+        l.add(Line.STRAIGHT);
+        if (Lines.dashes(p)) l.add(Line.DASHED);
+        if (Gesture.path.size() > 2) l.add(Line.LOOP);
+        return l;
     }
 
     /** All that is in the fan. */
     private static List<Mode> fan(@Nullable Page p) {
         var l = of(p);
-        if (p == Page.TRAIL) l.add(new Mode(DOOR, Component.translatable("runo.mode.trail.molds")));
+        l.addAll(extras(p));
         return l;
     }
 
     /** Where the light of the fan stands. */
     private static int lit() {
-        return leaving ? of(of).size() : at(of);
+        return extra >= 0 ? of(of).size() + extra : at(of);
     }
 
     private static void light(int i) {
-        leaving = i >= of(of).size();
-        if (!leaving) set(of, i);
+        int n = of(of).size();
+        extra = i < n ? -1 : i - n;
+        set(of, extra < 0 ? i : first); // on the way to what comes after them the light went over all the others
     }
 
     // ---- the key
@@ -179,6 +209,11 @@ final class Modes {
     /** Whether the fan has the wheel and the numbers. Once the key is up they are the bar's again, even before the next tick closes it. */
     static boolean isOpen() {
         return open && Keys.MODE.isDown();
+    }
+
+    /** Whether it is there at all, also in the moment before what was chosen is done. */
+    static boolean up() {
+        return open;
     }
 
     static void scroll(int by) {
@@ -203,10 +238,13 @@ final class Modes {
             since = net.minecraft.Util.getMillis();
         }
         if (open && (p != of || !ClientBook.open())) close(false);
-        else if (down && held && !open && !sneaking && !Gesture.busy() && net.minecraft.Util.getMillis() - since >= HOLD && of(p).size() > 1) {
+        else if (down && held && !open && !sneaking && !Gesture.handling() && net.minecraft.Util.getMillis() - since >= HOLD && of(p).size() > 1) {
+            Lines.aim(); // the line that is looked at, and not the next one
+            Lines.changing();
             open = true;
             of = p;
-            leaving = false;
+            extra = -1;
+            lines = Lines.strung(p);
             light = first = at(p);
             drawn = 0;
             opened = net.minecraft.Util.getMillis();
@@ -215,7 +253,9 @@ final class Modes {
         if (down && !held) {
             if (open && (drawn > 2 && net.minecraft.Util.getMillis() - opened > SEEN || lit() != first)) close(true);
             else {
+                if (open) Lines.same();
                 open = false;
+                extra = -1;
                 Gesture.mode(sneaking);
                 Motion.did(Motion.Act.MODE);
             }
@@ -227,13 +267,20 @@ final class Modes {
     private static void close(boolean chosen) {
         open = false;
         if (chosen) Motion.did(Motion.Act.MODE);
-        if (chosen && leaving) MoldScreen.open();
-        leaving = false;
+        if (extra < 0 && at(of) == first || !chosen) Lines.same();
+        if (chosen && extra >= 0) {
+            var all = extras(of);
+            if (extra < all.size() && all.get(extra).picture().equals(DOOR)) MoldScreen.open();
+            else if (extra < all.size()) Lines.toggle(toggles(of).get(extra));
+        }
+        extra = -1;
     }
 
     /** The game went to a screen: what was held is held no more. */
     static void forget() {
-        down = open = leaving = false;
+        if (open) Lines.same();
+        down = open = false;
+        extra = -1;
         out = outBefore = 0;
     }
 
@@ -277,6 +324,6 @@ final class Modes {
 
     static void picture(GuiGraphics g, String name, int x, int y, int size) {
         int i = Math.max(0, PICTURES.indexOf(name));
-        g.blit(SHEET, x, y, size, size, i % 8 * 32, i / 8 * 32, 32, 32, 256, 256);
+        g.blit(SHEET, x, y, size, size, i % 8 * 32, i / 8 * 32, 32, 32, 256, 384);
     }
 }

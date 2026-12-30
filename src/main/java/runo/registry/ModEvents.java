@@ -76,6 +76,7 @@ public final class ModEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         var d = BookStore.of(p);
+        Grimoire.putBack(p, d);
         d.open = d.floating = d.inHand = false;
         d.undo.clear();
     }

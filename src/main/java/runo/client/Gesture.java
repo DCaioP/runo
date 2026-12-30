@@ -19,6 +19,7 @@ import runo.core.BlockMap;
 import runo.core.Flip;
 import runo.core.Grove;
 import runo.core.HeightMath;
+import runo.core.Line;
 import runo.core.Mix;
 import runo.core.Op;
 import runo.core.Row;
@@ -212,10 +213,117 @@ final class Gesture {
         pressing = rubbing = false;
         boxFace = null;
         start = tip = null;
+        Lines.settle();
         wheel = 0;
         path.clear();
         BENDS.clear();
         loose = false;
+    }
+
+    // ---- the line in the hand, whose settings are those of its page: see Lines
+
+    /** How a page that draws lines is set. */
+    record Set(int way, int shape, boolean dry, boolean led, int wider, int style, int[] tall, int[] thick, @Nullable Integer trail, @Nullable Integer river) {}
+
+    static Set set() {
+        return new Set(way, shape, dry, led, wider, Lines.style, TALL.clone(), THICK.clone(), SIZE.get(Page.TRAIL), SIZE.get(Page.RIVER));
+    }
+
+    static void set(Set s) {
+        way = s.way;
+        shape = s.shape;
+        dry = s.dry;
+        led = s.led;
+        wider = s.wider;
+        Lines.style = s.style;
+        System.arraycopy(s.tall, 0, TALL, 0, TALL.length);
+        System.arraycopy(s.thick, 0, THICK, 0, THICK.length);
+        SIZE.put(Page.TRAIL, s.trail == null ? Page.TRAIL.size : s.trail);
+        SIZE.put(Page.RIVER, s.river == null ? Page.RIVER.size : s.river);
+    }
+
+    /** As a line is that was drawn before. */
+    static void set(Op o) {
+        int by = o.alt() ? -o.amount() : o.amount();
+        switch (o.type()) {
+            case TRAIL -> {
+                way = o.mode();
+                if (o.mold() == null) SIZE.put(Page.TRAIL, o.radius());
+                else wider = o.radius();
+                wheel = by;
+            }
+            case RIVER -> {
+                dry = o.alt();
+                SIZE.put(Page.RIVER, o.radius());
+                wheel = o.amount() - 3;
+            }
+            default -> {
+                shape = o.mode();
+                THICK[shape] = o.radius();
+                wheel = shape() == Shape.Kind.LINE ? by : o.amount() - TALL[shape];
+            }
+        }
+        middle = List.of(); // that is of what was there before
+    }
+
+    static int wheel() {
+        return wheel;
+    }
+
+    static void wheel(int n) {
+        wheel = n;
+    }
+
+    /** A gesture of its own: what is sent with the same number is one step to take back. */
+    static int next() {
+        return ++id;
+    }
+
+    /** What was in the hand is on its way: until it is there, what is seen is what was. */
+    static void sent() {
+        letGo = ClientBook.ticks;
+    }
+
+    static void settled() {
+        start = tip = null;
+        loose = false;
+    }
+
+    static void widen(Page p, int by) {
+        if (p == Page.COMPASS) THICK[shape] = Mth.clamp(THICK[shape] + by, 1, p.max);
+        else if (p == Page.TRAIL && ClientBook.mold() != null) wider = Mth.clamp(wider + by, 0, p.max);
+        else SIZE.put(p, Mth.clamp(size(p) + by, p.min, p.max));
+    }
+
+    /** Where a point would be put: what a line of the compass touches is beside it, and the others are in it. */
+    @Nullable
+    static BlockPos place(@Nullable Page p) {
+        return p == Page.TRAIL ? foot() : aim == null ? null : p == Page.COMPASS ? aim.getBlockPos().relative(aim.getDirection()) : aim.getBlockPos();
+    }
+
+    /** What is made of the settings there are, from one point to another. */
+    static Op strung(BlockPos a, BlockPos b) {
+        var p = ClientBook.page();
+        if (p != Page.TRAIL) return make(p, a, b, inHand() ? Direction.UP : face);
+        return new Op(Op.Type.TRAIL, a, b, Direction.UP, Math.abs(arch()), ClientBook.mold() == null ? size(Page.TRAIL) : wider, way, arch() < 0, null, ClientBook.book == null ? List.of() : ClientBook.book.palette(), false, List.of(), null, ClientBook.mold());
+    }
+
+    private static boolean inHand() {
+        return Lines.inHand();
+    }
+
+    /** What the server would say to it, or null: what was marked with care is not lost for being too much. */
+    @Nullable
+    static net.minecraft.network.chat.Component refuses(Op o) {
+        var got = cells(o, view(o.a()));
+        var d = ClientBook.draftAt(o.a());
+        var all = new BlockMap();
+        all.cells.putAll(got.cells);
+        if (d != null) all.cells.putAll(d.map.cells);
+        var b = all.bounds();
+        int side = ClientBook.side(), most = ClientBook.most();
+        if (b != null && (b.getXSpan() > side || b.getZSpan() > side)) return net.minecraft.network.chat.Component.translatable("runo.say.too_wide", side, side);
+        return all.size() > most ? net.minecraft.network.chat.Component.translatable("runo.say.too_many", String.format("%,d", most)) : null;
     }
 
     /** Whether the way the trail goes was set by the mold that was chosen, and not by hand: then the next mold may set it back. */
@@ -240,7 +348,12 @@ final class Gesture {
 
     /** Whether the tool is at work, one way or the other. */
     static boolean busy() {
-        return pressing || rubbing || !path.isEmpty() && ClientBook.page() == Page.TRAIL;
+        return pressing || rubbing || !path.isEmpty();
+    }
+
+    /** Whether a button is down on something: then the mode key has to wait. */
+    static boolean handling() {
+        return pressing || rubbing;
     }
 
     /** Where the drawing is being taken back, or null. */
@@ -308,7 +421,7 @@ final class Gesture {
     /** What the shape is made of, or would be if it began here. */
     static List<BlockState> stuff() {
         if (ClientBook.page() == Page.TRAIL && ClientBook.mold() != null) return ClientBook.mold().kinds().stream().limit(Mix.KINDS).map(net.minecraft.world.level.block.Block::defaultBlockState).toList();
-        if (ClientBook.page() == Page.TRAIL) return ClientBook.book == null ? List.of() : way == Op.GROUND || path.isEmpty() ? ClientBook.book.palette() : trail(null).stuff(view(path.get(0)));
+        if (ClientBook.page() == Page.TRAIL) return ClientBook.book == null ? List.of() : Lines.own != null ? Lines.own.op().palette() : way == Op.GROUND || path.isEmpty() ? ClientBook.book.palette() : Lines.op(null).stuff(view(path.get(0)));
         if (ClientBook.page() == Page.SLOPE) {
             var at = start != null ? start : aim == null ? null : aim.getBlockPos();
             return at == null || ClientBook.book == null ? List.of() : make(Page.SLOPE, at, at, Direction.UP).stuff(view(at));
@@ -393,6 +506,14 @@ final class Gesture {
         if (pressing) return true;
         // A monolith in reach is touched as always: that is how a draft is handed over.
         if (mc.hitResult instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK && mc.level.getBlockState(h.getBlockPos()).getBlock() instanceof MonolithBlock) return false;
+        if (Lines.press(p)) {
+            pressing = true;
+            start = null;
+            mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            Motion.did(Motion.Act.USE);
+            ClientBook.shown();
+            return true;
+        }
         if (aim == null) return p != Page.PLUMB;
         var at = aim.getBlockPos();
         switch (p) {
@@ -429,13 +550,18 @@ final class Gesture {
                 pull = 0;
                 farthest = 0;
                 BENDS.clear();
-                if (p != Page.TRAIL) wheel = 0;
+                if (path.isEmpty() && p != Page.TRAIL) wheel = 0;
                 wait = 0;
                 lastDab = null;
                 id++;
                 if (p == Page.MOUNTAIN || p == Page.TIDE) face = Direction.UP;
                 if (p == Page.COMPASS) tip = start = at.relative(face); // a shape stands on what was touched
                 if (p == Page.TRAIL) mark(foot());
+                else if (!path.isEmpty()) { // one more point, that goes with the pointer until the button is up
+                    var to = place(p);
+                    start = tip = null;
+                    if (!to.equals(path.get(path.size() - 1))) Lines.addAndHold(to);
+                }
             }
         }
         if (p == Page.PLUMB || p == Page.PLATE && !pressing || p == Page.LINK) {
@@ -459,10 +585,10 @@ final class Gesture {
             if (aim != null) bend();
             return true;
         }
-        if (p == Page.TRAIL && !path.isEmpty()) {
+        if (Lines.strung(p) && !mining && Lines.hit(p)) {
             hitting = true;
             Motion.did(Motion.Act.HIT, -1);
-            return unmark();
+            return true;
         }
         if (p == Page.PLUMB && fold > 0 && ClientBook.flip() != null) {
             hitting = true;
@@ -588,9 +714,15 @@ final class Gesture {
             ClientBook.turnTo(ClientBook.book.page());
             return true;
         }
-        if (p == Page.TRAIL && Op.span(way) == Op.BRIDGE && !path.isEmpty() && !sneak) {
+        if (Lines.wheel(p, by, sneak)) { }
+        else if (p == Page.TRAIL && Op.span(way) == Op.BRIDGE && !path.isEmpty() && !sneak) {
             int most = most();
+            Lines.changing();
             wheel = Mth.clamp(arch() + by, -most, most);
+        } else if (p == Page.TRAIL && path.size() > 1 && !sneak && !sprint) return true; // a slip would turn the page, and all that was marked would be gone
+        else if (!path.isEmpty() && p != Page.TRAIL && !sneak && !sprint) {
+            Lines.changing();
+            wheel = p == Page.RIVER ? Mth.clamp(amount() + by, 1, 12) - 3 : wheel + by;
         } else if (pressing && p != null && (p.pulls() || p == Page.RIVER || p == Page.COMPASS)) wheel += by;
         else if (sneak && p != null && (p != Page.PLATE || grove > 0) && p.max > 0) {
             if (whole(p)) whole = false; // whoever asks for a size wants the brush
@@ -623,7 +755,10 @@ final class Gesture {
         if ((p == Page.MOSS || p == Page.SEED) && sneak) BookScreen.choose();
         else if (p == Page.TRAIL && sneak) MoldScreen.open();
         else if (p == Page.PLATE && sneak) mirror = !mirror;
-        else if (p != null) Modes.step(p, sneak ? -1 : 1);
+        else if (p != null) {
+            Lines.aim();
+            Modes.step(p, sneak ? -1 : 1);
+        }
     }
 
     /** What is there, as it is drawn. */
@@ -802,6 +937,7 @@ final class Gesture {
         var p = ClientBook.page();
         if (!ClientBook.open() || mc.screen != null) {
             pressing = hitting = rubbing = mining = false;
+            Lines.tick(p);
             if (!ClientBook.open()) settle();
             boxFace = null;
             box = null;
@@ -813,6 +949,7 @@ final class Gesture {
             return;
         }
         look(1);
+        Lines.tick(p);
         if (!mc.options.keyAttack.isDown()) {
             if (hitting && boxFace != null && box != null) Net.toServer(new ToServer.Select(box));
             if (rubbing) Motion.did(Motion.Act.LET_GO);
@@ -911,6 +1048,13 @@ final class Gesture {
 
     /** Whether a click here would end the trail: on its last point again. From far away that is a small thing to hit. */
     static boolean closes() {
+        if (path.size() < 2 || pressing && loose || Lines.grabbed >= 0 || Lines.rests()) return false;
+        var on = Lines.lit;
+        return on != null ? on.line() == null && on.point() == path.size() - 1 : ClientBook.page() == Page.TRAIL && onLast();
+    }
+
+    /** Whether the pointer is on the last point of the trail, or on the ground close to it. */
+    static boolean onLast() {
         if (aim == null || path.size() < 2 || pressing && loose) return false;
         var last = path.get(path.size() - 1);
         return flat(aim.getBlockPos(), last) <= 1.5 + Math.sqrt(last.distToCenterSqr(Minecraft.getInstance().player.position())) / 30;
@@ -918,28 +1062,15 @@ final class Gesture {
 
     private static void mark(BlockPos at) {
         pressedAt = ClientBook.ticks;
-        if (closes()) {
-            pave();
-            start = null;
-            return;
-        }
-        if (path.isEmpty() || flat(at, path.get(path.size() - 1)) > 1) {
-            path.add(at);
-            Chime.note(Math.min(9, path.size()), 0.6f);
-        }
+        if (path.isEmpty() || flat(at, path.get(path.size() - 1)) > 1) Lines.add(at);
         if (path.size() < Op.MAX_PATH) return;
         pave();
         start = null;
     }
 
-    /** The last point is taken back. False when there was none. */
+    /** What was done last to the line that is being marked is taken back. False when there is none. */
     static boolean unmark() {
-        if (ClientBook.page() != Page.TRAIL || path.isEmpty()) return false;
-        path.remove(path.size() - 1);
-        if (path.isEmpty()) wheel = 0;
-        loose = false;
-        Chime.note(Math.min(9, path.size() + 1), 0.4f);
-        return true;
+        return Lines.undo();
     }
 
     /** Where the pointer went since the button is down, and the posts there were before. */
@@ -976,19 +1107,7 @@ final class Gesture {
 
     /** What was marked becomes a drawing. */
     static boolean pave() {
-        if (ClientBook.page() != Page.TRAIL || path.size() < 2) return false;
-        Net.toServer(new ToServer.Stroke(trail(null), ++id));
-        letGo = ClientBook.ticks;
-        path.clear();
-        loose = false;
-        wheel = 0;
-        return true;
-    }
-
-    private static Op trail(@Nullable BlockPos more) {
-        var all = new java.util.ArrayList<>(path);
-        if (more != null) all.add(more);
-        return new Op(Op.Type.TRAIL, all.get(0), all.get(all.size() - 1), Direction.UP, Math.abs(arch()), ClientBook.mold() == null ? size(Page.TRAIL) : wider, way, arch() < 0, null, ClientBook.book == null ? List.of() : ClientBook.book.palette(), false, all, null, ClientBook.mold());
+        return Lines.finish();
     }
 
     /** Keeps a selection inside what the cover allows, growing from where it started. */
@@ -1038,13 +1157,17 @@ final class Gesture {
         boolean high = p == Page.MOSS && moss == Op.BY_HEIGHT;
         if (high) b = a.atY(range[0]);
         return new Op(p.op, a, b, f, high ? range[1] - range[0] : amount(), whole(p) ? (ClientBook.side() - 1) / 2 : size(p), p == Page.COMPASS ? shape : p == Page.SEED ? sown : p == Page.RAIN ? rain : p == Page.MOSS ? moss : p == Page.PLAIN ? List.of(Op.LEVEL, Op.SHAVE, Op.FILL, Op.TERRACES).get(Math.min(plain, 3)) : p == Page.MOUNTAIN ? heap : p == Page.SLOPE ? ramp : 0,
-                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, p == Page.RIVER ? BENDS : List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null);
+                p == Page.RIVER && dry || whole(p) || p == Page.COMPASS && tall() < 0, ClientBook.selection(), ClientBook.mix(), false, p == Page.RIVER ? BENDS : List.of(), p == Page.MOSS && moss == Op.ONLY ? touched : null, null, Lines.strung(p) ? new Line(Lines.dashes(p) ? Lines.style : Lines.style & ~Line.DASHED, 0) : Line.PLAIN);
     }
 
     private static void release(@Nullable Page p) {
         if (laying()) rows(); // as it is at the very end
         pressing = false;
         Motion.did(Motion.Act.LET_GO);
+        if (Lines.grabbed >= 0) {
+            Lines.release();
+            return;
+        }
         if (p == null || start == null) return;
         if (p == Page.TRAIL && loose) {
             if (aim != null && flat(aim.getBlockPos(), path.get(path.size() - 1)) > 1) path.add(foot());
@@ -1062,6 +1185,7 @@ final class Gesture {
             letGo = -1;
         } else if (p.op != null && (p.dragsAlong() || p.pulls())) {
             var end = p.dragsAlong() ? end() : start;
+            if (Lines.strung(p) && start.equals(end) && BENDS.isEmpty()) Lines.add(start); // a click begins one that goes from point to point
             if (again(p) > 0 && farthest == 0) wheel = again(p);
             if (p == Page.TIDE && ghost.isEmpty() && make(p, start, end, face).equals(op)) Motion.did(Motion.Act.REFUSED); // nothing holds water here
             else if (end != null && (!p.pulls() || p == Page.TIDE || amount() > 0) && (!p.dragsAlong() || !end.equals(start))) {
@@ -1073,7 +1197,7 @@ final class Gesture {
         }
         start = tip = null;
         BENDS.clear();
-        if (p != Page.TRAIL) wheel = 0; // the bend of a bridge is of the whole bridge, and not of one post
+        if (path.isEmpty() && p != Page.TRAIL) wheel = 0; // the bend of a bridge is of the whole bridge, and not of one post
     }
 
     // ---- the preview, made with the very same function the server uses
@@ -1081,11 +1205,14 @@ final class Gesture {
     private static void preview(@Nullable Page p) {
         Op now = null;
         if (p != null && p.op != null && !rubbing) {
-            if (p.dragsAlong()) now = pressing && start != null && end() != null && !end().equals(start) ? make(p, start, end(), face) : null;
-            else if (p == Page.TRAIL) {
-                var more = aim == null || path.isEmpty() || closes() || flat(aim.getBlockPos(), path.get(path.size() - 1)) <= 1 ? null : foot();
-                now = path.size() + (more == null ? 0 : 1) < 2 ? null : trail(more);
-            } else if (p == Page.TIDE) {
+            if (Lines.strung(p) && !path.isEmpty()) {
+                var more = Lines.grabbed >= 0 || Lines.lit != null || Lines.rests() || closes() || path.size() >= Op.MAX_PATH ? null : place(p);
+                if (more != null && (p == Page.COMPASS ? more.equals(path.get(path.size() - 1)) : flat(more, path.get(path.size() - 1)) <= 1)) more = null;
+                now = path.size() + (more == null ? 0 : 1) < 2 ? null : Lines.op(more);
+                if (now == null) Lines.marks = path.stream().map(q -> new Vec3(q.getX() + 0.5, q.getY() + (p == Page.COMPASS ? 0.1 : 1.1), q.getZ() + 0.5)).toList();
+            } else if (p.dragsAlong()) now = pressing && start != null && end() != null && !end().equals(start) ? make(p, start, end(), face) : null;
+            else if (p == Page.TRAIL) now = null;
+            else if (p == Page.TIDE) {
                 var at = pressing ? start : aim == null ? null : aim.getBlockPos();
                 now = at == null ? null : make(p, at, at, Direction.UP);
             } else if (p.pulls()) now = pressing && start != null && amount() > 0 ? make(p, start, start, face) : null;
@@ -1110,24 +1237,34 @@ final class Gesture {
         middle = List.of();
         tide = null;
         if (now == null) return;
-        if (p == Page.TRAIL) middle = now.middle(view(now.a())).stream().map(m -> new Vec3(m[0] + 0.5, m[1] + 1.1, m[2] + 0.5)).toList();
-        var level = Minecraft.getInstance().level;
         var land = view(now.a());
+        if (now.isLine()) {
+            middle = Lines.trace(now, land).get(0);
+            if (!path.isEmpty()) Lines.traced(now, land);
+        }
+        ghost.cells.putAll(cells(now, land).cells);
+        ghostMesh.touchAll(ghost);
+    }
+
+    /** What that would change in the drawing there is. */
+    private static BlockMap cells(Op now, View land) {
+        var out = new BlockMap();
+        var level = Minecraft.getInstance().level;
         BlockMap got;
-        if (p == Page.TIDE) {
+        if (now.type() == Op.Type.TIDE) {
             tide = now.tide(land);
             tide.draw(land, got = new BlockMap());
             if (mirror(now.a()) != null) got = Flip.draw(now, land, ClientBook.flip(), ClientBook.side());
-        } else got = Flip.draw(now, land, ClientBook.flip(), ClientBook.side());
+        } else got = Flip.draw(now, land, Lines.own != null ? Lines.own.flip() : ClientBook.flip(), ClientBook.side());
         var d = ClientBook.draftAt(now.a());
         for (var e : got.cells.long2ObjectEntrySet()) {
             if (d != null && d.map.get(e.getLongKey()) == e.getValue()) continue;
             var at = BlockPos.of(e.getLongKey());
             var there = land.real(at.getX(), at.getY(), at.getZ());
             if (there == e.getValue() && (d == null || !d.map.cells.containsKey(e.getLongKey())) || Terrain.isOwned(level, at, there)) continue;
-            ghost.put(e.getLongKey(), e.getValue(), false);
+            out.put(e.getLongKey(), e.getValue(), false);
         }
-        ghostMesh.touchAll(ghost);
+        return out;
     }
 
     /** How many blocks go away in the column that is pointed at, one under the other, drawn already or about to be. */

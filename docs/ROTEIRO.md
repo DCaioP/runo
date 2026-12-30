@@ -107,6 +107,15 @@ Ela também vira **ponte** ou **túnel**, e aí só as pontas encostam no chão.
 sobre pilares com uma viga por cima, a cada dez blocos no máximo, contados só onde há vão, e eles vão até o fundo; a roda a arqueia (e o arco engrossa onde apoia) ou a deixa
 pender, sem passar de um degrau por bloco. O túnel é uma abóbada: fecha a água, a lava e o cascalho que encontrar, tapa o chão onde houver caverna e, com blocos escolhidos, é revestido inteiro.
 Sem escolher, os dois usam pedregulho, ou o bloco em que o primeiro poste foi fincado, se não for do terreno.
+**Linhas com pontos:** a trilha, o rio, e a linha e a parede do Compasso são linhas que passam por pontos (`Line`, `Lines`), e cada ponto continua vivo até a obra ser mandada, mesmo com a linha já desenhada. O que está
+embaixo da mira decide o que o botão faz, e acende: num ponto, segurar e arrastar o leva para outro lugar, e a roda o ergue ou afunda (no rio, a roda é a profundidade; com a tecla de agachar, a largura); na própria linha,
+quando ela está na mão, um clique põe mais um ponto ali; o esquerdo tira o ponto aceso, ou o último. Clicar no último termina, clicar no primeiro fecha em volta, e um clique num ponto de uma linha já desenhada a põe de novo
+na mão. Longe de um ponto, nada muda: o clique finca, segurar desenha à mão. Clicar em cima de uma linha desenhada começa outra dali, que é como se faz um desvio. Um ponto erguido vale para a linha toda: a trilha no chão
+leva a terra junto, em aterro ou em corte, ainda sem passar do que se anda; a ponte, a linha e a parede passam por aquela altura. No leque do modo, depois dos jeitos da runa, a linha passa para reta com cantos, tracejada
+(começa e acaba com um traço) e fechada. A régua anda com ela: um nó a cada cinco blocos, um número a cada dez, e embaixo da mira o comprimento e a altura. O desfazer volta um passo por vez.
+No servidor (`Strand`), cada rascunho guarda as últimas dezesseis linhas, com o que cada uma pôs e o que havia antes. Mudar um ponto é tirar a linha (`Lift`) e traçar de novo por outros pontos, num passo só: o que veio depois
+dela é refeito por cima, e o que foi pintado ou apagado nela fica. Linha que está na mão de alguém que vira a página, sai ou guarda o livro volta como era. As linhas não se guardam em disco: depois de reabrir o mundo, ou
+de mandar a obra, o que está desenhado é só desenho.
 **Moldes:** como a trilha é feita também se desenha (`Mold`, `MoldScreen`; agachar + tecla de modo). O molde é um pedaço de caminho visto de trás, pintado bloco por bloco: até 11 de largura,
 9 de altura (6 acima do piso, 2 abaixo) e 16 de comprimento, e a trilha o repete do primeiro poste ao último, no chão, por cima ou por dentro, seguindo as curvas (`Cast`). Numa curva cada
 poste aparece uma vez só por repetição, o piso não fura e a cerca não se parte. O que está marcado como pilar desce até o chão embaixo da ponte. A roda alarga: o meio se repete e as bordas
