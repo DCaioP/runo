@@ -477,6 +477,7 @@ final class SoundScene {
 
         // Six works, and between them each is undone, which is a work too.
         var all = new ArrayList<String>();
+        server(() -> speed(1, 60)); // as fast as they come, these would be undone before there is a tune to hear, and then there is none
         for (int i = 0; i < 6; i++) {
             earth();
             hill();
