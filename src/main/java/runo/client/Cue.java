@@ -183,7 +183,7 @@ record Cue(boolean sneak, @Nullable KeyMapping key, How how, @Nullable KeyMappin
         if (lit && button < 2 || held) y++;
         tint(ink.mouse, a, g);
         g.blit(TEX, x, y, 0, 0, MOUSE, HIGH, 128, 32);
-        g.setColor(1, 1, 1, a);
+        tint(0xFFFFFF, a, g);
         if (other >= 0) g.blit(TEX, x, y, 12 * (1 + other + (held ? 3 : 0)), 0, MOUSE, HIGH, 128, 32);
         g.blit(TEX, x, y, 12 * (1 + button + (lit ? 3 : 0)), 0, MOUSE, HIGH, 128, 32);
         g.setColor(1, 1, 1, 1);
@@ -208,13 +208,14 @@ record Cue(boolean sneak, @Nullable KeyMapping key, How how, @Nullable KeyMappin
     }
 
     private static void tint(int rgb, float a, GuiGraphics g) {
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend(); // whatever was filled or written before turned it off, and a picture would not fade
         g.setColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, a);
     }
 
     /** The picture of the place it is done on. */
     static void spot(GuiGraphics g, Where at, int x, int y, float a) {
         if (a < 0.04f) return;
-        g.setColor(1, 1, 1, a);
+        tint(0xFFFFFF, a, g);
         g.blit(TEX, x, y, at.ordinal() * 10, 22, SPOT, SPOT, 128, 32);
         g.setColor(1, 1, 1, 1);
     }
