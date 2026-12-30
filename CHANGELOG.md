@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A Trail over the ground no longer fills a lake with earth. Where the water is too deep to stand in, from two blocks on, that stretch is a bridge by itself: a floor one block over the water, on piers. Shallow
+  water is still a ford. It is the same for the molds, which get piers if they have none, and for half steps; and what would fall, as gravel does, gets something under it in a mold, and is left out of the plain floor.
 - Whoever the Telurite Plume holds up breaks blocks by hand as fast as on the ground, with what is in the hand or with the tools of the book. The game makes it five times slower in the air, and still does for any other flight.
 
 ## 1.1.0 for Minecraft 1.20.1 (Forge)

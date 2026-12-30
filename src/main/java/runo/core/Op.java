@@ -886,7 +886,32 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         return mode == STEPPED_BRIDGE ? BRIDGE : mode == STEPPED_GROUND ? GROUND : mode;
     }
 
-    /** The middle of the trail, {@code {x, height of the ground, z}} at each step. */
+    /** Water that deep is no ford any more: a way over the ground goes over it as a bridge, and fills up only what is shallower. */
+    private static final int DEEP = 2;
+
+    /** Whether a step of the middle of a way over the ground is over deep water. */
+    private static boolean over(double[] step) {
+        return step.length > 3 && step[3] > 0;
+    }
+
+    /** Whether that ground is at the bottom of deep water: no bank is heaped up there beside a way. */
+    private static boolean drowned(View v, int x, int ground, int z) {
+        return ground + DEEP <= v.maxY() && v.get(x, ground + DEEP, z).getFluidState().is(net.minecraft.tags.FluidTags.WATER);
+    }
+
+    /** Where the water is deep, but for a hole of one block, and with whatever is too short between two deep places to be a bank. */
+    private static void banks(boolean[] deep) {
+        for (int pass = 0; pass < 2; pass++) {
+            boolean of = pass == 0; // first the small islands go, and then the small holes
+            for (int i = 0, from = 0; i <= deep.length; i++) {
+                if (i < deep.length && deep[i] != of) continue;
+                if (i > from && i - from < (of ? 5 : 3) && (!of || from > 0 && i < deep.length)) java.util.Arrays.fill(deep, from, i, of);
+                from = i + 1;
+            }
+        }
+    }
+
+    /** The middle of the trail, {@code {x, height of the ground, z}} at each step; over the ground there is one more, 1 where it is over deep water. */
     public List<double[]> middle(View v) {
         var points = new ArrayList<double[]>();
         for (var p : path.size() > 1 ? path : List.of(a, b)) points.add(new double[]{p.getX(), p.getZ()});
@@ -907,16 +932,24 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             return out;
         }
         var land = new double[line.size()];
+        var deep = new boolean[land.length];
         int ref = a.getY();
         for (int i = 0; i < land.length; i++) {
             int x = (int) Math.round(line.get(i)[0]), z = (int) Math.round(line.get(i)[1]), y = Terrain.surface(v, x, z, ref);
             if (y == Terrain.NONE) y = ref;
+            int bed = y;
             while (y < v.maxY() && v.get(x, y + 1, z).getFluidState().is(net.minecraft.tags.FluidTags.WATER)) y++; // over water it goes at its height
+            deep[i] = y - bed >= DEEP;
             land[i] = ref = y;
         }
+        banks(deep);
+        for (int i = 0; i < land.length; i++) if (deep[i]) land[i]++; // a floor is over the water, and not in it
         var high = Curve.grade(line, land, CLIMB);
+        for (int i = 0; i < land.length; i++) if (deep[i]) high[i] = Math.max(high[i], land[i]); // level from bank to bank: what it has to climb it climbs before the water
+        for (int i = 1; i < land.length; i++) high[i] = Math.max(high[i], high[i - 1] - CLIMB * Curve.far(line.get(i - 1), line.get(i)));
+        for (int i = land.length - 2; i >= 0; i--) high[i] = Math.max(high[i], high[i + 1] - CLIMB * Curve.far(line.get(i), line.get(i + 1)));
         var out = new ArrayList<double[]>();
-        for (int i = 0; i < land.length; i++) out.add(new double[]{line.get(i)[0], high[i], line.get(i)[1]});
+        for (int i = 0; i < land.length; i++) out.add(new double[]{line.get(i)[0], high[i], line.get(i)[1], deep[i] ? 1 : 0});
         return out;
     }
 
@@ -939,12 +972,12 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         if ((long) (x1 - x0) * (z1 - z0) > 512 * 512) return; // no cover allows it, and it would be long work for nothing
         var p = new Patch(v, x0, z0, x1, z1, 1, a.getY());
         if (mold != null) {
-            cast(v, out, p, new Cast(mold, radius, mid, pad, p.x0, p.z0, p.w, p.d));
+            cast(v, out, p, mid, new Cast(mold, radius, mid, pad, p.x0, p.z0, p.w, p.d));
             return;
         }
         var l = new Lane(mid, pad, p.x0, p.z0, p.w, p.d);
         if (span(mode) == BRIDGE) {
-            bridge(v, out, p, mid, l);
+            bridge(v, out, p, mid, l, null);
             return;
         }
         if (mode == TUNNEL) {
@@ -958,33 +991,38 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         var off = new double[l.far.length];
         for (int i = 0; i < off.length; i++) off[i] = l.far[i] - (earth ? worn(p.x(i), p.z(i)) : edge());
         var on = tidy(off, p.w);
+        var deep = new boolean[off.length];
+        boolean wet = false;
         for (int i = 0; i < off.length; i++) {
-            if (p.old[i] == Terrain.NONE || l.far[i] == Double.MAX_VALUE) {
+            wet |= deep[i] = l.far[i] < Double.MAX_VALUE && over(mid.get(l.step[i]));
+            if (deep[i] || p.old[i] == Terrain.NONE || l.far[i] == Double.MAX_VALUE) {
                 on[i] = false;
                 continue;
             }
             double h = steps != null ? Math.floor(l.high[i] + 0.25) : Math.round(l.high[i]);
-            if (off[i] > BANK) continue;
+            if (off[i] > BANK || !on[i] && drowned(v, p.x(i), p.old[i], p.z(i))) continue;
             int beside = on[i] ? 0 : Math.max(1, Mth.ceil(off[i]));
             p.now[i] = Mth.clamp(p.old[i], h - beside, h + beside);
             p.in[i] = true;
         }
-        if (steps != null) {
-            tread(v, out, p, l.high, on, steps);
-            return;
+        if (steps != null) tread(v, out, p, l.high, on, steps);
+        else {
+            settle(v, out, p, false);
+            for (int i = 0; i < off.length; i++) {
+                if (!on[i]) continue;
+                int x = p.x(i), z = p.z(i), y = (int) p.now[i];
+                if (y == p.old[i]) Terrain.clearGrowth(v, out, x, y, z);
+                out.put(x, y, z, earth ? Blocks.DIRT_PATH.defaultBlockState() : mixed(palette, x, y, z), false);
+            }
         }
-        settle(v, out, p, false);
-        for (int i = 0; i < off.length; i++) {
-            if (!on[i]) continue;
-            int x = p.x(i), z = p.z(i), y = (int) p.now[i];
-            if (y == p.old[i]) Terrain.clearGrowth(v, out, x, y, z);
-            out.put(x, y, z, earth ? Blocks.DIRT_PATH.defaultBlockState() : mixed(palette, x, y, z), false);
-        }
+        if (wet) bridge(v, out, p, mid, l, deep);
     }
 
     /** What a line goes over: how far each column is from its middle, how high the line is there, and how far along it that is. */
     private static final class Lane {
         final double[] far, high, gone;
+        /** The step of the line that is closest. */
+        final int[] step;
         /** From one end to the other; and whether a column is beyond one of them. */
         final double all;
         final boolean[] past;
@@ -993,6 +1031,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             far = new double[w * d];
             high = new double[far.length];
             gone = new double[far.length];
+            step = new int[far.length];
             past = new boolean[far.length];
             java.util.Arrays.fill(far, Double.MAX_VALUE);
             double run = 0;
@@ -1008,6 +1047,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
                         far[i] = is;
                         high[i] = Mth.lerp(in, a[1], b[1]);
                         gone[i] = run + in * l;
+                        step[i] = in > 0.5 ? k + 1 : k;
                         past[i] = k == 0 && t * l < -0.5 - 1e-6 || k == last && (t - 1) * l > 0.5 + 1e-6;
                     }
                 run += l;
@@ -1049,15 +1089,25 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         if (y >= v.minY() && y <= v.maxY() && v.loaded(x, z) && !Terrain.isGround(v.get(x, y, z))) out.put(x, y, z, mixed(of, x, y, z), false);
     }
 
-    /** A floor from one end to the other. Straight it stands on piers, bent upwards it carries itself, and bent downwards it hangs. */
-    private void bridge(View v, BlockMap out, Patch p, List<double[]> mid, Lane l) {
-        var of = stuff(v);
-        int arch = Math.min(amount, bend(l.all, b.getY() - a.getY()));
-        var steps = mode == STEPPED_BRIDGE ? stepped(v) : null;
+    /** What does not fall, of what a floor over nothing is to be made of. */
+    private static List<BlockState> firm(List<BlockState> of) {
+        var firm = of.stream().filter(s -> !(s.getBlock() instanceof net.minecraft.world.level.block.FallingBlock)).toList();
+        return firm.isEmpty() ? List.of(Blocks.COBBLESTONE.defaultBlockState()) : firm;
+    }
+
+    /**
+     * A floor from one end to the other. Straight it stands on piers, bent upwards it carries itself, and bent downwards it hangs.
+     *
+     * @param only the columns that get it, where the rest of the way is on the ground
+     */
+    private void bridge(View v, BlockMap out, Patch p, List<double[]> mid, Lane l, @Nullable boolean[] only) {
+        var of = firm(stuff(v));
+        int arch = only != null ? 0 : Math.min(amount, bend(l.all, b.getY() - a.getY()));
+        var steps = mode == STEPPED_BRIDGE || mode == STEPPED_GROUND ? stepped(v) : null;
         var off = new double[l.far.length];
         for (int i = 0; i < off.length; i++) off[i] = l.past[i] ? BANK : l.far[i] - edge();
         var on = tidy(off, p.w);
-        for (int i = 0; i < on.length; i++) on[i] &= !l.past[i] && v.loaded(p.x(i), p.z(i));
+        for (int i = 0; i < on.length; i++) on[i] &= !l.past[i] && v.loaded(p.x(i), p.z(i)) && (only == null || only[i]);
         var f = steps == null ? null : new Steps.Floor(l.high, on, p.w);
         if (f != null) of = steps.stream().map(Steps::whole).toList();
         var floor = new int[off.length];
@@ -1078,7 +1128,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             }
             rest(v, out, x, h - under - 1, z, mixed(of, x, h - under - 1, z));
         }
-        if (arch == 0) piers(v, out, mid, l.all, of);
+        if (arch == 0) piers(v, out, mid, l.all, of, radius);
     }
 
     /** Where a floor is only one block over dry land it lies on it: nobody builds a gap that a cat would not fit in. */
@@ -1088,31 +1138,31 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     }
 
     /** They stand only where there is nothing under the floor, as far from the banks as from each other. */
-    private void piers(View v, BlockMap out, List<double[]> mid, double all, List<BlockState> of) {
+    private void piers(View v, BlockMap out, List<double[]> mid, double all, List<BlockState> of, int wide) {
         int n = mid.size();
         var open = new boolean[n + 1];
         for (int k = 0; k < n; k++) {
             int x = (int) Math.round(mid.get(k)[0]), z = (int) Math.round(mid.get(k)[2]), low = (int) Math.round(mid.get(k)[1]) - 1;
-            open[k] = v.loaded(x, z) && !Terrain.isGround(v.get(x, low, z)) && !Terrain.isGround(v.get(x, low - 1, z));
+            open[k] = (span(mode) == BRIDGE || over(mid.get(k))) && v.loaded(x, z) && !Terrain.isGround(v.get(x, low, z)) && !Terrain.isGround(v.get(x, low - 1, z));
         }
         double step = all / (n - 1);
         for (int k = 0, from = -1; k <= n; k++) {
             if (open[k] && from < 0) from = k;
             if (open[k] || from < 0) continue;
             int spans = Mth.ceil((k - from) * step / SPAN);
-            for (int s = 1; s < spans; s++) pier(v, out, mid, Mth.clamp(from + (int) Math.round((double) (k - 1 - from) * s / spans), 1, n - 2), of);
+            for (int s = 1; s < spans; s++) pier(v, out, mid, Mth.clamp(from + (int) Math.round((double) (k - 1 - from) * s / spans), 1, n - 2), of, wide);
             from = -1;
         }
     }
 
     /** One on each side, and a beam from one to the other that the floor lies on. */
-    private void pier(View v, BlockMap out, List<double[]> mid, int k, List<BlockState> of) {
+    private static void pier(View v, BlockMap out, List<double[]> mid, int k, List<BlockState> of, int wide) {
         var m = mid.get(k);
         double dx = mid.get(k + 1)[0] - mid.get(k - 1)[0], dz = mid.get(k + 1)[2] - mid.get(k - 1)[2], l = Math.max(1e-6, Math.hypot(dx, dz));
         int top = (int) Math.floor(m[1] + 0.01) - 1;
-        for (double side = -radius; side <= radius; side += 0.5) lay(v, out, of, (int) Math.round(m[0] - dz / l * side), top, (int) Math.round(m[2] + dx / l * side));
-        for (int side = radius == 0 ? 0 : -1; side <= (radius == 0 ? 0 : 1); side += 2) {
-            int x = (int) Math.round(m[0] - dz / l * radius * side), z = (int) Math.round(m[2] + dx / l * radius * side), low = top;
+        for (double side = -wide; side <= wide; side += 0.5) lay(v, out, of, (int) Math.round(m[0] - dz / l * side), top, (int) Math.round(m[2] + dx / l * side));
+        for (int side = wide == 0 ? 0 : -1; side <= (wide == 0 ? 0 : 1); side += 2) {
+            int x = (int) Math.round(m[0] - dz / l * wide * side), z = (int) Math.round(m[2] + dx / l * wide * side), low = top;
             if (!v.loaded(x, z)) continue;
             while (low > top - 2 * FOOT && low >= v.minY() && !Terrain.isGround(v.get(x, low, z))) low--;
             if (Terrain.isGround(v.get(x, low, z))) for (int y = low + 1; y <= top; y++) lay(v, out, of, x, y, z);
@@ -1120,16 +1170,22 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     }
 
     /** A way by its mold: over the ground, over nothing, or through the rock. */
-    private void cast(View v, BlockMap out, Patch p, Cast c) {
+    private void cast(View v, BlockMap out, Patch p, List<double[]> mid, Cast c) {
         int span = span(mode), n = c.side.length;
         var on = new boolean[n];
-        for (int i = 0; i < n; i++) on[i] = c.in(i) && v.loaded(p.x(i), p.z(i)) && (span != GROUND || p.old[i] != Terrain.NONE);
+        var spans = new int[n]; // over deep water a way over the ground is a bridge
+        boolean wet = false;
+        for (int i = 0; i < n; i++) {
+            spans[i] = span == GROUND && c.off[i] < Double.MAX_VALUE && over(mid.get(c.step[i])) ? BRIDGE : span;
+            on[i] = c.in(i) && v.loaded(p.x(i), p.z(i)) && (spans[i] != GROUND || p.old[i] != Terrain.NONE);
+            wet |= on[i] && spans[i] != span;
+        }
         var f = mode == STEPPED_GROUND || mode == STEPPED_BRIDGE ? new Steps.Floor(c.high, on, p.w) : null;
         var floor = new int[n];
         for (int i = 0; i < n; i++) if (on[i]) floor[i] = f == null ? (int) Math.round(c.high[i]) : f.at[i];
         if (span == GROUND) {
             for (int i = 0; i < n; i++) {
-                if (p.old[i] == Terrain.NONE || c.off[i] > BANK) continue;
+                if (spans[i] != GROUND || p.old[i] == Terrain.NONE || c.off[i] > BANK || !on[i] && drowned(v, p.x(i), p.old[i], p.z(i))) continue;
                 double h = Math.round(c.high[i]);
                 p.now[i] = on[i] ? f == null ? h : f.ground(i) : Mth.clamp(p.old[i], h - Math.ceil(c.off[i]), h + Math.ceil(c.off[i]));
                 p.in[i] = true;
@@ -1146,8 +1202,9 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             tunnel(v, out, p, c.high, top, List.of(wall != null && wall.canOcclude() ? wall : Blocks.COBBLESTONE.defaultBlockState()), false);
         }
         var laid = new it.unimi.dsi.fastutil.longs.LongArrayList();
-        for (int i = 0; i < n; i++) if (on[i]) clear(v, out, p.x(i), floor[i], p.z(i), Math.max(ROOM, mold.top(c.of(i))), span);
-        for (int i = 0; i < n; i++) if (on[i]) lay(v, out, p, c, f, i, floor[i], span, laid);
+        for (int i = 0; i < n; i++) if (on[i]) clear(v, out, p.x(i), floor[i], p.z(i), Math.max(ROOM, mold.top(c.of(i))), spans[i]);
+        for (int i = 0; i < n; i++) if (on[i]) lay(v, out, p, c, f, i, floor[i], spans[i], laid);
+        if (wet && !mold.stands()) piers(v, out, mid, c.all, firm(stuff(v)).subList(0, 1), mold.half() + radius);
         for (int i = p.w; i < n - p.w; i++) if (on[i]) for (int o : new int[]{i - 1, i + 1, i - p.w, i + p.w}) if (on[o] && floor[o] == floor[i] + 1) climb(v, out, p, c, i, o, floor[i], laid);
         Joints.fit(v.level, q -> {
             var s = out.get(q.asLong());
@@ -1196,6 +1253,7 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             }
             out.put(x, y, z, s, false);
             laid.add(BlockPos.asLong(x, y, z));
+            if (span == BRIDGE && s.getBlock() instanceof net.minecraft.world.level.block.FallingBlock && mold.at(side, up - 1, along) == null) lay(v, out, List.of(Blocks.COBBLESTONE.defaultBlockState()), x, y - 1, z); // gravel over nothing would not stay
         }
         int low = mold.bottom(side, along);
         if (span != BRIDGE || low > 0) return;

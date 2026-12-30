@@ -100,7 +100,8 @@ a roda, arrastando, muda a altura, e na linha a curva: arco para cima, corda par
 O material é o bloco em que se começou, ou a mistura escolhida com o botão esquerdo, a mesma do Musgo. Ela só ocupa ar, folha e mato: nunca cava e não troca tronco, que pode ser
 a viga de uma casa. Parede, caixa e torre descem até o chão onde o terreno cai. A forma para de crescer no lado que a capa aceita, em vez de ser recusada.
 **Trilhas:** a Runa da Trilha faz curva por vários pontos: cada clique finca um poste, clicar de novo no último termina, e segurar o botão desenha à mão livre. O esquerdo, ou o
-desfazer, tira o último poste. O chão fica plano de lado a lado, sobe no máximo meio bloco por bloco andado (nunca íngreme demais para andar) e o barranco vem ao encontro dela.
+desfazer, tira o último poste. O chão fica plano de lado a lado, sobe no máximo meio bloco por bloco andado (nunca íngreme demais para andar) e o barranco vem ao encontro dela. No chão ela não aterra lago: onde a água não dá pé (dois blocos de fundura ou mais) o trecho vira ponte sozinho, um bloco acima da água, com pilares e a mesma
+regra da ponte; no raso ela passa pelo fundo, como caminho. Vale também para o molde (o que não tem pilar ganha um) e para o meio degrau.
 Sem bloco escolhido é terra batida, com a borda comida pelo mato, e se paga com terra; ou a mistura do Musgo. A linha se suaviza sozinha: passa a até um bloco de cada poste, sem as quinas
 deles, e o traço à mão perde a tremida (`Curve.walked`, `Curve.soft`), mas começa e acaba onde se mandou. A trilha de terra engorda e afina devagar; a de blocos tem borda limpa e largura certa.
 Ela também vira **ponte** ou **túnel**, e aí só as pontas encostam no chão. O piso da ponte é inteiro de uma ponta à outra: deita na terra das margens

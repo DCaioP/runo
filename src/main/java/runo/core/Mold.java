@@ -291,9 +291,15 @@ public final class Mold {
         return all;
     }
 
+    /** Whether it has pillars of its own. */
+    boolean stands() {
+        for (boolean f : feet) if (f) return true;
+        return false;
+    }
+
     /** What it is laid over best: a way with pillars wants to be a bridge, and one with beams over it to go through the rock. */
     public int wants() {
-        for (boolean f : feet) if (f) return Op.BRIDGE;
+        if (stands()) return Op.BRIDGE;
         return name.equals(READY + "mine") ? Op.TUNNEL : Op.GROUND;
     }
 

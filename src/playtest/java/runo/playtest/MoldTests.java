@@ -24,6 +24,7 @@ import runo.core.View;
 import runo.net.ToServer.Action;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** The trail made by a mold: what was designed is what stands there in the end. */
@@ -128,6 +129,107 @@ public final class MoldTests {
                 b.check(plan.containsKey(BlockPos.asLong((int) Math.round(c[0]) + dx, y - 1, (int) Math.round(c[2]) + dz)), "bend " + n + ": a hole in the floor beside " + c[0] + ", " + c[2]);
         }
         b.done();
+    }
+
+    /**
+     * A way over the ground does not fill a lake. Where nobody could stand it is a floor over the water, on piers, whatever it is made of; at the edge, where it is
+     * shallow, it is still on the ground; and from one end to the other it is walked without a jump of more than one block.
+     */
+    @GameTest(template = T, timeoutTicks = LONG)
+    public static void over_deep_water_a_way_is_a_bridge(GameTestHelper t) {
+        var b = new Bench(t);
+        b.goodTools();
+        b.flat(8);
+        int top = 8, bed = 3, from = 11, to = 29;
+        Runnable lake = () -> {
+            for (int x = from - 1; x <= to + 1; x++) for (int z = 0; z < Bench.SIZE; z++) for (int y = bed + 1; y <= top + 9; y++)
+                b.set(x, y, z, y > top ? Blocks.AIR : x >= from && x <= to || y == top ? Blocks.WATER : Blocks.DIRT);
+        };
+        lake.run();
+        var gravel = List.of(Blocks.GRAVEL.defaultBlockState());
+        for (int n = 0; n < 7; n++) {
+            var m = new Mold[]{null, null, null, example("garden"), ready("street"), ready("wood"), example("lane")}[n];
+            String what = "way " + n + (m == null ? "" : ", " + m.name);
+            b.act(Action.CLEAR);
+            b.data.palette.clear();
+            if (n == 1) b.data.palette.addAll(gravel);
+            var ends = new BlockPos[]{b.abs(4, 8, 14), b.abs(20, 8, 22), b.abs(36, 8, 20)};
+            if (m == null) b.trail(n == 2 ? Op.STEPPED_GROUND : Op.GROUND, 0, 2, ends);
+            else b.trail(m, Op.GROUND, 0, 0, ends);
+            var plan = b.drawing();
+            var piles = new java.util.HashSet<Long>();
+            int cells = 0, floors = 0;
+            for (var e : plan.entrySet()) {
+                var at = BlockPos.of(e.getKey()).subtract(b.abs(0, 0, 0));
+                if (at.getX() < from + 2 || at.getX() > to - 2 || e.getValue().isAir()) continue;
+                cells++;
+                b.check(!e.getValue().is(Blocks.DIRT) && !e.getValue().is(Blocks.SAND), what + ": earth in the lake at " + at);
+                if (at.getY() < top) piles.add(BlockPos.asLong(at.getX(), 0, at.getZ()));
+                if (at.getY() == top + 1) floors++;
+                if (e.getValue().getBlock() instanceof net.minecraft.world.level.block.FallingBlock)
+                    b.check(plan.containsKey(e.getKey() - 1) && !plan.get(e.getKey() - 1).isAir(), what + ": it would fall at " + at);
+            }
+            b.check(floors >= 3 * (to - from - 3), what + ": a floor over the water: " + floors + " of " + cells);
+            b.check(piles.size() > 1 && piles.size() < 20, what + ": on a few piles: " + piles.size());
+            // Straight along its middle, each step is at most one block higher or lower than the one before.
+            var mid = new Op(Op.Type.TRAIL, ends[0], ends[2], Direction.UP, 0, m == null ? 2 : 0, n == 2 ? Op.STEPPED_GROUND : Op.GROUND, false, null, List.of(), false, List.of(ends), null, m).middle(new runo.core.View(b.level, null));
+            double was = mid.get(0)[1];
+            for (var q : mid) {
+                b.check(Math.abs(q[1] - was) <= 0.26, what + ": too steep at " + q[0] + ": " + was + " to " + q[1]);
+                was = q[1];
+                int x = (int) Math.round(q[0]), z = (int) Math.round(q[2]), y = (int) Math.round(q[1]);
+                boolean firm = false;
+                for (int by = -1; by <= 1; by++) {
+                    var s = plan.getOrDefault(BlockPos.asLong(x, y + by, z), b.level.getBlockState(new BlockPos(x, y + by, z)));
+                    firm |= !s.isAir() && s.getFluidState().isEmpty();
+                }
+                b.check(firm, what + ": a hole at " + new BlockPos(x, y, z).subtract(b.abs(0, 0, 0)));
+            }
+        }
+        // Along a shore that is not square to the way no bank is heaped up in the deep: earth goes into it only right under the way itself.
+        lake.run();
+        for (int z = 0; z < Bench.SIZE; z++) for (int x = from; x < from + z / 4; x++) for (int y = bed + 1; y <= top; y++) b.set(x, y, z, y == top ? Blocks.GRASS_BLOCK : Blocks.DIRT);
+        for (var m : new Mold[]{null, ready("street")}) {
+            b.act(Action.CLEAR);
+            b.data.palette.clear();
+            var ends = new BlockPos[]{b.abs(4, 8, 24), b.abs(36, 8, 20)};
+            if (m == null) b.trail(2, ends);
+            else b.trail(m, Op.GROUND, 0, 0, ends);
+            int wide = m == null ? 4 : m.half() + 2;
+            for (var e : b.drawing().entrySet()) {
+                var at = BlockPos.of(e.getKey()).subtract(b.abs(0, 0, 0));
+                if (!e.getValue().is(Blocks.DIRT) || at.getY() >= top || !b.at(at.getX(), at.getY(), at.getZ()).is(Blocks.WATER)) continue;
+                double aside = Math.abs(at.getZ() - (24 - (at.getX() - 4) / 8.0));
+                b.check(aside <= wide, (m == null ? "plain" : m.name) + ": a bank in deep water at " + at);
+            }
+        }
+        // Water one could stand in is a ford, and gets a path over its bed, as it always did.
+        for (int x = from; x <= to; x++) for (int z = 0; z < Bench.SIZE; z++) for (int y = bed + 1; y < top; y++) b.set(x, y, z, Blocks.DIRT);
+        b.act(Action.CLEAR);
+        b.data.palette.clear();
+        b.trail(2, b.abs(4, 8, 20), b.abs(36, 8, 20));
+        for (var e : b.drawing().entrySet()) if (Math.abs(BlockPos.getX(e.getKey()) - b.abs(20, 0, 0).getX()) <= (to - from) / 2) b.check(e.getValue().isAir() || BlockPos.getY(e.getKey()) == b.abs(0, top, 0).getY(), "a ford stays low: " + e.getValue() + " at " + BlockPos.of(e.getKey()).subtract(b.abs(0, 0, 0)));
+        b.check(b.drawing().values().stream().filter(s -> s.is(Blocks.DIRT_PATH)).count() > 100, "and is a path");
+        // And the plain one is built: the lake is still a lake.
+        b.act(Action.CLEAR);
+        lake.run();
+        int wet = water(b);
+        b.trail(2, b.abs(4, 8, 14), b.abs(20, 8, 22), b.abs(36, 8, 20));
+        b.give(Items.COBBLESTONE, 640);
+        b.give(Items.DIRT, 256);
+        b.act(Action.EXECUTE);
+        b.whenDone(() -> {
+            b.same(b.draftSize(), 0, "left: " + b.leftovers());
+            b.check(water(b) > wet * 0.96, "the water is there: " + water(b) + " of " + wet);
+            b.same(b.litter(), 0, "blocks on the floor");
+            b.done();
+        });
+    }
+
+    private static int water(Bench b) {
+        int n = 0;
+        for (int x = 0; x < Bench.SIZE; x++) for (int z = 0; z < Bench.SIZE; z++) for (int y = 0; y < 14; y++) if (b.at(x, y, z).is(Blocks.WATER)) n++;
+        return n;
     }
 
     /** Up and down a hill a fence is one fence from the first post to the last: where the floor goes up, the lower piece of it is as high as the next. */

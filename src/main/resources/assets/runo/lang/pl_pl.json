@@ -500,7 +500,7 @@
   "runo.guide.path.12": "Sama się wije, jak to rzeka. Aby samodzielnie wybrać drogę, naciśnij {hit}, trzymając przycisk: tam skręci i popłynie dalej do celu.",
   "runo.guide.path.4": "Runa ścieżki: każde kliknięcie ({use}) wbija słupek, a ścieżka wije się przez wszystkie. Kliknij ostatni jeszcze raz, a będzie narysowana.",
   "runo.guide.path.5": "Przytrzymany {use} rysuje ją ręką, za twoim wzrokiem. {hit} cofa ostatni słupek.",
-  "runo.guide.path.6": "Jest równa od brzegu do brzegu i nigdy zbyt stroma, by iść. Jest z ubitej ziemi albo z bloków wybranych ({hit}) przed pierwszym słupkiem.",
+  "runo.guide.path.6": "Jest równa od brzegu do brzegu i nigdy zbyt stroma, by iść. Jest z ubitej ziemi albo z bloków wybranych ({hit}) przed pierwszym słupkiem. Gdzie woda jest zbyt głęboka, by stać, sama staje się mostem na filarach.",
   "runo.guide.path.7": "{mode} robi z niej most albo tunel, od pierwszego słupka do ostatniego. Prosty most stoi na filarach; kółko wygina go w łuk albo pozwala mu zwisać. Tunel zamurowuje wodę, na którą trafi.",
   "runo.guide.path.2": "{mode} robi ją w półstopniach: płyty, a gdzie stromo, schody, więc wchodzisz bez skoku. {hit} wybiera bloki, byle istniały ich płyty.",
   "runo.guide.path.8": "Dwa ostatnie sposoby {mode} to ścieżka i most w półstopniach, jak rampa.",

@@ -354,6 +354,7 @@ public final class Playtest {
         m.put("molds", PathScene::molds);
         m.put("paths", PathScene::ground);
         m.put("paths_over", PathScene::over);
+        m.put("lake", PathScene::lake);
         m.put("seed", SeedScene::run);
         m.put("reap", SeedScene::reap);
         m.put("rain", RainScene::run);
