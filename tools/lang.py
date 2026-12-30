@@ -349,6 +349,7 @@ for k, en, pt in [
     ('title', 'Grimoire', 'Grimório'), ('tab.pages', 'Pages', 'Páginas'), ('tab.draft', 'Drafts', 'Rascunhos'), ('tab.diary', 'Diary', 'Diário'), ('tab.plans', 'Plans', 'Plantas'), ('tab.guide', 'Guide', 'Guia'), ('tab.language', 'Language', 'Idioma'),
     ('guide.index', 'Contents', 'Índice'), ('guide.back', 'Back', 'Voltar'), ('guide.next', 'Next: %s', 'A seguir: %s'), ('guide.norecipe', 'This world has no recipe for it', 'Este mundo não tem receita para isso'),
     ('language.note', 'Only for Runo. The rest of the game stays as it is.', 'Vale só para o Runo. O resto do jogo continua como está.'), ('language.game', 'Same as the game', 'Igual ao do jogo'),
+    ('tab.settings', 'Language and sound', 'Idioma e som'), ('loud', 'Sound', 'Som'), ('loud.sounds', 'Sounds', 'Sons'), ('loud.music', 'Music', 'Música'), ('loud.off', 'off', 'mudo'),
     ('bar', 'Page bars', 'Barras de páginas'), ('creative.bar', 'Page bar %s', 'Barra de páginas %s'), ('creative', 'Creative: every rune is here, and works are free.', 'Criativo: todas as runas estão aqui, e tudo sai de graça.'),
     ('creative.own', 'What you put in this book waits here for survival.', 'O que você pôs neste livro espera aqui pela sobrevivência.'),
     ('tools', 'Tools', 'Ferramentas'), ('tools.auto', 'The book picks the right one', 'O livro escolhe a certa'), ('tools.locked', 'Always this one', 'Sempre esta'), ('tools.lock', 'Click the lock to always use this one', 'Clique no cadeado para usar sempre esta'),
