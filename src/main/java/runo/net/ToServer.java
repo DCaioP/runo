@@ -242,6 +242,23 @@ public final class ToServer {
         }
     }
 
+    /** Leaves a block out of the drawing, or of a work that is still to be done: the land stays there as it is. Or, {@code back}, lets it in again. */
+    public record Leave(@Nullable UUID work, Block of, boolean back) implements Net.Packet {
+        @Override
+        public void write(FriendlyByteBuf b) {
+            b.writeNullable(work, FriendlyByteBuf::writeUUID);
+            b.writeVarInt(Block.getId(of.defaultBlockState())).writeBoolean(back);
+        }
+
+        static Leave read(FriendlyByteBuf b) {
+            return new Leave(b.readNullable(FriendlyByteBuf::readUUID), Block.stateById(b.readVarInt()).getBlock(), b.readBoolean());
+        }
+
+        void handle(ServerPlayer p) {
+            Grimoire.leave(p, work, of, back);
+        }
+    }
+
     /** Puts a block in the moss palette, or takes it out, without having one to touch. */
     public record Pick(BlockState block) implements Net.Packet {
         @Override

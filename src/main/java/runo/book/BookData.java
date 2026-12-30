@@ -166,8 +166,8 @@ public final class BookData {
 
     record Held(Draft draft, runo.core.Strand.Taken line, int gesture) {}
 
-    /** One stroke, kept so it can be taken back. A null state means the cell was not part of the draft. {@code strands} are the lines there were before. */
-    public record Stroke(Draft draft, BlockMap had, long[] added, java.util.Map<Long, Draft.Move> moves, int mountain, int gesture, List<runo.core.Strand> strands) {
+    /** One stroke, kept so it can be taken back. A null state means the cell was not part of the draft. {@code strands} are the lines there were before, and {@code left} what was left out. */
+    public record Stroke(Draft draft, BlockMap had, long[] added, java.util.Map<Long, Draft.Move> moves, int mountain, int gesture, List<runo.core.Strand> strands, runo.core.Left left) {
         /** Puts the draft as it was before, and gives the stroke that does the opposite. */
         public Stroke swap() {
             var map = draft.map;
@@ -196,8 +196,10 @@ public final class BookData {
             draft.mountain = Math.max(0, draft.mountain - mountain);
             draft.version++;
             var lines = draft.strands;
+            var out = draft.left;
             draft.strands = strands;
-            return new Stroke(draft, was, none.toLongArray(), moved, -mountain, 0, lines);
+            draft.left = left;
+            return new Stroke(draft, was, none.toLongArray(), moved, -mountain, 0, lines, out);
         }
     }
 
@@ -206,14 +208,14 @@ public final class BookData {
     /** A drawing that was handed over to be done. Once it is done, its place is that of the {@link Work}. */
     public record Queued(Journal journal, Draft draft) {}
 
-    /** Other blocks in a work that is still to be done, and those that were asked for before. */
-    public record Dressed(Journal journal, BlockMap had) {}
+    /** Other blocks in a work that is still to be done, or one of them left out of it, and how it was before. */
+    public record Dressed(Journal journal, Job.Was was) {}
 
     /** A work that was cancelled, and what was left of it, which is a draft again. It can go on, and is still the same work. */
     public record Halt(Job job, Draft rest) {
         /** How much of it is done, from 0 to 100. */
         public int done() {
-            return Math.max(0, job.total - rest.map.size()) * 100 / job.total;
+            return Math.max(0, job.all() - rest.map.size()) * 100 / job.all();
         }
     }
 

@@ -260,7 +260,7 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         heart = hasHeart();
         glasses = rack().glasses();
         status = job == null ? 0 : job.status.ordinal();
-        progress = job == null ? 0 : 1 - (float) job.remaining() / job.total;
+        progress = job == null ? 0 : 1 - (float) job.remaining() / job.all();
         charge = (float) energy / battery.getMaxEnergyStored();
         if (working && (!was || dots.length == 0 || !job.id.equals(drawn))) {
             dots = model(job);

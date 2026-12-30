@@ -16,14 +16,15 @@ import java.util.Map;
  * @param flip  the mirror that was up then, whatever is up now
  * @param dress what its blocks became since, when others were asked for in their place
  * @param cells the places it changed in the drawing; {@code laid} what it put there and {@code had} what there was before, where there was anything
+ * @param out   what it would have there, and was asked to be left out
  */
-public record Strand(int id, Op op, @Nullable Flip flip, Dress dress, LongOpenHashSet cells, BlockMap laid, BlockMap had) {
+public record Strand(int id, Op op, @Nullable Flip flip, Dress dress, LongOpenHashSet cells, BlockMap laid, BlockMap had, Left out) {
     /** Lines of one drawing that can be moved. The oldest one stays as it is when there are more. */
     public static final int MOST = 16;
 
-    /** What a stroke changes in a drawing: only what it would keep. A place that it gives back to the world is in {@code gone}. */
+    /** What a stroke changes in a drawing: only what it would keep. A place that it gives back to the world is in {@code gone}, and what it gives is what was left out. */
     public interface Hand {
-        void draw(Op op, @Nullable Flip flip, Dress dress, BlockMap on, BlockMap set, LongOpenHashSet gone);
+        Left draw(Op op, @Nullable Flip flip, Dress dress, BlockMap on, BlockMap set, LongOpenHashSet gone);
     }
 
     /** Draws it on a drawing, and keeps what there was. */
@@ -31,14 +32,15 @@ public record Strand(int id, Op op, @Nullable Flip flip, Dress dress, LongOpenHa
         var laid = new BlockMap();
         var had = new BlockMap();
         var cells = new LongOpenHashSet();
-        hand.draw(op, flip, dress, on, laid, cells);
+        var out = hand.draw(op, flip, dress, on, laid, cells);
         cells.addAll(laid.cells.keySet());
+        out.of().values().forEach(m -> cells.addAll(m.cells.keySet())); // they are places of it all the same, whatever is done there later
         for (var it = cells.iterator(); it.hasNext(); ) {
             long k = it.nextLong();
             copy(on, had, k);
             copy(laid, on, k);
         }
-        return new Strand(id, op, flip, dress, cells, laid, had);
+        return new Strand(id, op, flip, dress, cells, laid, had, out);
     }
 
     /**
@@ -50,7 +52,7 @@ public record Strand(int id, Op op, @Nullable Flip flip, Dress dress, LongOpenHa
         var one = Dress.NONE.then(with, loose);
         var now = dressed(one, laid, was, got);
         var under = dressed(one, had, was, got);
-        return now == null && under == null ? this : new Strand(id, op, flip, now == null ? dress : dress.then(with, loose), cells, now == null ? laid : now, under == null ? had : under);
+        return now == null && under == null ? this : new Strand(id, op, flip, now == null ? dress : dress.then(with, loose), cells, now == null ? laid : now, under == null ? had : under, out);
     }
 
     @Nullable

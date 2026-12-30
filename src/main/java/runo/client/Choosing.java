@@ -61,6 +61,8 @@ final class Choosing {
     private double gone = -1;
     /** The other shapes of the same material, which go along. */
     private final Kin kin = new Kin();
+    /** Or none of it at all. */
+    private final Without without = new Without();
 
     private final List<Block> offers = plants ? runo.core.Plants.all() : Choice.all();
     private final Map<Item, Integer> bag = new HashMap<>();
@@ -84,10 +86,10 @@ final class Choosing {
         return new Choosing(true, straight, false, Items.AIR, null);
     }
 
-    /** Null for what is not a block that could be another, such as the water of a river. */
+    /** Null for what is not a block that could be another, such as the water of a river. What only grows cannot be another either, but it can be left out. */
     @Nullable
     static Choosing of(ItemStack line, @Nullable java.util.UUID work) {
-        return line.isEmpty() || Block.byItem(line.getItem()) != Blocks.AIR ? new Choosing(false, false, line.isEmpty(), line.getItem(), work) : null;
+        return line.isEmpty() || line.is(Items.BONE_MEAL) || Block.byItem(line.getItem()) != Blocks.AIR ? new Choosing(false, false, line.isEmpty(), line.getItem(), work) : null;
     }
 
     /** What it was of is no longer there: it was handed over, or it is done. */
@@ -155,13 +157,28 @@ final class Choosing {
         kin.look(all, b);
     }
 
-    /** Where what is on offer begins, and how much of it is seen: less, when there is a family over it. */
-    private int top() {
+    /** What only grows: nothing else can be there for it. */
+    private boolean grown() {
+        return !palette && !loose && line == Items.BONE_MEAL;
+    }
+
+    /** What is under the ground where nobody sees it can be anything, so there is no sense in having none of it. */
+    private boolean leaves() {
+        return !palette && !loose;
+    }
+
+    /** Where the way to leave it out is, and the first row of what is on offer. */
+    private int first() {
         return kin.any() ? TOP + Kin.HIGH : TOP;
     }
 
+    /** Where what is on offer begins, and how much of it is seen: less, when there is a family over it. */
+    private int top() {
+        return leaves() ? first() + Without.HIGH : first();
+    }
+
     private int rows() {
-        return kin.any() ? ROWS - 1 : ROWS;
+        return ROWS - (kin.any() ? 1 : 0) - (leaves() ? 1 : 0);
     }
 
     private static Set<String> words(Block b) {
@@ -195,6 +212,10 @@ final class Choosing {
         blind = ClientBook.stores == null;
         var of = palette || loose ? null : Kin.family().place(from);
         boolean button = of != null && of.kind() == Family.Kind.BUTTON; // it stands in nobody's way, so another one can be there as well
+        if (grown()) {
+            found = List.of();
+            return;
+        }
         found = search(button ? java.util.stream.Stream.concat(Kin.family().all(Family.Kind.BUTTON).stream(), offers.stream()).toList() : offers, b -> {
             var s = b.defaultBlockState();
             return palette ? plants ? runo.core.Plants.isPlant(s) : Terrain.isGround(s) : b != from && (loose || (button ? Choice.follows(s, from.defaultBlockState()) : Choice.fits(s, from.defaultBlockState())));
@@ -231,6 +252,7 @@ final class Choosing {
     void draw(BookScreen on, GuiGraphics g, EditBox box, int mx, int my) {
         look();
         box.setY(on.getGuiTop() + (kin.any() ? SEARCH + Kin.HIGH : SEARCH));
+        if (grown()) box.visible = false;
         search(box.getValue());
         int x0 = on.getGuiLeft() + X, y0 = on.getGuiTop();
         var font = Minecraft.getInstance().font;
@@ -255,7 +277,9 @@ final class Choosing {
         int rows = (found.size() + COLS - 1) / COLS, seen = rows(), top = top();
         scroll = Mth.clamp(scroll, 0, Math.max(0, rows - seen));
         boolean still = there.isEmpty() || mx == clickX && my == clickY; // another one came under the pointer by itself: nobody is asking about that one
-        kin.draw(on, g, x0, from, still ? null : at(on, mx, my), mx, my);
+        boolean none = leaves() && !still && overFirst(on, mx, my);
+        kin.draw(on, g, x0, from, still ? null : at(on, mx, my), none, mx, my);
+        if (leaves()) without.draw(on, g, x0, y0 + first(), from, there.getOrDefault(from, 0), drawn(), work == null ? ClientBook.ahead() : ClientBook.before(drawn()), kin.any(), none);
         for (int n = scroll * COLS; n < Math.min(found.size(), (scroll + seen) * COLS); n++) {
             var b = found.get(n);
             int c = n % COLS, y = top + (n / COLS - scroll) * STEP;
@@ -273,7 +297,7 @@ final class Choosing {
             if (!still) tip.addAll(kin.told(from, b, e -> spare(e.getKey()) >= e.getValue()));
             on.tip(tip);
         }
-        if (found.isEmpty()) g.drawString(font, tr("screen.choose.none"), x0, y0 + top + 4, Reading.FAINT, false);
+        if (found.isEmpty()) Hud.fit(g, font, tr(grown() ? "screen.leave.only" : "screen.choose.none"), x0, y0 + top + 4, Reading.WIDE - 4, 1, Reading.FAINT);
         if (rows > seen) { // how far down it is
             int high = seen * STEP - 3, bar = Math.max(8, high * seen / rows), at = (high - bar) * scroll / (rows - seen);
             g.fill(x0 + COLS * STEP, y0 + top, x0 + COLS * STEP + 2, y0 + top + high, 0x308E2A22);
@@ -391,6 +415,11 @@ final class Choosing {
         return mx >= x - 1 && mx < x + 18 && my >= on.getGuiTop() + y - 1 && my < on.getGuiTop() + y + 18;
     }
 
+    private boolean overFirst(BookScreen on, double mx, double my) {
+        int x = on.getGuiLeft() + X - 1, y = on.getGuiTop() + first() - 1;
+        return mx >= x && mx < x + Reading.WIDE - 1 && my >= y && my < y + Without.HIGH - 1;
+    }
+
     /** The block on offer under the pointer. */
     @Nullable
     private Block at(BookScreen on, double mx, double my) {
@@ -419,6 +448,13 @@ final class Choosing {
                 take(there.keySet().stream().skip(c).findFirst().orElse(from));
                 return true;
             }
+        }
+        if (leaves() && overFirst(on, mx, my)) {
+            if (there.isEmpty() || without.done()) return false;
+            without.go(work, from, drawn());
+            clickX = (int) mx;
+            clickY = (int) my;
+            return true;
         }
         var b = at(on, mx, my);
         if (b == null) return false;

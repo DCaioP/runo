@@ -536,6 +536,7 @@ final class Hud {
     private static int drawing(GuiGraphics g, Font f, int w, int foot, ToClient.Bills b, Component list, boolean alone, int most, boolean paint) {
         boolean free = ClientBook.free(); // then nothing is asked for, so there is only how much goes out and comes in
         var missing = free ? List.<ToClient.Line>of() : b.lines().stream().filter(l -> l.missing() > 0).toList();
+        list = list(missing, list);
         if (b.halted() >= 0) { // it was a work until now: what matters is what it lacks, and how it goes on
             return going(g, f, w, foot, Component.translatable("runo.hud.halted", b.halted()), true, b.halted() / 100f, "", "", Component.translatable("runo.hud.resume", key(Keys.EXECUTE)), missing, null, null, list, Math.min(most, 3), paint);
         }
@@ -614,11 +615,12 @@ final class Hud {
     }
 
     /** What is being done and what waits, with no drawing at hand. */
-    private static void works(GuiGraphics g, Font f, int w, int foot, List<ToClient.Task> tasks, Component list) {
+    private static void works(GuiGraphics g, Font f, int w, int foot, List<ToClient.Task> tasks, Component blocks) {
         var now = ClientBook.task();
         var t = now == null ? tasks.get(0) : now;
         boolean stands = now == null || t.status() != Job.Status.WORKING.ordinal();
         var missing = stands ? t.lines().stream().filter(l -> l.missing() > 0).limit(3).toList() : List.<ToClient.Line>of();
+        var list = list(missing, blocks);
         int which = shortOf(tasks, stands ? t : null);
         var act = Component.translatable("runo.hud.cancel", key(Keys.CANCEL));
         var lacks = which < 0 ? null : new Lacking(tasks.get(which), which + 1);
@@ -738,6 +740,11 @@ final class Hud {
         for (int i = 0; i < rows; i++) pw = Math.max(pw, f.width(called(missing.get(i).item())) + 31);
         for (var c : more) pw = Math.max(pw, f.width(c) + 12);
         return Math.min(pw, Mth.clamp(w / 4 + 8, 108, 168));
+    }
+
+    /** What the key of the blocks is good for: where one is missing that is seen, that it can be another, or none at all. */
+    private static Component list(List<ToClient.Line> missing, Component blocks) {
+        return missing.stream().anyMatch(l -> !l.item().isEmpty() && Choosing.of(l.item(), null) != null) ? Component.translatable("runo.hud.blocks.lacks", key(Keys.BLOCKS)) : blocks;
     }
 
     /** How many blocks are missing, and of how many kinds when it is not only one. */

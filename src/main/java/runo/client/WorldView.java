@@ -30,7 +30,7 @@ final class WorldView {
     private static boolean something() {
         if (Spyglass.shows()) return true;
         if (ClientBook.shown <= 0.01f && ClientBook.shownBefore <= 0.01f) return false;
-        if (!Gesture.ghost.isEmpty() || ClientBook.page() == Page.PLATE && !ClientBook.plan.isEmpty()) return true;
+        if (Fading.any() || !Gesture.ghost.isEmpty() || ClientBook.page() == Page.PLATE && !ClientBook.plan.isEmpty()) return true;
         for (var d : ClientBook.pending.values()) if (d.here()) return true;
         for (var d : ClientBook.drafts) if (d.here()) return true;
         return false;
@@ -62,6 +62,7 @@ final class WorldView {
                 d.mesh.draw(pose, e.getProjectionMatrix(), cam, e.getFrustum(), null, 1, 1, 1, glow * shown);
                 frame(d.bounds(), shown);
             }
+            Fading.draw(pose, e.getProjectionMatrix(), cam, e.getFrustum(), glow * shown, BUDGET);
             if (!Gesture.ghost.isEmpty() || Gesture.op == null) {
                 // Over what is drawn already: a hole that goes deeper opens the bottom of the first one.
                 Gesture.ghostMesh.build(mc.level, Gesture.ghost, Gesture.op == null ? new View(mc.level, null, ClientBook.ahead()) : view(Gesture.op.a()), BUDGET * 2);
@@ -84,6 +85,7 @@ final class WorldView {
             Gesture.ghostMesh.stand(pose, e.getProjectionMatrix(), cam, e.getFrustum());
         }
         Scenes.draw(e.getPartialTick());
+        Fading.shine();
         Floating.shine(e.getPartialTick(), cam);
         Flight.shine(e.getPartialTick());
         Plumes.shine(e.getPartialTick());

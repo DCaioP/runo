@@ -77,6 +77,8 @@ public final class Job {
     public final Journal journal;
     /** Grows when another one is joined to it. */
     public int total;
+    /** How much had been left out of it when that was counted. */
+    private int leftThen;
     private final Map<BlockState, Item> swaps;
     /** On the way back: where the land is given back for nothing, and gives nothing, for that is how it was changed. */
     private final Gratis lent;
@@ -95,7 +97,7 @@ public final class Job {
     public long stuck;
     /** How many times in a row it took its turn and got nowhere, and how much was left the last time: each time it is looked at more seldom. */
     public int vain;
-    private int leftThen = -1;
+    private int restThen = -1;
     /** What is left to be paid, kept up to date as it goes. Counted again now and then, for the land changes too. */
     @Nullable public Bill bill;
     public long counted;
@@ -146,6 +148,7 @@ public final class Job {
     /** The same work, which had stopped, going on with what was left of it: what it did before counts, and is taken back together with the rest. */
     public Job again(Draft rest) {
         var j = new Job(id, owner, ownerName, monolith, rest, undo, swaps, lent, total, journal);
+        j.leftThen = leftThen;
         j.cut = cut;
         j.placed = placed;
         j.traded = traded;
@@ -166,6 +169,7 @@ public final class Job {
         this.lent = lent;
         this.total = Math.max(1, total);
         this.journal = journal;
+        leftThen = todo.left.size();
         order();
     }
 
@@ -228,23 +232,86 @@ public final class Job {
         return flying.isEmpty() ? List.of(todo.map) : List.of(todo.map, flying);
     }
 
+    /** How a work was before something in it was changed: what was asked for in those places, those where nothing was, and what was left out. */
+    public record Was(BlockMap had, long[] none, Left left) {}
+
     /** Other blocks in some of the places that are still to be done; gives what was asked for there before. */
-    public BlockMap dress(BlockMap with) {
+    public Was dress(BlockMap with) {
+        return dress(with, new long[0], todo.left);
+    }
+
+    /**
+     * The same, and some places where nothing is to be done any more, or is again.
+     *
+     * @param none those that are not to be done, and {@code left} what is left out from then on
+     */
+    public Was dress(BlockMap with, long[] none, Left left) {
         var had = new BlockMap();
+        var added = new LongArrayList();
         for (var e : with.cells.long2ObjectEntrySet()) {
             long p = e.getLongKey();
             var was = todo.map.get(p);
-            if (was == null || was.isAir() || todo.isPinned(p)) continue; // it is there already
             boolean any = todo.map.loose.contains(p), free = with.loose.contains(p);
-            had.put(p, was, any);
-            if (!any) exact.addTo(Bill.line(was), -Cost.of(was).item().getCount());
-            if (!free) exact.addTo(Bill.line(e.getValue()), Cost.of(e.getValue()).item().getCount());
+            if (was == null && todo.left.contains(p)) added.add(p); // nobody has done it, for it was left out
+            else if (was == null || was.isAir() || todo.isPinned(p)) continue; // it is there already
+            else {
+                had.put(p, was, any);
+                if (!any) exact.addTo(Bill.line(was), -Cost.of(was).item().getCount());
+                if (!free) exact.addTo(Bill.line(e.getValue()), Cost.of(e.getValue()).item().getCount());
+            }
             todo.map.put(p, e.getValue(), free);
             dressed.put(p, e.getValue(), free);
+            settled.rem(p);
         }
+        var done = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        boolean fewer = false;
+        for (long p : none) {
+            var was = todo.map.get(p);
+            if (was == null || todo.isPinned(p)) {
+                done.add(p);
+                continue;
+            }
+            had.put(p, was, todo.map.loose.contains(p));
+            settle(p);
+            dressed.remove(p);
+            fewer = true;
+        }
+        var out = todo.left;
+        todo.left = left.without(done);
+        if (fewer || !added.isEmpty()) orderAgain();
         todo.version++;
         bill = null;
-        return had;
+        return new Was(had, added.toLongArray(), out);
+    }
+
+    /** From the beginning, with what there is to do now. */
+    private void orderAgain() {
+        exact.clear();
+        later.clear();
+        dry.clear();
+        dams.clear();
+        frail.clear();
+        secondPass = open = false;
+        quiet = looks = 0;
+        order();
+    }
+
+    /** What it was drawn over is to be looked at again: that one is no longer what it was. */
+    public void lookUnder() {
+        over.clear();
+    }
+
+    /** How much there is to do in it, with what is done and without what was left out since it began. */
+    public int all() {
+        return Math.max(1, total - todo.left.size() + leftThen);
+    }
+
+    /** That much more, drawn over it by another one that joined it. */
+    public void join(Job other) {
+        int had = todo.map.size(), out = todo.left.size();
+        todo.lay(other.todo);
+        total += todo.map.size() - had;
+        leftThen += todo.left.size() - out;
     }
 
     /** The place is as it is going to be. */
@@ -550,7 +617,7 @@ public final class Job {
             return true;
         }
         boolean open = Terrain.isOpen(there);
-        if (open && !want.canSurvive(w.level(), pos)) {
+        if (open && (!want.canSurvive(w.level(), pos) || Props.falls(w.level(), pos, want) && !flying.cells.containsKey(pos.below().asLong()))) {
             later.add(p);
             return true;
         }
@@ -890,8 +957,8 @@ public final class Job {
         stopAndReturn(w);
         status = why;
         aside = true;
-        vain = leftThen == remaining() ? vain + 1 : 0;
-        leftThen = remaining();
+        vain = restThen == remaining() ? vain + 1 : 0;
+        restThen = remaining();
         waited = 0;
     }
 
@@ -912,6 +979,7 @@ public final class Job {
         if (monolith != null) t.putLong("monolith", monolith.asLong());
         t.putBoolean("undo", undo);
         t.putInt("total", total);
+        t.putInt("leftThen", leftThen);
         t.put("todo", todo.save());
         t.putIntArray("count", new int[]{cut, placed, moved, mountainPlaced, traded});
         var l = new ListTag();
@@ -961,6 +1029,7 @@ public final class Job {
             if (id != null) swaps.put(NbtUtils.readBlockState(blocks, ((CompoundTag) x).getCompound("s")), BuiltInRegistries.ITEM.get(id));
         }
         var j = new Job(t.getUUID("id"), t.getUUID("owner"), t.getString("name"), t.contains("monolith") ? BlockPos.of(t.getLong("monolith")) : null, d, t.getBoolean("undo"), swaps, Gratis.load(t.getCompound("lent")), t.getInt("total"), new Journal(d.dim));
+        j.leftThen = t.getInt("leftThen");
         int[] n = t.getIntArray("count");
         if (n.length >= 4) {
             j.cut = n[0];
