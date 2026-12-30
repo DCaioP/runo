@@ -126,6 +126,7 @@ public final class ClientEvents {
             if (ClientBook.book != null) Kin.learn();
             Keys.tick();
             Gesture.tick();
+            Hints.tick();
             HandTool.tick();
             Wielded.tick();
             if (!mc.options.keyAttack.isDown()) Game.refused = false;
@@ -245,12 +246,18 @@ public final class ClientEvents {
 
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void key(InputEvent.Key e) {
+            if (e.getAction() != org.lwjgl.glfw.GLFW.GLFW_REPEAT) Hints.struck(com.mojang.blaze3d.platform.InputConstants.getKey(e.getKey(), e.getScanCode()), e.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS);
             Keys.alone();
             switch (e.getAction()) {
                 case org.lwjgl.glfw.GLFW.GLFW_PRESS -> Keys.pressed(e.getKey(), e.getScanCode(), e.getModifiers());
                 case org.lwjgl.glfw.GLFW.GLFW_RELEASE -> Keys.released(e.getKey(), e.getScanCode());
                 default -> Keys.repeated(e.getKey(), e.getScanCode(), e.getModifiers());
             }
+        }
+
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void button(InputEvent.MouseButton.Pre e) {
+            Hints.struck(com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(e.getButton()), e.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS);
         }
 
         /** The server reckons the same for itself: see {@link runo.book.Wings}. */
@@ -310,6 +317,7 @@ public final class ClientEvents {
         public static void scroll(InputEvent.MouseScrollingEvent e) {
             var mc = Minecraft.getInstance();
             if (mc.screen != null || mc.player == null || mc.player.isSpectator() || e.getScrollDelta() == 0) return;
+            Hints.turned(e.getScrollDelta() > 0 ? 1 : -1);
             if (Gesture.scroll(e.getScrollDelta() > 0 ? 1 : -1, mc.player.isShiftKeyDown(), Keys.sprint())) e.setCanceled(true);
         }
 

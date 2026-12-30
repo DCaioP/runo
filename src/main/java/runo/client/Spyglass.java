@@ -343,7 +343,7 @@ final class Spyglass {
         var c = Component.translatable("runo.hud.far", a.far());
         if (a.hand != null && a.state == null) c.append("  ").append(Component.translatable("runo.hud.no_fit").withStyle(ChatFormatting.RED));
         Hud.center(g, mc.font, c, w / 2, h / 2 + 12, 0xFFF0C0, 0.95f);
-        if (a.mine) Hud.center(g, mc.font, Component.translatable("runo.hud.take_back", Words.key(mc.options.keyAttack)), w / 2, h / 2 + 24, 0xB8AC90, 0.8f);
+        if (a.mine) Hints.strip(g, mc.font, List.of(Hints.of("far").get(1)), w / 2, h / 2 + 26, 0.9f);
         if (a.state == null || a.far() < 14) return;
         int x = w / 2 - mc.font.width(c) / 2 - 20, y = h / 2 + 8;
         g.fill(x - 14, y - 14, x + 14, y + 14, 0x70140C0A);

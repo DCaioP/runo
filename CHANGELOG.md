@@ -4,6 +4,13 @@
 
 The file has to be changed on the server and on every client at the same time.
 
+- What each button does, beside the view, can be read at a glance. There is one line for each thing, and none of them goes on to a second one, in any of the ten languages. The gesture is a picture: a mouse with the button that
+  counts lit, or the cap of the key, with a sign for holding, dragging, pulling, pushing and turning, and a small mark where it matters what it is done on (a point, the line, its last point, beside them, what is drawn). The words
+  after it all begin in the same place. What every rune has in common (modes, undo, close) is one small line at the foot. Redo is no longer listed there: the guide has it.
+- The button that is pressed goes down and lights up in the line of what it is doing, the wheel turns there as it is turned, and a new line slides in when there is something new that can be done. With `effects` at 0 nothing slides.
+- Only what can be done at that moment is there: no way to move an area before there is one, none to place a copy before it is taken. Some that nobody was told of are there now: the wheel while a hill is pulled up, the depth of
+  a river, the space between the buildings of a row, and rivers, lines and walls from point to point.
+- The same pictures are under the crosshair, beside the bar, on the keys of the bill, and in the scenes of the guide. The key is always the one of the settings, and a button of the mouse that was put on a key shows that key.
 - The keys of the open book work while the key to sneak or the key to sprint is held. With Ctrl or Shift down, whichever they are on, the game let most of them go by: the mode key with the sneak key opened the molds of the
   Trail, or the blocks of the Moss, only when it went down a hair before the other one, and whoever flew fast had no fan and no list of blocks. Now it opens as the key goes down, in any order of the two fingers, on foot or
   flying, with a line in the hand, and right after another screen.

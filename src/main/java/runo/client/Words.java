@@ -9,7 +9,6 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraftforge.client.settings.KeyModifier;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import runo.Config;
@@ -134,11 +133,14 @@ public final class Words {
         return from < text.length() ? out.append(text.substring(from)) : out;
     }
 
-    /** The parts of a hint, each beginning as a sentence does. */
-    public static List<String> hints(String key) {
-        var out = new ArrayList<String>();
-        for (var part : fill(key, Style.EMPTY).getString().split("  +")) if (!part.isEmpty()) out.add(part.substring(0, 1).toUpperCase(Locale.ROOT) + part.substring(1));
-        return out;
+    /** What the buttons do with a page in the hand, in words: for where no picture can be drawn. */
+    public static List<String> hints(runo.book.Page p) {
+        return Hints.told(Hints.of(p));
+    }
+
+    /** And with a block in the hand and the spyglass in the book. */
+    public static List<String> farHints() {
+        return Hints.told(Hints.of("far"));
     }
 
     static Component named(String name) {
@@ -215,11 +217,21 @@ public final class Words {
     /** What is written on it, short, and in the language of the mod when it is a button of the mouse. */
     static Component key(KeyMapping k) {
         if (k.isUnbound()) return Component.literal("[").append(Component.translatable(k.getName())).append("]");
-        var held = k.getKeyModifier() == KeyModifier.NONE ? "" : k.getKeyModifier() == KeyModifier.SHIFT ? "Shift + " : k.getKeyModifier() == KeyModifier.ALT ? "Alt + " : "Ctrl + ";
-        return held.isEmpty() ? alone(k) : Component.literal(held).append(alone(k));
+        var held = with(k);
+        return held.isEmpty() ? alone(k) : Component.literal(held + " + ").append(alone(k));
     }
 
-    private static Component alone(KeyMapping k) {
+    /** What has to be held with it, or nothing. */
+    static String with(KeyMapping k) {
+        return switch (k.getKeyModifier()) {
+            case SHIFT -> "Shift";
+            case ALT -> "Alt";
+            case CONTROL -> "Ctrl";
+            case NONE -> "";
+        };
+    }
+
+    static Component alone(KeyMapping k) {
         var i = k.getKey();
         if (i.getType() == InputConstants.Type.MOUSE && i.getValue() < 3) return Component.translatable("runo.button." + (i.getValue() == 0 ? "left" : i.getValue() == 1 ? "right" : "middle"));
         if (i.getType() == InputConstants.Type.KEYSYM) switch (i.getValue()) {

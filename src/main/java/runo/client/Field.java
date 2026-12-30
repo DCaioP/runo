@@ -148,7 +148,17 @@ final class Field extends Lesson {
 
     @Override
     String words() {
-        return "runo.hint." + (cuts() ? "reap" : page() == Page.PLUMB && way > 0 ? "mirrored" : page() == Page.PLATE && sows() ? "grove" : page() == Page.SLOPE && way == Op.STEPS ? "steps" : page().name().toLowerCase(Locale.ROOT));
+        return page().name().toLowerCase(Locale.ROOT) + other();
+    }
+
+    /** The other side of the tool, where the buttons do something else. */
+    private String other() {
+        return cuts() ? "reap" : page() == Page.PLUMB && way > 0 ? "mirrored" : page() == Page.PLATE && sows() ? "grove" : page() == Page.SLOPE && way == Op.STEPS ? "steps" : "";
+    }
+
+    @Override
+    List<Hints.Row> rows() {
+        return other().isEmpty() ? Hints.of(page()) : Hints.of(other());
     }
 
     private boolean cuts() {
