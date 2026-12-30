@@ -27,7 +27,7 @@ import java.util.List;
  * @param amount blocks to pull or push, how high each step of a terrace is, strength of the wind, height of a mountain or of a shape, depth of a river, what the pebble does
  * @param radius brush radius, when there is no selection around {@code a}; how thick a shape is, 0 when it is full
  * @param mode   which of the ways of the rune, for those with many: the {@link Shape.Kind} of the compass
- * @param alt    the rune's second mode
+ * @param alt    the rune's second mode; for the plain and the mountain, whether what they raise is {@link #hollow}
  * @param path   the points a trail goes through, or a line or a wall of the compass, from {@code a} to {@code b}; for a river, those between them
  * @param erase  takes back what is drawn under the brush, instead of drawing
  * @param only   paint nothing but this kind of block; for the moss
@@ -56,6 +56,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     public static final int MIXED = 0, BY_HEIGHT = 1, BY_SLOPE = 2, ONLY = 3, FADE = 4;
     /** What the pebble does to the shape under it: wears its corners and fills its hollows, takes a layer off, or puts one on. */
     public static final int POLISH = 0, CARVE = 1, GROW = 2, CHIP = 3;
+    /** Way of the sprout: what it pulls out has nothing inside. */
+    public static final int HOLLOW = 1;
     public static final int MAX_RADIUS = 48, MAX_AMOUNT = 96, MAX_PATH = 24;
 
     public Op {
@@ -188,6 +190,15 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     /** The second mode of sprout and well: not what the brush covers, but the whole face, everything flush with the block that was grabbed. */
     public boolean whole() {
         return alt && (type == Type.SPROUT || type == Type.WELL);
+    }
+
+    /** Whether what it raises is only a skin, with nothing inside: see {@link Husk}. */
+    public boolean hollow() {
+        return !erase && switch (type) {
+            case PLAIN, MOUNTAIN -> alt;
+            case SPROUT -> mode == HOLLOW;
+            default -> false;
+        };
     }
 
     /** Inside the selection the whole selection is worked; anywhere else, the brush. */
@@ -538,6 +549,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         int[] h = new int[p.now.length];
         for (int i = 0; i < h.length; i++)
             h[i] = p.old[i] == Terrain.NONE ? Terrain.NONE : p.in[i] ? Mth.clamp((int) Math.round(p.now[i]), v.minY(), v.maxY()) : p.old[i];
+        // Before anything is put: a tree goes whole, and its leaves are over columns that are not its own.
+        for (int i = 0; i < h.length; i++) if (p.in[i] && h[i] != p.old[i]) Terrain.clearGrowth(v, out, p.x(i), p.old[i], p.z(i));
         for (int i = 0; i < h.length; i++) {
             if (!p.in[i] || h[i] == p.old[i]) continue;
             int x = p.x(i), z = p.z(i), old = p.old[i], now = h[i], low = now;
@@ -550,7 +563,6 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     private static void column(View v, BlockMap out, int x, int z, int old, int now, int lowestNeighbour, boolean bare) {
         var top = Terrain.clean(v.get(x, old, z));
-        Terrain.clearGrowth(v, out, x, old, z);
         if (now < old) {
             for (int y = now + 1; y <= old; y++) out.put(x, y, z, BlockMap.AIR, false);
             var kept = v.get(x, now, z);

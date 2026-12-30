@@ -33,6 +33,8 @@ public final class Draft {
     public int rune = -1;
     /** The lines in it whose points can still be moved, in the order in which they were drawn. */
     public java.util.List<Strand> strands = java.util.List.of();
+    /** What was left out of it, but for what those lines keep to themselves. */
+    public Left left = Left.NONE;
     /** Grows with every change, so anything computed from the draft knows when it is stale. */
     public int version;
 
@@ -41,7 +43,7 @@ public final class Draft {
     }
 
     public boolean isEmpty() {
-        return map.isEmpty();
+        return map.isIdle();
     }
 
     public boolean isPinned(long pos) {
@@ -53,6 +55,19 @@ public final class Draft {
         sources.add(m.src);
     }
 
+    /** All that was left out of it. */
+    public Left out() {
+        var all = left;
+        for (var s : strands) all = all.and(s.out());
+        return all;
+    }
+
+    /** The lines in it are not to be moved any more. */
+    public void settle() {
+        left = out().without(map.cells.keySet()); // what was drawn over them since is what counts there
+        strands = java.util.List.of();
+    }
+
     /** Whether another one can become part of this: a building that is moved goes whole, and there is one in a drawing at most. */
     public boolean takes(Draft other) {
         return dim == other.dim && moves.isEmpty() && other.moves.isEmpty();
@@ -61,6 +76,7 @@ public final class Draft {
     /** Lays another one over this: where both have something, it is the other that counts. */
     public void lay(Draft over) {
         for (var e : over.map.cells.long2ObjectEntrySet()) map.put(e.getLongKey(), e.getValue(), over.map.loose.contains(e.getLongKey()));
+        left = left.and(over.left).without(map.cells.keySet());
         mountain += over.mountain;
         if (over.rune >= 0) rune = over.rune;
         version++;
@@ -96,6 +112,8 @@ public final class Draft {
             l.add(m);
         });
         t.put("moves", l);
+        var out = out();
+        if (!out.isEmpty()) t.put("left", out.save());
         return t;
     }
 
@@ -105,10 +123,11 @@ public final class Draft {
         if (id == null) return null;
         var d = new Draft(ResourceKey.create(Registries.DIMENSION, id));
         var m = BlockMap.load(blocks, t);
-        d.map.cells.putAll(m.cells);
+        d.map.lay(m);
         d.map.loose.addAll(m.loose);
         d.mountain = t.getInt("mountain");
         d.rune = t.contains("rune") ? t.getInt("rune") : -1;
+        d.left = Left.load(blocks, t.getList("left", Tag.TAG_COMPOUND));
         for (Tag x : t.getList("moves", Tag.TAG_COMPOUND)) {
             var c = (CompoundTag) x;
             int r = c.getByte("r");

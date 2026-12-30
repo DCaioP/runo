@@ -105,9 +105,20 @@ public final class ToClient {
         }
     }
 
-    /** The bill of one draft, once all that is to be done before it is paid, and how the running job is doing when there is one. {@code halted} is how much was done of a work that was cancelled there, or -1. */
+    /** Something that was left out: how many of it, as they are counted on the bill, and how many others went with it for want of anything to stand on. */
+    public record Out(net.minecraft.world.level.block.Block of, int many, int along) {
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(net.minecraft.world.level.block.Block.getId(of.defaultBlockState())).writeVarInt(many).writeVarInt(along);
+        }
+
+        static Out read(FriendlyByteBuf b) {
+            return new Out(net.minecraft.world.level.block.Block.stateById(b.readVarInt()).getBlock(), b.readVarInt(), b.readVarInt());
+        }
+    }
+
+    /** The bill of one draft, once all that is to be done before it is paid, and how the running job is doing when there is one. {@code halted} is how much was done of a work that was cancelled there, or -1; {@code out} what was left out of the draft, only while the list is open. */
     public record Bills(int slot, int cuts, int fills, int moves, int blocked, long energy, long power, Networks.Reach link, List<Line> lines,
-                        int jobDone, int jobTotal, int jobStatus, int halted) implements Net.Packet {
+                        int jobDone, int jobTotal, int jobStatus, int halted, List<Out> out) implements Net.Packet {
         /** Whether what is tied to the book counts here. */
         public boolean network() {
             return link == Networks.Reach.NETWORK || link == Networks.Reach.CHEST;
@@ -118,11 +129,12 @@ public final class ToClient {
             b.writeVarInt(slot + 1).writeVarInt(cuts).writeVarInt(fills).writeVarInt(moves).writeVarInt(blocked).writeVarLong(energy).writeVarLong(power).writeEnum(link);
             b.writeCollection(lines, (f, l) -> l.write(f));
             b.writeVarInt(jobDone).writeVarInt(jobTotal).writeVarInt(jobStatus).writeVarInt(halted + 1);
+            b.writeCollection(out, (f, o) -> o.write(f));
         }
 
         static Bills read(FriendlyByteBuf b) {
             return new Bills(b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarLong(), b.readVarLong(), b.readEnum(Networks.Reach.class),
-                    b.readList(Line::read), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt() - 1);
+                    b.readList(Line::read), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt() - 1, b.readList(Out::read));
         }
 
         public boolean payable() {
@@ -138,23 +150,24 @@ public final class ToClient {
      * @param tired  there will be no energy left for all of it
      * @param up     whether it may go before the one over it in the list, and {@code down} after the one below
      * @param lack   what there will not be enough of, how much, and of how many kinds; empty for loose filler
-     * @param lines  only while the list is open
+     * @param lines  only while the list is open, and so is what was left {@code out} of it
      */
     public record Task(UUID id, int rune, boolean undo, boolean aside, boolean kept, int status, int done, int total, int cuts, int fills, int moves, long energy, int seconds, boolean tired,
-                       boolean up, boolean down, Item lack, long lacks, int kinds, List<Line> lines) {
+                       boolean up, boolean down, Item lack, long lacks, int kinds, List<Line> lines, List<Out> out) {
         void write(FriendlyByteBuf b) {
             b.writeUUID(id).writeVarInt(rune + 1).writeByte((undo ? 1 : 0) | (aside ? 2 : 0) | (kept ? 4 : 0) | (tired ? 8 : 0) | (up ? 16 : 0) | (down ? 32 : 0));
             b.writeByte(status);
             b.writeVarInt(done).writeVarInt(total).writeVarInt(cuts).writeVarInt(fills).writeVarInt(moves).writeVarLong(energy).writeVarInt(seconds);
             b.writeVarInt(Item.getId(lack)).writeVarLong(lacks).writeVarInt(kinds);
             b.writeCollection(lines, (f, l) -> l.write(f));
+            b.writeCollection(out, (f, o) -> o.write(f));
         }
 
         static Task read(FriendlyByteBuf b) {
             var id = b.readUUID();
             int rune = b.readVarInt() - 1, is = b.readByte();
             return new Task(id, rune, (is & 1) != 0, (is & 2) != 0, (is & 4) != 0, b.readByte(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarLong(), b.readVarInt(),
-                    (is & 8) != 0, (is & 16) != 0, (is & 32) != 0, Item.byId(b.readVarInt()), b.readVarLong(), b.readVarInt(), b.readList(Line::read));
+                    (is & 8) != 0, (is & 16) != 0, (is & 32) != 0, Item.byId(b.readVarInt()), b.readVarLong(), b.readVarInt(), b.readList(Line::read), b.readList(Out::read));
         }
     }
 

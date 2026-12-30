@@ -170,7 +170,7 @@ final class Flight {
         var level = Minecraft.getInstance().level;
         if (level == null || !Config.SOUNDS.get()) return;
         var type = s.getSoundType();
-        level.playLocalSound(at.x, at.y, at.z, off ? type.getBreakSound() : type.getPlaceSound(), SoundSource.BLOCKS, type.getVolume() * 0.45f, type.getPitch() * (0.75f + level.random.nextFloat() * 0.3f), false);
+        level.playLocalSound(at.x, at.y, at.z, off ? type.getBreakSound() : type.getPlaceSound(), SoundSource.BLOCKS, type.getVolume() * 0.45f * Loud.sounds(), type.getPitch() * (0.75f + level.random.nextFloat() * 0.3f), false);
     }
 
     private static void dust(BlockPos p, BlockState s, int n) {

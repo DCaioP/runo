@@ -33,6 +33,7 @@ public final class ClientBook {
         int version;
 
         void set(BlockMap from, long[] gone) {
+            Fading.leaves(this, gone);
             for (long g : gone) {
                 map.remove(g);
                 mesh.touch(g);
@@ -53,7 +54,16 @@ public final class ClientBook {
         }
 
         @Nullable private net.minecraft.world.level.levelgen.structure.BoundingBox bounds;
-        private int bounded = -1;
+        private int bounded = -1, spared, counted = -1;
+
+        /** How many blocks it does without, for being hollow. */
+        int spared() {
+            if (counted != version) {
+                spared = map.hollows();
+                counted = version;
+            }
+            return spared;
+        }
 
         /** Asked for many times in every frame, and a large one takes a while to be gone over. */
         @Nullable
@@ -171,6 +181,7 @@ public final class ClientBook {
         if (d.slot() < 0 || d.slot() >= drafts.length) return;
         var t = drafts[d.slot()];
         if (d.reset()) {
+            if (d.set().isEmpty()) Fading.leavesAll(t);
             t.mesh.touchAll(t.map);
             t.map.clear();
             t.sources.clear();
@@ -192,6 +203,7 @@ public final class ClientBook {
             var e = it.next();
             if (ids.contains(e.getKey())) continue;
             it.remove();
+            Fading.leavesAll(e.getValue());
             e.getValue().mesh.clear();
             stir(e.getValue().map, null);
         }
@@ -288,6 +300,7 @@ public final class ClientBook {
         pending.clear();
         ahead = runo.core.Layers.NONE;
         said.clear();
+        Fading.clear();
         for (var d : drafts) {
             d.map.clear();
             d.sources.clear();

@@ -59,7 +59,7 @@ final class Agenda {
     }
 
     /** All that is told of it. {@code seconds} is -1 where nobody knows. */
-    record Sheet(int cuts, int fills, int moves, int blocked, long energy, boolean poor, int seconds, boolean undo, List<Ask> asks) {}
+    record Sheet(int cuts, int fills, int moves, int blocked, long energy, boolean poor, int seconds, boolean undo, List<Ask> asks, List<ToClient.Out> out) {}
 
     private record Row(@Nullable ToClient.Task task, int draft) {}
 
@@ -129,14 +129,15 @@ final class Agenda {
     static Sheet sheet() {
         var b = ClientBook.bills;
         if (b == null) return null;
-        if (at == null) return b.slot() < 0 ? null : new Sheet(b.cuts(), b.fills(), b.moves(), b.blocked(), b.energy(), b.power() < b.energy(), -1, false, b.lines().stream().map(Ask::of).toList());
+        if (at == null) return b.slot() < 0 ? null : new Sheet(b.cuts(), b.fills(), b.moves(), b.blocked(), b.energy(), b.power() < b.energy(), -1, false, b.lines().stream().map(Ask::of).toList(), b.out());
         if (!BookData.ALL.equals(at)) {
             var t = ClientBook.task(at);
-            return t == null ? null : new Sheet(t.cuts(), t.fills(), t.moves(), 0, t.energy(), t.tired(), t.seconds(), t.undo(), t.lines().stream().map(Ask::of).toList());
+            return t == null ? null : new Sheet(t.cuts(), t.fills(), t.moves(), 0, t.energy(), t.tired(), t.seconds(), t.undo(), t.lines().stream().map(Ask::of).toList(), t.out());
         }
         int cuts = 0, fills = 0, moves = 0, seconds = 0;
         long energy = 0;
         var asks = new LinkedHashMap<Item, Ask>();
+        var out = new LinkedHashMap<net.minecraft.world.level.block.Block, ToClient.Out>();
         for (var t : ClientBook.queue.tasks()) {
             cuts += t.cuts();
             fills += t.fills();
@@ -144,10 +145,11 @@ final class Agenda {
             seconds += t.seconds();
             energy += t.energy();
             for (var l : t.lines()) asks.merge(l.item().getItem(), Ask.spent(l), Ask::and);
+            for (var o : t.out()) out.merge(o.of(), o, (x, y) -> new ToClient.Out(x.of(), x.many() + y.many(), x.along() + y.along()));
         }
         var all = new ArrayList<>(asks.values());
         all.sort((x, y) -> x.missing != y.missing ? Long.compare(y.missing, x.missing) : Long.compare(y.need, x.need));
-        return new Sheet(cuts, fills, moves, 0, energy, energy > b.power(), seconds, false, all);
+        return new Sheet(cuts, fills, moves, 0, energy, energy > b.power(), seconds, false, all, List.copyOf(out.values()));
     }
 
     /** Whose block is changed by a click on that line: that of the work that is looked at, or of the first one that asks for it, and lacks it. */
@@ -160,6 +162,13 @@ final class Agenda {
             if (first == null) first = t.id();
         }
         return first;
+    }
+
+    /** Which work a block that was left out is let in again to: that which is looked at, or the first one that is without it. */
+    @Nullable
+    static UUID without(net.minecraft.world.level.block.Block of) {
+        if (BookData.ALL.equals(at)) for (var t : ClientBook.queue.tasks()) if (t.out().stream().anyMatch(o -> o.of() == of)) return t.id();
+        return at;
     }
 
     private static List<Row> rows() {
@@ -291,7 +300,7 @@ final class Agenda {
         g.renderItem(new ItemStack(ModRegistry.PAGES.get(Page.STAKE).get()), x - 1, y + 1);
         var where = !d.here() ? tr("screen.draft.elsewhere") : here ? tr("screen.draft.here") : tr("screen.draft.away", (int) Draft.distance(d.map.bounds(), Minecraft.getInstance().player.blockPosition()));
         Hud.fit(g, font, tr("screen.draft.slot", draft + 1).copy().append(": ").append(where), x + 20, y + 1, UP - 23, 0.8f, here ? Reading.LEAF : Reading.FAINT);
-        Hud.fit(g, font, tr("hud.blocks.few", Hud.number(d.map.size())), x + 20, y + 11, OUT - 22, 0.65f, Reading.FAINT);
+        Hud.fit(g, font, tr("hud.blocks.few", Hud.number(d.map.built())), x + 20, y + 11, OUT - 22, 0.65f, Reading.FAINT);
         int i = (y - on.getGuiTop() - TOP) / ROW;
         boolean put = here && (button(on, i, 0, mx, my) || button(on, i, 1, mx, my));
         if (here) arrow(g, x + UP, y + 8, true, true, put);

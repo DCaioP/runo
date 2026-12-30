@@ -324,6 +324,13 @@ public final class Works extends SavedData {
         Grimoire.finished(server, job, w, job.monolith != null ? !atStone(w.level(), job.monolith).isEmpty() : queue(job.owner).stream().anyMatch(j -> !j.aside && !j.kept && j.todo.dim == job.todo.dim));
     }
 
+    /** Takes one out of the queue that has nothing left to do and did nothing yet. */
+    void drop(Job job) {
+        jobs.remove(job);
+        now.remove(job.owner, job);
+        setDirty();
+    }
+
     /** Ends a job early; what was left to do goes back to the book as a draft. */
     public void stop(MinecraftServer server, Job job, boolean tell) {
         stop(server, job, tell, false);
@@ -362,9 +369,7 @@ public final class Works extends SavedData {
                 alone.add(j);
                 continue;
             }
-            int had = job.todo.map.size();
-            job.todo.lay(j.todo);
-            job.total += job.todo.map.size() - had;
+            job.join(j);
             Grimoire.joined(server, j);
         }
         for (var j : alone) Grimoire.stopped(server, j, w, false);

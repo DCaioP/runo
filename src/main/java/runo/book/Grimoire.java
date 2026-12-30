@@ -355,9 +355,9 @@ public final class Grimoire {
             left -= energy;
             var lacks = lines.stream().filter(l -> l.missing() > 0).toList();
             if (at || BookData.ALL.equals(d.looking)) lacks.forEach(l -> d.wants.merge(l.item().getItem(), l.missing(), Long::sum));
-            tasks.add(new ToClient.Task(j.id, j.todo.rune, j.undo, j.aside, j.kept, j.status.ordinal(), Math.max(0, j.total - j.remaining()), j.total, j.bill.cuts, j.bill.fills, j.bill.moves, energy,
+            tasks.add(new ToClient.Task(j.id, j.todo.rune, j.undo, j.aside, j.kept, j.status.ordinal(), Math.max(0, j.all() - j.remaining()), j.all(), j.bill.cuts, j.bill.fills, j.bill.moves, energy,
                     j.bill.seconds(j.undo ? tempo.back() : tempo, j.undo), energy > 0 && left < 0, works.beside(j, true) != null, works.beside(j, false) != null,
-                    lacks.isEmpty() ? Items.AIR : lacks.get(0).item().getItem(), lacks.stream().mapToLong(ToClient.Line::missing).sum(), lacks.size(), list ? first(lines) : j.aside ? List.copyOf(lacks.subList(0, Math.min(3, lacks.size()))) : List.of()));
+                    lacks.isEmpty() ? Items.AIR : lacks.get(0).item().getItem(), lacks.stream().mapToLong(ToClient.Line::missing).sum(), lacks.size(), list ? first(lines) : j.aside ? List.copyOf(lacks.subList(0, Math.min(3, lacks.size()))) : List.of(), list ? out(j.todo) : List.of()));
         }
         var queue = new ToClient.Queue(tasks, Config.BOOK_QUEUE.get());
         if (list && !tasks.isEmpty() || !queue.equals(d.queue)) Net.to(p, queue);
@@ -365,17 +365,28 @@ public final class Grimoire {
 
         int slot = d.slotAt(p.level().dimension(), p.blockPosition(), Config.DRAFT_DISTANCE.get());
         var job = mine.stream().filter(j -> !j.aside && !j.kept && j.status != Job.Status.AWAY).findFirst().orElse(null);
-        int done = job == null ? 0 : Math.max(0, job.total - job.remaining()), total = job == null ? 0 : job.total, status = job == null ? 0 : job.status.ordinal();
+        int done = job == null ? 0 : Math.max(0, job.all() - job.remaining()), total = job == null ? 0 : job.all(), status = job == null ? 0 : job.status.ordinal();
         var b = slot < 0 ? null : count(p, d, d.drafts[slot]);
         if (list && (d.looking == null || BookData.ALL.equals(d.looking))) sendStores(p, d, b, purse);
         if (b == null) {
-            Net.to(p, new ToClient.Bills(-1, 0, 0, 0, 0, 0, power, reach(p, d, free), List.of(), done, total, status, -1));
+            Net.to(p, new ToClient.Bills(-1, 0, 0, 0, 0, 0, power, reach(p, d, free), List.of(), done, total, status, -1, List.of()));
             return;
         }
         var lines = free ? granted(b) : purse.pay(b, craftable);
         if (d.looking == null) for (var l : lines) if (l.missing() > 0) d.wants.merge(l.item().getItem(), l.missing(), Long::sum);
         var halt = d.halts.get(d.drafts[slot]);
-        Net.to(p, new ToClient.Bills(slot, b.cuts, b.fills, b.moves, b.blocked, b.energy, power, reach(p, d, free), first(lines), done, total, status, halt == null ? -1 : halt.done()));
+        Net.to(p, new ToClient.Bills(slot, b.cuts, b.fills, b.moves, b.blocked, b.energy, power, reach(p, d, free), first(lines), done, total, status, halt == null ? -1 : halt.done(), list ? out(d.drafts[slot]) : List.of()));
+    }
+
+    /** What was left out of a drawing, for the list. What was drawn there since then is not counted. */
+    private static List<ToClient.Out> out(Draft draft) {
+        var all = new ArrayList<ToClient.Out>();
+        draft.out().of().forEach((b, m) -> {
+            var n = Leave.count(m, draft.map);
+            int many = n.getOrDefault(b, 0), along = n.values().stream().mapToInt(Integer::intValue).sum() - many;
+            if (many + along > 0) all.add(new ToClient.Out(b, many, along));
+        });
+        return all.size() > 64 ? all.subList(0, 64) : all;
     }
 
     /** What it is made of, when nobody is asked for any of it. */
@@ -445,8 +456,8 @@ public final class Grimoire {
             var b = j.bill == null ? new Bill() : j.bill;
             var lines = free && j.owner.equals(p.getUUID()) ? granted(b) : purse.pay(b, i -> false);
             var lacks = lines.stream().filter(l -> l.missing() > 0).toList();
-            tasks.add(new ToClient.Task(j.id, j.todo.rune, false, false, j != mine.get(0), j.status.ordinal(), Math.max(0, j.total - j.remaining()), j.total, b.cuts, b.fills, b.moves, b.energy, b.seconds(m.tempo(), false), false, false, false,
-                    lacks.isEmpty() ? Items.AIR : lacks.get(0).item().getItem(), lacks.stream().mapToLong(ToClient.Line::missing).sum(), lacks.size(), lines.size() > 8 ? List.copyOf(lines.subList(0, 8)) : lines));
+            tasks.add(new ToClient.Task(j.id, j.todo.rune, false, false, j != mine.get(0), j.status.ordinal(), Math.max(0, j.all() - j.remaining()), j.all(), b.cuts, b.fills, b.moves, b.energy, b.seconds(m.tempo(), false), false, false, false,
+                    lacks.isEmpty() ? Items.AIR : lacks.get(0).item().getItem(), lacks.stream().mapToLong(ToClient.Line::missing).sum(), lacks.size(), lines.size() > 8 ? List.copyOf(lines.subList(0, 8)) : lines, List.of()));
         }
         return tasks;
     }
@@ -632,7 +643,10 @@ public final class Grimoire {
             var line = Strand.draw(++d.strand, op, flipHere(p, d), Dress.NONE, map, hand(p, draft));
             var lines = new ArrayList<>(draft.strands);
             lines.add(line);
-            merge(p, d, draft, change(p, draft.map, map), null, op, gesture, List.copyOf(lines.subList(Math.max(0, lines.size() - Strand.MOST), lines.size())));
+            var stays = lines.subList(Math.max(0, lines.size() - Strand.MOST), lines.size());
+            var left = draft.left;
+            for (var s : lines.subList(0, lines.size() - stays.size())) left = left.and(s.out()); // that one is a line no more
+            merge(p, d, draft, change(p, draft.map, map), null, op, gesture, List.copyOf(stays), left);
             return;
         }
         var got = Flip.draw(op, new View(p.level(), chips ? d.before(draft, gesture) : draft.map, ahead(p)), flipHere(p, d), Config.SIDE[cover(p)].get());
@@ -649,16 +663,21 @@ public final class Grimoire {
         return (op, flip, dress, on, set, gone) -> {
             var land = new View(level, on, ahead);
             var got = Flip.draw(op, land, flip, Config.SIDE[cover(p)].get());
-            dress.put(got, land, on);
+            var out = dress.put(got, land, on);
+            var never = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
             for (var e : got.cells.long2ObjectEntrySet()) {
                 long k = e.getLongKey();
                 var at = BlockPos.of(k);
                 var real = world.real(at.getX(), at.getY(), at.getZ());
-                if (level.isOutsideBuildHeight(at.getY()) || draft.isPinned(k) || Terrain.isOwned(level, at, real)) continue;
-                if (real == e.getValue()) {
+                if (level.isOutsideBuildHeight(at.getY()) || draft.isPinned(k) || Terrain.isOwned(level, at, real)) {
+                    never.add(k);
+                    continue;
+                }
+                if (real == e.getValue() && !world.isHollow(at.getX(), at.getY(), at.getZ())) {
                     if (on.cells.containsKey(k)) gone.add(k);
                 } else if (on.get(k) != e.getValue() || on.loose.contains(k) != got.loose.contains(k)) set.put(k, e.getValue(), got.loose.contains(k));
             }
+            return out.without(never);
         };
     }
 
@@ -669,8 +688,10 @@ public final class Grimoire {
         for (var e : to.cells.long2ObjectEntrySet()) if (from.get(e.getLongKey()) != e.getValue() || from.loose.contains(e.getLongKey()) != to.loose.contains(e.getLongKey())) out.put(e.getLongKey(), e.getValue(), to.loose.contains(e.getLongKey()));
         for (var it = from.cells.keySet().iterator(); it.hasNext(); ) {
             long k = it.nextLong();
-            if (!to.cells.containsKey(k)) out.put(k, world.real(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k)), false);
+            int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
+            if (!to.cells.containsKey(k)) out.put(k, world.isHollow(x, y, z) ? BlockMap.HOLLOW : world.real(x, y, z), false);
         }
+        Husk.mend(new View(p.serverLevel(), from, ahead(p)), out);
         return out;
     }
 
@@ -684,7 +705,7 @@ public final class Grimoire {
             var line = draft.strands.stream().filter(s -> s.id() == id).findFirst().orElse(null);
             if (line == null || line.op().type() != d.current().op) continue;
             var t = Strand.take(draft.map, draft.strands, id, hand(p, draft));
-            if (t == null || !merge(p, d, draft, change(p, draft.map, t.map()), null, null, gesture, t.rest())) return;
+            if (t == null || !merge(p, d, draft, change(p, draft.map, t.map()), null, null, gesture, t.rest(), null)) return;
             d.held = new BookData.Held(draft, t, gesture);
             return;
         }
@@ -706,7 +727,7 @@ public final class Grimoire {
         lines.add(line);
         d.held = null;
         d.forget();
-        if (!op.isLine() || !merge(p, d, h.draft(), change(p, h.draft().map, map), null, op, gesture, List.copyOf(lines))) {
+        if (!op.isLine() || !merge(p, d, h.draft(), change(p, h.draft().map, map), null, op, gesture, List.copyOf(lines), null)) {
             d.held = h;
             putBack(p, d);
         }
@@ -756,11 +777,14 @@ public final class Grimoire {
 
     /** Adds changes to a draft, if they fit the cover, and remembers how to take them back. */
     private static boolean merge(ServerPlayer p, BookData d, Draft draft, BlockMap got, @Nullable java.util.Map<Long, Draft.Move> moves, @Nullable Op op, int gesture) {
-        return merge(p, d, draft, got, moves, op, gesture, null);
+        return merge(p, d, draft, got, moves, op, gesture, null, null);
     }
 
-    /** @param strands the lines there are in it then, when they are not the same as before */
-    private static boolean merge(ServerPlayer p, BookData d, Draft draft, BlockMap got, @Nullable java.util.Map<Long, Draft.Move> moves, @Nullable Op op, int gesture, @Nullable List<Strand> strands) {
+    /**
+     * @param strands the lines there are in it then, when they are not the same as before
+     * @param left    what is left out of it then, in the same way
+     */
+    private static boolean merge(ServerPlayer p, BookData d, Draft draft, BlockMap got, @Nullable java.util.Map<Long, Draft.Move> moves, @Nullable Op op, int gesture, @Nullable List<Strand> strands, @Nullable Left left) {
         boolean erase = op != null && op.erase(), mountain = op != null && !erase && op.type() == Op.Type.MOUNTAIN;
         var level = p.serverLevel();
         var world = new View(level, null, ahead(p));
@@ -773,12 +797,17 @@ public final class Grimoire {
             at.set(k);
             if (level.isOutsideBuildHeight(at.getY()) || draft.isPinned(k) && moves == null && !erase) continue;
             var real = world.real(at.getX(), at.getY(), at.getZ());
-            if (!erase && Terrain.isOwned(level, at, real)) {
+            if (e.getValue() == BlockMap.HOLLOW) { // nobody touches what is there
+                if (draft.map.get(k) != BlockMap.HOLLOW) set.put(k, BlockMap.HOLLOW, false);
+                continue;
+            }
+            if (!erase && real != e.getValue() && Terrain.isOwned(level, at, real)) {
                 owned++;
                 continue;
             }
             boolean pinned = moves != null && (moves.containsKey(k) || e.getValue().isAir());
-            if (real == e.getValue() && !pinned) {
+            // To take away what a work before it leaves empty is to open it, though there is nothing there.
+            if (real == e.getValue() && !pinned && (erase || !world.isHollow(at.getX(), at.getY(), at.getZ()))) {
                 if (draft.map.cells.containsKey(k)) gone.add(k);
             } else if (e.getValue() != draft.map.get(k) || got.loose.contains(k) != draft.map.loose.contains(k)) set.put(k, e.getValue(), got.loose.contains(k));
         }
@@ -797,9 +826,18 @@ public final class Grimoire {
                 return false;
             }
         }
-        if (!erase && draft.map.size() + set.cells.keySet().longStream().filter(k -> !draft.map.cells.containsKey(k)).count() > most) {
-            say(p, Tone.BAD, "too_many", String.format("%,d", most));
-            return false;
+        if (!erase) {
+            int all = draft.map.size(), built = draft.map.built();
+            for (var e : set.cells.long2ObjectEntrySet()) {
+                var old = draft.map.get(e.getLongKey());
+                if (old == null) all++;
+                if (e.getValue() != BlockMap.HOLLOW) built++;
+                if (old != null && old != BlockMap.HOLLOW) built--;
+            }
+            if (built > most || all > (long) most * Husk.MOST) { // what is left empty asks for nothing, but has to be kept in mind all the same
+                say(p, Tone.BAD, built > most ? "too_many" : "too_deep", String.format("%,d", built > most ? most : most * Husk.MOST));
+                return false;
+            }
         }
         var had = new BlockMap();
         var added = new ArrayList<Long>();
@@ -821,11 +859,14 @@ public final class Grimoire {
         int raised = 0;
         if (erase) raised = Math.min(0, (int) draft.map.cells.values().stream().filter(s -> !s.isAir()).count() - draft.mountain); // what is no longer there does not pay Ilara's debt
         if (mountain) for (var s : set.cells.values()) if (!s.isAir()) raised++;
+        if (op == null && left != null) raised = !gone.isEmpty() ? Math.min(0, (int) draft.map.cells.values().stream().filter(s -> !s.isAir()).count() - draft.mountain) : draft.rune == Page.MOUNTAIN.ordinal() ? added.size() : 0;
         draft.mountain += raised;
         if (moves != null) moves.forEach(draft::addMove);
         draft.version++;
         var lines = draft.strands;
         if (strands != null) draft.strands = strands;
+        var out = draft.left;
+        if (left != null) draft.left = left;
         d.halts.remove(draft);
         if (d.cancelled != draft) d.cancelled = null; // something else is being looked at
         if (op != null && !erase && d.current() != null) draft.rune = d.current().ordinal();
@@ -835,8 +876,8 @@ public final class Grimoire {
             for (var e : had.cells.long2ObjectEntrySet())
                 if (!first.contains(e.getLongKey()) && !last.had().cells.containsKey(e.getLongKey())) last.had().put(e.getLongKey(), e.getValue(), had.loose.contains(e.getLongKey()));
             for (long k : added) if (!last.had().cells.containsKey(k)) first.add(k);
-            d.remember(new BookData.Stroke(draft, last.had(), first.toLongArray(), dropped.isEmpty() ? last.moves() : dropped, last.mountain() + raised, gesture, last.strands()), Config.UNDO_STEPS.get());
-        } else d.remember(new BookData.Stroke(draft, had, added.stream().mapToLong(Long::longValue).toArray(), dropped, raised, gesture, lines), Config.UNDO_STEPS.get());
+            d.remember(new BookData.Stroke(draft, last.had(), first.toLongArray(), dropped.isEmpty() ? last.moves() : dropped, last.mountain() + raised, gesture, last.strands(), last.left()), Config.UNDO_STEPS.get());
+        } else d.remember(new BookData.Stroke(draft, had, added.stream().mapToLong(Long::longValue).toArray(), dropped, raised, gesture, lines, out), Config.UNDO_STEPS.get());
         d.fresh();
         d.changed();
         d.billNow = true;
@@ -1108,9 +1149,15 @@ public final class Grimoire {
             got.put(e.getLongKey(), Choice.dress(to, was), false);
         }
         if (got.isEmpty()) return;
-        int many = got.size();
         var level = job == null ? p.serverLevel() : p.server.getLevel(job.todo.dim);
-        if (level != null) Joints.again(new View(level, draft.map, Works.of(p.server).layers(p.getUUID(), draft.dim, job)), draft.map, got);
+        if (level != null) {
+            var land = new View(level, draft.map, Works.of(p.server).layers(p.getUUID(), draft.dim, job));
+            // What falls has nothing to lie on there: it stays what it was.
+            if (land.isHollowed()) got.cells.long2ObjectEntrySet().removeIf(e -> Husk.falls(e.getValue()) && land.isHollow(BlockPos.getX(e.getLongKey()), BlockPos.getY(e.getLongKey()) - 1, BlockPos.getZ(e.getLongKey())));
+            if (got.isEmpty()) return;
+            Joints.again(land, draft.map, got);
+        }
+        int many = got.size();
         if (job != null) {
             d.remember(new BookData.Dressed(job.journal, job.dress(got)), Config.UNDO_STEPS.get());
             d.fresh();
@@ -1123,9 +1170,86 @@ public final class Grimoire {
         }
         var halt = d.halts.get(draft);
         var lines = draft.strands.isEmpty() ? null : draft.strands.stream().map(s -> s.dressed(with, loose, draft.map, got)).toList(); // one that is moved later is of the new blocks too
-        if (!merge(p, d, draft, got, null, null, 0, lines)) return;
+        if (!merge(p, d, draft, got, null, null, 0, lines, null)) return;
         say(p, Tone.GOOD, with.size() > 1 ? "swapped_all" : "swapped", many, chosen.getBlock().getName());
         if (halt != null && !halt.job().undo) d.halts.put(draft, halt);
+    }
+
+    /**
+     * Leaves a block out of the drawing around the player, or of a work that is still to be done, with whatever would have nothing to stand on without it:
+     * there the land stays as it is, and nothing is asked for. Or, {@code back}, lets it in again. A step like any other, so it can be undone.
+     */
+    public static void leave(ServerPlayer p, @Nullable UUID work, net.minecraft.world.level.block.Block of, boolean back) {
+        var d = BookStore.of(p);
+        putBack(p, d);
+        if (find(p).isEmpty()) return;
+        var works = Works.of(p.server);
+        var job = work == null ? null : works.find(p.getUUID(), work);
+        int slot = d.slotAt(p.level().dimension(), p.blockPosition(), Config.DRAFT_DISTANCE.get());
+        if (work == null ? slot < 0 : job == null || job.undo) return;
+        var draft = job == null ? d.drafts[slot] : job.todo;
+        var level = p.server.getLevel(draft.dim);
+        if (level == null) return;
+        var land = new View(level, draft.map, works.layers(p.getUUID(), draft.dim, job));
+        var now = back ? Leave.back(of, draft.map, draft::isPinned, draft.strands, draft.left, land) : Leave.out(of, draft.map, draft::isPinned, draft.strands, draft.left, land);
+        if (now.many() + now.along() == 0) {
+            if (now.still() > 0) say(p, Tone.BAD, "left_no_support", now.still());
+            return;
+        }
+        boolean all = now.gone().size() == draft.map.built(); // there was nothing else in it
+        if (job == null) {
+            var halt = d.halts.get(draft);
+            var got = now.set().copy();
+            for (long k : now.gone()) got.put(k, land.real(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k)), false);
+            if (all) for (long k : draft.map.cells.keySet()) got.put(k, land.real(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k)), false); // nor is there an inside without its skin
+            if (!merge(p, d, draft, got, null, null, 0, now.lines(), now.left())) return;
+            if (halt != null && !halt.job().undo && !all) d.halts.put(draft, halt);
+        } else if (all && !job.begun()) takeApart(p, d, works, job, now);
+        else {
+            d.remember(new BookData.Dressed(job.journal, job.dress(now.set(), now.gone().toLongArray(), now.left())), Config.UNDO_STEPS.get());
+            d.fresh();
+            redone(p, d, works, job);
+            sound(p, ModRegistry.SOUND_DRAW, 0.6f, back ? 1 : 0.7f);
+        }
+        if (back) say(p, Tone.GOOD, now.along() > 0 ? "back_in_along" : "back_in", now.many(), of.getName(), now.along());
+        else if (all && (job == null || !job.begun())) say(p, Tone.PLAIN, "left_out_all", of.getName(), Component.keybind("key.runo.undo"));
+        else say(p, Tone.GOOD, now.along() > 0 ? "left_out_along" : "left_out", now.many(), of.getName(), now.along());
+        if (job == null || !job.aside) return;
+        var w = p.level().dimension() == draft.dim ? worker(p, false) : null;
+        if (w != null && (able(p, job, w) || !lacks(job))) goesOn(p, job);
+    }
+
+    /** Whether what a work stands still for is still asked for in it. When it is not, it goes on, for as far as it gets without anything else it may lack. */
+    private static boolean lacks(Job j) {
+        return !j.todo.map.isIdle() && (j.status != Job.Status.NO_MATERIAL || j.bill == null || j.bill.need.getInt(j.missing) > 0 || j.bill.loose > 0 && Bill.isFiller(j.missing));
+    }
+
+    /** A work that did nothing yet has nothing left to do: it leaves the queue, and a step back gives it back as a drawing. */
+    private static void takeApart(ServerPlayer p, BookData d, Works works, Job job, Leave now) {
+        works.drop(job);
+        var draft = job.todo;
+        var had = draft.map.copy();
+        var left = draft.left;
+        draft.map.clear();
+        draft.left = now.left();
+        draft.version++;
+        for (var steps : List.of(d.undo, d.redo)) steps.removeIf(u -> u instanceof BookData.Queued q && q.journal() == job.journal || u instanceof BookData.Dressed x && x.journal() == job.journal);
+        d.remember(new BookData.Stroke(draft, had, new long[0], java.util.Map.of(), 0, 0, List.of(), left), Config.UNDO_STEPS.get());
+        d.fresh();
+        redone(p, d, works, job);
+        sound(p, ModRegistry.SOUND_CLOSE, 0.6f, 1.3f);
+    }
+
+    /** A work is not what it was: those after it were drawn on what it would have left, and are counted again. */
+    private static void redone(ServerPlayer p, BookData d, Works works, Job job) {
+        for (var j : works.queue(p.getUUID())) {
+            j.lookUnder();
+            if (j != job) j.counted = 0;
+        }
+        works.setDirty();
+        d.bill = null;
+        d.changed();
+        d.billNow = true;
     }
 
     /** Draws the remembered building, once or many times. */
@@ -1282,7 +1406,7 @@ public final class Grimoire {
         var draft = d.drafts[slot];
         d.drafts[slot] = null;
         d.drop(draft);
-        draft.strands = List.of(); // what was handed over is as it is
+        draft.settle(); // what was handed over is as it is
         d.undo.removeIf(u -> u instanceof BookData.Stroke s && s.draft() == draft);
         d.fresh();
         d.bill = null;
@@ -1468,6 +1592,7 @@ public final class Grimoire {
         else say(p, Tone.GOOD, "done", job.cut + job.traded, job.placed);
         int left = job.skipped.values().stream().mapToInt(Integer::intValue).sum();
         if (left > 0) p.displayClientMessage(skippedLine(job), false);
+        if (!job.undo && !job.todo.left.isEmpty()) p.displayClientMessage(leftLine(job.todo.left), false);
         if (!job.undo && job.placed + job.cut > 0) chapter(p, "first_work");
         if (!job.undo && job.todo.mountain >= Config.DEBT.get() && job.placed - job.journal.free.put().size() >= Config.DEBT.get()) settle(p); // what was put for nothing pays for nothing
     }
@@ -1480,6 +1605,22 @@ public final class Grimoire {
             first = false;
         }
         return c;
+    }
+
+    /** What was left out because somebody asked for it, once the work is over: it does not go unsaid. */
+    private static MutableComponent leftLine(Left left) {
+        var all = new java.util.LinkedHashMap<net.minecraft.world.level.block.Block, Integer>();
+        for (var m : left.of().values()) Leave.count(m, null).forEach((b, n) -> all.merge(b, n, Integer::sum));
+        var c = Component.empty();
+        int n = 0;
+        for (var e : all.entrySet()) {
+            if (n++ == 6) {
+                c.append(", …");
+                break;
+            }
+            c.append(n > 1 ? ", " : "").append(e.getValue() + " ").append(e.getKey().getName());
+        }
+        return Component.translatable("runo.say.left_out_end", c);
     }
 
     private static void settle(ServerPlayer p) {
@@ -1591,8 +1732,8 @@ public final class Grimoire {
                 step(p, d, back);
                 return;
             }
-            to.push(new BookData.Dressed(s.journal(), job.dress(s.had())));
-            d.billNow = true;
+            to.push(new BookData.Dressed(s.journal(), job.dress(s.was().had(), s.was().none(), s.was().left())));
+            redone(p, d, works, job);
             sound(p, ModRegistry.SOUND_DRAW, 0.5f, back ? 0.7f : 1);
             say(p, Tone.PLAIN, back ? "stroke_undone" : "stroke_redone");
         } else if (step instanceof BookData.Queued q) {

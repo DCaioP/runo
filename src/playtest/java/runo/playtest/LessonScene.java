@@ -345,19 +345,26 @@ final class LessonScene {
             var bad = game(() -> {
                 Words.choose(code);
                 var lesson = Class.forName("runo.client.Lesson");
-                var joined = lesson.getDeclaredMethod("joined", String.class);
                 var size = lesson.getDeclaredMethod("size", net.minecraft.network.chat.Component.class);
-                joined.setAccessible(true);
+                var lines = lesson.getDeclaredMethod("size", List.class);
                 size.setAccessible(true);
+                lines.setAccessible(true);
                 var font = MC.font;
                 var no = new java.util.TreeSet<String>();
                 var all = net.minecraft.locale.Language.getInstance();
                 for (var key : all.getLanguageData().keySet()) {
-                    if (!key.matches("runo\\.lesson\\.[a-z]+\\..+") && !key.startsWith("runo.hint.")) continue;
-                    var text = (net.minecraft.network.chat.Component) joined.invoke(null, key);
+                    if (!key.matches("runo\\.lesson\\.[a-z]+\\..+")) continue;
+                    var text = Words.fill(key, net.minecraft.network.chat.Style.EMPTY);
                     float k = (float) size.invoke(null, text);
                     if (k < 0.78f) no.add(key + " " + k + " " + text.getString());
                     if (text.getString().contains("{")) no.add(key + " is not filled in: " + text.getString());
+                }
+                var hints = Class.forName("runo.client.Hints"); // and what the buttons do in the scenes of the runes, each line beside its picture
+                for (var what : new Object[]{runo.book.Page.values(), new String[]{"mirrored", "steps", "grove", "reap"}}) for (var one : (Object[]) what) {
+                    var of = hints.getDeclaredMethod("of", one instanceof String ? String.class : runo.book.Page.class);
+                    of.setAccessible(true);
+                    float k = (float) lines.invoke(null, of.invoke(null, one));
+                    if (k < 0.78f) no.add("the lines of " + one + " " + k);
                 }
                 if (font.width(all.getOrDefault("runo.lesson.yours")) > 117 - 46) no.add(all.getOrDefault("runo.lesson.yours"));
                 if (font.width(all.getOrDefault("runo.lesson.done") + "  " + all.getOrDefault("runo.lesson.again")) > 117) no.add(all.getOrDefault("runo.lesson.done"));

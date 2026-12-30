@@ -158,13 +158,14 @@ final class Kin {
 
     // ---- the strip
 
-    void draw(BookScreen on, GuiGraphics g, int x, Block from, @Nullable Block aim, int mx, int my) {
+    void draw(BookScreen on, GuiGraphics g, int x, Block from, @Nullable Block aim, boolean without, int mx, int my) {
         if (!any()) return;
         int y = on.getGuiTop() + TOP;
         boolean hot = over(on, mx, my);
         Choosing.panel(g, x - 1, y, x + Reading.WIDE - 2, y + TALL, hot ? 0xFFB5661A : 0x40704A2C, hot ? 0xF0FFF3C4 : along ? 0x50FFF3C4 : 0x18FFF3C4);
-        tick(g, x + 2, y + 2, hot);
-        Hud.fit(g, Minecraft.getInstance().font, tr("screen.family"), x + 11, y + 1, Reading.WIDE - 16, 0.75f, hot ? Reading.RUST : along ? Reading.INK : Reading.FAINT);
+        boolean along = Kin.along && !without; // a block that is left out goes alone, whatever they do else
+        tick(g, x + 2, y + 2, hot, along);
+        Hud.fit(g, Minecraft.getInstance().font, tr(without ? "screen.leave.family" : "screen.family"), x + 11, y + 1, Reading.WIDE - 16, 0.75f, hot ? Reading.RUST : along ? Reading.INK : Reading.FAINT);
         var c = along && aim != null ? family().change(from, aim) : null;
         float step = Math.min(STEP, (Reading.WIDE - 6f) / all.size()), size = Math.min(0.7f, step / 17);
         for (int i = 0; i < all.size(); i++) {
@@ -177,7 +178,7 @@ final class Kin {
             g.pose().scale(size * wide, size, size);
             g.renderItem(new ItemStack(k < 0.5f ? o.was : o.now), -8, 0);
             g.pose().popPose();
-            if (!along || aim != null && to == null) { // it stays as it is
+            if (!along && !without || aim != null && to == null) { // it stays as it is
                 g.pose().pushPose();
                 g.pose().translate(0, 0, 150);
                 g.fill((int) left - 1, y + 9, Mth.ceil(left + 16 * size) + 1, y + TALL - 1, along ? 0xB0EBDDB8 : 0x90EBDDB8);
@@ -194,7 +195,7 @@ final class Kin {
         return (along ? tr("screen.family.off", from.getName()) : tr("screen.family.on")).copy().withStyle(ChatFormatting.GRAY);
     }
 
-    private static void tick(GuiGraphics g, int x, int y, boolean hot) {
+    private static void tick(GuiGraphics g, int x, int y, boolean hot, boolean along) {
         Choosing.panel(g, x, y, x + 7, y + 7, hot ? Reading.RUST : 0xFF9A7A52, hot ? 0xFFFFF8DC : 0x80FFF8DC);
         if (!along) return;
         g.pose().pushPose();

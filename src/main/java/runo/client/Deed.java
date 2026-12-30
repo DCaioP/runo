@@ -87,20 +87,21 @@ final class Deed {
         return kind;
     }
 
-    static int color() {
-        return kind == Kind.RUB ? 0xFFA08A : kind == Kind.NEAR ? 0xB8AD94 : 0xE6D8B4;
-    }
-
+    /** In a line of the panel of the keys: the button is drawn, and only the rest is said. */
     @Nullable
-    static Component says() {
-        var hit = Words.named("hit");
+    static Hints.Row says() {
+        var hit = Cue.hit(kind == Kind.RUB ? Cue.How.HOLD : Cue.How.CLICK);
         return switch (kind) {
             case NONE -> null;
-            case RUB -> Component.translatable("runo.hud.click.rub", hit);
-            case NEAR -> Component.translatable("runo.hud.click.near", hit);
-            case FORGET -> Component.translatable("runo.hud.click.forget", Words.named("sneak").copy().append(" + ").append(hit));
-            case PICK -> Component.translatable("runo.hud.click.pick", hit, what.getBlock().getName());
-            case DROP -> Component.translatable("runo.hud.click.drop", hit, what.getBlock().getName());
+            case RUB -> row("rub", hit);
+            case NEAR -> row("near", hit);
+            case FORGET -> row("forget", hit.sneaking());
+            case PICK -> row("pick", hit, what.getBlock().getName());
+            case DROP -> row("drop", hit, what.getBlock().getName());
         };
+    }
+
+    private static Hints.Row row(String id, Cue cue, Object... of) {
+        return new Hints.Row(id, cue, Component.translatable("runo.hud.click." + id, of), 0);
     }
 }

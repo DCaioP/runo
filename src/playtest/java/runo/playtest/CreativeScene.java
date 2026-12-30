@@ -263,8 +263,9 @@ final class CreativeScene {
         press(BAR_AT[1] + 40, 46);
         rest(10);
         shot("creative-14-any-block");
-        press(24, 75);
+        press(24, SlipScene.place(field(MC.screen, "choosing"), "top") + 8);
         rest(10);
+        check("it is changed, and not left out", server(() -> data().drafts[0].left.size() == 0 && data().drafts[0].map.cells.values().stream().noneMatch(b -> b.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK))), drawn());
         point(4, 4);
         rest(2);
         shot("creative-15-changed");

@@ -31,8 +31,8 @@ import static runo.playtest.Playtest.*;
 
 /** A hut of oak is drawn, and it is to be of something else: on the list, one click takes every piece of it along, and what is going to change is seen before that. */
 final class FamilyScene {
-    /** On the leaf: the strip of the family, the first line of what is on offer under it, and a line of the bill. */
-    private static final int FIRST = 14 + 2, STRIP = 47, OFFER = 88, SEARCH = 72, LINE = 157 + 40;
+    /** On the leaf: the strip of the family, the first line of what is on offer under it and under the way to leave it out, and a line of the bill. */
+    private static final int FIRST = 14 + 2, STRIP = 47, OFFER = 108, SEARCH = 72, LINE = 157 + 40;
     private static final BlockPos AT = new BlockPos(16, -54, 12);
 
     private FamilyScene() {}
@@ -150,7 +150,7 @@ final class FamilyScene {
         var s = (BookScreen) MC.screen;
         var found = (List<?>) field(choosing(), "found");
         int n = found.indexOf(b);
-        check(b + " is on offer, at sight", n >= 0 && n < 36, n + " of " + found.size());
+        check(b + " is on offer, at sight", n >= 0 && n < 30, n + " of " + found.size());
         aim(s.getGuiLeft() + FIRST + n % 6 * 19 + 8, s.getGuiTop() + OFFER + n / 6 * 19 + 8);
         rest(8);
     }

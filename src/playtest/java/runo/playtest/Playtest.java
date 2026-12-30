@@ -215,6 +215,9 @@ public final class Playtest {
                 var sizes = Class.forName("runo.client.Gesture").getDeclaredField("SIZE");
                 sizes.setAccessible(true);
                 ((Map<?, ?>) sizes.get(null)).clear();
+                var hollow = Class.forName("runo.client.Gesture").getDeclaredField("HOLLOW");
+                hollow.setAccessible(true);
+                ((java.util.Set<?>) hollow.get(null)).clear();
                 var leaf = Class.forName("runo.client.BookScreen").getDeclaredField("last");
                 leaf.setAccessible(true);
                 leaf.set(null, null);
@@ -356,6 +359,8 @@ public final class Playtest {
         m.put("family", FamilyScene::run);
         m.put("family_mods", FamilyScene::mods);
         m.put("family_words", FamilyScene::words);
+        m.put("leave", LeaveScene::run);
+        m.put("leave_words", LeaveScene::words);
         m.put("pace", PaceScene::run);
         m.put("haste", HasteScene::run);
         m.put("queue", QueueScene::run);
@@ -397,6 +402,9 @@ public final class Playtest {
         m.put("bands", BandScene::run);
         m.put("terrace", TerraceScene::run);
         m.put("heaps", HeapScene::run);
+        m.put("hollow", HollowScene::run);
+        m.put("hollow_more", HollowScene::others);
+        m.put("hollow_words", HollowScene::words);
         m.put("row", RowScene::run);
         m.put("grove", GroveScene::run);
         m.put("steps", StepScene::run);
@@ -443,10 +451,14 @@ public final class Playtest {
         m.put("lean", LessonScene::grimoire);
         m.put("words", LessonScene::words);
         m.put("help", HelpScene::run);
+        m.put("keys", KeysScene::run);
+        m.put("keys_words", KeysScene::words);
         m.put("fields_a", LessonScene::fieldsA);
         m.put("fields_b", LessonScene::fieldsB);
         m.put("sounds", SoundScene::run);
         m.put("music", SoundScene::music);
+        m.put("volume", SoundScene::volume);
+        m.put("volume_words", SoundScene::volumeWords);
         m.put("concert", SoundScene::concert);
         m.put("nest", NestScene::run);
         m.put("plume", WingScene::run);

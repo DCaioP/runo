@@ -97,7 +97,7 @@ public final class GuideScreen extends Screen {
     public void render(@NotNull GuiGraphics g, int mx, int my, float partial) {
         renderBackground(g);
         Paper.mark(g, this, left, top, 0, !languages, ICON, Component.translatable("runo.screen.tab.guide"), mx, my);
-        Paper.mark(g, this, left, top, 1, languages, null, Component.translatable("runo.screen.tab.language"), mx, my);
+        Paper.mark(g, this, left, top, 1, languages, null, Component.translatable("runo.screen.tab.settings"), mx, my);
         Paper.book(g, left, top, false);
         if (leaving != null) leaving.loose(g, this, left, top, languages ? 1 : -1);
         leaving = null;
@@ -144,7 +144,7 @@ public final class GuideScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double by) {
-        if (reading().scroll((int) Math.signum(by))) return true;
+        if (reading().scroll(left, top, mx, my, (int) Math.signum(by))) return true;
         return turned(reading().turn(by > 0 ? -1 : 1));
     }
 

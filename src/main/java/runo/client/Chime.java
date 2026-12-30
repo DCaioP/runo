@@ -3,8 +3,12 @@ package runo.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.resources.sounds.TickableSoundInstance;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -65,8 +69,8 @@ final class Chime {
     @Nullable private static Vec3 waiting;
     @Nullable private static Page lesson;
     private static boolean lessonCuts;
-    /** The hand that goes on: since when, when it was last heard, and the tune it hums. */
-    private static long began, brushed;
+    /** The hand that goes on: when it was last heard, and the tune it hums. */
+    private static long brushed;
     private static int tune, step, silence, at = 3, singer = 1, builder;
     /** A note to be played after the sound that brought it. */
     @Nullable private static Runnable after;
@@ -94,6 +98,12 @@ final class Chime {
     /** One note of the harp, to be heard only here. */
     static void note(int note, float volume) {
         Paper.play(NOTE, pitch(note), volume);
+    }
+
+    /** How loud the music is going to be, by one of those that play in it. */
+    static void sample(int note) {
+        var s = SimpleSoundInstance.forUI(here("grimoire.tone_bow_wide"), pitch(note), 1);
+        if (s.resolve(Minecraft.getInstance().getSoundManager()) != null) Minecraft.getInstance().getSoundManager().play(new Voice("grimoire.tone_bow_wide", s, 1, pitch(note), true).at(Loud.music()));
     }
 
     /** A stroke in a lesson, with the voice of its rune. */
@@ -134,6 +144,7 @@ final class Chime {
         // One that the game did not play, as with the volume at zero, is tried again.
         HUMS.values().removeIf(h -> !Minecraft.getInstance().getSoundManager().isActive(h));
         Music.tick();
+        Loud.tick();
     }
 
     /** At each frame: blocks sing at the beat, or at once when there is no music. */
@@ -146,6 +157,7 @@ final class Chime {
 
     static void clear() {
         HUMS.clear();
+        Loud.clear();
         Music.clear();
         waiting = null;
         refused = 0;
@@ -251,7 +263,7 @@ final class Chime {
             case "grimoire.draw" -> {
                 boolean drawn = pitch > 0.85f && pitch < 1.2f; // not when a stroke is undone or a block is picked
                 if (volume < 0.3f && s.getPitch() < 1.2f) return mine ? goesOn(s, !drawn) : Math.random() < 0.3 ? s : null;
-                if (mine) began = brushed = ClientBook.ticks;
+                if (mine) brushed = ClientBook.ticks;
                 pitch = pitch(climb(pitch, mine));
                 if (mine && drawn && SPOKEN.contains(rune())) return new Voice(another(name + "_" + voice(rune()), STROKES), s, volume, pitch, true);
             }
@@ -286,6 +298,16 @@ final class Chime {
         }
         if (!WIDE.contains(name)) return s;
         return new Voice(name + (mine ? "_wide" : ""), s, volume, pitch, mine);
+    }
+
+    /** The same as loud as was chosen in the book, and lower the more often it came lately. What goes on for long looks after itself. */
+    @Nullable
+    static SoundInstance soft(@Nullable SoundInstance s) {
+        if (s == null || s instanceof TickableSoundInstance || s instanceof Voice v && v.set) return s;
+        if (!(s instanceof Voice) && s.resolve(Minecraft.getInstance().getSoundManager()) == null) return s;
+        String name = s.getLocation().getPath();
+        var v = s instanceof Voice of ? of : new Voice(name, s, s.getVolume(), s.getPitch(), s.isRelative());
+        return v.at(Loud.sounds() * Loud.worn(name));
     }
 
     /** Which rune the hand has now: the one of the lesson, if it is a lesson that draws. */
@@ -331,23 +353,22 @@ final class Chime {
 
     /**
      * The button stays down, and it draws several times a second. What is heard is what the hand touches, short and never quite the same, with a tune over it
-     * that comes and goes, each time by another instrument. The longer it takes, the lower it all is.
+     * that comes and goes, each time by another instrument.
+     * The longer it takes, the lower it all is ({@link Loud}), and the longer the tune is silent.
      */
     @Nullable
     private static SoundInstance goesOn(SoundInstance s, boolean rub) {
         long now = ClientBook.ticks;
         if (now - brushed < 5 + (int) (Math.random() * 4)) return null;
-        if (now - brushed > REST) began = now;
         brushed = drew = now;
-        float tired = 1 - 0.5f * Mth.clamp((now - began - 60) / 200f, 0, 1);
         int note = hum();
         if (note >= 0) {
             var who = here(SINGERS[singer] + "_wide");
-            after = () -> Paper.play(who, pitch(note), 0.42f * tired);
+            after = () -> Paper.play(who, pitch(note), 0.42f);
         }
         var p = rune();
         var of = rub || p == null || !HELD.contains(p) ? "rub" : voice(p);
-        return new Voice(another("grimoire.brush_" + of, BRUSHES), s, (0.5f + 0.15f * (float) Math.random()) * tired, 0.88f + 0.26f * (float) Math.random(), true);
+        return new Voice(another("grimoire.brush_" + of, BRUSHES), s, 0.5f + 0.15f * (float) Math.random(), 0.88f + 0.26f * (float) Math.random(), true);
     }
 
     /** The next note of the tune, or -1 while it is silent. */
@@ -360,7 +381,7 @@ final class Chime {
             step = 0;
             tune = (tune + 1 + (int) (Math.random() * (WAYS.length - 1))) % WAYS.length;
             singer = 1 + (singer + (int) (Math.random() * (SINGERS.length - 2))) % (SINGERS.length - 1);
-            silence = 2 + (int) (Math.random() * 5);
+            silence = 2 + (int) (Math.random() * 5 + 10 * (1 - Loud.wear("grimoire.brush")));
             return -1;
         }
         int to = at + WAYS[tune][step++];
@@ -384,6 +405,10 @@ final class Chime {
 
     /** A sound of the server, with another name and another note. What is one's own is around the head; the rest stays where it is. */
     private static final class Voice extends AbstractSoundInstance {
+        /** How far it goes, as times what the file says: the game goes by how loud a sound is, and one made lower would not be heard from as far any more. */
+        private float far = 1;
+        private boolean set;
+
         Voice(String name, SoundInstance s, float volume, float pitch, boolean mine) {
             super(Runo.id(name), s.getSource(), RandomSource.create());
             this.volume = volume;
@@ -395,6 +420,22 @@ final class Chime {
             y = s.getY();
             z = s.getZ();
         }
+
+        /** Lower than it was, but from as far as before. */
+        Voice at(float part) {
+            far = Math.max(1, volume);
+            volume = Math.min(1, volume) * part;
+            set = true;
+            return this;
+        }
+
+        @Override
+        public WeighedSoundEvents resolve(SoundManager all) {
+            var of = super.resolve(all);
+            if (far > 1 && of != null && sound != SoundManager.EMPTY_SOUND) sound = new Sound(sound.getLocation().toString(), sound.getVolume(), sound.getPitch(), sound.getWeight(), Sound.Type.FILE, sound.shouldStream(),
+                    sound.shouldPreload(), Math.round(sound.getAttenuationDistance() * far));
+            return of;
+        }
     }
 
     private static final class Air extends AbstractTickableSoundInstance {
@@ -403,6 +444,11 @@ final class Chime {
             looping = relative = true;
             attenuation = Attenuation.NONE;
             volume = 0.01f;
+        }
+
+        @Override
+        public float getVolume() {
+            return super.getVolume() * Loud.sounds();
         }
 
         @Override
@@ -430,6 +476,11 @@ final class Chime {
             x = m.getBlockPos().getX() + 0.5;
             y = m.getBlockPos().getY() + 1.5;
             z = m.getBlockPos().getZ() + 0.5;
+        }
+
+        @Override
+        public float getVolume() {
+            return super.getVolume() * Loud.sounds();
         }
 
         @Override

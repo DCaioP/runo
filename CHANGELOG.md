@@ -4,6 +4,16 @@
 
 The file has to be changed on the server and on every client at the same time.
 
+- What each button does, beside the view, can be read at a glance. There is one line for each thing, and none of them goes on to a second one, in any of the ten languages. The gesture is a picture: a mouse with the button that
+  counts lit, or the cap of the key, with a sign for holding, dragging, pulling, pushing and turning, and a small mark where it matters what it is done on (a point, the line, its last point, beside them, what is drawn). The words
+  after it all begin in the same place. What every rune has in common (modes, undo, close) is one small line at the foot. Redo is no longer listed there: the guide has it.
+- The button that is pressed goes down and lights up in the line of what it is doing, the wheel turns there as it is turned, and a new line slides in when there is something new that can be done. With `effects` at 0 nothing slides.
+- Only what can be done at that moment is there: no way to move an area before there is one, none to place a copy before it is taken. Some that nobody was told of are there now: the wheel while a hill is pulled up, the depth of
+  a river, the space between the buildings of a row, and rivers, lines and walls from point to point.
+- The same pictures are under the crosshair, beside the bar, on the keys of the bill, and in the scenes of the guide. The key is always the one of the settings, and a button of the mouse that was put on a key shows that key.
+- The sounds and the music are softer, and how loud they are is chosen in the book: on the leaf of the language there are ten bars for each of the two. Click one or turn the wheel over them, and it is heard at once; the
+  last bar goes out for silence. All ten are as loud as it was before. They are `soundVolume` and `musicVolume` in the client config.
+- A sound that comes again and again steps back a little each time, and is itself again after half a minute without it. The tune over the brush is silent for longer the more it was heard.
 - The keys of the open book work while the key to sneak or the key to sprint is held. With Ctrl or Shift down, whichever they are on, the game let most of them go by: the mode key with the sneak key opened the molds of the
   Trail, or the blocks of the Moss, only when it went down a hair before the other one, and whoever flew fast had no fan and no list of blocks. Now it opens as the key goes down, in any order of the two fingers, on foot or
   flying, with a line in the hand, and right after another screen.
@@ -36,6 +46,11 @@ The file has to be changed on the server and on every client at the same time.
   and its corner, in one step of undo. A strip on the leaf shows those pieces and how many there are, and with the pointer over a block on offer each of them is already what it would become, before any click.
   What the new material has not got becomes the nearest thing (a fence of wood is a wall of stone, and back) or stays as it is, and the strip says so. One click on the strip, and only that one block changes, as before.
   Which blocks belong together is found out from recipes, names and tags, so it also holds for those of other mods.
+- A block of what is drawn can be left out. On the leaf where it is changed for another, the first on the list is Leave it out: one click, and it is neither put nor asked for, and the place stays as the land has it, so
+  that no hole is opened. It holds for the drawing and for the works of the queue: one that stood still for want of that block goes on by itself without it. Only the block that was clicked goes, and its family stays.
+  What would have nothing to hold it without that block, such as a lantern that hung from it, a carpet, a door or sand, goes too, and the leaf says how many before the click; what still has the land under it stays.
+  What is out is told on the other leaf, by name and number, and one click there lets it in again. Undo takes it back in one step, and a line that is moved afterwards is still without it.
+- Sand and gravel that would have nothing under them once they are put are no longer let fall: they are not put and not charged, and the book says so at the end, as it does with anything else that has nothing to stand on.
 - Fences, walls and panes that change hold on to each other as they will once they are built, and a gate between walls hangs lower.
 - A Trail over the ground no longer fills a lake with earth. Where the water is too deep to stand in, from two blocks on, that stretch is a bridge by itself: a floor one block over the water, on piers. Shallow
   water is still a ford. It is the same for the molds, which get piers if they have none, and for half steps; and what would fall, as gravel does, gets something under it in a mold, and is left out of the plain floor.
@@ -51,6 +66,12 @@ The file has to be changed on the server and on every client at the same time.
 - Stairs, slabs, walls and fences that are painted stay stairs, slabs, walls and fences, turned as they were. Where the new material has no such piece, they are left as they are, and it says so.
 - The left button no longer puts a block into the mix by mistake. With the Moss, the Seed, the Compass and the Trail it picked whatever was pointed at when it missed the paint by one block, and also when it was clicked again where it had just
   taken the paint back: that is how the stairs of a roof got into the mix. Now, with paint in reach of the eraser, it only takes back, and on a roof that hangs over the paint it does nothing. Under the aim it says beforehand what it is about to do, and undo right after a pick gives the mix back as it was.
+- Hollow inside. Whatever the Mountain and the Sprout raise, and what the Plain fills, can be made with nothing in it: hold the mode key, and it is at the end of the list, for each of those runes by itself. Only a skin two
+  blocks thick is put, closed on every side, also where the land falls away under it, at a corner, at the edge of the brush and inside the area of the Stake; what lay there before stays as it is and is never dug. While the
+  button is held the pointer says how many blocks that saves, the bill does too, and light runs along the inside for a moment when it is turned on, and while something is being raised. A hill of the largest brushes costs a
+  third or less of what it did. Sand and what else falls gets a layer of something firm under it (sandstone, for sand), so a dune stands. What is drawn over it later, or cut into before it is built, is closed again. Once it is
+  built it is a cave like any other, dark and with room for monsters. A cover's limit counts the blocks that are put, up to four times as many places in all.
+- A mountain raised over a tree has no more holes where its leaves were.
 - Whoever the Telurite Plume holds up breaks blocks by hand as fast as on the ground, with what is in the hand or with the tools of the book. The game makes it five times slower in the air, and still does for any other flight.
 - A door put into a wall no longer wipes out the block over its foot: it is broken first, comes back to the stock like any other, and stands there again after an undo. And a door, a bed or a tall plant is one block in the
   bill, with the energy of one, as it always was in the work.

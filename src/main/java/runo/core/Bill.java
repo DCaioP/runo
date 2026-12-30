@@ -56,7 +56,7 @@ public final class Bill {
                 b.energy += Config.MOVE.get();
                 continue;
             }
-            if (draft.sources.contains(p)) continue;
+            if (want == BlockMap.HOLLOW || draft.sources.contains(p)) continue;
             at.set(p);
             var there = view.real(at.getX(), at.getY(), at.getZ());
             if (there == want) continue;

@@ -211,7 +211,7 @@ final class QueueScene {
         press(LINE, 62);
         rest(8);
         shot("queue-5-choose");
-        press(24, 75);
+        press(24, SlipScene.place(field(MC.screen, "choosing"), "top") + 8);
         rest(10);
         shot("queue-5-chosen");
         int planks = server(() -> (int) third.todo.map.cells.values().stream().filter(s -> !s.isAir() && !s.is(net.minecraft.world.level.block.Blocks.DIRT) && !s.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) && !s.is(net.minecraft.world.level.block.Blocks.STONE)).count());

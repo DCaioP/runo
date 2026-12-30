@@ -934,14 +934,20 @@ final class Lines {
         Light.number(at, String.valueOf(n), (float) Math.max(0.22, far * 0.015), Light.fade(Light.PALE, (float) Math.min(1, (90 - far) / 20) * shown));
     }
 
-    /** What to do with what is under the pointer, or null. */
-    @Nullable
-    static Component does() {
-        if (grabbed < 0 && !rests() && waits() && lit == null && !Gesture.dragging()) return Component.translatable("runo.hud.sheet.other");
-        if (grabbed >= 0 || lit == null || rests()) return null;
-        if (lit.between()) return mix() == 0 ? Component.translatable("runo.hud.point.new") : Component.translatable("runo.hud.point.new").append("   ").append(Component.translatable("runo.hud.fade.wheel"));
-        if (Gesture.closes()) return Component.translatable(sheet() && split == 0 ? "runo.hud.sheet.next" : "runo.hud.trail.end");
-        if (inHand() && lit.point == 0 && first() > 2 && fresh < 0) return Component.translatable(loop ? "runo.hud.point.open" : "runo.hud.point.loop");
-        return fresh >= 0 ? null : Component.translatable(ClientBook.page() == Page.RIVER ? "runo.hud.point.river" : "runo.hud.point");
+    /** What can be done with what is under the pointer. */
+    static List<Hints.Row> does() {
+        if (grabbed >= 0 || lit == null || rests()) return List.of();
+        if (lit.between()) {
+            var more = new Hints.Row("one_here", Cue.use(Cue.How.CLICK).on(Cue.Where.LINE));
+            return mix() == 0 ? List.of(more) : List.of(more, new Hints.Row("blend", Cue.wheel().on(Cue.Where.LINE)));
+        }
+        if (Gesture.closes()) return List.of(new Hints.Row(sheet() && split == 0 ? "other_line" : "done", Cue.use(Cue.How.CLICK).on(Cue.Where.LAST)));
+        if (inHand() && lit.point == 0 && first() > 2 && fresh < 0) return List.of(new Hints.Row(loop ? "open" : "loop", Cue.use(Cue.How.CLICK).on(Cue.Where.FIRST)));
+        return fresh >= 0 ? List.of() : List.of(new Hints.Row("move", Cue.use(Cue.How.HOLD).on(Cue.Where.POINT)), new Hints.Row(ClientBook.page() == Page.RIVER ? "depth" : "height", Cue.wheel().on(Cue.Where.POINT)));
+    }
+
+    /** Whether the first line of a surface is done and nothing was said of the other yet. */
+    static boolean turnsOver() {
+        return grabbed < 0 && !rests() && waits() && lit == null && !Gesture.dragging();
     }
 }

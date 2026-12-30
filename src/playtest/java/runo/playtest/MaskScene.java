@@ -506,6 +506,8 @@ final class MaskScene {
         rest(6);
         put(4, -5, Blocks.OAK_STAIRS);
         check("beside the paint it says that it takes back", said().equals("RUB"), said());
+        KeysScene.anew();
+        check("with something drawn the key of the blocks is for that, and the panel says it only once", !KeysScene.rows(false).contains("pairs") && KeysScene.rows(false).contains("rub"), KeysScene.rows(false));
         clean();
         shot("mask-11-rub");
         click(HIT);
@@ -524,6 +526,8 @@ final class MaskScene {
         check("one step back takes out only that", mix().equals(List.of(Blocks.MOSS_BLOCK)) && drawn() == n, mix() + ", " + drawn() + " of " + n);
         tap(code("key.runo.clear"));
         rest(4);
+        KeysScene.anew();
+        check("with nothing drawn it opens what turns into what", KeysScene.rows(false).contains("pairs"), KeysScene.rows(false));
     }
 
     /** The same hand around a house of every other kind of village. */

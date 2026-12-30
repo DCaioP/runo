@@ -62,6 +62,7 @@ public final class Net {
         client(ToClient.Lines.class, ToClient.Lines::read);
         server(ToServer.Pair.class, ToServer.Pair::read, ToServer.Pair::handle);
         client(ToClient.Paired.class, ToClient.Paired::read);
+        server(ToServer.Leave.class, ToServer.Leave::read, ToServer.Leave::handle);
     }
 
     private static <T extends Packet> void server(Class<T> type, Function<FriendlyByteBuf, T> read, BiConsumer<T, ServerPlayer> handle) {

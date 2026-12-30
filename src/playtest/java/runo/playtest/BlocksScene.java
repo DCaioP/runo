@@ -24,7 +24,7 @@ import static runo.playtest.Playtest.*;
 /** A block is missing: the corner says which, a key opens the list, and one click puts another in its place. Before the work, and in the middle of it. */
 final class BlocksScene {
     /** Where the first of the blocks on offer is on the leaf, and a line of the bill. */
-    private static final int FIRST = 14 + 2 + 8, OFFER = 67 + 8, LINE = 157 + 40;
+    private static final int FIRST = 14 + 2 + 8, OFFER = 67 + 20 + 8, LINE = 157 + 40;
 
     private BlocksScene() {}
 

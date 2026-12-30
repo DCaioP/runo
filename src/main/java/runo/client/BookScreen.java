@@ -42,7 +42,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
     private static final int LEFT = Reading.LEFT, RIGHT = Reading.RIGHT, WIDE = Reading.WIDE, TALL = Paper.TALL;
 
     private enum Tab {
-        PAGES("pages"), DRAFTS("draft"), PLANS("plans"), GUIDE("guide"), DIARY("diary"), LANGUAGE("language");
+        PAGES("pages"), DRAFTS("draft"), PLANS("plans"), GUIDE("guide"), DIARY("diary"), LANGUAGE("settings");
 
         final String key;
 
@@ -663,7 +663,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 var b = d.map.bounds();
                 boolean here = ClientBook.bills != null && ClientBook.bills.slot() == i;
                 where = !d.here() ? tr("screen.draft.elsewhere") : here ? tr("screen.draft.here") : tr("screen.draft.away", (int) runo.core.Draft.distance(b, mc.player.blockPosition()));
-                text(g, tr("screen.plans.size", b.getXSpan(), b.getZSpan(), b.getYSpan(), Hud.number(d.map.size())), LEFT, y + 11, FAINT);
+                text(g, tr("screen.plans.size", b.getXSpan(), b.getZSpan(), b.getYSpan(), Hud.number(d.map.built())), LEFT, y + 11, FAINT);
                 word(LEFT, y + 22, tr("screen.erase"), () -> true, () -> ClientBook.act(Action.FORGET, slot));
             }
             text(g, where, LEFT + WIDE - font.width(where), y, d.map.isEmpty() ? FAINT : LEAF);
@@ -703,7 +703,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         var power = ClientBook.bills;
         var b = Agenda.sheet();
         if (b == null) {
-            wrapped(g, tr("screen.draft.none"), RIGHT, 30, WIDE, FAINT);
+            var why = Without.why();
+            wrapped(g, why == null ? tr("screen.draft.none") : why, RIGHT, 30, WIDE, why == null ? FAINT : RUST);
             return;
         }
         var cuts = tr("bill.cuts", Hud.number(b.cuts()));
@@ -746,7 +747,8 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         }
         rows = 0; // as many as end before the paper does, or the ways of the trail begin, once the last one is the last of all
         var asks = b.asks();
-        int end = TALL - 14 - (Shelf.there() ? Shelf.HIGH : 0);
+        int end = TALL - 14 - (Shelf.there() ? Shelf.HIGH : 0) - Without.tall(b.out());
+        Without.out(this, g, b.out(), leftPos + RIGHT, topPos + end + 3, mx, my);
         for (int i = asks.size() - 1, left = end - top; i >= 0 && (left -= tall(asks.get(i))) >= 0; i--) rows++;
         scroll = Mth.clamp(scroll, 0, asks.size() - rows);
         int ry = top, i = scroll;
@@ -925,6 +927,11 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
                 stood = null; // whoever is busy with the queue is not sent away
                 return true;
             }
+            var told = Agenda.sheet();
+            if (told != null && !told.undo() && !told.out().isEmpty() && Without.click(told.out(), leftPos + RIGHT, topPos + TALL - 11 - (Shelf.there() ? Shelf.HIGH : 0) - Without.tall(told.out()), mx, my)) {
+                click();
+                return true;
+            }
             for (var s : bill) {
                 var whose = hovering(RIGHT, s.y, WIDE, s.h, mx, my) ? Agenda.whose(s.item) : null;
                 var c = hovering(RIGHT, s.y, WIDE, s.h, mx, my) ? Choosing.of(s.item, whose) : null;
@@ -984,7 +991,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double by) {
-        if (readings.containsKey(tab) && readings.get(tab).scroll((int) Math.signum(by))) return true;
+        if (readings.containsKey(tab) && readings.get(tab).scroll(leftPos, topPos, mx, my, (int) Math.signum(by))) return true;
         if (readings.containsKey(tab)) turned(readings.get(tab).turn(by > 0 ? -1 : 1));
         else if (tab == Tab.DRAFTS && Shelf.there() && shelf.scroll(this, mx, my, (int) Math.signum(by))) return true;
         else if (tab == Tab.DRAFTS && pairs() && pairing.scroll(this, mx, my, (int) Math.signum(by))) return true;
