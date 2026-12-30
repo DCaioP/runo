@@ -890,14 +890,19 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     public List<double[]> middle(View v) {
         var points = new ArrayList<double[]>();
         for (var p : path.size() > 1 ? path : List.of(a, b)) points.add(new double[]{p.getX(), p.getZ()});
-        var line = Curve.through(points);
+        var line = Curve.walked(points);
         if (span(mode) != GROUND) { // only its ends rest on something: from one to the other it goes straight, or in an arch
             var out = new ArrayList<double[]>();
-            double all = Curve.length(line), gone = 0, arch = span(mode) == BRIDGE ? Math.min(amount, bend(all, b.getY() - a.getY())) * (alt ? -4 : 4) : 0;
+            double all = Curve.length(line), gone = 0, arch = span(mode) == BRIDGE ? Math.min(amount, bend(all, b.getY() - a.getY())) * (alt ? -1 : 1) : 0;
+            if (arch != 0) for (int pass = 0; pass < 3; pass++) { // its crest is as high as a whole block, or it would have a lonely one on top
+                double crest = arch(0, arch);
+                for (double u = 0; u <= 1; u += 0.01) crest = alt ? Math.min(crest, arch(u, arch)) : Math.max(crest, arch(u, arch));
+                arch += Math.round(crest) - crest;
+            }
             for (int i = 0; i < line.size(); i++) {
                 if (i > 0) gone += Curve.far(line.get(i - 1), line.get(i));
-                double u = all == 0 ? 0 : gone / all;
-                out.add(new double[]{line.get(i)[0], Mth.lerp(u, a.getY(), b.getY()) + arch * u * (1 - u), line.get(i)[1]});
+                double h = arch == 0 && span(mode) == BRIDGE ? Curve.floor(a.getY(), b.getY(), gone, all) : arch(all == 0 ? 0 : gone / all, arch);
+                out.add(new double[]{line.get(i)[0], h, line.get(i)[1]});
             }
             return out;
         }
@@ -913,6 +918,11 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         var out = new ArrayList<double[]>();
         for (int i = 0; i < land.length; i++) out.add(new double[]{line.get(i)[0], high[i], line.get(i)[1]});
         return out;
+    }
+
+    /** The height of an arch from one end to the other, so far along it from 0 to 1, that is so much higher in its middle than a straight one. */
+    private double arch(double u, double by) {
+        return Mth.lerp(u, a.getY(), b.getY()) + 4 * by * u * (1 - u);
     }
 
     /** A way over the ground: level from side to side, never too steep to walk, with banks that come to meet it. */
@@ -932,58 +942,103 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             cast(v, out, p, new Cast(mold, radius, mid, pad, p.x0, p.z0, p.w, p.d));
             return;
         }
-        var near = new double[p.now.length];
-        var high = new double[near.length];
-        var at = new double[near.length]; // how far along it, from 0 to 1
-        java.util.Arrays.fill(near, Double.MAX_VALUE);
-        for (int k = 0; k < mid.size(); k++) {
-            var m = mid.get(k);
-            for (int x = (int) Math.floor(m[0]) - pad; x <= m[0] + pad; x++)
-                for (int z = (int) Math.floor(m[2]) - pad; z <= m[2] + pad; z++) {
-                    int i = (z - p.z0) * p.w + x - p.x0;
-                    double d = (x - m[0]) * (x - m[0]) + (z - m[2]) * (z - m[2]);
-                    if (d < near[i]) {
-                        near[i] = d;
-                        high[i] = m[1];
-                        at[i] = k / (mid.size() - 1.0);
-                    }
-                }
-        }
-        double edge = radius + 0.5;
+        var l = new Lane(mid, pad, p.x0, p.z0, p.w, p.d);
         if (span(mode) == BRIDGE) {
-            bridge(v, out, p, mid, near, high, at);
+            bridge(v, out, p, mid, l);
             return;
         }
         if (mode == TUNNEL) {
-            var top = new int[near.length];
-            for (int i = 0; i < near.length; i++) top[i] = vault(Math.sqrt(near[i]), radius);
-            tunnel(v, out, p, high, top, stuff(v), !palette.isEmpty());
+            var top = new int[l.far.length];
+            for (int i = 0; i < top.length; i++) top[i] = vault(l.far[i], radius);
+            tunnel(v, out, p, l.high, top, stuff(v), !palette.isEmpty());
             return;
         }
         var steps = mode == STEPPED_GROUND ? stepped(v) : null;
-        var on = new boolean[near.length];
-        for (int i = 0; i < near.length; i++) {
-            if (p.old[i] == Terrain.NONE || near[i] == Double.MAX_VALUE) continue;
-            double off = Math.sqrt(near[i]) - edge, h = steps != null ? Math.floor(high[i] + 0.25) : Math.round(high[i]);
-            on[i] = off <= 0;
-            if (off > BANK) continue;
-            p.now[i] = off <= 0 ? h : Mth.clamp(p.old[i], h - Math.ceil(off), h + Math.ceil(off));
+        boolean earth = steps == null && palette.isEmpty();
+        var off = new double[l.far.length];
+        for (int i = 0; i < off.length; i++) off[i] = l.far[i] - (earth ? worn(p.x(i), p.z(i)) : edge());
+        var on = tidy(off, p.w);
+        for (int i = 0; i < off.length; i++) {
+            if (p.old[i] == Terrain.NONE || l.far[i] == Double.MAX_VALUE) {
+                on[i] = false;
+                continue;
+            }
+            double h = steps != null ? Math.floor(l.high[i] + 0.25) : Math.round(l.high[i]);
+            if (off[i] > BANK) continue;
+            int beside = on[i] ? 0 : Math.max(1, Mth.ceil(off[i]));
+            p.now[i] = Mth.clamp(p.old[i], h - beside, h + beside);
             p.in[i] = true;
         }
         if (steps != null) {
-            tread(v, out, p, high, on, steps);
+            tread(v, out, p, l.high, on, steps);
             return;
         }
         settle(v, out, p, false);
-        for (int i = 0; i < near.length; i++) {
-            double off = Math.sqrt(near[i]) - edge;
-            if (!p.in[i] || off > 0) continue;
+        for (int i = 0; i < off.length; i++) {
+            if (!on[i]) continue;
             int x = p.x(i), z = p.z(i), y = (int) p.now[i];
-            // Nobody walks quite along the edge of a path of earth: here and there the grass is still on it.
-            boolean worn = !palette.isEmpty() || radius == 0 || off < -1 || HeightMath.noise(x * 0.9, z * 0.9, 311) > 0.38;
             if (y == p.old[i]) Terrain.clearGrowth(v, out, x, y, z);
-            if (worn) out.put(x, y, z, palette.isEmpty() ? Blocks.DIRT_PATH.defaultBlockState() : mixed(palette, x, y, z), false);
+            out.put(x, y, z, earth ? Blocks.DIRT_PATH.defaultBlockState() : mixed(palette, x, y, z), false);
         }
+    }
+
+    /** What a line goes over: how far each column is from its middle, how high the line is there, and how far along it that is. */
+    private static final class Lane {
+        final double[] far, high, gone;
+        /** From one end to the other; and whether a column is beyond one of them. */
+        final double all;
+        final boolean[] past;
+
+        Lane(List<double[]> mid, int pad, int x0, int z0, int w, int d) {
+            far = new double[w * d];
+            high = new double[far.length];
+            gone = new double[far.length];
+            past = new boolean[far.length];
+            java.util.Arrays.fill(far, Double.MAX_VALUE);
+            double run = 0;
+            int last = mid.size() - 2;
+            for (int k = 0; k <= last; k++) {
+                double[] a = mid.get(k), b = mid.get(k + 1);
+                double dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz); // none at all when somebody still aims at the post they set
+                for (int x = Math.max(x0, Mth.floor(Math.min(a[0], b[0])) - pad); x <= Math.min(x0 + w - 1, Mth.ceil(Math.max(a[0], b[0])) + pad); x++)
+                    for (int z = Math.max(z0, Mth.floor(Math.min(a[2], b[2])) - pad); z <= Math.min(z0 + d - 1, Mth.ceil(Math.max(a[2], b[2])) + pad); z++) {
+                        double t = l < 1e-9 ? 0 : ((x - a[0]) * dx + (z - a[2]) * dz) / (l * l), in = Mth.clamp(t, 0, 1), is = Math.hypot(x - a[0] - in * dx, z - a[2] - in * dz);
+                        int i = (z - z0) * w + x - x0;
+                        if (is >= far[i] - 1e-6) continue;
+                        far[i] = is;
+                        high[i] = Mth.lerp(in, a[1], b[1]);
+                        gone[i] = run + in * l;
+                        past[i] = k == 0 && t * l < -0.5 - 1e-6 || k == last && (t - 1) * l > 0.5 + 1e-6;
+                    }
+                run += l;
+            }
+            all = run;
+        }
+    }
+
+    /** How far from its middle a way goes that is laid with care. A little more than half a block: where it goes aslant its two edges then step aside one after the other, and not both at once. */
+    private double edge() {
+        return radius + 0.7;
+    }
+
+    /** The same of a way that was only trodden: now wider and now narrower, a few steps at a time. */
+    private double worn(int x, int z) {
+        return radius == 0 ? 0.7 : radius + Mth.clamp(0.6 + 1.9 * (HeightMath.noise(x * 0.19, z * 0.19, 311) - 0.5) + 0.5 * (HeightMath.noise(x * 0.47, z * 0.47, 733) - 0.5), -0.25, 1.6);
+    }
+
+    /** What is inside of an edge, without the single blocks that stick out of it and the single ones that are missing. */
+    private boolean[] tidy(double[] off, int w) {
+        var on = new boolean[off.length];
+        for (int i = 0; i < on.length; i++) on[i] = off[i] <= 0;
+        for (int pass = 0; pass < 2; pass++) {
+            var was = on.clone();
+            for (int i = w; i < on.length - w; i++) {
+                if (off[i] > 2) continue;
+                int n = (was[i - 1] ? 1 : 0) + (was[i + 1] ? 1 : 0) + (was[i - w] ? 1 : 0) + (was[i + w] ? 1 : 0);
+                on[i] = was[i] ? n > 1 || radius == 0 : n > 2;
+            }
+        }
+        return on;
     }
 
     /** Air over a floor for somebody to pass, and blocks between two piers. */
@@ -995,47 +1050,72 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
     }
 
     /** A floor from one end to the other. Straight it stands on piers, bent upwards it carries itself, and bent downwards it hangs. */
-    private void bridge(View v, BlockMap out, Patch p, List<double[]> mid, double[] near, double[] high, double[] at) {
+    private void bridge(View v, BlockMap out, Patch p, List<double[]> mid, Lane l) {
         var of = stuff(v);
-        double edge = radius + 0.5, all = 0;
-        for (int k = 1; k < mid.size(); k++) all += Math.hypot(mid.get(k)[0] - mid.get(k - 1)[0], mid.get(k)[2] - mid.get(k - 1)[2]);
-        int arch = Math.min(amount, bend(all, b.getY() - a.getY()));
+        int arch = Math.min(amount, bend(l.all, b.getY() - a.getY()));
         var steps = mode == STEPPED_BRIDGE ? stepped(v) : null;
-        var on = new boolean[near.length];
-        for (int i = 0; i < on.length; i++) on[i] = Math.sqrt(near[i]) <= edge;
-        var f = steps == null ? null : new Steps.Floor(high, on, p.w);
+        var off = new double[l.far.length];
+        for (int i = 0; i < off.length; i++) off[i] = l.past[i] ? BANK : l.far[i] - edge();
+        var on = tidy(off, p.w);
+        for (int i = 0; i < on.length; i++) on[i] &= !l.past[i] && v.loaded(p.x(i), p.z(i));
+        var f = steps == null ? null : new Steps.Floor(l.high, on, p.w);
         if (f != null) of = steps.stream().map(Steps::whole).toList();
-        for (int i = 0; i < near.length; i++) {
+        var floor = new int[off.length];
+        for (int i = 0; i < off.length; i++) if (on[i]) floor[i] = f == null ? (int) Math.round(l.high[i]) : f.at[i];
+        for (int i = 0; i < off.length; i++) if (on[i]) for (int y = floor[i] + 1; y <= floor[i] + ROOM; y++) Terrain.clear(v, out, p.x(i), y, p.z(i), false);
+        for (int i = 0; i < off.length; i++) {
             if (!on[i]) continue;
-            int x = p.x(i), z = p.z(i), h = f == null ? (int) Math.round(high[i]) : f.at[i];
-            for (int y = h + 1; y <= h + ROOM; y++) Terrain.clear(v, out, x, y, z, false);
-        }
-        for (int i = 0; i < near.length; i++) {
-            if (!on[i]) continue;
-            int h = f == null ? (int) Math.round(high[i]) : f.ground(i), under = alt ? 0 : (int) Math.round(0.7 * arch * (1 - 4 * at[i] * (1 - at[i]))); // an arch is thicker where it rests
-            if (f == null || h == f.at[i]) {
-                for (int y = h - under; y <= h; y++) lay(v, out, of, p.x(i), y, p.z(i));
-                continue;
-            }
-            int x = p.x(i), z = p.z(i);
+            double u = l.all < 1e-9 ? 0 : l.gone[i] / l.all;
+            int x = p.x(i), z = p.z(i), h = f == null ? floor[i] : f.ground(i), under = alt ? 0 : (int) Math.round(0.7 * arch * (1 - 4 * u * (1 - u))); // an arch is thicker where it rests
             for (int y = h - under; y < h; y++) lay(v, out, of, x, y, z);
-            if (h >= v.minY() && h < v.maxY() && v.loaded(x, z)) {
+            boolean half = f != null && h < floor[i];
+            if (half && h >= v.minY() && h < v.maxY()) {
                 if (!Terrain.isGround(v.get(x, h, z))) out.put(x, h, z, under > 0 || !f.half[i] ? mixed(of, x, h, z) : mixed(steps, x, h, z).hung(), false);
                 piece(out, steps, f, i, x, h + 1, z);
+            } else if (h >= v.minY() && h <= v.maxY()) { // on the land too, or it would begin with a hole here and a plank there
+                var there = v.get(x, h, z);
+                if (!Terrain.isGround(there) || there.is(Terrain.NATURAL)) out.put(x, h, z, mixed(of, x, h, z), false);
             }
+            rest(v, out, x, h - under - 1, z, mixed(of, x, h - under - 1, z));
         }
-        if (arch > 0) return;
-        int spans = (int) Math.round(all / SPAN);
-        for (int s = 1; s < spans; s++) {
-            int k = Mth.clamp((mid.size() - 1) * s / spans, 1, mid.size() - 2);
-            var m = mid.get(k);
-            double dx = mid.get(k + 1)[0] - mid.get(k - 1)[0], dz = mid.get(k + 1)[2] - mid.get(k - 1)[2], l = Math.max(1e-6, Math.hypot(dx, dz));
-            for (int side = radius == 0 ? 0 : -1; side <= (radius == 0 ? 0 : 1); side += 2) {
-                int x = (int) Math.round(m[0] - dz / l * radius * side), z = (int) Math.round(m[2] + dx / l * radius * side), top = (int) Math.round(m[1]) - 1, low = top;
-                if (!v.loaded(x, z)) continue;
-                while (low > top - 2 * FOOT && low >= v.minY() && !Terrain.isGround(v.get(x, low, z))) low--;
-                if (Terrain.isGround(v.get(x, low, z))) for (int y = low + 1; y <= top; y++) lay(v, out, of, x, y, z);
-            }
+        if (arch == 0) piers(v, out, mid, l.all, of);
+    }
+
+    /** Where a floor is only one block over dry land it lies on it: nobody builds a gap that a cat would not fit in. */
+    private static void rest(View v, BlockMap out, int x, int y, int z, BlockState s) {
+        if (y <= v.minY() || Terrain.isGround(v.get(x, y, z)) || !v.get(x, y, z).getFluidState().isEmpty() || !Terrain.isGround(v.get(x, y - 1, z)) || out.get(BlockPos.asLong(x, y, z)) != null) return;
+        out.put(x, y, z, s, false);
+    }
+
+    /** They stand only where there is nothing under the floor, as far from the banks as from each other. */
+    private void piers(View v, BlockMap out, List<double[]> mid, double all, List<BlockState> of) {
+        int n = mid.size();
+        var open = new boolean[n + 1];
+        for (int k = 0; k < n; k++) {
+            int x = (int) Math.round(mid.get(k)[0]), z = (int) Math.round(mid.get(k)[2]), low = (int) Math.round(mid.get(k)[1]) - 1;
+            open[k] = v.loaded(x, z) && !Terrain.isGround(v.get(x, low, z)) && !Terrain.isGround(v.get(x, low - 1, z));
+        }
+        double step = all / (n - 1);
+        for (int k = 0, from = -1; k <= n; k++) {
+            if (open[k] && from < 0) from = k;
+            if (open[k] || from < 0) continue;
+            int spans = Mth.ceil((k - from) * step / SPAN);
+            for (int s = 1; s < spans; s++) pier(v, out, mid, Mth.clamp(from + (int) Math.round((double) (k - 1 - from) * s / spans), 1, n - 2), of);
+            from = -1;
+        }
+    }
+
+    /** One on each side, and a beam from one to the other that the floor lies on. */
+    private void pier(View v, BlockMap out, List<double[]> mid, int k, List<BlockState> of) {
+        var m = mid.get(k);
+        double dx = mid.get(k + 1)[0] - mid.get(k - 1)[0], dz = mid.get(k + 1)[2] - mid.get(k - 1)[2], l = Math.max(1e-6, Math.hypot(dx, dz));
+        int top = (int) Math.floor(m[1] + 0.01) - 1;
+        for (double side = -radius; side <= radius; side += 0.5) lay(v, out, of, (int) Math.round(m[0] - dz / l * side), top, (int) Math.round(m[2] + dx / l * side));
+        for (int side = radius == 0 ? 0 : -1; side <= (radius == 0 ? 0 : 1); side += 2) {
+            int x = (int) Math.round(m[0] - dz / l * radius * side), z = (int) Math.round(m[2] + dx / l * radius * side), low = top;
+            if (!v.loaded(x, z)) continue;
+            while (low > top - 2 * FOOT && low >= v.minY() && !Terrain.isGround(v.get(x, low, z))) low--;
+            if (Terrain.isGround(v.get(x, low, z))) for (int y = low + 1; y <= top; y++) lay(v, out, of, x, y, z);
         }
     }
 
@@ -1068,10 +1148,28 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         var laid = new it.unimi.dsi.fastutil.longs.LongArrayList();
         for (int i = 0; i < n; i++) if (on[i]) clear(v, out, p.x(i), floor[i], p.z(i), Math.max(ROOM, mold.top(c.of(i))), span);
         for (int i = 0; i < n; i++) if (on[i]) lay(v, out, p, c, f, i, floor[i], span, laid);
+        for (int i = p.w; i < n - p.w; i++) if (on[i]) for (int o : new int[]{i - 1, i + 1, i - p.w, i + p.w}) if (on[o] && floor[o] == floor[i] + 1) climb(v, out, p, c, i, o, floor[i], laid);
         Joints.fit(v.level, q -> {
             var s = out.get(q.asLong());
             return s != null ? s : v.get(q);
         }, out, laid);
+    }
+
+    /** Where the way goes up by a block a rail would come apart: the lower side of it is as high as the other there. A fence gets one more on top, and a post is a block taller, with its lamp above. */
+    private void climb(View v, BlockMap out, Patch p, Cast c, int low, int high, int floor, it.unimi.dsi.fastutil.longs.LongArrayList laid) {
+        if (!c.rail(low) || !c.rail(high) || c.of(low) != c.of(high)) return;
+        int side = c.of(low), along = c.along[low], top = 0;
+        for (int up = 1; up <= Mold.UP; up++) if (mold.at(side, up, along) != null && Joints.holds(mold.at(side, up, along))) top = up; // the topmost piece of it is what the hand goes along
+        boolean post = top == 0;
+        for (int up = post ? Mold.UP : top; up >= (post ? 1 : top); up--) {
+            int y = floor + up + 1;
+            var s = mold.at(side, up, along);
+            long k = BlockPos.asLong(p.x(low), y, p.z(low));
+            if (s == null || y > v.maxY() || !post && out.get(k) != null && !out.get(k).isAir()) continue;
+            if (out.get(k) == null && !Terrain.isOpen(v.get(BlockPos.of(k)))) return;
+            out.put(k, s, false);
+            laid.add(k);
+        }
     }
 
     /** Room over a floor for whoever goes there, and for what stands on it. */
@@ -1100,7 +1198,12 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
             laid.add(BlockPos.asLong(x, y, z));
         }
         int low = mold.bottom(side, along);
-        if (span != BRIDGE || low > 0 || !mold.foot(side, along)) return;
+        if (span != BRIDGE || low > 0) return;
+        if (!mold.foot(side, along)) {
+            var under = mold.at(side, low, along).rotate(v.level, new BlockPos(x, floor + low, z), turn);
+            rest(v, out, x, floor + low - 1, z, under.isCollisionShapeFullBlock(v.level, new BlockPos(x, floor + low, z)) ? under : Blocks.DIRT.defaultBlockState());
+            return;
+        }
         var s = mold.at(side, low, along).rotate(v.level, new BlockPos(x, floor + low, z), turn);
         int top = floor + low - 1, y = top;
         while (y > top - 2 * FOOT && y >= v.minY() && !Terrain.isGround(v.get(x, y, z))) y--;
