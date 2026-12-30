@@ -22,7 +22,7 @@ final class LeakScene {
     }
 
     static void run() {
-        fresh(Page.PLUMB, Page.STAKE);
+        fresh(Page.PLUMB, Page.STAKE, Page.WELL);
         stand(-10, -14, 0.5, Land.height(0, 0) + 1, 0.5);
         page(Page.PLUMB);
         rest(60);
@@ -30,5 +30,23 @@ final class LeakScene {
         rest(240);
         long more = held() - before;
         check("the lights give their memory back", more < 250, more + " MB more");
+        // A wide cut that never stands still: what is shown of it is made again in every tick.
+        hover(0.5, Land.height(0, 0) + 14, -18, 0.5, Land.height(0, 0), 0.5);
+        page(Page.WELL);
+        down(sneak());
+        wheel(8);
+        up(sneak());
+        button(USE, true);
+        rest(2);
+        wheel(12);
+        rest(40);
+        before = held();
+        for (int i = 0; i < 60; i++) {
+            wheel(i % 2 == 0 ? 4 : -4);
+            rest(4);
+        }
+        more = held() - before;
+        button(USE, false);
+        check("a hole that is still being drawn gives it back too", more < 250, more + " MB more");
     }
 }

@@ -307,6 +307,9 @@ public final class Playtest {
         m.put("sprout", Playtest::sprout);
         m.put("stuck", Playtest::stuck);
         m.put("well", Playtest::well);
+        m.put("cut", CutScene::land);
+        m.put("cut_sea", CutScene::water);
+        m.put("cut_big", CutScene::big);
         m.put("moss", Playtest::moss);
         m.put("names", Playtest::names);
         m.put("sculpt", ShapeScene::sculpt);
