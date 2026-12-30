@@ -25,7 +25,7 @@ final class CompassScene {
     }
 
     /** With the key held and a number, as anybody would. */
-    private static void choose(Shape.Kind k) {
+    static void choose(Shape.Kind k) {
         down(code("key.runo.mode"));
         rest(9);
         tap(MC.options.keyHotbarSlots[k.ordinal()]);

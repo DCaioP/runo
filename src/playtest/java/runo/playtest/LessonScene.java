@@ -919,6 +919,50 @@ final class LessonScene {
         end();
     }
 
+    /** What a line can do once it is drawn. */
+    static void crafts() {
+        begin();
+        open("line");
+        rest(34);
+        shot("lesson-line-0");
+        rest(56);
+        shot("lesson-line-0-hint");
+        drag(USE, () -> over(4, 6), () -> over(4, 5), () -> over(4, 3), () -> over(3, 1), () -> rest(3), () -> shot("lesson-line-0-dragged"));
+        expect("a point of a line is dragged", 1);
+        rest(12);
+        shot("lesson-line-1");
+        for (int i = 0; i < 3; i++) wheel(1);
+        expect("and raised", 2);
+        rest(10);
+        shot("lesson-line-2");
+        rest(70);
+        shot("lesson-line-2-hint");
+        var l = lesson();
+        var p = game(() -> {
+            var line = (List<double[]>) field(l, "line");
+            var at = (int[]) field(l, "at");
+            var q = line.get((at[1] + at[2]) / 2);
+            return (Vector3f) call(l, "where", (float) q[0], 2 + (float) q[1], (float) q[2]);
+        });
+        to(p.x, p.y);
+        rest(4);
+        shot("lesson-line-2-between");
+        click(USE);
+        expect("a click between two points puts one more", 3);
+        rest(10);
+        shot("lesson-line-3");
+        over(8, 5);
+        click(USE);
+        finished("line");
+        tap(code("key.runo.undo"));
+        rest(4);
+        check("and one more can be taken back", game(() -> ((List<?>) field(l, "points")).size()) == 3, game(() -> ((List<?>) field(l, "points")).size()));
+        tap(code("key.runo.execute"));
+        rest(40);
+        shot("lesson-line-9-made");
+        end();
+    }
+
     /** From the runes to the tools: when the keys for it change, only here. */
     static void toTools() {
         tap(code("key.runo.tools"));

@@ -218,6 +218,9 @@ public final class Playtest {
                 var leaf = Class.forName("runo.client.BookScreen").getDeclaredField("last");
                 leaf.setAccessible(true);
                 leaf.set(null, null);
+                var way = Class.forName("runo.client.Lines").getDeclaredField("style");
+                way.setAccessible(true);
+                way.setInt(null, 0);
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e);
             }
@@ -350,6 +353,8 @@ public final class Playtest {
         m.put("compass", CompassScene::run);
         m.put("trail", TrailScene::run);
         m.put("span", TrailScene::spans);
+        m.put("lines", LinesScene::run);
+        m.put("lines_walls", LinesScene::others);
         m.put("mold", MoldScene::run);
         m.put("molds", PathScene::molds);
         m.put("paths", PathScene::ground);
@@ -403,6 +408,7 @@ public final class Playtest {
         m.put("lessons_b", LessonScene::lessonsB);
         m.put("arts_a", LessonScene::artsA);
         m.put("arts_b", LessonScene::artsB);
+        m.put("crafts", LessonScene::crafts);
         m.put("lean", LessonScene::grimoire);
         m.put("words", LessonScene::words);
         m.put("help", HelpScene::run);
