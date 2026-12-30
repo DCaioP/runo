@@ -521,6 +521,8 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
         int[] h = new int[p.now.length];
         for (int i = 0; i < h.length; i++)
             h[i] = p.old[i] == Terrain.NONE ? Terrain.NONE : p.in[i] ? Mth.clamp((int) Math.round(p.now[i]), v.minY(), v.maxY()) : p.old[i];
+        // Before anything is put: a tree goes whole, and its leaves are over columns that are not its own.
+        for (int i = 0; i < h.length; i++) if (p.in[i] && h[i] != p.old[i]) Terrain.clearGrowth(v, out, p.x(i), p.old[i], p.z(i));
         for (int i = 0; i < h.length; i++) {
             if (!p.in[i] || h[i] == p.old[i]) continue;
             int x = p.x(i), z = p.z(i), old = p.old[i], now = h[i], low = now;
@@ -533,7 +535,6 @@ public record Op(Type type, BlockPos a, BlockPos b, Direction face, int amount, 
 
     private static void column(View v, BlockMap out, int x, int z, int old, int now, int lowestNeighbour, boolean bare) {
         var top = Terrain.clean(v.get(x, old, z));
-        Terrain.clearGrowth(v, out, x, old, z);
         if (now < old) {
             for (int y = now + 1; y <= old; y++) out.put(x, y, z, BlockMap.AIR, false);
             var kept = v.get(x, now, z);

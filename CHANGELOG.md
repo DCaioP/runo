@@ -43,6 +43,7 @@ The file has to be changed on the server and on every client at the same time.
   even with the land; a slab makes the half step; and stairs lie only where it climbs, turned the way it goes up, with their corners. This holds in every mode, also in the plain ones. What was not picked and is needed comes
   from the same material, and the bill says so before anything is paid. With stairs and no slabs there are no half steps, and grass is only ever walked on: it is no beam and no pillar. In a mold, a slab or stairs painted
   into the floor stay as they were painted.
+- A mountain raised over a tree has no more holes where its leaves were.
 - Whoever the Telurite Plume holds up breaks blocks by hand as fast as on the ground, with what is in the hand or with the tools of the book. The game makes it five times slower in the air, and still does for any other flight.
 - A door put into a wall no longer wipes out the block over its foot: it is broken first, comes back to the stock like any other, and stands there again after an undo. And a door, a bed or a tall plant is one block in the
   bill, with the energy of one, as it always was in the work.
