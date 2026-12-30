@@ -188,7 +188,7 @@ public final class Words {
             case "queue" -> Config.MONOLITH_QUEUE.get();
             case "handreach" -> Config.HAND_REACH.get();
             case "works" -> Config.BOOK_QUEUE.get();
-            case "hourglass" -> Config.GLASS_SPEED.get();
+            case "hourglass" -> Config.GLASS_HASTE.get();
             case "hourglasses" -> runo.core.Rack.GLASSES;
             case "places" -> runo.core.Rack.SLOTS;
             case "monolithside" -> Config.MONOLITH_SIDE.get();
@@ -198,7 +198,8 @@ public final class Words {
                 if (cover < 0 || cover > 2) throw new IllegalArgumentException("Nothing is called {" + name + "}");
                 yield switch (name.substring(0, name.length() - 1)) {
                     case "side" -> Config.SIDE[cover].get();
-                    case "speed" -> Config.SPEED[cover].get();
+                    case "cuts" -> Config.CUTTING[cover].get();
+                    case "places" -> Config.PLACING[cover].get();
                     case "capacity" -> Config.CAPACITY[cover].get();
                     default -> throw new IllegalArgumentException("Nothing is called {" + name + "}");
                 };

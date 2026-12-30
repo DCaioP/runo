@@ -38,7 +38,8 @@ w('runo.tip.shard.from', 'Found inside full grown amethyst clusters, about 1 in 
 w('runo.tip.apprentice', 'Use it to read the guide, in the language you prefer', 'Use para ler o guia, no idioma que você preferir')
 w('runo.tip.apprentice.next', 'The first telurite shard you find wakes it up', 'A primeira lasca de telurita que você achar vai acordá-lo')
 
-w('runo.tip.hourglass', 'The work goes %s%% faster with each one', 'A obra anda %s%% mais rápido com cada uma')
+w('runo.tip.hourglass', 'Placing, painting and moving go %s%% faster with each one', 'Colocar, pintar e mover ficam %s%% mais rápidos com cada uma')
+w('runo.tip.hourglass.not', 'Breaking is up to the tools', 'A quebra depende das ferramentas')
 w('runo.tip.hourglass.most', 'Up to %s in each place for tools, in the grimoire or in a Monolith', 'Até %s em cada espaço de ferramenta, no grimório ou num Monólito')
 w('runo.tip.plume', 'With the grimoire open, you fly', 'Com o grimório aberto, você voa')
 w('runo.tip.plume.where', 'Takes one of the places in Tools. In the air, %s FE/s', 'Ocupa um espaço de Ferramentas. No ar, %s FE/s')
@@ -331,9 +332,10 @@ for k, en, pt in [
     ('choose.any', 'Any of these will do', 'Qualquer um serve'), ('choose.enough', '%s to spare: enough', 'Sobram %s: dá para tudo'), ('choose.some', 'You have %s of the %s it takes', 'Você tem %s dos %s que precisa'), ('choose.have', 'You have %s', 'Você tem %s'), ('choose.none_of', 'You have none', 'Você não tem'),
     ('choose', 'Change %s', 'Trocar %s'), ('choose.search', 'Search', 'Buscar'), ('choose.none', 'Nothing by that name', 'Nada com esse nome'), ('choose.back', '‹ Back', '‹ Voltar'),
     ('palette', 'Blocks of the mix', 'Blocos da mistura'), ('plants', 'What to sow', 'O que semear'), ('palette.add', 'Click to choose', 'Clique para escolher'), ('palette.off', 'Click to take it out', 'Clique para tirar'), ('palette.more', 'Wheel: more or less of it', 'Roda: mais ou menos dele'),
-    ('glass', 'A tool, up to %s hourglasses (each one +%s%%) or a power', 'Uma ferramenta, até %s ampulhetas (cada uma +%s%%) ou um poder'), ('monolith.glass', 'A tool, or up to %s hourglasses (each one +%s%%)', 'Uma ferramenta, ou até %s ampulhetas (cada uma +%s%%)'), ('speed', '%s blocks/s', '%s blocos/s'),
-    ('pace.cut', 'Cutting, with these tools', 'Cortando, com estas ferramentas'), ('pace.stone', 'Stone', 'Pedra'), ('pace.earth', 'Earth', 'Terra'), ('pace.wood', 'Wood', 'Madeira'), ('pace.none', 'no tool for it', 'falta ferramenta'),
-    ('pace.tip', 'A better tool cuts faster, and Efficiency counts', 'Ferramenta melhor corta mais rápido, e Eficiência conta'),
+    ('glass', 'A tool, to break faster; or up to %s hourglasses, to build faster (each one +%s%%); or a power', 'Uma ferramenta, para quebrar mais rápido; ou até %s ampulhetas, para construir mais rápido (cada uma +%s%%); ou um poder'),
+    ('monolith.glass', 'A tool, to break faster; or up to %s hourglasses, to build faster (each one +%s%%)', 'Uma ferramenta, para quebrar mais rápido; ou até %s ampulhetas, para construir mais rápido (cada uma +%s%%)'),
+    ('pace.cut', 'Breaking: up to the tools', 'Quebrar: quem manda é a ferramenta'), ('pace.hand', 'bare hands', 'na mão'), ('pace.place', 'Building: up to the hourglasses', 'Construir: quem manda são as ampulhetas'), ('pace.all', 'Place, paint and move', 'Colocar, pintar e mover'), ('pace.stone', 'Stone', 'Pedra'), ('pace.earth', 'Earth', 'Terra'), ('pace.wood', 'Wood', 'Madeira'), ('pace.none', 'no tool for it', 'falta ferramenta'),
+    ('pace.tip', 'A better tool breaks faster, and Efficiency counts for a lot', 'Ferramenta melhor quebra mais rápido, e Eficiência conta muito'),
     ('plans.save', 'Save this plan', 'Salvar esta planta'), ('plans.none', 'No plan remembered', 'Nenhuma planta guardada'), ('plans.size', '%s × %s × %s, %s blocks', '%s × %s × %s, %s blocos'), ('plans.files', 'Schematics folder', 'Pasta schematics'), ('plans.nofiles', 'No files yet', 'Nenhum arquivo ainda'),
     ('plans.move', 'Being moved', 'De mudança'), ('plans.name', 'Name', 'Nome'), ('locked', 'Blank for now', 'Em branco por enquanto'), ('locked.hint', 'The book only writes what you already understood', 'O livro só escreve o que você já entendeu'),
     ('monolith.idle', 'Open your grimoire and touch the stone to hand over a draft', 'Abra o grimório e toque na pedra para entregar um rascunho'), ('monolith.working', 'Working: %s%%', 'Trabalhando: %s%%'), ('monolith.side', 'Drafts up to %s × %s', 'Rascunhos até %s × %s'),
@@ -621,10 +623,10 @@ GUIDE = [
     ('covers', 'grimoire_diamond', None, 'Better covers', 'Capas melhores', [
         t('A new cover keeps everything the book already has.', 'A capa nova guarda tudo que o livro já tem.'),
         r('grimoire_diamond'),
-        t('Diamond: drafts up to {side1} blocks wide, {speed1} blocks per second, {capacity1} FE.', 'Diamante: rascunhos de até {side1} blocos de largura, {speed1} blocos por segundo, {capacity1} FE.'),
+        t('Diamond: drafts up to {side1} blocks wide, {capacity1} FE. Each second it places {places1} blocks and breaks {cuts1} with an iron tool.', 'Diamante: rascunhos de até {side1} blocos de largura, {capacity1} FE. Por segundo, coloca {places1} blocos e quebra {cuts1} com ferramenta de ferro.'),
         r('grimoire_netherite'),
-        t('Netherite: {side2} blocks wide, {speed2} per second, {capacity2} FE.', 'Netherita: {side2} blocos de largura, {speed2} por segundo, {capacity2} FE.'),
-        t('The first one: {side0} blocks wide, {speed0} per second, {capacity0} FE.', 'O primeiro: {side0} blocos de largura, {speed0} por segundo, {capacity0} FE.'),
+        t('Netherite: {side2} blocks wide, {capacity2} FE. It places {places2} and breaks {cuts2}.', 'Netherita: {side2} blocos de largura, {capacity2} FE. Coloca {places2} e quebra {cuts2}.'),
+        t('The first one: {side0} blocks wide, {capacity0} FE. It places {places0} and breaks {cuts0}.', 'O primeiro: {side0} blocos de largura, {capacity0} FE. Coloca {places0} e quebra {cuts0}.'),
         l('What goes inside it counts too:', 'O que vai dentro dele também conta:', 'tools', 'faster', 'far', 'fly')]),
     ('monolith', 'monolith', 'delivered', 'The Monolith', 'O Monólito', [
         r('monolith'),
@@ -648,7 +650,7 @@ GUIDE = [
     ('tools', 'minecraft:iron_pickaxe', None, "The book's tools", 'Ferramentas do livro', [
         s('Put a pickaxe, a shovel and an axe in Tools, on the Pages leaf ({pages}). They break the blocks of your works.', 'Ponha uma picareta, uma pá e um machado em Ferramentas, na folha Páginas ({pages}). São eles que quebram os blocos das suas obras.'),
         t('The book takes the right one for each block. Click the lock under one of them to always use it.', 'O livro pega a certa para cada bloco. Clique no cadeado embaixo de uma delas para usar sempre ela.'),
-        t('How fast a work cuts is up to the tool: diamond, netherite and Efficiency go faster than iron. They wear down, and the book never uses one that is about to break.', 'Quem manda na velocidade do corte é a ferramenta: diamante, netherita e Eficiência vão mais rápido que ferro. Elas se gastam, e o livro nunca usa uma que está quase quebrando.'),
+        t('How fast a work cuts is up to the tool: diamond, netherite and, above all, Efficiency. The number beside the pickaxe, over the places, says how fast. Tools wear down, and the book never uses one that is about to break.', 'Quem manda na velocidade do corte é a ferramenta: diamante, netherita e, mais que tudo, Eficiência. O número ao lado da picareta, em cima dos espaços, diz quanto. Elas se gastam, e o livro nunca usa uma que está quase quebrando.'),
         h('In your own hand', 'Na sua mão'),
         s('With the book open, {tools} goes up from the runes to these tools.', 'Com o livro aberto, {tools} sobe das runas para essas ferramentas.'),
         s('Choose one with the numbers or the wheel: the first place is the best one for each block. The {hit} breaks as always, for no energy.', 'Escolha uma com os números ou a roda: o primeiro lugar é a melhor para cada bloco. O {hit} quebra como sempre, sem gastar energia.'),

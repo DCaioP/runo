@@ -474,7 +474,7 @@ final class ShapeScene {
         });
         slot(bag, true);
         rest(6);
-        check("all nine go into the stone", server(() -> ((runo.block.MonolithBlockEntity) level().getBlockEntity(c)).speed()) == runo.Config.MONOLITH_SPEED.get() * 3.25, "no");
+        check("all nine go into the stone", server(() -> ((runo.block.MonolithBlockEntity) level().getBlockEntity(c)).tempo().placing()) > runo.Config.MONOLITH_PLACING.get() * 7.2, "no");
         for (var code : new String[]{"game", "pt_br", "de_de", "fr_fr", "ru_ru", "ja_jp", "zh_cn", "ko_kr", "pl_pl", "es_es"}) {
             game(() -> runo.client.Words.choose(code));
             rest(3);

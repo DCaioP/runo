@@ -51,6 +51,9 @@ final class WieldScene {
         return server(() -> data().tools.getStackInSlot(i).getDamageValue());
     }
 
+    /** How many {@link #breaks} broke so far: each one wears the tool by one. */
+    private static int broken;
+
     /** Holds the button until it breaks, and says in how many ticks of the server that was, from the first blow. */
     private static long breaks(Block b) {
         put(b);
@@ -71,6 +74,7 @@ final class WieldScene {
             MinecraftForge.EVENT_BUS.unregister(to);
         });
         rest(8);
+        if (gone()) broken++;
         return gone() ? when[1] - when[0] : 9999;
     }
 
@@ -196,6 +200,7 @@ final class WieldScene {
         Block[] blocks = {Blocks.STONE, Blocks.DIRT, Blocks.OAK_LOG};
         for (int round = 0; round < 2; round++) {
             long[] book = new long[3], any = new long[3], hand = new long[3];
+            int[] used = new int[3];
             boolean better = round == 1;
             ItemStack[] tools = {new ItemStack(Items.DIAMOND_PICKAXE), new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.STONE_AXE)};
             if (better) for (var s : tools) s.enchant(Enchantments.BLOCK_EFFICIENCY, 2);
@@ -210,10 +215,12 @@ final class WieldScene {
                 tap(key);
                 tap(GLFW.GLFW_KEY_2 + i);
                 rest(8);
+                used[i] = -broken;
                 book[i] = steady(blocks[i]);
                 tap(GLFW.GLFW_KEY_1);
                 rest(8);
                 any[i] = steady(blocks[i]);
+                used[i] += broken;
                 tap(key);
                 rest(4);
             }
@@ -228,7 +235,7 @@ final class WieldScene {
             for (int i = 0; i < 3; i++) {
                 Runo.LOG.info("[playtest] {}{}: {} ticks from the book, {} with the best one, {} with the same in the hand", names[i], better ? ", Efficiency 2" : "", book[i], any[i], hand[i]);
                 check("as long as in the hand: " + names[i], Math.abs(book[i] - hand[i]) <= 1 && Math.abs(any[i] - hand[i]) <= 1, book[i] + " and " + any[i] + " for " + hand[i]);
-                check("and it wears: " + names[i], wear(i) == 2, wear(i));
+                check("and it wears: " + names[i], wear(i) == used[i], wear(i) + " for " + used[i]);
             }
             check("by hand it is another thing", bare > hand[0] * 3, bare + " for " + hand[0]);
         }

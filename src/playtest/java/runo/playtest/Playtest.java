@@ -255,6 +255,11 @@ public final class Playtest {
         rest(16);
     }
 
+    /** So many blocks a second with that book, broken with iron or placed; -1 for what it is by itself. */
+    static void speed(int cover, int blocks) {
+        for (var v : List.of(runo.Config.CUTTING[cover], runo.Config.PLACING[cover])) v.set(blocks < 0 ? v.getDefault() : blocks);
+    }
+
     /** Whatever key this player sneaks with. */
     static int sneak() {
         return MC.options.keyShift.getKey().getValue();
@@ -319,6 +324,7 @@ public final class Playtest {
         m.put("blocks", BlocksScene::run);
         m.put("blocks_words", BlocksScene::words);
         m.put("pace", PaceScene::run);
+        m.put("haste", HasteScene::run);
         m.put("queue", QueueScene::run);
         m.put("queue_words", QueueScene::words);
         m.put("glass", ShapeScene::glass);

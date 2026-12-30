@@ -37,6 +37,7 @@ import runo.core.Job;
 import runo.core.Power;
 import runo.core.Rack;
 import runo.core.Stock;
+import runo.core.Tempo;
 import runo.core.Worker;
 import runo.registry.ModRegistry;
 
@@ -149,9 +150,8 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         return new Rack(items, -1);
     }
 
-    /** Blocks a second. */
-    public double speed() {
-        return Config.speed(hasHeart() ? Config.HEART_SPEED.get() : Config.MONOLITH_SPEED.get(), rack().glasses());
+    public Tempo tempo() {
+        return hasHeart() ? Tempo.of(Config.HEART_CUTTING.get(), Config.HEART_PLACING.get(), rack().glasses()) : Tempo.of(Config.MONOLITH_CUTTING.get(), Config.MONOLITH_PLACING.get(), rack().glasses());
     }
 
     public int range() {
@@ -223,7 +223,7 @@ public final class MonolithBlockEntity extends BlockEntity implements MenuProvid
         var stocks = stocks(actor, level);
         var rack = rack();
         if (!rack.hasTools()) rack = BookStore.of(level.getServer()).get(job.owner).rack();
-        return new Worker(level, actor, new Stock.Of(stocks), new MonolithPower(stocks), rack, worldPosition.above(2), speed());
+        return new Worker(level, actor, new Stock.Of(stocks), new MonolithPower(stocks), rack, worldPosition.above(2), tempo());
     }
 
     private final class MonolithPower implements Power {

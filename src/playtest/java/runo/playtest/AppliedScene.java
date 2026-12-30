@@ -95,7 +95,7 @@ final class AppliedScene {
         });
         check("the network is on", until(100, () -> server(() -> point().isActive())), "off");
         server(() -> {
-            store(AEItemKey.of(Items.DIRT), 6000);
+            store(AEItemKey.of(Items.DIRT), 9000);
             store(AEItemKey.of(Items.COBBLESTONE), 3000);
             store(AEItemKey.of(Items.OAK_LOG), 64);
         });
@@ -275,6 +275,8 @@ final class AppliedScene {
             server(() -> point().getInternalInventory().setItemDirect(0, item("aeinfinitybooster:dimension_card")));
             check("with the dimension card, anywhere is fine", server(() -> reaches(c, nether)), "no");
         }
+        HasteScene.linked("applied"); // the last: it changes the book, and that closes it
+
         server(() -> {
             for (var d : Direction.values()) level().removeBlock(c.relative(d), false);
             level().removeBlock(c.west().above(), false);

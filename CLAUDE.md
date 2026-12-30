@@ -59,7 +59,7 @@ Cenas: a lista está em `Playtest.scenes()`. A `show` não testa quase nada: põ
 - `onGround()` de um jogador, dentro do tique do servidor, mente: o servidor simula a queda dele por conta própria e diz que pousou até 4 blocos antes. Procurar o chão embaixo da caixa (`Wings.before`). E a vida
   volta depressa demais para o robô ver: dano se confere pelo evento, não pelos corações.
 - Tecla que muda de sentido muda de nome (`key.runo.pages` virou `key.runo.screen`, que virou `key.runo.leaves`): o `options.txt` de quem já jogou guarda a antiga e venceria o novo padrão.
-- O mesmo vale para opção do `runo-server.toml`: o arquivo antigo vence o novo padrão. `hourglassBonus` (50, para 4 ampulhetas) virou `hourglassSpeed` (25, para até 25).
+- O mesmo vale para opção do `runo-server.toml`: o arquivo antigo vence o novo padrão. `hourglassBonus` (50) virou `hourglassSpeed` (25), que virou `hourglassHaste` (70); `blocksPerSecond` virou `cutsPerSecond` e `placesPerSecond`.
 - No robô, "a obra acabou" também é verdade quando ela desiste por falta de bloco: conferir que não sobrou rascunho (`drawn() == 0`).
 - O servidor de GameTests que nem abre termina em `BUILD SUCCESSFUL`: `rules.sh` só aprova com "All N required tests passed". O mod de teste (`PlaytestMod`) carrega ali, então não pode tocar em classe de `client/`.
 - Num servidor de GameTests ninguém dá os tiques do livro: chamar `Grimoire.tick(b.player)`. E `tickCount` anda sozinho, então não serve de relógio no teste.

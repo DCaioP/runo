@@ -554,7 +554,7 @@ final class Arts {
 
         /** Blocks a second with that many of them, as in the first grimoire. */
         private static double pace(int glasses) {
-            return Config.speed(Config.SPEED[0].get(), glasses);
+            return Config.PLACING[0].get() * Config.haste(glasses);
         }
 
         private int glasses() {

@@ -26,7 +26,7 @@ public final class Rack {
     public static final int ANY = SLOTS;
     /** How fast an iron tool is at its own work: the measure of all the others. */
     private static final float IRON = 6;
-    private static final double SLOWEST = 0.6, FASTEST = 3;
+    private static final double SLOWEST = 0.8, FASTEST = 8;
     private final IntFunction<ItemStack> tools;
     /** Slot the owner insists on, or -1 to let the book choose. */
     private final int locked;
@@ -141,11 +141,9 @@ public final class Rack {
         return e > 0 ? raw + e * e + 1 : raw;
     }
 
-    /**
-     * How many times as fast as with iron that tool cuts that block; EMPTY for bare hands. The root, so that better tools always pay, and none of them makes the others useless.
-     */
+    /** How many times as fast as with iron that tool cuts that block; EMPTY for bare hands. As much as it is in the hand, so that a better tool is felt, and an Efficiency even more. */
     public static double bite(ItemStack tool, BlockState state) {
-        return Config.TOOL_SPEED.get() ? Mth.clamp(Math.sqrt(speed(tool, tool.isEmpty() ? 1 : tool.getDestroySpeed(state)) / IRON), SLOWEST, FASTEST) : 1;
+        return Config.TOOL_SPEED.get() ? Mth.clamp(speed(tool, tool.isEmpty() ? 1 : tool.getDestroySpeed(state)) / IRON, SLOWEST, FASTEST) : 1;
     }
 
     /** Hourglasses that had a place of their own go to the first ones that are free. */

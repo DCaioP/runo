@@ -514,7 +514,7 @@ final class SoundScene {
         System.out.println("[playtest] the musics, in order: " + all);
 
         // It lacks a block for a moment, and goes on: the same music, where it was.
-        server(() -> runo.Config.SPEED[1].set(8));
+        server(() -> speed(1, 8));
         earth();
         hill();
         rest(10);
@@ -542,7 +542,7 @@ final class SoundScene {
 
         // A long one: here after one turn instead of three or four, not to wait for a minute.
         game(() -> put("turns", 1));
-        server(() -> runo.Config.SPEED[1].set(3)); // the longest music takes 21 s to turn, and none changes with less than 9 s to go
+        server(() -> speed(1, 3)); // the longest music takes 21 s to turn, and none changes with less than 9 s to go
         check("the passage is heard", until(700, () -> !pitches("work.turn").isEmpty()), names());
         var was = song(played().get(0));
         check("and then another music", until(60, () -> played().size() == 6), played());
@@ -552,7 +552,7 @@ final class SoundScene {
         rest(100);
         check("the one that left is no longer in memory", kept().size() <= 2 && !kept().contains(was), kept() + " after " + was);
         shot("music-1-another");
-        server(() -> runo.Config.SPEED[1].set(400));
+        server(() -> speed(1, 400));
         check("the work ends", finish(1200), "still working");
         rest(20);
         check("the music gives way to the end", layers() == 0, layers());
@@ -560,7 +560,7 @@ final class SoundScene {
         System.out.println("[playtest] music read at the end: " + kept());
 
         // Three works on the list. Each is put there with a small sound, for nothing begins; the music goes on from one to the next, and there is one end.
-        server(() -> runo.Config.SPEED[1].set(8));
+        server(() -> speed(1, 8));
         earth();
         hill();
         rest(10);
@@ -578,9 +578,9 @@ final class SoundScene {
         check("nothing begins again, and nothing is undone", orders().size() == 1 && pitches("work.rewind_wide").isEmpty() && pitches("work.rewind").isEmpty(), names());
         check("the three are to be done", server(() -> Works.of(level().getServer()).queue(me().getUUID()).size()) == 3, names());
         earth();
-        server(() -> runo.Config.SPEED[1].set(120));
+        server(() -> speed(1, 120));
         check("the first is done", until(1200, () -> pitches("work.done").size() == 1), names());
-        server(() -> runo.Config.SPEED[1].set(60));
+        server(() -> speed(1, 60));
         rest(20);
         check("the music goes on into the second", state().equals(one) && loud(0) > 0.9f && played().size() == 3, one + " " + state() + " " + played());
         check("and no end was heard", pitches("work.finish_wide").isEmpty(), names());
@@ -588,10 +588,10 @@ final class SoundScene {
         game(() -> put("from", since - 25_000L)); // as if it had been playing for that much longer
         earth();
         check("the second is done", until(1200, () -> pitches("work.done").size() == 2), names());
-        server(() -> runo.Config.SPEED[1].set(8));
+        server(() -> speed(1, 8));
         check("what was heard for a while gives way in the third", until(500, () -> played().size() == 6) && !song(played().get(3)).equals(song(played().get(0))), played());
         shot("music-2-list");
-        server(() -> runo.Config.SPEED[1].set(400));
+        server(() -> speed(1, 400));
         earth();
         check("all is done", finish(1200), "still working");
         rest(20);
@@ -608,7 +608,7 @@ final class SoundScene {
         });
         check("a music is read well within the 1.2 s of its order: " + ms + " ms", ms < 1000, ms);
         rest(60);
-        server(() -> runo.Config.SPEED[1].set(runo.Config.SPEED[1].getDefault()));
+        server(() -> speed(1, -1));
         leave("music.txt");
     }
 
@@ -622,7 +622,7 @@ final class SoundScene {
             earth();
             hill();
             int many = drawn();
-            server(() -> runo.Config.SPEED[1].set(Math.max(1, many / 25)));
+            server(() -> speed(1, Math.max(1, many / 25)));
             game(() -> put("next", song));
             rest(60);
             HEARD.clear();
@@ -633,7 +633,7 @@ final class SoundScene {
             System.out.println("[playtest] " + song + ": " + many + " blocks in " + (System.currentTimeMillis() - t) / 1000.0 + " s");
             rest(170);
         }
-        server(() -> runo.Config.SPEED[1].set(runo.Config.SPEED[1].getDefault()));
+        server(() -> speed(1, -1));
         leave("music.txt");
     }
 

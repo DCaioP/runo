@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 import runo.core.BlockMap;
+import runo.core.Job;
 import runo.net.ToClient;
 import runo.registry.ModRegistry;
 
@@ -41,8 +42,8 @@ final class Lifted {
         boolean landed;
     }
 
-    /** Ticks to rise and to come down; the rest is the trip. */
-    private static final int UP = 20, DOWN = 16;
+    /** How much of the time it takes to rise and to come down; the rest is the trip. */
+    private static final float UP = 20f / Job.LIFT, DOWN = 16f / Job.LIFT;
     private static final List<House> HOUSES = new ArrayList<>();
     @Nullable private static House coming;
 
@@ -107,11 +108,11 @@ final class Lifted {
 
     private static float up(House o, float t) {
         float all = o.how.ticks();
-        return Math.min(ease(t / UP), ease((all - t) / DOWN));
+        return Math.min(ease(t / (UP * all)), ease((all - t) / (DOWN * all)));
     }
 
     private static Vec3 at(House o, float t) {
-        float go = ease((t - UP * 0.6f) / (o.how.ticks() - UP * 0.6f - DOWN * 0.8f));
+        float all = o.how.ticks(), go = ease((t / all - UP * 0.6f) / (1 - UP * 0.6f - DOWN * 0.8f));
         double high = 3 + Math.min(12, o.from.distanceTo(o.to) * 0.12);
         return o.from.lerp(o.to, go).add(0, high * up(o, t), 0);
     }
@@ -127,7 +128,7 @@ final class Lifted {
             float t = ClientBook.ticks - o.start;
             var r = level.random;
             // Earth falls from under it while it rises.
-            if (t < UP + 14) for (int i = 0; i < 10; i++)
+            if (t < UP * o.how.ticks() + 14) for (int i = 0; i < 10; i++)
                 if (Flight.wanted(0.8f)) {
                     var a = at(o, t);
                     level.addParticle(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState()), a.x + (r.nextDouble() - 0.5) * o.w, a.y, a.z + (r.nextDouble() - 0.5) * o.d, 0, -0.1, 0);
@@ -152,7 +153,7 @@ final class Lifted {
             if (o.start < 0) continue;
             float t = Math.min(ClientBook.ticks - o.start + partial, o.how.ticks());
             var at = at(o, t);
-            float turn = ease((t - UP) / (o.how.ticks() - UP - DOWN)), sway = up(o, t) * 1.6f;
+            float turn = ease((t / o.how.ticks() - UP) / (1 - UP - DOWN)), sway = up(o, t) * 1.6f;
             ps.pushPose();
             ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
             ps.mulPose(Axis.ZP.rotationDegrees(Mth.sin(t * 0.13f) * sway));

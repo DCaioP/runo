@@ -137,8 +137,9 @@ Para obra grande existe o **Monólito**: entregue um rascunho e ele trabalha soz
 <td width="96" align="center"><img src="art/readme/hourglass.gif" width="60" alt=""></td>
 <td>
 
-Com pressa? Cada **Ampulheta de Telurita** deixa a obra 25% mais rápida. O livro tem cinco espaços, e em cada um vai uma ferramenta ou até
-cinco ampulhetas: com três ferramentas cabem dez, e com uma só que faça tudo cabem vinte, seis vezes o ritmo. O Monólito também tem cinco espaços.
+Com pressa? Quem dita a quebra é a ferramenta: no livro ela vale o que vale na mão, com a Eficiência. Quem dita a construção é a **Ampulheta de
+Telurita**: cada uma soma 70%. O livro tem cinco espaços, e em cada um vai uma ferramenta ou até cinco ampulhetas: com três ferramentas cabem
+dez, e com uma só que faça tudo cabem vinte, quinze vezes o ritmo. O Monólito também tem cinco espaços.
 
 </td>
 </tr>

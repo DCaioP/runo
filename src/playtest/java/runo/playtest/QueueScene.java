@@ -72,7 +72,7 @@ final class QueueScene {
     }
 
     static void speed(int blocks) {
-        server(() -> Config.SPEED[1].set(blocks));
+        server(() -> Playtest.speed(1, blocks));
     }
 
     private static void scale(int s) {

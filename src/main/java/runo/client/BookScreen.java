@@ -24,6 +24,7 @@ import runo.book.BookData;
 import runo.book.BookMenu;
 import runo.book.Page;
 import runo.core.Rack;
+import runo.core.Tempo;
 import runo.net.ToClient;
 import runo.net.ToServer.Action;
 import runo.registry.ModRegistry;
@@ -415,7 +416,7 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
             if (in.isEmpty()) {
                 Pace.ghost(g, leftPos + s.x, topPos + s.y, i, 0xCDB688);
                 if (hovering(s.x, s.y, 16, 16, mx, my)) setTooltipForNextRenderPass(font.split(Pace.free("glass"), 180));
-            } else if (Rack.isGlass(in)) small(g, "+" + in.getCount() * Config.GLASS_SPEED.get() + "%", s.x + 8, s.y + 20);
+            } else if (Rack.isGlass(in)) small(g, "+" + in.getCount() * Config.GLASS_HASTE.get() + "%", s.x + 8, s.y + 20);
             else if (Rack.isGift(in)) { // it is on for as long as it is there
                 float k = Light.pulse(2.4, i);
                 Pen.mark(g, leftPos + s.x + 8, topPos + s.y + 24, 5 + k, 0, Light.GEM, Light.fade(Pen.AMBER, 0.6f + 0.4f * k));
@@ -428,8 +429,10 @@ public final class BookScreen extends AbstractContainerScreen<BookMenu> {
         }
         // What is seen here is what counts: the answer of the server would come a little later.
         var rack = new Rack(all.stream().map(Slot::getItem).toList(), b.lock());
-        int cover = Mth.clamp(b.cover(), 0, 2), base = Config.SPEED[cover].get(), w = pace.draw(g, font, leftPos + RIGHT + WIDE, topPos + 12, Config.speed(base, rack.glasses()), "%s/s", rack.glasses() > 0 ? RUST : FAINT, Pen.EMBER);
-        if (hovering(RIGHT + WIDE - w - 2, 10, w + 4, 12, mx, my)) setTooltipForNextRenderPass(Pace.why(font, Hud.COVERS.get(cover).get().getDescription(), base, rack, rack));
+        int cover = Mth.clamp(b.cover(), 0, 2), base = Config.PLACING[cover].get();
+        var tempo = Tempo.of(Config.CUTTING[cover].get(), base, rack.glasses());
+        int w = pace.draw(g, font, leftPos + RIGHT + WIDE, topPos + 8, false, tempo, rack, RUST, Pen.EMBER);
+        if (hovering(RIGHT + WIDE - w - 2, 6, w + 4, 17, mx, my)) setTooltipForNextRenderPass(Pace.why(font, Hud.COVERS.get(cover).get().getDescription(), tempo, base, rack, rack));
     }
 
     /** Words smaller than the others, with their middle there. */

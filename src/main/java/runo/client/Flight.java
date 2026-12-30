@@ -33,8 +33,8 @@ import java.util.Map;
 /** Blocks on their way: out of the ground, over the land, into the book, down to where they are needed. */
 final class Flight {
     private static final int MOST = 480, SEEN = 96;
-    /** Most blocks that take off in one tick, so that a fast work is a steady stream and not a burst whenever there is room again; and most that raise dust. */
-    private static final int STREAM = 28, DUSTY = 24;
+    /** Most blocks that take off in one tick, and most that raise dust. A book with ten hourglasses did about as many when it was four times slower: the work is what goes faster, and not the noise it makes. */
+    private static final int STREAM = 16, DUSTY = 16;
 
     private static final class Flying {
         BlockState state;

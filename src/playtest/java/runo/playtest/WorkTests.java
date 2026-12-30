@@ -1727,14 +1727,21 @@ public final class WorkTests {
         var b = new Bench(t, 0);
         b.goodTools();
         b.flat(8);
-        double slow = Grimoire.worker(b.player, false).speed();
-        b.same(slow, (double) Config.SPEED[0].get(), "without any");
-        // The same well, dug with ten of them and without.
-        int[] took = new int[2];
-        for (int n = 0; n < 2; n++) {
-            for (int i = 3; i < Rack.SLOTS; i++) b.data.tools.setStackInSlot(i, n == 1 ? ItemStack.EMPTY : new ItemStack(ModRegistry.HOURGLASS.get(), Rack.GLASSES));
-            if (n == 0) b.same(Grimoire.worker(b.player, false).speed(), slow * (1 + 10 * Config.GLASS_SPEED.get() / 100.0), "with ten");
-            b.op(Page.WELL, b.abs(10 + 18 * n, 8, 20), b.abs(10 + 18 * n, 8, 20), Direction.UP, 4, 3);
+        var slow = Grimoire.worker(b.player, false).tempo();
+        b.same(slow.placing(), (double) Config.PLACING[0].get(), "without any");
+        // The same hill, and then the same hole, made with ten of them and without: they build, and it is the tools that break.
+        int[] took = new int[4];
+        for (int n = 0; n < 4; n++) {
+            for (int i = 3; i < Rack.SLOTS; i++) b.data.tools.setStackInSlot(i, n % 2 == 1 ? ItemStack.EMPTY : new ItemStack(ModRegistry.HOURGLASS.get(), Rack.GLASSES));
+            var tempo = Grimoire.worker(b.player, false).tempo();
+            if (n == 0) b.check(Math.abs(tempo.placing() - slow.placing() * Config.haste(10)) < 0.01 && tempo.cutting() == slow.cutting(), "with ten: " + tempo);
+            if (n < 2) b.give(Items.DIRT, 512);
+            int x = 10 + 18 * (n % 2);
+            if (n < 2) b.op(Page.SPROUT, b.abs(x, 8, 10), b.abs(x, 8, 10), Direction.UP, 4, 3);
+            else {
+                b.data.drafts[0] = new Draft(b.level.dimension()); // not with the rune: it puts the grass back at the bottom, and that is building
+                for (int i = 0; i < 180; i++) b.data.drafts[0].map.put(b.abs(x - 3 + i % 6, 8 - i / 36, 25 + i / 6 % 6).asLong(), BlockMap.AIR, false);
+            }
             var job = new Job(b.player.getUUID(), "runo", null, b.data.drafts[0], false, java.util.Map.of());
             b.data.drafts[0] = null;
             while (!job.isDone() && took[n] < 2000) {
@@ -1743,7 +1750,8 @@ public final class WorkTests {
             }
             b.check(job.isDone(), "it ends: " + job.status);
         }
-        b.check(took[1] > took[0] * 2.5, "it takes much less: " + took[0] + " against " + took[1] + " ticks");
+        b.check(took[1] > took[0] * 2.5, "it takes much less to build: " + took[0] + " against " + took[1] + " ticks");
+        b.check(Math.abs(took[2] - took[3]) < 3, "and as long to dig: " + took[2] + " against " + took[3]);
         b.done();
     }
 

@@ -13,7 +13,7 @@ import runo.core.Rack;
 
 import java.util.List;
 
-/** Hurries the work of the book or the monolith it is put in. */
+/** Hurries what is placed, painted and moved by the book or the monolith it is put in. What is broken goes by the tools. */
 public final class HourglassItem extends Item {
     public HourglassItem(Properties p) {
         super(p);
@@ -21,7 +21,8 @@ public final class HourglassItem extends Item {
 
     @Override
     public void appendHoverText(@NotNull ItemStack s, @Nullable Level level, @NotNull List<Component> tip, @NotNull TooltipFlag flag) {
-        tip.add(Component.translatable("runo.tip.hourglass", Config.SERVER_SPEC.isLoaded() ? Config.GLASS_SPEED.get() : Config.GLASS_SPEED.getDefault()).withStyle(ChatFormatting.GOLD));
+        tip.add(Component.translatable("runo.tip.hourglass", Config.SERVER_SPEC.isLoaded() ? Config.GLASS_HASTE.get() : Config.GLASS_HASTE.getDefault()).withStyle(ChatFormatting.GOLD));
+        tip.add(Component.translatable("runo.tip.hourglass.not").withStyle(ChatFormatting.GRAY));
         tip.add(Component.translatable("runo.tip.hourglass.most", Rack.GLASSES).withStyle(ChatFormatting.GRAY));
     }
 }
